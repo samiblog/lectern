@@ -1373,6 +1373,23 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 .ai-files .ai-act-keep, .ai-files .ai-act-tool, .ai-files .ai-act-wait, .ai-files .ai-act-unknown { color: var(--ui-muted); }
 .ai-files .ai-path { overflow-wrap: anywhere; font: inherit; }   /* 화면 글꼴 — 고정폭 한글 글꼴은 역슬래시를 ₩ 로 그린다 */
 .ai-files small { grid-column: 2; color: var(--ui-muted); }
+/* {cli} 에 Lectern 알려 주기 (D221) — 한눈에(넣어 두는 넷의 지금 상태)·만들게 하는 것의 입구·그 칸으로 가면 잠깐 빛남 */
+.ai-ov { width: 100%; margin: 4px 0 6px; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+.ai-ov th { width: 1%; padding: 3px 12px 3px 4px; text-align: left; white-space: nowrap; vertical-align: baseline; font-weight: 650; }
+.ai-ov td { padding: 3px 4px; vertical-align: baseline; color: var(--ui-muted); overflow-wrap: anywhere; }
+.ai-ov tr + tr > * { border-top: 1px solid var(--ui-border); }
+.ai-ov .ai-ov-state { display: inline-block; min-width: 4.5em; margin-right: 6px; font-weight: 650; color: var(--ui-muted); }
+.ai-ov .ai-ov-ok .ai-ov-state { color: var(--ui-accent); }
+.ai-ov .ai-ov-old .ai-ov-state { color: var(--ui-warn, #b54708); }
+.ai-go { padding: 0; border: 0; background: none; color: var(--ui-fg); font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.ai-go:hover, .ai-go:focus-visible { color: var(--ui-accent); text-decoration: underline; }
+.ai-makes { margin: 2px 0 8px; padding: 0 4px; list-style: none; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 12px; line-height: 1.5; }
+.ai-makes li { display: contents; }
+.ai-makes small, .ai-makes .ai-makes-name + small { color: var(--ui-muted); font-size: inherit; }
+.ai-makes .ai-makes-name { font-weight: 650; }
+@keyframes ai-flash { from { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); } to { background: transparent; } }
+.ai-flash { animation: ai-flash 1.6s ease-out; }
+#lec-st-ai { color: var(--ui-warn, #b54708); border-color: currentColor; }   /* 새 판의 알림 — 넣어 둔 것 가운데 맞출 것 (D221) */
 .opt-block .ai-now { display: block; margin: 4px 4px 0; }
 .opt-block .ai-warn { margin: 4px 4px 0; padding: 6px 8px; border-left: 3px solid var(--ui-danger); background: color-mix(in srgb, var(--ui-danger) 10%, transparent); font-size: 12px; line-height: 1.45; }
 .set-sec > h3 { margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: var(--ui-accent); }

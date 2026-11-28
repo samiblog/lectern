@@ -130,7 +130,7 @@ try:
         print('[기본은 Claude Code]')
         open_settings(page)
         check('고른 것은 Claude Code', page.is_checked('#lec-settings input[name="ai_tool"][value="claude"]'))
-        check('알려 주기 칸의 이름', text(page, '#lec-aiguide-title') == 'Claude Code 에 Lectern 알려 주기', text(page, '#lec-aiguide-title'))
+        check('알려 주기 칸의 이름', text(page, '#lec-aiteach-title') == 'Claude Code 에 Lectern 알려 주기', text(page, '#lec-aiteach-title'))
         check('설명에 고른 곳과 CLAUDE.md', '고른 곳에 규칙을 정리' in text(page, '#lec-aiguide-desc') and 'CLAUDE.md 에' in text(page, '#lec-aiguide-desc'), text(page, '#lec-aiguide-desc'))
         check('요청 단추', [text(page, f'#lec-{x}-prompt') for x in ('aiguide', 'skills', 'wstyle', 'mystyles')] == ['Claude Code용 요청 복사'] * 4)
         check('단추의 설명', 'Claude Code 에 붙여 넣습니다' in page.evaluate(TITLE, '#lec-skills-prompt'), page.evaluate(TITLE, '#lec-skills-prompt'))
@@ -146,8 +146,8 @@ try:
 
         print('[Codex]')
         choose(page, 'codex')
-        check('고르자마자 이름이 바뀐다', text(page, '#lec-aiguide-title') == 'Codex 에 Lectern 알려 주기' and text(page, '#lec-skills-prompt') == 'Codex용 요청 복사',
-              [text(page, '#lec-aiguide-title'), text(page, '#lec-skills-prompt')])
+        check('고르자마자 이름이 바뀐다', text(page, '#lec-aiteach-title') == 'Codex 에 Lectern 알려 주기' and text(page, '#lec-skills-prompt') == 'Codex용 요청 복사',
+              [text(page, '#lec-aiteach-title'), text(page, '#lec-skills-prompt')])
         check('설명에 AGENTS.md', 'AGENTS.md 에' in text(page, '#lec-aiguide-desc'))
         check('글쓰기 칸의 설명: AGENTS.md 에', 'AGENTS.md)에 넣을지' in text(page, '#lec-wstyle-desc') and '/output-style' not in text(page, '#lec-wstyle-desc'), text(page, '#lec-wstyle-desc'))
         pr = prompts(page)
@@ -175,8 +175,8 @@ try:
 
         print('[OpenCode]')
         choose(page, 'opencode')
-        check('이름', text(page, '#lec-aiguide-title') == 'OpenCode 에 Lectern 알려 주기' and text(page, '#lec-wstyle-prompt') == 'OpenCode용 요청 복사',
-              [text(page, '#lec-aiguide-title'), text(page, '#lec-wstyle-prompt')])
+        check('이름', text(page, '#lec-aiteach-title') == 'OpenCode 에 Lectern 알려 주기' and text(page, '#lec-wstyle-prompt') == 'OpenCode용 요청 복사',
+              [text(page, '#lec-aiteach-title'), text(page, '#lec-wstyle-prompt')])
         pr = prompts(page)
         check('스킬 요청: ~/.config/opencode/skills', '~/.config/opencode/skills 에 복사해' in pr['skills'] and 'OpenCode 스킬 세 개' in pr['skills'], pr['skills'])
         check('알려 주기 요청: ~/.config/opencode/AGENTS.md', '~/.config/opencode/AGENTS.md' in pr['aiguide'] and 'CLAUDE.md' not in pr['aiguide'])
@@ -189,8 +189,8 @@ try:
 
         print('[여럿]')
         choose(page, 'any')
-        check("이름은 'AI 도구'", text(page, '#lec-aiguide-title') == 'AI 도구 에 Lectern 알려 주기' and text(page, '#lec-skills-prompt') == 'AI 도구용 요청 복사',
-              [text(page, '#lec-aiguide-title'), text(page, '#lec-skills-prompt')])
+        check("이름은 'AI 도구'", text(page, '#lec-aiteach-title') == 'AI 도구 에 Lectern 알려 주기' and text(page, '#lec-skills-prompt') == 'AI 도구용 요청 복사',
+              [text(page, '#lec-aiteach-title'), text(page, '#lec-skills-prompt')])
         pr = prompts(page)
         check('알려 주기 요청: 네 도구의 개인 파일', all(x in pr['aiguide'] for x in ('~/.claude/rules/lectern.md', '~/.codex/AGENTS.md', '~/.gemini/AGENTS.md', '~/.config/opencode/AGENTS.md')), pr['aiguide'][-260:])
         check('스킬 요청: 네 폴더', all(x in pr['skills'] for x in ('~/.claude/skills', '~/.agents/skills', '~/.gemini/config/skills', '~/.config/opencode/skills')), pr['skills'])
@@ -268,8 +268,8 @@ try:
         check('Ask Codex', box_ai(page) == 'Ask Codex', box_ai(page))
         check('Send to Codex', 'Send to Codex' in lit_menu(page))
         open_settings(page)
-        check('Teach Codex about Lectern', text(page, '#lec-aiguide-title') == 'Teach Codex about Lectern' and text(page, '#lec-skills-prompt') == 'Copy request for Codex',
-              [text(page, '#lec-aiguide-title'), text(page, '#lec-skills-prompt')])
+        check('Teach Codex about Lectern', text(page, '#lec-aiteach-title') == 'Teach Codex about Lectern' and text(page, '#lec-skills-prompt') == 'Copy request for Codex',
+              [text(page, '#lec-aiteach-title'), text(page, '#lec-skills-prompt')])
         check('도구 고르기 칸의 영어', text(page, '#lec-aitool-title') == 'AI tool' and 'Several' in page.evaluate("() => document.querySelector('#lec-settings input[name=\"ai_tool\"][value=\"any\"]').parentElement.textContent"))
         hangul = page.evaluate("() => [...document.querySelectorAll('#lec-settings .opt-block, #lec-settings .opt-choice')].filter((x) => /[가-힣]/.test(x.textContent) && !x.querySelector('[translate=\"no\"]:not(span)')).map((x) => x.textContent.trim().slice(0, 60))")
         check('설정 창에 한국어가 남지 않는다', not [h for h in hangul if '한국어' not in h], hangul)

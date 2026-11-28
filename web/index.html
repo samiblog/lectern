@@ -361,6 +361,7 @@
     <span id="lec-st-here" class="st-here" hidden></span>
     <span id="lec-st-lit" class="st-lit" hidden></span>
     <button id="lec-st-changes" class="st-changes" hidden></button>
+    <button id="lec-st-ai" class="st-edit st-ai" hidden><svg aria-hidden="true"><use href="#i-ai"/></svg><span></span></button>
     <span class="tb-spacer"></span>
     <span id="lec-st-watch"></span>
   </footer>
@@ -613,9 +614,18 @@
       <label><input type="radio" name="ai_tool" value="opencode"><span><span translate="no">OpenCode</span><small>지시 파일 AGENTS.md — 터미널에서 opencode</small></span></label>
       <label><input type="radio" name="ai_tool" value="any"><span>여럿<small>이름을 'AI'로 — 요청 글이 도구마다의 파일과 폴더를 함께 적습니다</small></span></label>
     </div>
-    <!-- AI 도구에 건네는 것 (D159 — aisetup.js): 넣을 곳을 고르고, 바뀌는 파일과 지금 상태를 보인다. Lectern 은 쓰지 않는다 -->
-    <h4 class="set-sub">AI 도구에 건네는 것</h4>
-    <p class="set-note">요청 글을 보내면 AI 도구가 지금 상태를 알리고 물은 뒤 씁니다. Lectern 은 이 파일들을 쓰지 않고, 아래의 바뀌는 파일과 지금 상태를 보이려고 읽기만 합니다. 기본은 개인 폴더 — 이 PC 의 모든 폴더에서 듣습니다.</p>
+    <!-- {cli} 에 Lectern 알려 주기 (D159·D221 — aisetup.js): AI 도구에 넣어 두어 모든 대화에서 계속 읽히는 넷. 한눈에(지금 상태)와 모두 맞추기 요청,
+         그 아래 넷의 블록 — 넣을 곳을 고르고 바뀌는 파일을 보인다. Lectern 은 쓰지 않는다 (요청 글을 받은 AI 도구가 묻고 쓴다) -->
+    <h4 class="set-sub" id="lec-aiteach-title"></h4>
+    <p class="set-note" id="lec-aiteach-note"></p>
+    <div class="opt-block ai-overview" aria-labelledby="lec-aiov-title">
+      <span class="opt-head"><b id="lec-aiov-title">한눈에</b><small>넣어 두는 넷의 지금 상태입니다. 이름을 누르면 그 칸으로 갑니다. '모두 맞추기'는 없는 것·다른 것·예전 판만 차례로 맞추라는 요청 글 하나입니다 — 내 문체는 견본이 있어야 만들어 상태만 묻습니다</small></span>
+      <table id="lec-aiov" class="ai-ov" aria-labelledby="lec-aiov-title"><tbody></tbody></table>
+      <div class="opt-btns">
+        <button type="button" id="lec-aiall-prompt" class="text-btn">모두 맞추기 요청 복사</button>
+        <button type="button" id="lec-aiall-term" class="icon-btn small" title="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)" aria-label="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)"><svg><use href="#i-term"/></svg></button>
+      </div>
+    </div>
     <div class="opt-block" aria-labelledby="lec-aiguide-title">
       <span class="opt-head"><b id="lec-aiguide-title"></b><small id="lec-aiguide-desc"></small></span>
       <div class="opt-choice ai-where" role="radiogroup" aria-label="넣을 곳"><label><input type="radio" name="ai_scope_guide" value="all"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label><label><input type="radio" name="ai_scope_guide" value="folder"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label></div>
@@ -626,17 +636,6 @@
         <button type="button" id="lec-aiguide-term" class="icon-btn small" title="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)" aria-label="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)"><svg><use href="#i-term"/></svg></button>
         <button type="button" id="lec-aiguide-samples" class="text-btn" title="Lectern 둘러보기와 문서 쓰는 법이 든 예제 프로젝트를 탭으로 엽니다">예제 열기</button>
         <button type="button" id="lec-aiguide-raw" class="text-btn">원문 보기</button>
-      </div>
-    </div>
-    <div class="opt-block" aria-labelledby="lec-skills-title">
-      <span class="opt-head"><b id="lec-skills-title">PowerPoint·Word 스킬</b><small id="lec-skills-desc"></small></span>
-      <div class="opt-choice ai-where" role="radiogroup" aria-label="넣을 곳"><label><input type="radio" name="ai_scope_skills" value="all"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label><label><input type="radio" name="ai_scope_skills" value="folder"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label></div>
-      <div class="ai-files-head">바뀌는 파일</div>
-      <ul id="lec-skills-files" class="ai-files" aria-label="바뀌는 파일"></ul>
-      <div class="opt-btns">
-        <button type="button" id="lec-skills-prompt" class="text-btn"></button>
-        <button type="button" id="lec-skills-term" class="icon-btn small" title="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)" aria-label="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)"><svg><use href="#i-term"/></svg></button>
-        <button type="button" id="lec-skills-raw" class="text-btn">원문 보기</button>
       </div>
     </div>
     <div class="opt-block" aria-labelledby="lec-wstyle-title">
@@ -663,6 +662,29 @@
         <button type="button" id="lec-voice-raw" class="text-btn">원문 보기</button>
       </div>
     </div>
+    <div class="opt-block" aria-labelledby="lec-skills-title">
+      <span class="opt-head"><b id="lec-skills-title">PowerPoint·Word 스킬</b><small id="lec-skills-desc"></small></span>
+      <div class="opt-choice ai-where" role="radiogroup" aria-label="넣을 곳"><label><input type="radio" name="ai_scope_skills" value="all"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label><label><input type="radio" name="ai_scope_skills" value="folder"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label></div>
+      <div class="ai-files-head">바뀌는 파일</div>
+      <ul id="lec-skills-files" class="ai-files" aria-label="바뀌는 파일"></ul>
+      <div class="opt-btns">
+        <button type="button" id="lec-skills-prompt" class="text-btn"></button>
+        <button type="button" id="lec-skills-term" class="icon-btn small" title="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)" aria-label="그 요청 글을 터미널에 붙여 넣기 (Enter 는 누르지 않음)"><svg><use href="#i-term"/></svg></button>
+        <button type="button" id="lec-skills-raw" class="text-btn">원문 보기</button>
+      </div>
+    </div>
+    <!-- 만들게 하는 것 (D221): AI 가 안내를 읽고 Lectern 이 쓸 파일을 하나 만든다. 입구는 그 기능 옆 — 여기는 그 자리로 가는 목록만 -->
+    <h4 class="set-sub">만들게 하는 것</h4>
+    <p class="set-note">AI 도구가 Lectern 의 안내를 읽고 Lectern 이 쓸 파일을 하나 만듭니다. 입구는 그 기능 옆에 있습니다.</p>
+    <ul class="ai-makes">
+      <li><button type="button" class="ai-go" data-go="lec-mystyles-title">내 스타일</button><small>설정 '보기' — 화면 스타일 CSS (안내 styles.md)</small></li>
+      <li><button type="button" class="ai-go" data-go="lec-layouts-title">지면 틀</button><small>설정 '인쇄·내보내기' — PDF·html 의 출력 양식 (안내 layouts.md)</small></li>
+      <li><button type="button" class="ai-go" data-go="lec-dstyle-title">내 도해 스타일 · 내 색 조합</button><small>그림·차트 우클릭 '이 모양으로 내 도해 스타일 만들기…' (안내 diagram-styles.md)</small></li>
+      <li><button type="button" class="ai-go" id="lec-aimake-wstyle">새 글쓰기 스타일</button><small>글쓰기 스타일 '스타일 고르기…' 창의 '새 스타일 만들기' (안내 new-style.md)</small></li>
+      <li><span class="ai-makes-name">md 문서 스타일 · 슬라이드 템플릿</span><small>md 문서 스타일 창 · 템플릿 갤러리의 요청 단추 (안내 writing.md · slides.md)</small></li>
+    </ul>
+    <!-- Lectern 이 읽는 AI 기록 (D218): 가르치는 것이 아니라 Lectern 이 AI 도구의 기록을 읽는 설정 -->
+    <h4 class="set-sub">Lectern 이 읽는 AI 기록</h4>
     <label class="opt"><input type="checkbox" data-key="activity_claude"><span><b>한 일에 Claude 기록 쓰기</b><small>한 일(Alt+W)이 Claude Code 의 요청 기록·대화 기록(~/.claude)에서 세션 제목·요청 글·Claude 가 쓴 파일의 경로를 읽습니다 — 그 프로젝트에서 띄운 세션만, 읽기만 합니다. 끄면 파일 날짜만 보입니다</small></span></label>
     </section>
     <section class="set-sec" data-set="more" aria-labelledby="lec-set-more"><h3 id="lec-set-more">고급</h3>

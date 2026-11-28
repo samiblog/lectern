@@ -10,7 +10,7 @@ import { $, $$, toast, copyText } from './util.js';
 import { html, setHtml } from './html.js';
 import { t } from './i18n.js';
 import { aiTool, aiInfo, aiName, aiCli, voicePrompt } from './aitool.js';
-import { initAiSetup, refreshAiSetup, redrawAiSetup, guidePrompt, skillsPrompt, writingStylePrompt, chosenStyle } from './aisetup.js';
+import { initAiSetup, refreshAiSetup, redrawAiSetup, guidePrompt, skillsPrompt, writingStylePrompt, allPrompt, chosenStyle } from './aisetup.js';
 import { openStylePick } from './stylepick.js';
 import { openRaw } from './rawview.js';
 import { OPTIONAL_KINDS, setKindOn } from './tree.js';
@@ -136,6 +136,19 @@ function goSection(sec, smooth = true) {
   setActive(sec);
 }
 
+/** 그 칸(블록 머리의 id)으로 내리고 잠깐 빛낸다 — 다른 분류에 있어도 (D221) */
+function goBlock(id) {
+  const head = document.getElementById(id);
+  const block = /** @type {HTMLElement | null} */ (head?.closest('.opt-block, .opt-choice, .set-sec') || head);
+  if (!block) return;
+  const c = content();
+  c.scrollTo({ top: block.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - 8, behavior: 'smooth' });
+  block.classList.remove('ai-flash');
+  void block.offsetWidth;   // 다시 빛나게
+  block.classList.add('ai-flash');
+  setTimeout(() => block.classList.remove('ai-flash'), 1600);
+}
+
 /** 내린 자리의 절을 강조 — 맨 끝까지 내렸으면 마지막 절 */
 function onScroll() {
   const c = content();
@@ -207,7 +220,9 @@ export function applyAiNames() {
   const claude = aiTool() === 'claude';
   const text = (id, value) => { const el = $(id); if (el) el.textContent = value; };
   const tip = (id, value) => $(id)?.setAttribute('title', value);
-  text('#lec-aiguide-title', t('{cli} 에 Lectern 알려 주기', { cli }));
+  text('#lec-aiteach-title', t('{cli} 에 Lectern 알려 주기', { cli }));   // 넣어 두는 넷의 묶음 (D221)
+  text('#lec-aiteach-note', t('{cli} 에 넣어 두어 모든 대화에서 계속 읽히는 넷입니다 — 문서 규칙·글쓰기 스타일·내 문체·스킬. 요청 글을 보내면 {cli} 가 지금 상태를 알리고 물은 뒤 씁니다. Lectern 은 이 파일들을 쓰지 않고, 지금 상태와 바뀌는 파일을 보이려고 읽기만 합니다. 기본은 개인 폴더 — 이 PC 의 모든 폴더에서 듣습니다. 메뉴의 요청 글처럼 그때 건네는 안내는 넣어 두지 않아도 됩니다', { cli }));
+  text('#lec-aiguide-title', t('문서 규칙 (작성 안내 요약)'));
   text('#lec-aiguide-desc', t('Lectern 에서 잘 보이는 문서를 쓰는 규칙을 적은 작성 안내가 있습니다. 요청 글을 {cli} 에 붙이면 안내를 읽고 고른 곳에 규칙을 정리합니다 — 모든 폴더면 개인 폴더에, 한 폴더면 그 폴더의 {file} 에 그 폴더의 읽는 사람·목적을', { cli, file: ruleFile() }));
   text('#lec-skills-desc', t("pptx 와 Lectern 슬라이드를 오가는 스킬 둘과 md 문서를 Word 로 만드는 스킬 하나가 들어 있습니다 (Claude Code·Codex·Antigravity·OpenCode 가 함께 쓰는 SKILL.md 형식). 요청 글을 {cli} 에 붙이면 설치할지 먼저 묻습니다. 쓰는 말은 사용설명서의 '스킬' 문서와 예제 가이드 13 에 있습니다", { cli }));
   text('#lec-wstyle-desc', claude
@@ -217,6 +232,7 @@ export function applyAiNames() {
   for (const id of ['#lec-aiguide-prompt', '#lec-skills-prompt', '#lec-wstyle-prompt', '#lec-voice-prompt', '#lec-mystyles-prompt', '#lec-layouts-prompt']) text(id, t('{cli}용 요청 복사', { cli }));
   tip('#lec-layouts-prompt', t('틀 작성 안내의 위치와 저장할 폴더를 적은 요청 글 — {cli} 에 붙여 넣고 원하는 양식을 이어서 적습니다', { cli }));
   tip('#lec-aiguide-prompt', t('작성 안내의 위치를 적은 요청 글 — 작업할 프로젝트의 {cli} 에 붙여 넣습니다', { cli }));
+  tip('#lec-aiall-prompt', t('넷의 지금 상태를 한 표로 알리고 없는 것·다른 것·예전 판만 차례로 맞추라는 요청 글 — {cli} 에 붙여 넣습니다', { cli }));
   tip('#lec-skills-prompt', t('스킬의 위치를 적은 요청 글 — {cli} 에 붙여 넣습니다', { cli }));
   tip('#lec-wstyle-prompt', t('글쓰기 스타일 파일의 위치를 적은 요청 글 — {cli} 에 붙여 넣습니다', { cli }));
   tip('#lec-voice-prompt', t('내 문체 안내의 위치를 적은 요청 글 — {cli} 에 붙여 넣고 견본을 @경로로 이어서 적습니다', { cli }));
@@ -449,6 +465,19 @@ export function initSettings() {
     toast(await copyText(guidePrompt()) ? t('요청 글을 복사했습니다 — 작업할 프로젝트의 {cli} 에 붙여 넣으세요', { cli: aiCli() }) : t('복사하지 못했습니다'));
   });
   termButton('#lec-aiguide-term', guidePrompt);
+  $('#lec-aiall-prompt').addEventListener('click', async () => {   // 모두 맞추기 (D221)
+    toast(await copyText(allPrompt()) ? t('요청 글을 복사했습니다 — {cli} 에 붙여 넣으세요', { cli: aiCli() }) : t('복사하지 못했습니다'));
+  });
+  termButton('#lec-aiall-term', allPrompt);
+  box().addEventListener('click', (e) => {   // 한눈에의 이름·만들게 하는 것의 입구 — 그 칸으로 (D221)
+    const go = /** @type {HTMLElement} */ (e.target).closest('button[data-go]');
+    if (go) goBlock(go.dataset.go);
+  });
+  $('#lec-aimake-wstyle').addEventListener('click', openStylePick);   // 새 글쓰기 스타일은 고르기 창의 '새 스타일 만들기'에서
+  $('#lec-st-ai').addEventListener('click', () => {   // 새 판의 알림 (D221 — aisetup.checkAiNotice)
+    $('#lec-st-ai').hidden = true;
+    openSettings('ai');
+  });
   $('#lec-skills-prompt').addEventListener('click', async () => {
     toast(await copyText(skillsPrompt()) ? t('요청 글을 복사했습니다 — {cli} 에 붙여 넣으세요', { cli: aiCli() }) : t('복사하지 못했습니다'));
   });

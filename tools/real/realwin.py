@@ -65,6 +65,7 @@ def free_port():
 def launch(proj, config):
     """앱을 창으로 띄운다 (EXE 가 있으면 그것을, 없으면 소스의 app.py) — (proc, 원격 디버깅 포트)"""
     cdp = free_port()
+    mark_seen(config)
     env = os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8',
                         'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': f'--remote-debugging-port={cdp}'}
     cmd = [EXE, str(proj)] if EXE else [sys.executable, str(REPO / 'app.py'), str(proj)]
@@ -123,3 +124,19 @@ def open_doc(page, path):
     ok = wait(lambda: page.evaluate(f'({READY})({json.dumps(path)})'), 40)
     page.wait_for_timeout(600)
     return ok
+
+
+def mark_seen(config):
+    """새 판의 알림(D221 — 새 Lectern 을 처음 켤 때 한 번, AI 에 넣어 둔 것 가운데 맞출 것)을 이미 본 것으로 — 점검이 우연히 그 알림을 맞지 않게.
+    설정 파일에 ai_seen 이 없을 때만 이 판을 적는다 (알림을 보는 점검은 ai_seen 을 스스로 적는다). JSON 객체가 아닌 설정 파일은 그대로 둔다"""
+    import json as _json
+    import re as _re
+    ver = _re.search(r"__version__\s*=\s*'([^']+)'", (Path(__file__).resolve().parents[2] / 'lectern' / '__init__.py').read_text(encoding='utf-8')).group(1)
+    cfg = Path(config) / 'config.json'
+    try:
+        data = _json.loads(cfg.read_text(encoding='utf-8-sig')) if cfg.is_file() else {}
+    except ValueError:
+        return
+    if isinstance(data, dict) and 'ai_seen' not in data:
+        data['ai_seen'] = ver
+        cfg.write_text(_json.dumps(data, ensure_ascii=False), encoding='utf-8')

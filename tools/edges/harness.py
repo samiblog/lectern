@@ -156,6 +156,7 @@ def serve(proj, config, env=None):
         s.bind(('127.0.0.1', 0))
         port = s.getsockname()[1]
     Path(config).mkdir(parents=True, exist_ok=True)
+    mark_seen(config)
     _server_log = Path(config) / 'server.log'
     log = _server_log.open('w', encoding='utf-8', errors='replace')
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--browser', '--port', str(port), str(proj)], cwd=ROOT,
@@ -211,3 +212,19 @@ def report():
         print('--- 화면의 오류 (끝 10개)')
         print('\n'.join(_page_errors[-10:]))
     sys.exit(1 if fails else 0)
+
+
+def mark_seen(config):
+    """새 판의 알림(D221 — 새 Lectern 을 처음 켤 때 한 번, AI 에 넣어 둔 것 가운데 맞출 것)을 이미 본 것으로 — 점검이 우연히 그 알림을 맞지 않게.
+    설정 파일에 ai_seen 이 없을 때만 이 판을 적는다 (알림을 보는 점검은 ai_seen 을 스스로 적는다). JSON 객체가 아닌 설정 파일은 그대로 둔다"""
+    import json as _json
+    import re as _re
+    ver = _re.search(r"__version__\s*=\s*'([^']+)'", (Path(__file__).resolve().parents[2] / 'lectern' / '__init__.py').read_text(encoding='utf-8')).group(1)
+    cfg = Path(config) / 'config.json'
+    try:
+        data = _json.loads(cfg.read_text(encoding='utf-8-sig')) if cfg.is_file() else {}
+    except ValueError:
+        return
+    if isinstance(data, dict) and 'ai_seen' not in data:
+        data['ai_seen'] = ver
+        cfg.write_text(_json.dumps(data, ensure_ascii=False), encoding='utf-8')

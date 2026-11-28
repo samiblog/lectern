@@ -306,6 +306,7 @@ EN: dict[str, str] = {
     '선택돼 있던 프로젝트 탭의 순번 (0부터)': 'Index of the selected project tab (from 0)',
     '한 일이 Claude Code 의 기록(요청·대화 기록)을 읽는지 — 끄면 파일 날짜만': 'Whether Activity reads the Claude Code records (prompt and conversation history) — off means file dates only',
     "설정 창 'AI 도구'": "Settings 'AI tool'",
+    'AI 에 넣어 둔 것의 새 판 알림을 마지막으로 본 Lectern 판 (D221) — 새 판을 처음 켤 때 한 번 본다': 'The last Lectern version for which the notice about updating things kept in your AI was checked (D221) — checked once on the first start of a new version',
     "설정 창 '보기'": "Settings 'View'",
     "설정 창 '인쇄·내보내기'": "Settings 'Print and export'",
     "설정 창 '일반'": "Settings 'General'",

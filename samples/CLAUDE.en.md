@@ -2,6 +2,8 @@
 
 People read and edit in place this project's documents with **Lectern** (an Integrated Research Work Environment for Windows, centred on Markdown, where people work together with AI). Follow these rules when writing or editing documents. The full rules are in Lectern's writing guide (`web/help/writing.en.md` — 'Teach Claude Code about Lectern' in Lectern's settings shows the path).
 
+<!-- lectern-summary: 3 -->
+
 ## Writing first
 
 - In this sample, the research notes and the weekly report are read by a buyer at a company that purchases copper, who uses them to decide when and how much to buy next quarter (the sample's assumption — if a request names another reader, follow that reader). Before writing, decide what that reader must judge.

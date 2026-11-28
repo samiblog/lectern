@@ -20,7 +20,7 @@
 | Other windows | Open separate windows and slide windows follow within a second or two. The same happens when you edit the settings file in an editor and save it |
 | View settings changed only in a separate window (text size and so on) | Stay in that window only. They follow when another window changes that setting |
 | md document style · notes · the last place you read | Belong to that folder or document |
-| **What you hand to the AI tool** under 'AI tool' | Not Lectern settings but files of the AI tool (Claude Code and others) |
+| **Teach Claude Code about Lectern** under 'AI tool' | Not Lectern settings but files of the AI tool (Claude Code and others) |
 
 ## General
 
@@ -70,21 +70,24 @@ Paper and PDF come out in a report format regardless of the screen style. Margin
 
 ## AI tool
 
-The upper part, **Lectern settings**, belongs to Lectern; the lower part, **What you hand to the AI tool**, is the AI tool's files. The names of buttons and requests follow the AI tool you use.
+Four small headings — **Lectern settings** (the AI tool) belongs to Lectern, **Teach Claude Code about Lectern** (the four kept items) is the AI tool's files, **Things the AI makes** points to the ways in elsewhere, and **AI records Lectern reads** is Activity's setting. Names and requests follow the AI tool you use. What goes where is in [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md).
 
 | Setting | What you choose | More |
 |---|---|---|
 | AI tool | Claude Code (default) · Codex · Antigravity · OpenCode · Several. Names on screen ('Send to Codex') and the instruction file and skill folder that requests mention follow it. Lectern does not run the tool | [Working with AI tools](7-working-with-ai-tools.en.md) |
-| Teach Claude Code about Lectern | Where it goes (All folders (personal) · Only the ○○ folder) → copy a request to read the writing guide and write up its rules · ▣ · **Open samples** | [Sending and requests](7.2-sending-and-requests.en.md) |
-| PowerPoint and Word skills | Where they go → a request to install only the ones that are missing or different | [Skills](7.3-skills.en.md) |
+| At a glance | The current state of the four kept items — Up to date · To update · None · Not checked. Click a name to go to its section. **Copy 'update all' request** · ▣ — one request to update only what is missing, different or older, in turn | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md#at-a-glance-and-update-all) |
+| Document rules (writing guide summary) | Where it goes (All folders (personal) · Only the ○○ folder) → copy a request to read the writing guide and write up its rules · ▣ · **Open samples** | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md) |
 | Writing style | **Choose a style…** → where it is on (Turn on in ○○ · Turn on in all folders · Turn off in ○○) → a request to install it and turn it on. Codex · Antigravity · OpenCode get it as a 'Writing' section in the personal instruction file or that folder's AGENTS.md | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |
-| Use Claude records in Activity | When on (default), Activity reads that project's session titles · typed prompts · paths of written files from Claude Code's records. When off, file dates only | [Activity](8-activity.en.md) |
 | My voice | A request to make your voice note (one in your personal folder) from writing you wrote yourself — add the samples as `@paths` at the end | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |
+| PowerPoint and Word skills | Where they go → a request to install only the ones that are missing or different | [Skills](7.3-skills.en.md) |
+| Things the AI makes | My styles · page layouts · my diagram styles · a new writing style — click to go to that section or window | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md#made) |
+| Use Claude records in Activity | When on (default), Activity reads that project's session titles · typed prompts · paths of written files from Claude Code's records. When off, file dates only | [Activity](8-activity.en.md) |
 
-| What you hand to the AI tool | What happens |
+| Teaching | What happens |
 |---|---|
 | When you choose where it goes | **Files that change** below shows the full path and what will happen (Create · Change · Unchanged · Add section · Write one value · Move) |
 | How things stand | Lectern only reads a few fixed files in your personal folder (`~/.claude` and others) and the open folder — from a settings file, only the `outputStyle` value |
+| First start of a new version | If something needs updating, it tells you once and shows an **Update AI guides** button on the status bar — once per version |
 | Who writes the files | The AI tool that gets the request, after it tells you how things stand and asks |
 | Writing inside `.claude` | Claude Code asks permission once more — allow it if it matches what Files that change showed |
 
@@ -134,5 +137,6 @@ Settings are kept in `%APPDATA%\Lectern`. They stay when you uninstall Lectern, 
 | Document | What |
 |---|---|
 | [When files change](10.2-when-files-change.en.md) | The only place Lectern writes on its own is the settings folder |
-| [Working with AI tools](7-working-with-ai-tools.en.md) | What you hand to the AI tool · what differs per tool |
+| [Working with AI tools](7-working-with-ai-tools.en.md) | What differs per tool |
+| [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md) | Kept · made · handed over — guide, where it is handed over, what it does |
 | [Troubleshooting](10.3-troubleshooting.en.md) | Settings file errors · when web images do not show |

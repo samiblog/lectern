@@ -90,11 +90,11 @@ try:
         check('머리의 한 줄', text(page, '#lec-settings .set-scope') == '여기의 설정은 Lectern 전체에 듣습니다 — 모든 폴더와 창')
         page.click('#lec-settings .set-nav button[data-set="ai"]')
         subs = page.evaluate("() => [...document.querySelectorAll('#lec-settings .set-sub')].map((h) => h.textContent)")
-        check('AI 도구 분류의 두 작은 제목', subs == ['Lectern 설정', 'AI 도구에 건네는 것'], subs)
+        check('AI 도구 분류의 작은 제목 — 넣어 두는 것·만들게 하는 것·읽는 기록 (D221)', subs == ['Lectern 설정', 'Claude Code 에 Lectern 알려 주기', '만들게 하는 것', 'Lectern 이 읽는 AI 기록'], subs)
         checked = lambda name: page.evaluate(f"() => document.querySelector('#lec-settings input[name=\"{name}\"]:checked')?.value")  # noqa: E731
         check('기본: 알려 주기·스킬은 모든 폴더, 글쓰기 스타일은 이 폴더에서', [checked('ai_scope_guide'), checked('ai_scope_skills'), checked('ai_style_where')] == ['all', 'all', 'folder'])
         labs = page.evaluate("() => [...document.querySelectorAll('#lec-settings .ai-where')].map((g) => [...g.querySelectorAll('label:not([hidden]) .ai-lab')].map((x) => x.textContent))")
-        check('단추 이름에 폴더 이름', labs == [['모든 폴더 (개인)', '보고서 폴더만'], ['모든 폴더 (개인)', '보고서 폴더만'], ['보고서 폴더에서 켜기', '모든 폴더에서 켜기', '보고서 폴더에서 끄기']], labs)
+        check('단추 이름에 폴더 이름 — 문서 규칙·글쓰기 스타일·스킬 차례 (D221)', labs == [['모든 폴더 (개인)', '보고서 폴더만'], ['보고서 폴더에서 켜기', '모든 폴더에서 켜기', '보고서 폴더에서 끄기'], ['모든 폴더 (개인)', '보고서 폴더만']], labs)
         check('고른 것의 설명이 아래에', '이 PC 의 모든 폴더에서 읽힙니다' in page.inner_text('#lec-settings .ai-where >> nth=0 >> xpath=..'))
 
         print('[바뀌는 파일 — 지금 상태]')

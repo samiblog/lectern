@@ -200,3 +200,20 @@ def test_scope_settings_are_checked(app_client):
     client.post('/api/config', json={'ai_scope_guide': 'folder', 'ai_scope_skills': 'everywhere', 'ai_style_where': 'off'})
     c = client.get('/api/config').get_json()
     assert c['ai_scope_guide'] == 'folder' and c['ai_scope_skills'] == 'all' and c['ai_style_where'] == 'off'
+
+
+def test_samples_carry_the_summary_mark():
+    """예제의 CLAUDE.md 는 프로젝트에 맞게 줄인 요약의 본보기 — 요약의 판 표시를 지금 판으로 단다 (D221). 판을 올리면 예제도 함께 맞춘다.
+    없으면 예제를 연 설정 창·새 판의 알림이 예제를 '예전 판' 으로 본다"""
+    root = web_dir().parent / 'samples'
+    for name in ('CLAUDE.md', 'CLAUDE.en.md'):
+        assert aistatus.summary_of(root / name) == aistatus.SUMMARY_NOW, name
+
+
+def test_seen_version_is_a_client_key(app_client):
+    """새 판의 알림을 본 판 (D221 — ai_seen): 화면이 적는다, 글자만"""
+    client, st, home, proj = app_client
+    client.post('/api/config', json={'ai_seen': '0.115.0'})
+    assert client.get('/api/config').get_json()['ai_seen'] == '0.115.0'
+    client.post('/api/config', json={'ai_seen': 115})
+    assert client.get('/api/config').get_json()['ai_seen'] == '0.115.0'

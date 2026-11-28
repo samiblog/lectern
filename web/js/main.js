@@ -35,6 +35,7 @@ import {
   initTabs, loadTabs, chooseAndOpen, closeCurrentTab, cycleTab, selectTabAt, ensureLoaded, openSamples,
 } from './tabs.js';
 import { initSettings, openSettings, closeSettings } from './settings.js';
+import { checkAiNotice } from './aisetup.js';
 import { initRaw, closeRaw } from './rawview.js';
 import { initStylePick, closeStylePick } from './stylepick.js';
 import { initDiagramPick, closeDiagramPick, loadMyDiagrams } from './diagrampick.js';
@@ -635,6 +636,7 @@ async function boot() {
 
   await loadTabs();
   startWatch();
+  if (!solo) setTimeout(checkAiNotice, 1500);   // 새 판을 처음 켤 때 한 번 — AI 에 넣어 둔 것 가운데 맞출 것 (D221). 시작을 늦추지 않게 뒤에서
 }
 
 boot();

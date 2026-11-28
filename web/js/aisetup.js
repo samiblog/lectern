@@ -1,11 +1,12 @@
-// AI 도구에 건네는 것 (D159): 설정 창 'AI 도구' 분류의 아래쪽 — Lectern 작성 안내 요약, PowerPoint·Word 스킬, 글쓰기 스타일, 내 문체.
+// {cli} 에 Lectern 알려 주기 (D159·D221): 설정 창 'AI 도구' 분류 — AI 도구에 넣어 두는 넷: 문서 규칙(작성 안내 요약), 글쓰기 스타일, 내 문체, PowerPoint·Word 스킬.
+// 한눈에(넷의 지금 상태)와 모두 맞추기(요청 글 하나), 새 판을 처음 켤 때의 알림(checkAiNotice)도 여기에.
 // 넣을 곳은 사람이 고른다 (설정 ai_scope_guide·ai_scope_skills·ai_style_where — 기본은 개인 폴더, 글쓰기 스타일을 켜는 곳은 그 폴더).
 // 보내기 전에 '바뀌는 파일'(전체 경로와 무엇을 하는지)을 보이고, 같은 것을 요청 글에도 적는다. 지금 상태는 서버가 정해진 파일만 읽어 준다
 // (/api/ai-status — aistatus.py). Lectern 은 이 파일들을 쓰지 않는다 — 요청 글을 받은 AI 도구가 지금 상태를 알리고 물은 뒤 쓴다 (D57·D98·D132·D148).
 
 import { S } from './store.js';
 import { getJSON, saveConfig } from './api.js';
-import { $, $$ } from './util.js';
+import { $, $$, toast } from './util.js';
 import { html, setHtml } from './html.js';
 import { t } from './i18n.js';
 import { AI_TOOLS, aiTool, aiInfo, aiCli } from './aitool.js';
@@ -200,6 +201,96 @@ function labels() {
   };
 }
 
+// ---- 한눈에 (D221) — 넣어 두는 넷의 지금 상태. 설정 창의 표와 새 판의 알림이 함께 쓴다 --------------------------------
+
+/** 상태의 이름 — ok 맞음, old 맞출 것(예전 판·Lectern 의 것과 다름), none 없음, tool 확인하지 않는 도구, wait·unknown 받기 전·못 받음 */
+const STATES = () => ({ ok: t('맞음'), old: t('맞출 것'), none: t('없음'), tool: t('확인하지 않음'), wait: t('확인 중…'), unknown: t('확인하지 못함') });
+const RANK = { old: 3, ok: 2, none: 1 };
+const worse = (a, b) => ((RANK[b] || 0) > (RANK[a] || 0) ? b : a);
+const isOld = (r, st) => !!(r?.exists && r.lectern && st?.summary_now && (r.summary || 0) < st.summary_now);
+/** 이 폴더도 볼지 — 열린 폴더가 보기만 하는 폴더(예제)가 아닐 때 */
+const folderOf = (st) => (st?.project && canFolder() ? st.project : null);
+
+function guideState(st) {
+  const parts = [];
+  let state = 'none';
+  const r = st.rules;
+  if (r?.exists && r.lectern) {
+    state = isOld(r, st) ? 'old' : 'ok';
+    parts.push(t('모든 폴더: {v}', { v: state === 'old' ? t('예전 판') : t('판 {n}', { n: r.summary }) }));
+  } else parts.push(t('모든 폴더: 없음'));
+  const proj = folderOf(st);
+  for (const f of proj?.rules || []) {
+    if (!f.exists || !f.lectern) continue;
+    const s = isOld(f, st) ? 'old' : 'ok';
+    state = worse(state, s);
+    parts.push(t('{name} 폴더의 {file}: {v}', { name: proj.name, file: f.path.split(/[\\/]/).pop(), v: s === 'old' ? t('예전 판') : t('판 {n}', { n: f.summary }) }));
+  }
+  return { state, text: parts.join(' · ') };
+}
+
+function styleState(st) {
+  const c = st.claude;
+  if (!c) return { state: 'tool', text: t("{cli} 는 지시 파일의 '글쓰기' 절 — Lectern 이 확인하지 않습니다", { cli: aiCli() }) };
+  const parts = [];
+  let state = 'none';
+  for (const s of Object.values(c.styles || {})) {
+    if (s.state === 'missing') continue;
+    state = worse(state, s.state === 'differs' ? 'old' : 'ok');
+    parts.push(`${s.name}: ${s.state === 'differs' ? t('Lectern 의 것과 다름') : t('같음')}`);
+    if (s.voice) {
+      state = 'old';
+      parts.push(t("끝에 옮길 '내 문체' 절"));
+    }
+  }
+  for (const s of c.other_styles || []) parts.push(t('{name} (내 스타일)', { name: s.name }));
+  if (!parts.length) parts.push(t('설치한 스타일 없음'));
+  const proj = folderOf(st);
+  const on = [c.settings?.user?.value ? t('모든 폴더 {value}', { value: c.settings.user.value }) : '',
+    proj?.settings?.local?.value || proj?.settings?.shared?.value ? t('{name} 폴더 {value}', { name: proj.name, value: proj.settings.local?.value || proj.settings.shared.value }) : ''].filter(Boolean);
+  parts.push(on.length ? t('켜진 곳: {where}', { where: on.join(' · ') }) : t('켜진 곳 없음'));
+  return { state, text: parts.join(' · ') };
+}
+
+function voiceState(st) {
+  const c = st.claude;
+  if (!c) return { state: 'tool', text: t("{cli} 는 지시 파일의 '내 문체' 절 — Lectern 이 확인하지 않습니다", { cli: aiCli() }) };
+  return c.voice ? { state: 'ok', text: t('있음 — {path}', { path: c.voice }) } : { state: 'none', text: t('없음 — 내가 쓴 글을 견본으로 만듭니다') };
+}
+
+function skillsState(st) {
+  const count = (items) => {
+    const n = { same: 0, differs: 0, missing: 0 };
+    for (const v of Object.values(items || {})) if (v in n) n[v] += 1;
+    return n;
+  };
+  const say = (n) => (n.same === SKILLS.length ? t('셋 모두 같음') : n.missing === SKILLS.length ? t('없음')
+    : [n.same ? t('같음 {n}', { n: n.same }) : '', n.differs ? t('다름 {n}', { n: n.differs }) : '', n.missing ? t('없음 {n}', { n: n.missing }) : ''].filter(Boolean).join(' · '));
+  const mine = count(st.skills?.items);
+  let state = mine.differs ? 'old' : mine.same ? 'ok' : 'none';
+  const parts = [t('모든 폴더: {v}', { v: say(mine) })];
+  const proj = folderOf(st);
+  const here = count(proj?.skills?.items);
+  if (here.same || here.differs) {   // 그 폴더에 넣은 것이 있을 때만
+    state = worse(state, here.differs ? 'old' : 'ok');
+    parts.push(t('{name} 폴더: {v}', { name: proj.name, v: say(here) }));
+  }
+  return { state, text: parts.join(' · ') };
+}
+
+/** 넣어 두는 넷 — [{key, name, state, text}]. key 는 그 블록의 이름 (lec-<key>-title) */
+export function overview(st = now) {
+  const items = [['aiguide', t('문서 규칙'), guideState], ['wstyle', t('글쓰기 스타일'), styleState], ['voice', t('내 문체'), voiceState], ['skills', t('PowerPoint·Word 스킬'), skillsState]];
+  return items.map(([key, name, fn]) => (st ? { key, name, ...fn(st) } : { key, name, state: st === undefined ? 'wait' : 'unknown', text: '' }));
+}
+
+function renderOverview() {
+  const el = $('#lec-aiov tbody');
+  if (!el) return;
+  const names = STATES();
+  setHtml(el, overview().map((r) => html`<tr class="ai-ov-${r.state}"><th><button type="button" class="ai-go" data-go="lec-${r.key}-title">${r.name}</button></th><td><span class="ai-ov-state">${names[r.state]}</span> ${r.text}</td></tr>`));
+}
+
 /** 넣을 곳 단추의 이름·설명과 고른 것, 바뀌는 파일 */
 function renderAll() {
   const names = labels();
@@ -223,6 +314,7 @@ function renderAll() {
   $('#lec-wstyle-warn').hidden = !(claude() && scope('wstyle') === 'all');
   $('#lec-wstyle-chosen').textContent = t('고른 스타일: {name}', { name: claude() && scope('wstyle') === 'off' ? t('Claude Code 기본') : styleName() });
   styleNow();
+  renderOverview();
 }
 
 /** 설정 창을 열 때·도구나 탭이 바뀔 때: 지금 상태를 다시 받아 그린다 (받는 동안은 '확인 중…') */
@@ -319,6 +411,52 @@ export function writingStylePrompt() {
   const target = where === 'all' ? t('네 개인 지시 파일') : t('이 프로젝트의 AGENTS.md');
   return t("Lectern 에 글쓰기 규칙이 들어 있어: {file} (Claude Code 의 출력 스타일 형식으로 쓴 파일이야). 먼저 그 파일을 읽고 무엇이 바뀌는지 짧게 알려 줘. 네가 Claude Code 면 ~/.claude/output-styles/ 에 같은 파일 이름으로 설치할지 묻고, 켜는 것은 보고서를 쓰는 폴더에서 /output-style 로 고르라고 알려 줘 (코드를 쓰는 폴더에서는 개발 지침이 빠진다). 다른 도구면 {target} 에 넣을지 물어보고, 내가 그렇다고 하면 맨 앞 설정(--- 사이)은 빼고 본문을 '글쓰기' 절로 넣어 (본문의 ## 제목은 ### 로 한 단계 내리고, 그 절이 이미 있으면 바꿀지 다시 물어봐). 어느 쪽이든 있던 것을 바꿀 때 '내 문체' 부분은 그대로 남겨.",
     { file, target });
+}
+
+/** 내 문체 — 모두 맞추기에서는 있는지만 (만드는 것은 사람이 쓴 견본이 있어야 한다 — D148) */
+function voiceCheckPrompt() {
+  const one = aiInfo();
+  const where = !one
+    ? t("내 문체 노트 (Claude Code 는 ~/.claude/rules/내-문체.md, 다른 도구는 개인 지시 파일의 '내 문체' 절)")
+    : claude() ? t('내 문체 노트 {path}', { path: voicePath() }) : t("내 개인 지시 파일 {file} 의 '내 문체' 절", { file: one.rules });
+  return t('{where} 가 있는지만 알려 줘 — 만드는 것은 내가 쓴 글이 견본으로 있어야 하니 여기서는 하지 마.', { where });
+}
+
+/**
+ * 모두 맞추기 (D221): 넣어 두는 넷을 요청 글 하나로 — 먼저 넷의 지금 상태를 한 표로, 그다음 없는 것·다른 것·예전 판만 차례로 하나씩 보이고 묻게.
+ * 넷의 요청 글을 그대로 잇는다 (고른 넣을 곳·도구를 따른다)
+ */
+export function allPrompt() {
+  const head = t('{cli} 에 Lectern 을 알려 둔 것을 한 번에 맞추려고 해 — (1) 문서 규칙 (작성 안내 요약) (2) 글쓰기 스타일 (3) PowerPoint·Word 스킬 (4) 내 문체. 먼저 넷의 지금 상태를 확인해 한 표로 알려 줘 — 있는지, Lectern 의 것과 같은지, 예전 판인지. 그다음 없는 것·다른 것·예전 판인 것만 (1) 부터 차례로, 하나씩 넣을 글이나 바뀌는 것을 보여 주고 물은 뒤 해. 같은 것은 그대로 두고, 내가 건너뛰라고 하면 다음으로 넘어가. 하나하나는 아래대로.',
+    { cli: aiCli() });
+  return [head, `(1) ${guidePrompt()}`, `(2) ${writingStylePrompt()}`, `(3) ${skillsPrompt()}`, `(4) ${voiceCheckPrompt()}`].join(' ');
+}
+
+// ---- 새 판의 알림 (D221) — 새 Lectern 을 처음 켤 때 한 번: 넣어 둔 것 가운데 맞출 것이 있으면 알리고 상태줄에 단추 ------------------
+
+const version = () => document.querySelector('meta[name="lec-version"]')?.content || '';
+
+/**
+ * 판마다 한 번 (설정 ai_seen — Lectern 이 기록). 읽는 파일은 설정 창의 지금 상태와 같다 (aistatus — 개인 폴더와 지금 폴더의 정해진 파일, 읽기만).
+ * 아무것도 넣어 두지 않았으면 알리지 않는다
+ */
+export async function checkAiNotice() {
+  const ver = version();
+  if (!ver || S.config?.ai_seen === ver) return;
+  let st;
+  try {
+    st = await getJSON(`/api/ai-status${S.tab ? `?p=${encodeURIComponent(S.tab.id)}` : ''}`);
+  } catch {
+    return;   // 다음에 켤 때 다시
+  }
+  await saveConfig({ ai_seen: ver });
+  const old = overview(st).filter((r) => r.state === 'old');
+  if (!old.length) return;
+  const btn = $('#lec-st-ai');
+  btn.querySelector('span').textContent = t('AI 안내 맞추기 {n}', { n: old.length });
+  btn.title = [t('새 Lectern 의 안내가 바뀌었습니다 — 누르면 설정의 AI 도구로'), ...old.map((r) => `· ${r.name} — ${r.text}`)].join('\n');
+  btn.hidden = false;
+  toast(t('Lectern 의 안내가 바뀌었습니다 — AI 에 넣어 둔 것 {n}개를 맞출 때입니다 (상태줄 단추)', { n: old.length }), '', 9000);
 }
 
 // ---- 고르기 --------------------------------------------------------------------------------------------

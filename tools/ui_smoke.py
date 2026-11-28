@@ -204,7 +204,7 @@ def run(headed: bool) -> None:
     # 차트 예제의 CSV(docs/data)는 [차트] 점검 동안만 둔다 — '자료' 목록·거르기 점검은 위의 파일만 센다
     shutil.rmtree(work / 'docs' / 'data')
     port = free_port()
-    env = os.environ | {'LECTERN_CONFIG_DIR': str(tmp / 'config')}
+    env = os.environ | {'LECTERN_CONFIG_DIR': str(tmp / 'config'), 'LECTERN_HOME': str(tmp / 'home')}   # 빈 개인 폴더 — 이 PC 의 ~/.claude 를 읽지 않게 (새 판의 알림 D221 도 뜨지 않는다)
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--browser', '--port', str(port), str(work)],
                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f'http://127.0.0.1:{port}/'
@@ -4032,7 +4032,7 @@ def run_english(headed: bool) -> None:
     cfg.mkdir()
     (cfg / 'config.json').write_text('{"language": "en"}', encoding='utf-8')
     port = free_port()
-    env = os.environ | {'LECTERN_CONFIG_DIR': str(cfg)}
+    env = os.environ | {'LECTERN_CONFIG_DIR': str(cfg), 'LECTERN_HOME': str(tmp / 'home')}
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--browser', '--port', str(port), str(work)],
                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f'http://127.0.0.1:{port}/'
