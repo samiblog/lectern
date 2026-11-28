@@ -1,5 +1,5 @@
 """리서치 지도 (D219) — 실제 창(WebView2)에서: 지도 문서의 글 위 막대(질문·연결·빈 곳), [Claude 에 요청 ▾] 의 단계 넷, 연결을 눌러 그 문서로,
-자료를 열면 상태줄 '리서치 2'(두 지도가 한 자료를 — 소유하지 않음), '작업' › 리서치, 인쇄 미리보기에 막대가 없음(화면의 print 매체), 파일은 그대로.
+자료를 열면 상태줄 '리서치 2'(두 지도가 한 자료를 — 소유하지 않음), 사이드바 리서치 탭(D220 — '작업' › 리서치는 걷었다), 인쇄 미리보기에 막대가 없음(화면의 print 매체), 파일은 그대로.
 요청 글은 누르지 않는다 (실제 터미널에 들어간다 — 글은 가장자리 점검 research·scen_115 가 본다).
   python tools/real/real115.py [--exe <Lectern.exe>]   (없으면 소스의 app.py)"""
 import json
@@ -55,11 +55,12 @@ try:
         page.on('pageerror', lambda e: errors.append(str(e)[:300]))
         page.evaluate("() => import('/static/js/store.js').then((m) => { window.__S = m.S; })")
 
-        print("['작업' › 리서치]")
-        page.click('#lec-work-head')
-        kinds = R.wait(lambda: (k := page.evaluate("() => [...document.querySelectorAll('#lec-work .kind-head')].map((b) => b.dataset.kind + ':' + (b.querySelector('.n')?.textContent || ''))")) and k[0].startswith('research') and k, 15)
-        R.check('리서치 2 — 맨 앞', kinds and kinds[0] == 'research:2', kinds)
-        page.click('#lec-work-head')
+        print('[사이드바 리서치 탭 (D220)]')
+        R.check("'작업' 묶음에 리서치가 없다", page.evaluate("() => !document.querySelector('#lec-work .kind-head[data-kind=\"research\"]')"))
+        page.click('#lec-sidebar [data-tab="basket"]')
+        rows = R.wait(lambda: (r := page.evaluate("() => [...document.querySelectorAll('#lec-basket-list .bk-group')].map((x) => x.querySelector('.label').textContent)")) and len(r) >= 2 and r, 15)
+        R.check('리서치 둘 — 근거함 없이도 묶음 줄', rows == ['AI 확산과 한국 수출', '반도체 가격'], rows)
+        page.click('#lec-sidebar [data-tab="files"]')
 
         print('[지도 막대]')
         page.evaluate("() => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: '리서치/수출.md' }))")
