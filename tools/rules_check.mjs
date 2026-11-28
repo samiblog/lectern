@@ -103,6 +103,10 @@ const notes = await load('web/js/notesdata.js');
   say('한 일 표 점검', r.fails, r.n);
 }
 {
+  const r = cases('tools/edges/research_cases.js', await load('web/js/researchdata.js'));   // 리서치 지도 (D219)
+  say('리서치 지도 표 점검', r.fails, r.n);
+}
+{
   const r = cases('tools/edges/impress_cases.js', await load('web/js/impresslayout.js'));
   say('html 로 전환의 장 자리 표 점검', r.fails, r.n);
 }

@@ -22,6 +22,7 @@ import { gatherOn, leaveGather } from './gather.js';
 import { openPrint, printDoc, canSavePdf, canExportHtml } from './printdoc.js';
 import { aiName, reviewPrompt, voicePrompt, uncolorPrompt } from './aitool.js';
 import { solo } from './solo.js';
+import { isMapPath, mapAt, researchMenuItems, newResearchItem } from './research.js';
 
 const shown = (id) => !$(id).hidden;
 
@@ -162,6 +163,7 @@ function aiItems() {
   if (path) {
     const ref = `@${path}`;
     items.push({ label: t('이 문서 가리키기 ({ref})', { ref }), tip: t('문서의 위치를 터미널에 넣습니다 — 이어서 할 말을 적으세요'), action: () => emit('term-paste', `${ref} `) });
+    if (cur.type === 'doc' && isMapPath(S.tab, path) && mapAt(S.tab, path)) items.push('-', ...researchMenuItems(mapAt(S.tab, path)), '-');   // 리서치 지도 (D219)
     if (cur.type === 'doc' && isMd(path)) {
       const deck = ['lec-marp', 'lec-deck'].some((c) => S.pane.view.classList.contains(c));
       items.push({ label: t('다듬기 점검 요청'), tip: t('{ai} 에게 틀린 말과 읽기 어려운 곳을 표로 먼저 찾아 달라는 요청 — 터미널에 (Enter 는 누르지 않음)', { ai }),
@@ -182,6 +184,7 @@ function aiItems() {
   } else {
     items.push({ header: t('문서를 열면 그 문서에 쓸 요청이 나옵니다') });
   }
+  if (S.tab && !S.tab.readonly) items.push('-', newResearchItem());   // 리서치 지도는 Claude 가 만든다 (D219 — 1판)
   if (!solo) items.push('-', { label: t('AI 도구 설정…'),   // 설정은 메인 창에 (D95)
     tip: t('쓰는 AI 도구, 작성 안내·글쓰기 스타일·스킬 알려 주기'), action: () => emit('open-settings', 'ai') });
   return items;

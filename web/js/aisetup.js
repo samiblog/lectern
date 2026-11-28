@@ -78,7 +78,7 @@ const perTool = (pick) => Object.values(AI_TOOLS).map((x) => ({ act: 'tool', pat
 
 /** 예전 판의 요약 (0.113.2 — 요약 맨 위의 판 표시가 없거나 작다): 그림·차트에 색을 적지 않는다는 규칙 등이 없다 */
 const oldSummary = (r) => !!(r?.exists && r.lectern && now?.summary_now && (r.summary || 0) < now.summary_now);
-const OLD = () => t('예전 판의 요약 — 그림·차트의 색 규칙 등이 없습니다. 요청 글로 새 요약으로 바꿉니다');
+const OLD = () => t('예전 판의 요약 — 그 뒤에 더한 규칙(그림·차트의 색, 리서치 지도 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다');
 
 function guideRows() {
   const one = aiInfo();

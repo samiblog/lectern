@@ -274,7 +274,7 @@ try:
         until(page, lambda: page.evaluate(MENU) is not None)
         rows = page.evaluate(MENU) or []
         heads = page.evaluate("() => [...document.querySelectorAll('#lec-menu .menu-head')].map((e) => e.textContent)")
-        check('폴더 개요: 문서를 열라는 안내와 설정만', rows == ['AI 도구 설정…'] and any('문서를 열면' in h for h in heads), [rows, heads])
+        check('폴더 개요: 문서를 열라는 안내, 새 리서치 시작 요청(D219)과 설정', rows == ['새 리서치 시작 요청…', 'AI 도구 설정…'] and any('문서를 열면' in h for h in heads), [rows, heads])
         page.locator('#lec-menu button[data-i]', has_text='AI 도구 설정').click()
         expect(page, "'AI 도구 설정…' 은 설정 창의 그 분류", "() => { const s = document.querySelector('#lec-settings'); return !!s && !s.hidden; }")
         page.keyboard.press('Escape')

@@ -238,7 +238,7 @@ LOOKS = """() => [...document.querySelectorAll('#lec-dpick .dpick-card')].map((c
 PASTED = '() => window.__pasted'
 MENU = "() => { const m = document.querySelector('#lec-menu'); return m && !m.hidden ? [...m.querySelectorAll('button[data-i]')].map((b) => b.textContent) : null; }"
 ROWS = "(id) => [...document.querySelectorAll(id + ' li')].map((li) => [li.querySelector('.ai-act').textContent, li.querySelector('.ai-path').textContent, li.querySelector('small')?.textContent || ''])"
-OLD_ROW = '예전 판의 요약 — 그림·차트의 색 규칙 등이 없습니다. 요청 글로 새 요약으로 바꿉니다'
+OLD_ROW = '예전 판의 요약 — 그 뒤에 더한 규칙(그림·차트의 색, 리서치 지도 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다'
 
 
 def spans(text):
@@ -413,7 +413,7 @@ try:
         g = page.evaluate('() => navigator.clipboard.readText()')
         check('요청 글: 작성 안내를 읽고 이 프로젝트의 CLAUDE.md 에 — 요약도 함께', 'writing.md' in g and '이 프로젝트의 CLAUDE.md' in g and '요약도 이 프로젝트에 맞게' in g, g[-200:])
         page.keyboard.press('Escape')
-        rules.write_text(OLD_SUMMARY.replace('## 문서 (Lectern 으로 읽음)\n', '## 문서 (Lectern 으로 읽음)\n<!-- lectern-summary: 2 -->\n- 그림·차트에 색을 적지 않는다.\n'), encoding='utf-8', newline='\n')
+        rules.write_text(OLD_SUMMARY.replace('## 문서 (Lectern 으로 읽음)\n', '## 문서 (Lectern 으로 읽음)\n<!-- lectern-summary: 3 -->\n- 그림·차트에 색을 적지 않는다.\n'), encoding='utf-8', newline='\n')
         page.keyboard.press('Control+,')
         page.wait_for_selector('#lec-settings:not([hidden])')
         until(page, lambda: '확인 중…' not in page.inner_text('#lec-aiguide-files'), ms=8000)

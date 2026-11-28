@@ -30,9 +30,10 @@ const KINDS = () => [
   { id: 'excel', name: 'Excel·CSV', opt: true, file: (f) => isOffice('excel', f.name) },
   { id: 'hwp', name: t('한글(HWP)'), opt: true, file: (f) => isOffice('hwp', f.name) },
 ];
-// '작업' 묶음 (D204 — 문서·자료·코드·작업·폴더, D205): 문서 속을 읽어 거르는 것(content — 형광펜·할 일, GET /api/marks). 업무 카드(WORK.md)는 D218 에 걷었다.
+// '작업' 묶음 (D204 — 문서·자료·코드·작업·폴더, D205): 리서치 지도(D219 — 트리 노드의 research 표시)와 문서 속을 읽어 거르는 것(content — 형광펜·할 일, GET /api/marks). 업무 카드(WORK.md)는 D218 에 걷었다.
 // 폴더는 늘 펼쳐 둔다. 설정 work_kind, 프로젝트 탭마다 tab.side.workKind
 const WORK_KINDS = () => [
+  { id: 'research', name: t('리서치'), keep: (f) => !!f.research },   // 리서치 지도 (D219 — 머리 설정 lectern: research)
   { id: 'marks', name: t('형광펜'), content: true },
   { id: 'tasks', name: t('할 일', { n: 2 }), content: true },
 ];
@@ -217,7 +218,7 @@ function kindCounts(tab, L = LISTS.docs) {
 }
 
 /** 보일 하위 묶음 — 문서가 없거나 '전체'와 같은 종류는 뺀다. 고르는 것(opt)은 설정에서 켠 것만 (D202).
- * '작업' 묶음: 형광펜·할 일은 Markdown 문서가 있으면 늘 (D204 — 하나여도 머리줄을 보인다) */
+ * '작업' 묶음: 리서치는 지도가 있으면, 형광펜·할 일은 Markdown 문서가 있으면 늘 (D204 — 하나여도 머리줄을 보인다) */
 function shownKinds(tab, L = LISTS.docs) {
   if (!tab?.treeLoaded) return [];
   const n = kindCounts(tab, L);
@@ -289,7 +290,7 @@ function renderTree(L = LISTS.docs) {
   const kind = currentKind(L, kinds);
   const query = $('#lec-filter').value.trim().toLowerCase();
   if (L === LISTS.work && !kinds.length) {
-    setHtml(box, html`<p class="side-empty">${t('문서가 없어 형광펜·할 일이 없습니다')}</p>`);
+    setHtml(box, html`<p class="side-empty">${t('문서가 없어 리서치·형광펜·할 일이 없습니다')}</p>`);
   } else if (kind.content) {   // 형광펜·할 일 (D143) — '작업' 묶음이 펼쳐 있을 때만 읽는다
     const got = marksOf(S.tab);
     if ((!got || S.tab.marks?.stale) && listOpen(L)) loadMarks(S.tab);

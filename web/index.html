@@ -47,6 +47,7 @@
     <symbol id="i-style" viewBox="0 0 20 20"><path d="M5.5 13.5 10 3.5l4.5 10M7.1 10h5.8M4 17h12"/></symbol>
     <symbol id="i-ai" viewBox="0 0 20 20"><path d="m9 3.5 1.5 4 4 1.5-4 1.5L9 14.5l-1.5-4-4-1.5 4-1.5zM15 12.5v4M13 14.5h4"/></symbol>
     <symbol id="i-export" viewBox="0 0 20 20"><path d="M10 12.5V3M6.5 6.5 10 3l3.5 3.5M3.5 11.5v4a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-research" viewBox="0 0 20 20"><path d="m3 5.5 4.5-2 5 2 4.5-2v11l-4.5 2-5-2-4.5 2zM7.5 3.5v11M12.5 5.5v11"/></symbol>
     <symbol id="i-activity" viewBox="0 0 20 20"><path d="M3.9 11.5A6.3 6.3 0 1 0 5.6 5.5M3.5 3.5v3h3M10 6.5V10l2.5 1.5"/></symbol>
     <symbol id="i-expand" viewBox="0 0 20 20"><path d="m6.5 7.5 3.5-3.5 3.5 3.5M6.5 12.5l3.5 3.5 3.5-3.5"/></symbol>
     <symbol id="i-up" viewBox="0 0 20 20"><path d="m5.5 12 4.5-4.5 4.5 4.5"/></symbol>
@@ -203,9 +204,9 @@
           <button type="button" id="lec-code-new" class="side-new" title="새 코드 파일 만들기">만들기</button>
           <div id="lec-code-list" class="side-list explorer" role="tree" aria-label="코드" data-list="code"></div>
         </section>
-        <!-- 작업 (D204 — tree.js): 형광펜·할 일 (업무 카드는 D218 에 걷었다). 문서 묶음처럼 하위 묶음 하나를 펼치고 그 아래 트리 -->
+        <!-- 작업 (D204 — tree.js): 리서치(D219)·형광펜·할 일 (업무 카드는 D218 에 걷었다). 문서 묶음처럼 하위 묶음 하나를 펼치고 그 아래 트리 -->
         <section id="lec-work" class="side-sec" aria-label="작업">
-          <button type="button" id="lec-work-head" class="side-head" aria-expanded="false" title="작업 펼치기 — 형광펜·할 일">
+          <button type="button" id="lec-work-head" class="side-head" aria-expanded="false" title="작업 펼치기 — 리서치·형광펜·할 일">
             <span class="caret" aria-hidden="true"></span><span>작업</span></button>
           <div id="lec-work-kinds-top" class="doc-kinds"></div>
           <nav id="lec-work-list" class="side-list" aria-label="작업"></nav>
@@ -353,6 +354,8 @@
     <button id="lec-st-structure" class="st-edit" title="칸·배치의 숨은 줄을 꼬리표로 보기 — 꼬리표에서 F2 로 고칩니다" hidden><svg aria-hidden="true"><use href="#i-slide"/></svg><span>구조 보기</span></button>
     <button id="lec-st-check" class="st-edit st-check" title="넘치거나 잘못 쓴 곳 — 눌러서 목록 보기" hidden><svg aria-hidden="true"><use href="#i-box"/></svg><span></span></button>
     <button id="lec-st-lint" class="st-edit st-check" title="문서의 틀에서 고칠 곳 — 눌러서 목록 보기 (문서 점검)" hidden><svg aria-hidden="true"><use href="#i-task"/></svg><span></span></button>
+    <!-- 리서치 (research.js, D219): 이 문서를 가리키는 리서치 지도 — 거꾸로 연결 -->
+    <button id="lec-st-research" class="st-edit" hidden><svg aria-hidden="true"><use href="#i-research"/></svg><span></span></button>
     <span id="lec-st-info"></span>
     <span id="lec-st-vi" class="st-vi" hidden>vi</span>
     <span id="lec-st-here" class="st-here" hidden></span>

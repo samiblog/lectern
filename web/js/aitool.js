@@ -59,6 +59,30 @@ export const uncolorPrompt = (ref, key = 'colors') => (key === 'style'
  */
 export const rewritePrompt = (ref) => t('Lectern 작성 안내({guide})를 따라 {ref} 를 다른 구성 요소로 바꿔 써 줘. 내용과 숫자는 그대로 두고 모양만 바꾸고, 고치기 전에 바꾼 모양을 먼저 보여 줘. 바꿀 모양: ', { guide: S.writingGuide, ref });
 
+/**
+ * 리서치 지도의 요청 글 (D219). map: 지도의 '@경로', links: 연결된 것의 '@경로' 들 (있는 것만, 지도에 나온 차례 — Lectern 이 고르거나 줄이지 않는다).
+ * 지도의 형식과 Claude 가 지킬 것(문서를 옮기지 않고 링크로, 바뀐 질문은 날짜·까닭과 함께, 쓰기 전에 보여 주기)은 작성 안내의 '리서치 지도' 절이 정한다.
+ * ': ' 으로 끝나는 것은 사람이 이어 적는다 (Enter 는 사람이 — D51)
+ */
+export function researchPrompt(kind, map = '', links = []) {
+  const guide = S.writingGuide;
+  const all = links.length ? links.join(' ') : t('(아직 연결된 것이 없습니다)');
+  switch (kind) {
+    case 'new': return t("Lectern 작성 안내({guide})의 '리서치 지도' 절을 읽고, 이 프로젝트에 리서치 지도를 하나 만들어 줘 — 머리 설정에 lectern: research 와 question. 하위 질문·평가 기준·잠정 목차를 제안하고, 만들기 전에 먼저 보여 줘. 질문: ", { guide });
+    case 'frame': return t("Lectern 작성 안내({guide})의 '리서치 지도' 절을 읽고, {map} 의 질문으로 하위 질문·평가 기준·잠정 목차를 지도에 써 줘. 있던 것은 지우지 말고, 쓰기 전에 먼저 보여 줘.", { guide, map });
+    case 'reframe': return t("{map} 의 핵심 질문을 바꾸려고 해. 머리 설정의 question 과 질문 절을 고치고, 바뀐 질문은 날짜와 까닭을 남겨 줘 (지난 질문은 지우지 말고). 하위 질문 가운데 맞춰 볼 것도 알려 줘. 바꿀 질문: ", { map });
+    case 'gather': return t('{map} 의 하위 질문 하나를 조사해 줘. 모은 자료와 분석은 프로젝트에 파일로 두고, 지도의 그 하위 질문 아래에 링크로 이어 줘 — 다른 리서치가 가리키는 파일은 옮기거나 고치지 마. 수치는 코드로 계산해. 조사할 하위 질문: ', { map });
+    case 'check': return t('{map} 에 연결된 요약·메모가 원문과 맞는지 표본으로 대조해 줘 — 맞음·다름·확인 못 함을 표로 먼저 보여 주고, 고치는 것은 내가 고른 뒤에. 연결된 것: {links}', { map, links: all });
+    case 'recalc': return t('{map} 의 답과 연결된 문서에 나온 수치를 자료에서 코드로 다시 계산해 맞는지 표로 보여 줘. 고치는 것은 내가 고른 뒤에. 연결된 것: {links}', { map, links: all });
+    case 'synth': return t("Lectern 작성 안내({guide})의 '리서치 지도' 절을 읽고, {map} 의 질문에 답해 줘. 연결된 것을 모두 읽어: {links}. 하위 질문마다 답과 근거 링크를 지도의 답 절에 쓰고, 근거가 모자란 하위 질문은 따로 알려 줘. 쓰기 전에 먼저 보여 줘.", { guide, map, links: all });
+    case 'claims': return t('{map} 의 답에서 주장마다 근거(연결된 문서의 위치)를 표로 만들어 줘 — 근거가 없거나 약한 주장은 표시해. 연결된 것: {links}', { map, links: all });
+    case 'counter': return t("{map} 의 결론을 뒤집을 수 있는 근거와 시나리오를 따로 찾아 줘 — 지금 결론에 동조하지 말고. 찾은 것은 파일로 두고 지도에 '반대 시나리오' 로 링크해 줘. 연결된 것: {links}", { map, links: all });
+    case 'report': return t("Lectern 작성 안내({guide})를 따라 {map} 의 질문과 답을 엮어 보고서를 새 문서로 써 줘 — 근거는 연결된 것에서 ({links}). 다 쓰면 지도의 산출물 절에 링크해 줘. 함께 엮을 다른 리서치 지도가 있으면 여기에 더한다: ", { guide, map, links: all });
+    case 'retro': return t('{map} 의 리서치를 돌아봐 줘 — 처음 질문과 바뀐 질문, 틀렸거나 빗나간 것과 그 까닭, 다음에 다르게 할 것. 지도의 기록 절에 쓰기 전에 먼저 보여 줘.', { map });
+    default: return '';
+  }
+}
+
 /** 하던 대화를 잇는 법 — 멈춘 프로그램을 다시 시작한 뒤의 안내 (terminal.js) */
 export function aiResume() {
   const one = aiInfo();

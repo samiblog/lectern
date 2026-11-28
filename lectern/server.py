@@ -19,7 +19,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import MARKS_READ, marks_of
@@ -753,6 +753,13 @@ def create_app(state: AppState) -> Flask:
         if pid is not None:
             project_of(pid)
         return jsonify(activity.collect(state, since, until, pid))
+
+    @app.get('/api/research')
+    def api_research() -> Any:
+        """?p= — 이 프로젝트의 리서치 지도들 (D219 — 머리 설정 `lectern: research` 인 문서, 읽기만). 지도마다 질문·제목·연결(대상이 있는지·바뀐 시각)·
+        절·빈 곳. 거꾸로 연결(이 문서를 가리키는 지도)은 화면이 이것으로 셈한다. {maps: [{path, title, question, mtime, heads, links, gaps} | {path, error}]}"""
+        project = arg_project()
+        return jsonify(maps=research.maps_of(project.root, project.scan()))
 
     @app.get('/api/notes')
     def api_notes() -> Any:

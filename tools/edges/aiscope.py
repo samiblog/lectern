@@ -98,7 +98,7 @@ try:
         check('고른 것의 설명이 아래에', '이 PC 의 모든 폴더에서 읽힙니다' in page.inner_text('#lec-settings .ai-where >> nth=0 >> xpath=..'))
 
         print('[바뀌는 파일 — 지금 상태]')
-        check('알려 주기: 개인 규칙 파일 — 있으니 바꿈, 판 표시가 없는 예전 요약이라고 알린다', rows(page, 'aiguide') == [['바꿈', P(home, '.claude', 'rules', 'lectern.md'), '예전 판의 요약 — 그림·차트의 색 규칙 등이 없습니다. 요청 글로 새 요약으로 바꿉니다']], rows(page, 'aiguide'))
+        check('알려 주기: 개인 규칙 파일 — 있으니 바꿈, 판 표시가 없는 예전 요약이라고 알린다', rows(page, 'aiguide') == [['바꿈', P(home, '.claude', 'rules', 'lectern.md'), '예전 판의 요약 — 그 뒤에 더한 규칙(그림·차트의 색, 리서치 지도 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다']], rows(page, 'aiguide'))
         sk = rows(page, 'skills')
         check('스킬: 같음·다름·없음', [r[0] for r in sk] == ['그대로', '바꿈', '새로 만듦'] and sk[1][1] == P(home, '.claude', 'skills', 'lectern-to-pptx') and sk[1][2] == 'Lectern 의 것과 다름', sk)
         ws = rows(page, 'wstyle')

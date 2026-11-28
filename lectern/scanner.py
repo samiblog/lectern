@@ -69,8 +69,8 @@ class Titles:
         self.missing = 0
         self.seen: set[str] = set()
 
-    def of(self, full: Path, rel: str, st: os.stat_result) -> tuple[str | None, bool]:
-        """(제목, Lectern 슬라이드인지). 수정 시각과 크기가 기억과 같으면 파일을 열지 않는다"""
+    def of(self, full: Path, rel: str, st: os.stat_result) -> tuple[str | None, bool, bool]:
+        """(제목, Lectern 슬라이드인지, 리서치 지도인지 — D219). 수정 시각과 크기가 기억과 같으면 파일을 열지 않는다"""
         self.seen.add(rel)
         known = self.cache.get(rel, st) if self.cache else None
         if known is not None:
@@ -79,11 +79,11 @@ class Titles:
         if info is None:
             if self.quick:
                 self.missing += 1
-                return None, False
+                return None, False, False
             info = doc_info(full, st)
             if cached_info(full, st) is None:   # 읽지 못했다 (잠긴 파일 등) — 기억하지 않는다
-                return info['title'], bool(info.get('deck'))
-        got = (info['title'], bool(info.get('deck')))
+                return info['title'], bool(info.get('deck')), bool(info.get('research'))
+        got = (info['title'], bool(info.get('deck')), bool(info.get('research')))
         if self.cache:
             self.cache.put(rel, st, got)
         return got
@@ -134,9 +134,11 @@ def _scan_dir(root: Path, rel: str, exclude: frozenset[str], with_info: bool,
             node: Node = {'type': 'file', 'name': name, 'path': path, 'kind': kind,
                           'mtime': st.st_mtime, 'size': st.st_size}
             if with_info:
-                node['title'], deck = titles.of(Path(entry.path), path, st)
+                node['title'], deck, research = titles.of(Path(entry.path), path, st)
                 if deck:
                     node['deck'] = True
+                if research:
+                    node['research'] = True   # 리서치 지도 (D219)
             files.append(node)
     dirs.sort(key=lambda n: natural_key(n['name']))
     files.sort(key=lambda n: natural_key(n['name']))

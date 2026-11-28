@@ -1,0 +1,230 @@
+// 리서치 지도 (D219): 머리 설정이 `lectern: research` 인 md 문서가 리서치 하나 — 질문·연결·빈 곳을 보이고, 단계마다 Claude 에게 건넬 요청 글을 준다.
+// 리서치는 문서를 소유하지 않는다 (사용자) — 지도는 링크로 가리킬 뿐이고, 한 문서를 여러 지도가 가리킨다. 종합은 Claude 가 한다. 이 화면은 읽기만 한다.
+//
+// - 재료: GET /api/research (lectern/research.py) — 탭마다 `tab.research = {maps, at}`. 트리를 새로 받거나 지도 문서가 바뀌면 다시 읽는다.
+// - 지도 막대: 지도 문서를 보는 칸의 글 위에 (`.rs-bar` — 문서 밖이라 인쇄·편집에 들지 않는다). 질문, 연결 n, 빈 곳, [요청 ▾].
+// - 상태줄 '리서치 n': 지금 문서를 가리키는 지도들 (거꾸로 연결) — 누르면 그 지도의 그 줄로.
+// - 요청 글은 aitool.researchPrompt — 터미널에 Enter 없이 (D51). 탭 막대의 AI 요청 메뉴에도 (tabtools.js 가 researchMenuItems 를 쓴다).
+// - 사이드바 '작업' › 리서치 는 tree.js 의 WORK_KINDS (트리 노드의 `research` 표시로 거른다).
+
+import { html, setHtml } from './html.js';
+import { S, on, emit } from './store.js';
+import { getJSON, revealInExplorer } from './api.js';
+import { showMenu } from './ui.js';
+import { paneShown } from './panes.js';
+import { isViewable } from './icons.js';
+import { aiName, researchPrompt } from './aitool.js';
+import { $, basename, isMd, isHtml, isPdf } from './util.js';
+import { t } from './i18n.js';
+import { linksOf, backlinksOf, atPaths, gapsOf, mapName } from './researchdata.js';
+
+const timers = new WeakMap();
+
+/** 그 탭에서 그 경로가 리서치 지도인지 (트리의 표시) */
+export const isMapPath = (tab, path) => !!path && !!tab?.fileMap?.get(path)?.research;
+
+/** 읽어 둔 지도 하나 */
+export const mapAt = (tab, path) => tab?.research?.maps?.find((m) => m.path === path) || null;
+
+async function load(tab) {
+  if (!tab?.files) return;
+  if (!tab.files.some((f) => f.research)) {   // 지도가 없으면 묻지 않는다
+    tab.research = { maps: [], at: Date.now() };
+    emit('research', tab);
+    return;
+  }
+  try {
+    const d = await getJSON(`/api/research?p=${encodeURIComponent(tab.id)}`);
+    tab.research = { maps: d.maps || [], at: Date.now() };
+  } catch {
+    return;   // 탭이 닫혔거나 서버가 잠깐 — 다음에 다시
+  }
+  emit('research', tab);
+}
+
+/** 조금 뒤에 다시 읽는다 (트리 받기·문서 바뀜이 몰려 와도 한 번) */
+function schedule(tab, ms = 300) {
+  if (!tab) return;
+  clearTimeout(timers.get(tab));
+  timers.set(tab, setTimeout(() => load(tab), ms));
+}
+
+// ---- 요청 글 -------------------------------------------------------------------
+
+const STAGES = () => [
+  [t('좁게 — 질문'), [['frame', t('질문 세우기 요청'), t('하위 질문·평가 기준·잠정 목차를 지도에')], ['reframe', t('질문 바꾸기 요청…'), t('바뀐 질문을 날짜·까닭과 함께 — 이어서 바꿀 질문을 적습니다')]]],
+  [t('넓게 쌓기 — 조사·분석'), [['gather', t('조사 맡기기…'), t('하위 질문 하나 — 자료는 파일로, 지도에는 링크로. 이어서 하위 질문을 적습니다')],
+    ['check', t('원문 대조 요청'), t('연결된 요약·메모를 원문과 표본으로')], ['recalc', t('수치 재계산 요청'), t('수치를 자료에서 코드로 다시')]]],
+  [t('정확하게 깎기 — 종합'), [['synth', t('종합 요청'), t('연결된 것을 모두 읽고 질문에 답하기 — 지도의 답 절에')], ['claims', t('주장-근거 표 요청'), t('주장마다 근거의 위치')],
+    ['counter', t('반대 시나리오 요청'), t('결론을 뒤집을 근거를 따로')]]],
+  [t('결과물'), [['report', t('보고서 쓰기 요청…'), t('질문과 답을 엮어 새 문서로 — 함께 엮을 지도를 이어서 적습니다 (사이드바에서 Shift+→)')], ['retro', t('회고 요청'), t('바뀐 질문·빗나간 것·다음에 다르게 할 것')]]],
+];
+
+/** 지도 하나의 요청 메뉴 항목 — 단계마다 머리와 함께 */
+export function researchMenuItems(map) {
+  if (!map || map.error) return [];
+  const ref = `@${map.path}`;
+  const links = atPaths(map);
+  /** @type {MenuItem[]} */
+  const items = [];
+  for (const [stage, rows] of STAGES()) {
+    items.push({ header: stage });
+    for (const [kind, label, tip] of rows) items.push({ label, tip, action: () => emit('term-paste', researchPrompt(kind, ref, links)) });
+  }
+  return items;
+}
+
+/** 새 리서치 시작 — 지도는 Claude 가 만든다 (1판은 Lectern 이 쓰지 않는다) */
+export const newResearchItem = () => ({ label: t('새 리서치 시작 요청…'), tip: t('{ai} 에게 이 프로젝트에 리서치 지도를 하나 만들어 달라는 요청 — 이어서 질문을 적습니다 (Enter 는 누르지 않음)', { ai: aiName() }),
+  action: () => emit('term-paste', researchPrompt('new')) });
+
+// ---- 연결 열기 --------------------------------------------------------------------
+
+function openLink(l, how = {}) {
+  if (l.clips) emit('open', { type: 'clips', path: basename(l.path) });
+  else if (l.dir) emit('open', { type: 'overview', path: l.path });
+  else if (isMd(l.path) || isHtml(l.path) || isPdf(l.path)) emit('open', { type: 'doc', path: l.path, ...how });
+  else if (isViewable(basename(l.path))) emit('open', { type: 'code', path: l.path, ...how });
+  else revealInExplorer(l.path);
+}
+
+const linkState = (l, map) => (!l.exists ? t('없음') : l.clips ? t('담기함') : l.dir ? t('폴더')
+  : l.mtime && map.mtime && l.mtime > map.mtime + 1 ? t('지도보다 나중에 바뀜') : '');
+
+/** 연결된 것의 메뉴 — which: all | missing | newer */
+function linksMenu(map, at, which = 'all') {
+  let rows = linksOf(map);
+  if (which === 'missing') rows = rows.filter((l) => !l.exists);
+  if (which === 'newer') rows = rows.filter((l) => l.exists && !l.dir && l.mtime && l.mtime > map.mtime + 1);
+  /** @type {MenuItem[]} */
+  const items = [{ header: which === 'missing' ? t('없는 연결 — 누르면 지도의 그 줄로') : which === 'newer' ? t('지도보다 나중에 바뀐 연결') : t('연결된 것 {n}개', { n: rows.length }) }];
+  for (const l of rows.slice(0, 60)) {
+    items.push({ label: l.text && l.text !== l.path ? `${l.text} — ${l.path}` : l.path, hint: linkState(l, map), tip: l.path,
+      action: () => (l.exists ? openLink(l) : emit('open', { type: 'doc', path: map.path, line: l.line })) });
+  }
+  if (rows.length > 60) items.push({ header: t('…{n}개 더', { n: rows.length - 60 }) });
+  const r = at.getBoundingClientRect();
+  showMenu(r.left, r.bottom + 2, items);
+}
+
+// ---- 지도 막대 ---------------------------------------------------------------------
+
+/** 빈 곳 하나의 글 */
+const gapText = (g) => {
+  switch (g.code) {
+    case 'question': return t('질문이 없습니다 — 머리 설정의 question');
+    case 'criteria': return t('평가 기준이 없습니다');
+    case 'links': return t('연결이 없습니다');
+    case 'missing': return t('없는 연결 {n}', { n: g.n });
+    case 'newer': return t('지도보다 나중에 바뀐 연결 {n}', { n: g.n });
+    case 'unlinked': return t('연결 없는 하위 질문 {n}', { n: g.n });
+    case 'answer': return t('답이 비었습니다');
+    case 'noanswer': return t('답은 아직');
+    case 'outside': return t('프로젝트 밖·숨김 연결 {n}', { n: g.n });
+    default: return '';
+  }
+};
+const ACTIONABLE = new Set(['missing', 'newer', 'unlinked']);
+
+function barHtml(map) {
+  const gaps = gapsOf(map);
+  const n = linksOf(map).length;
+  return html`<div class="rs-top"><svg class="rs-icon" aria-hidden="true"><use href="#i-research"/></svg><b>${t('리서치 지도')}</b>
+      <span class="rs-q${map.question ? '' : ' none'}">${map.question || t('(질문이 없습니다)')}</span>
+      <span class="tb-spacer"></span>
+      <button type="button" class="text-btn rs-links"${n ? '' : ' disabled'}>${t('연결 {n}', { n })}</button>
+      <button type="button" class="rs-ask" aria-haspopup="menu" title="${t('단계마다 {ai} 에게 건넬 요청 글 — 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() })}">${t('{ai} 에 요청', { ai: aiName() })} ▾</button></div>
+    ${gaps.length ? html`<div class="rs-gaps">${gaps.map((g) => (ACTIONABLE.has(g.code)
+    ? html`<button type="button" class="rs-gap ${g.code}" data-gap="${g.code}"${g.line ? html` data-line="${g.line}"` : ''}>${gapText(g)}</button>`
+    : html`<span class="rs-gap ${g.code}">${gapText(g)}</span>`))}</div>` : ''}`;
+}
+
+/** 칸의 지도 막대 — 지도 문서면 글 위에 그리고, 아니면 걷는다 */
+function drawBar(pane) {
+  if (!pane?.scroller || !pane.view) return;
+  const old = pane.scroller.querySelector(':scope > .rs-bar');
+  const path = pane.view.dataset.docPath || '';
+  const map = isMapPath(pane.tab, path) ? mapAt(pane.tab, path) : null;
+  if (!map || map.error) {
+    old?.remove();
+    return;
+  }
+  const bar = old || document.createElement('div');
+  bar.className = 'rs-bar';
+  bar.dataset.path = path;
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', t('리서치 지도'));
+  setHtml(bar, barHtml(map));
+  if (!old) pane.scroller.insertBefore(bar, pane.view);
+}
+
+function onBarClick(e) {
+  const el = /** @type {HTMLElement} */ (e.target);
+  const bar = el.closest('.rs-bar');
+  if (!bar) return;
+  const map = mapAt(S.tab, bar.dataset.path) || S.tabs.map((tb) => mapAt(tb, bar.dataset.path)).find(Boolean);
+  if (!map) return;
+  const btn = /** @type {HTMLElement | null} */ (el.closest('button'));
+  if (!btn) return;
+  if (btn.classList.contains('rs-ask')) {
+    const r = btn.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 2, [{ header: t('{ai} 에 요청 — 최근에 쓴 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() }) }, ...researchMenuItems(map)]);
+  } else if (btn.classList.contains('rs-links')) linksMenu(map, btn);
+  else if (btn.dataset.gap === 'missing') linksMenu(map, btn, 'missing');
+  else if (btn.dataset.gap === 'newer') linksMenu(map, btn, 'newer');
+  else if (btn.dataset.gap === 'unlinked') emit('open', { type: 'doc', path: map.path, line: Number(btn.dataset.line) });
+}
+
+// ---- 상태줄 — 거꾸로 연결 ----------------------------------------------------------------
+
+function backOfView() {
+  const v = S.pane?.current;
+  if (!S.tab || !v || (v.type !== 'doc' && v.type !== 'code')) return [];
+  return backlinksOf(S.tab.research?.maps, v.path);
+}
+
+function renderStatus() {
+  const btn = $('#lec-st-research');
+  if (!btn) return;
+  const back = backOfView();
+  btn.hidden = !back.length;
+  if (!back.length) return;
+  btn.querySelector('span').textContent = t('리서치 {n}', { n: back.length });
+  btn.title = [t('이 문서를 가리키는 리서치 — 누르면 그 지도로'), ...back.map((b) => `· ${mapName(b.map)}`)].join('\n');
+}
+
+function statusMenu() {
+  const back = backOfView();
+  if (!back.length) return;
+  const r = $('#lec-st-research').getBoundingClientRect();
+  /** @type {MenuItem[]} */
+  const items = [{ header: t('이 문서를 가리키는 리서치') }, ...back.map((b) => ({ label: mapName(b.map), hint: b.map.question || '', tip: b.map.path,
+    action: () => emit('open', { type: 'doc', path: b.map.path, line: b.line }) }))];
+  showMenu(r.left, r.top - 4 - 32 * Math.min(items.length, 10), items);
+}
+
+export function initResearch() {
+  on('tree', () => schedule(S.tab));
+  // 연결된 것이 생기거나 지워지거나 바뀌면 (자료 파일은 트리를 바꾸지 않는다 — watch.js 의 'touched', 문서는 'changed') 연결 상태를 다시 — 지도가 있는 탭만 서버에 묻는다
+  on('touched', (tab) => schedule(tab, 500));
+  on('changed', () => schedule(S.tab, 500));
+  on('tab', () => { if (S.tab && !S.tab.research) schedule(S.tab, 0); renderStatus(); });
+  on('rendered', (pane) => {
+    const path = pane?.view?.dataset.docPath || '';
+    if (isMapPath(pane.tab, path)) {   // 지도가 바뀌었으면 (Claude 가 고친 뒤 다시 그림) 다시 읽는다
+      const known = mapAt(pane.tab, path);
+      const f = pane.tab.fileMap.get(path);
+      if (!known || (f?.mtime && Math.abs(f.mtime - known.mtime) > 0.001)) schedule(pane.tab, 0);
+    }
+    drawBar(pane);
+    if (pane === S.pane) renderStatus();
+  });
+  on('view', renderStatus);
+  on('pane', renderStatus);
+  on('research', (tab) => {
+    for (const p of tab.panes || []) if (paneShown(p) || p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p);
+    if (tab === S.tab) renderStatus();
+  });
+  document.getElementById('lec-panes').addEventListener('click', onBarClick);
+  $('#lec-st-research')?.addEventListener('click', statusMenu);
+}

@@ -58,6 +58,7 @@ lectern/
   notes.py              프로젝트 메모 — .lectern/notes.md 하나 (/api/notes, D92)
   clips.py              담기함 — .lectern/clips/ 에 담기함마다 md 하나 (/api/clips, D197)
   activity.py           한 일 — 연 프로젝트의 파일 날짜와 Claude Code 의 요청·대화 기록에서 날마다 한 일 (/api/activity, D218 — 읽기만, 쓰는 것 없음)
+  research.py           리서치 지도 — 머리 설정 lectern: research 인 문서의 질문·연결·빈 곳 (/api/research, D219 — 읽기만. 리서치는 문서를 소유하지 않고 링크로 가리킨다, 종합은 Claude)
   aistatus.py           AI 설정의 지금 상태 — 개인 폴더·열린 프로젝트의 정해진 파일만 읽기만 (/api/ai-status, D159 — 스킬·규칙·출력 스타일·outputStyle 값)
   rawfiles.py           설정 원문 보기 — Lectern 설정과 AI 도구에 건네는 것을 원문 그대로, 열쇠마다의 설명 줄을 끼워 (/api/raw, D160 — 읽기만)
   mdstyles.py           md 문서의 내 스타일 — 설정 폴더 md-styles (/api/md-styles, D103)
@@ -83,7 +84,7 @@ web/
   themes/               문서 본문 스타일: base.css + 스타일마다 <id>.css (목록은 theme.js 의 THEMES). print.css 는 인쇄·PDF 의 보고서 양식 (D131 — 화면 스타일과 상관없이)
   templates/            기본 템플릿 묶음 (ko·en — D101)
   layouts/              지면 틀 18가지 (D145 — html 하나가 틀 하나, _base.css 는 모든 틀의 바탕)
-  help/manual/          사용설명서 (F1 — help.js 가 그린다, D182). 문서 49개의 트리 — 차례는 index.json(영어판 index.en.json 과 ….en.md), 이름 앞 번호가 트리의 자리. 문서마다 '# 제목'·'> 요약' 한 줄·표 중심·갈림길만 흐름도
+  help/manual/          사용설명서 (F1 — help.js 가 그린다, D182). 문서 50개의 트리 — 차례는 index.json(영어판 index.en.json 과 ….en.md), 이름 앞 번호가 트리의 자리. 문서마다 '# 제목'·'> 요약' 한 줄·표 중심·갈림길만 흐름도
   help/styles.md        내 스타일을 만드는 AI 용 설명서 (D53 — 설정 창의 요청 글이 이 파일의 경로를 준다). 영어판은 styles.en.md
   help/slides.md        Lectern 슬라이드를 쓰는 AI 용 작성 안내 (D96 — 문법·배치·분량 기준. 영어판은 slides.en.md)
   help/writing.md       Lectern 에서 잘 보이는 문서를 쓰는 AI 용 작성 안내 (D57 — 설정 창 'Claude Code 에 Lectern 알려 주기'의 요청 글이 경로를 준다. 이름과 지시 파일(CLAUDE.md·AGENTS.md)은 설정 '쓰는 AI 도구'를 따른다 — D138, `aitool.js`). 영어판은 writing.en.md

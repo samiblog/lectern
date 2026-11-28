@@ -59,7 +59,7 @@ DEFAULTS: dict[str, Any] = {
     'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
     'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
     'doc_kinds': [],         # '문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp (D206 — 기본은 없음: '문서' 에는 md·html 만, 나머지는 '자료'. D202·D204)
-    'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — marks·tasks (D204 — 업무 카드는 D218 에 걷음)
+    'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — research·marks·tasks (D204·D219 — 업무 카드는 D218 에 걷음)
     'others_kind': 'all',    # '자료' 묶음에서 펼친 하위 묶음 — all·pdf·word·ppt·excel·hwp·image·etc (D207)
     'toc_visible': True,
     'search_docs': True,     # 전체 검색에서 문서를 찾음 (검색 탭의 '문서' 버튼)
@@ -150,7 +150,7 @@ def value_ok(key: str, value: Any) -> bool:
     if key == 'docs_kind':
         return value in DOCS_KINDS
     if key == 'work_kind':
-        return value in ('marks', 'tasks')
+        return value in ('research', 'marks', 'tasks')
     if key == 'others_kind':
         return value in ('all', 'pdf', 'word', 'ppt', 'excel', 'hwp', 'image', 'etc')
     if key == 'doc_kinds':

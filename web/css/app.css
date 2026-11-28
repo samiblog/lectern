@@ -1689,6 +1689,26 @@ button.primary:hover { filter: brightness(1.08); }
 }
 .fresh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-fresh); flex: none; }
 
+/* 리서치 지도 (research.js, D219): 지도 문서의 글 위 막대 — 본문 밖이라 인쇄·편집에 들지 않는다. 폭은 본문과 같게 */
+.rs-bar { max-width: calc(var(--md-width, 860px) * var(--md-scale, 1) * var(--md-wide, 1)); margin: 14px auto 0; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 8px;
+  background: color-mix(in srgb, var(--ui-hover) 40%, var(--md-bg, var(--ui-bg))); color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); font-size: 13px; box-sizing: border-box; }
+.rs-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.rs-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ui-accent); stroke-width: 1.5; }
+.rs-top > b { flex: none; font-size: 12px; color: var(--ui-muted); }
+.rs-q { min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.rs-q.none { color: var(--ui-faint); font-weight: 400; }
+.rs-links { font-size: 12.5px; }
+.rs-ask { height: 26px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.rs-ask:hover { border-color: var(--ui-accent); }
+.rs-gaps { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.rs-gap { padding: 1px 8px; border-radius: 999px; background: var(--ui-hover); color: var(--ui-muted); font: inherit; font-size: 11.5px; border: 0; }
+button.rs-gap { cursor: pointer; }
+button.rs-gap:hover { color: var(--ui-fg); text-decoration: underline; }
+.rs-gap.missing { color: var(--ui-danger); background: color-mix(in srgb, var(--ui-danger) 12%, transparent); }
+.rs-gap.newer, .rs-gap.unlinked, .rs-gap.criteria, .rs-gap.question { color: var(--ui-fresh); background: color-mix(in srgb, var(--ui-fresh) 12%, transparent); }
+@media print { .rs-bar { display: none !important; } }
+@media (max-width: 900px) { .rs-bar { margin: 10px 12px 0; } }
+
 /* 한 일 (activity.js, D218): 문서 탭 하나에 날짜별로 — 머리·막대는 모아 보기(.parts-*)의 것을 함께 쓴다 */
 .act-view { max-width: 1040px; margin: 0 auto; padding: 26px 40px 96px; color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); font-size: 13px; }
 .act-view .parts-mode { margin-right: 8px; }

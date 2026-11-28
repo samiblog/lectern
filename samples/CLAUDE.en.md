@@ -41,4 +41,5 @@ People read and edit in place this project's documents with **Lectern** (an Inte
 
 - `src/collect.py` appends monthly prices to `data/월별-가격.csv`, and `src/report.py` writes the summary sentence.
 - Research documents go in `research/`, plans in `plans/`, reports in `reports/`.
+- A research map (front matter `lectern: research` — e.g. `research/리서치-3분기-구리-구매.md`) holds only the question, direction and links. It only points to evidence documents and data with links and never moves or edits them — other research can point to the same documents. See the 'Research maps' section of the writing guide.
 - When numbers change, update the research tables and the report numbers together.

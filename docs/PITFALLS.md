@@ -193,6 +193,8 @@
 - `skillrun.main` 이 예외를 직접 찍는다. PyInstaller 에 맡기면 stderr 마지막 줄이 `Failed to execute script` 가 되어 `convert.py` 가 까닭을 읽지 못한다.
 - PowerPoint 에 대화상자가 떠 있으면 COM 호출이 `AttributeError` 로 돌아온다. Office 의 첫 실행 개인정보 안내도 그렇다. 동의를 묻는 창이니 시험에서 대신 누르지 않는다.
 - 한 일(D218 — `activity.py`)이 읽는 Claude Code 의 기록은 공개된 약속이 아니다. 대화 기록 폴더 이름은 글자·숫자 밖을 모두 '-' 로 바꿔 지어 한글 폴더끼리 겹치므로 이름으로 고른 뒤 기록 안의 `cwd` 로 다시 본다. 사람이 친 요청은 `origin.kind == human` (없는 옛 판은 `<` 로 시작하는 안쪽 글·`isMeta`·`isCompactSummary` 를 뺀다), 쓴 파일은 도구 결과의 `filePath`. 줄을 모두 JSON 으로 읽지 않는다 — 한 세션이 100MB 를 넘고, 큰 줄은 도구 결과다. 못 읽는 줄은 건너뛴다. 대화 기록은 Claude Code 가 30일쯤 뒤에 지운다 (그 전은 `history.jsonl` 의 요청만).
+- 트리 노드의 표시(제목·`deck`·`research`)는 제목 기억(`titlecache.py`)의 칸이다 — 표시를 더하면 기억의 칸을 늘리고 옛 칸 수도 읽게 한다 (D219 — 네 칸이면 research 가 아니다: 지도는 새로 쓰거나 고친 문서라 수정 시각이 달라 다시 읽힌다). 머리 설정에서 읽는 열쇠는 `docinfo._RE_FM_KEY` 에 있어야 한다.
+- 리서치 지도의 연결 상태(`research.js`)는 문서 트리가 바뀔 때만 다시 읽으면 자료 파일의 이름 바뀜을 놓친다 — 자료는 트리를 바꾸지 않는다. watch.js 의 'touched'(문서 외 파일)·'changed'(문서)도 듣는다 (scen_115 가 찾음).
 - 기능을 걷을 때 그 기능이 설정에 남긴 **값**을 `config._retired` 에서 지금 값으로 바꾼다 — 값 검사가 모르는 값을 만나면 '형식이 틀림' 으로 저장을 멈춘다 (D21). 모르는 **키**는 읽을 때 버리고 다음 저장에서 빠진다 (D218 — `work_kind: work`·`settings_section: work`).
 
 ### 지면 틀 (D145)

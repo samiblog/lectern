@@ -9,7 +9,7 @@ If the task is to put these rules somewhere, it is one of two things, depending 
 - **All folders (personal folder)**: put the **Summary** at the end into the person's personal rules — for Claude Code the one file `~/.claude/rules/lectern.md` (do not change the person's own `~/.claude/CLAUDE.md`), for Codex a section of `~/.codex/AGENTS.md`, for Antigravity of `~/.gemini/AGENTS.md`, for OpenCode of `~/.config/opencode/AGENTS.md`. Write down this guide's full path with it so it is read again when writing tables, charts or slides. Leave out what differs by project (readers, purpose, tone).
 - **One folder**: in that project's instruction file (`CLAUDE.md` for Claude Code and `AGENTS.md` for Codex, Antigravity and OpenCode — if the project uses both, put it in `AGENTS.md` and leave just the line `@AGENTS.md` in `CLAUDE.md`), write that project's readers, purpose and tone. If the personal rules already have the Lectern summary, leave out the formatting rules; if not, trim the summary to fit the project and add it too. Keep the project's instruction file from becoming a formatting rulebook: put readers, purpose and tone before the formatting rules.
 
-Either way, before writing, say whether the file exists now and whether it already has the Lectern summary, show the text you will add, and ask. Keep the `<!-- lectern-summary: 2 -->` line at the top of the summary — Lectern's settings window tells the summary's version by it (also when you trim it for a project). If there is an older summary without that line or with a smaller number, replace it with the new one — older summaries lack rules such as not writing colors in diagrams and charts. For examples, see `samples` in Lectern's install folder ('Open samples' in Lectern) — especially `samples/CLAUDE.en.md` and `samples/guide/04-문서-쓰는-법.md`.
+Either way, before writing, say whether the file exists now and whether it already has the Lectern summary, show the text you will add, and ask. Keep the `<!-- lectern-summary: 3 -->` line at the top of the summary — Lectern's settings window tells the summary's version by it (also when you trim it for a project). If there is an older summary without that line or with a smaller number, replace it with the new one — older summaries lack rules such as not writing colors in diagrams and charts. For examples, see `samples` in Lectern's install folder ('Open samples' in Lectern) — especially `samples/CLAUDE.en.md` and `samples/guide/04-문서-쓰는-법.md`.
 
 ## 1. What Lectern shows
 
@@ -250,6 +250,46 @@ Lines 3-3 of that document, exactly as they are
 - `path` is relative to the project (write spaces as `%20`), `line` and `end` are the first and last source lines, and `kind` is one of `table`, `image`, `chart`, `section` or `block`. Lectern adds the `id`.
 - Do not reword the clipped text — if it differs from the document, Lectern says 'The source document changed'. Put interpretation in the note.
 
+## Research maps — `lectern: research`
+
+One piece of research is one **map document** — an ordinary md document with `lectern: research` in its front matter. A project can have several; name and place are free. It is a map that keeps the work on track from a question through research, analysis and synthesis to a report, following the diamond research method (define narrowly, build wide, cut precisely). Lectern only shows the map and tells whether its links are alive; the AI writes the map and synthesizes when the person asks.
+
+```markdown
+---
+lectern: research
+question: How does the spread of AI change Korea's export structure?
+---
+
+# AI and Korean exports
+
+## Question
+- Core question: How does the spread of AI change Korea's export structure?
+- Changed question: 2026-11-20 narrowed 'world economy' → 'Korean exports' (reason: the data covers Korea only)
+
+## Evaluation criteria
+- Only figures recalculated with code, a year for every source
+
+## Sub-questions
+- Q1 How much did chip demand grow — [export data](../data/chip-exports.csv), [clip box: chips](../.lectern/clips/chips.md)
+- Q2 Did other industries shrink
+
+## Answer
+- Q1 … ([analysis](../analysis/q1.md))
+
+## Outputs
+- [Report](../reports/ai-exports.md)
+
+## Record
+```
+
+- **Links only.** The map points to documents, data and clip boxes with `[text](relative path)`. Research does not own documents — several maps can point to one document, so do not move or rename documents for a map, and do not edit files other maps point to. Keep newly gathered material and analysis as files and add links.
+- **What Lectern reads** is only `question` in the front matter and the links in the body. The sections above (question, evaluation criteria, sub-questions, answer, outputs, record) are a suggested shape — change them to suit the topic. If you use these names, Lectern points out gaps such as 'No evaluation criteria', 'sub-questions without links' and 'The answer is empty'.
+- **Criteria first.** When framing the question, write how the answer will be judged (quantitative targets, conditions for evidence) before the sub-questions.
+- **When the question changes**, update `question` in the front matter and the question section, keep the old question and add one line with the date and reason.
+- **When synthesizing**, read everything linked and write an answer with evidence links for each sub-question in the answer section. Tell the person separately which sub-questions lack evidence. Separate facts, interpretation and assumptions, and use only figures calculated with code.
+- **The report** is a new document (following this guide's writing, table and chart rules). It can weave the answers of several maps. When done, link it in each map's outputs. Converting to PDF, Word, pptx or HTML slides is done by the person with Lectern's export or with the skills.
+- Show what you will change before editing the map. Do not delete sentences the person wrote.
+
 ## 6. HTML documents
 
 - Their own styles (`<style>`) show as they are. Without styles, Lectern applies its document style.
@@ -279,7 +319,7 @@ Lines 3-3 of that document, exactly as they are
 
 ```markdown
 ## Documents (read with Lectern)
-<!-- lectern-summary: 2 -->
+<!-- lectern-summary: 3 -->
 - Writing before formatting: decide the reader and the purpose first, write to the kind of document (narrative or bullet-point), and reread as the reader when done. No file paths or code formatting in the body; keep sources for facts you bring in.
 - Detailed formatting is in the Lectern writing guide `<full path of this guide>` — read the section when writing tables, charts, boxes or slides.
 - Write Markdown. One `# Title` first, then a one- or two-sentence summary paragraph. Don't skip heading levels (## → ###).
@@ -288,6 +328,7 @@ Lines 3-3 of that document, exactly as they are
 - Charts in ```vega-lite, ```echarts, ```plotly, ```dot (JSON values only, no internet addresses, data inside the chart as values — CSV only for large working data); diagrams in ```mermaid. Not as image files, character drawings or HTML. HTML reports run no scripts.
 - Write no colors, background colors or fonts in diagrams and charts — people pick the look (diagram style) and colors (color set) with a right-click in Lectern, and colors written in the source come first, so nothing changes. Instead: series as a data column (`"color": {"field": "group"}`), a datum per layer for bars and a line (`"color": {"datum": "name"}`), fade the rest (opacity) to make one stand out, dashed lines for forecasts, `:::key`, `:::warn`, `:::muted` for emphasis in diagrams. Also no `classDef`, `style`, `%%{init}%%`, `fillcolor`, `itemStyle.color`, `marker.color`, `layout.template`, `scale.scheme`. Write colors only when they carry meaning (red for increase, blue for decrease) and tell the person — the full table is in section 4 of the writing guide.
 - Look and color numbers: only when the person names a number ("style 3", "colors 2") or a name, one line in the block, `%% style: 3 Card · colors: 2 Report navy` (the name after the number; Graphviz and charts use `//`; for the whole document `<!-- diagram: style 3 · colors 2 -->`) — the numbers are in `diagrams.en.md` next to the writing guide. With more than four boxes side by side, go vertical.
+- A research map is an md with `lectern: research` and `question` in its front matter — it only points to documents and data with links (never moves or owns them; several maps can point to one document), records a changed question with its date and reason, and a synthesis reads everything linked and writes the answer with evidence links — the guide's 'Research maps' section.
 - `@path lines 12-17` (Korean UI: `@path 12~17행`) from people means those lines of that file. Asked to summarize into a box after that line, insert exactly one box there.
 - Slides are Lectern slides (read `slides.en.md` first); pptx goes through the skills `pptx-to-lectern` and `lectern-to-pptx`, and Word (docx) through the skill `lectern-to-docx` (a company Word template with `--template`).
 ```

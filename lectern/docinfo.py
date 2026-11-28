@@ -25,7 +25,7 @@ _CACHE: dict[str, tuple[tuple[int, int], dict[str, Any]]] = {}
 # 스캔 전체가 멈춘다 (점검에서 발견: 공백 1600개에 4초)
 _RE_HEADING = re.compile(r'^\s{0,3}(#{1,6})(?:[ \t]+(.*))?$')
 _RE_FENCE = re.compile(r'^\s{0,3}(```|~~~)')
-_RE_FM_KEY = re.compile(r'^(title|name|description|summary)\s*:\s*(.+?)\s*$', re.IGNORECASE)
+_RE_FM_KEY = re.compile(r'^(title|name|description|summary|lectern|question)\s*:\s*(.+?)\s*$', re.IGNORECASE)
 _RE_MARP = re.compile(r'^[ \t]*marp[ \t]*:[ \t]+(?i:true|yes|on)[ \t]*$')   # 화면의 readYaml 과 같게 (web/js/slides.js)
 _RE_QUOTE = re.compile(r'^(?:>\s?)+')
 _RE_LIST = re.compile(r'^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)')
@@ -157,6 +157,8 @@ def extract_info(text: str) -> dict[str, Any]:
     }
     if 'marp' in meta:
         info['deck'] = True   # Lectern 슬라이드 — 트리의 아이콘 (D59)
+    if meta.get('lectern', '').strip().lower() == 'research':
+        info['research'] = True   # 리서치 지도 (D219) — 사이드바 '작업' › 리서치, 거꾸로 연결
     return info
 
 

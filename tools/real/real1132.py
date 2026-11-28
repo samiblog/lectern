@@ -4,6 +4,7 @@
 설치된 작성 안내에 요약의 판 표시. 단추는 누르지 않는다 (실제 터미널에 들어간다 — 요청 글은 가장자리 점검 owncolors·scen_1132 가 본다).
   python tools/real/real1132.py [--exe <Lectern.exe>]   (없으면 소스의 app.py)"""
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -128,7 +129,7 @@ try:
 
         print('[설치된 작성 안내 — 요약의 판]')
         guide = page.evaluate("() => fetch('/static/help/writing.md').then((r) => r.text())")
-        R.check('작성 안내의 요약 맨 위에 lectern-summary: 2, 4장에 색 없이 나누는 법', '<!-- lectern-summary: 2 -->' in guide and '색 없이 나누는 법' in guide)
+        R.check('작성 안내의 요약 맨 위에 판 표시(0.113.2 에 2 — 0.114 부터 3), 4장에 색 없이 나누는 법', re.search(r'<!-- lectern-summary: [2-9] -->', guide) is not None and '색 없이 나누는 법' in guide)
         R.check('보고서는 그대로 (보기만 했다)', src() == before)
         R.check('화면 스크립트 오류 없음', not errors, errors[:3])
         b.close()

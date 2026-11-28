@@ -40,7 +40,7 @@ def test_cache_roundtrip(tmp_path):
     c.put('d0.md', st, ('제목 0', False))
     assert c.save() and not c.save()   # 바뀐 것이 없으면 다시 쓰지 않는다
     again = TitleCache(root, cfg)
-    assert again.get('d0.md', st) == ('제목 0', False)
+    assert again.get('d0.md', st) == ('제목 0', False, False)   # 리서치 지도 표시(D219)는 없으면 아니다
     (root / 'd0.md').write_text('# 바뀐 제목\n\n더 긴 본문\n', encoding='utf-8')
     assert again.get('d0.md', (root / 'd0.md').stat()) is None   # 크기·수정 시각이 다르면 쓰지 않는다
     again.keep({'d2.md'})
@@ -118,3 +118,19 @@ def test_unreadable_file_is_not_remembered(tmp_path, monkeypatch):
     nodes = scan(root, titles=Titles(cache))
     assert titles_of(nodes)['d0.md'] == (None, False)
     assert cache.get('d0.md', os.stat(root / 'd0.md')) is None
+
+
+def test_cache_keeps_research_flag_and_reads_old_rows(tmp_path):
+    """리서치 지도 표시 (D219): 다섯째 칸에 적고, 0.113 까지의 네 칸 기억도 읽는다"""
+    root = make(tmp_path)
+    cfg = tmp_path / 'cfg'
+    st = (root / 'd0.md').stat()
+    c = TitleCache(root, cfg)
+    c.put('d0.md', st, ('지도', False, True))
+    c.save()
+    assert TitleCache(root, cfg).get('d0.md', st) == ('지도', False, True)
+    path = cache_path(cfg, root)
+    data = json.loads(path.read_text(encoding='utf-8'))
+    data['docs']['d0.md'] = data['docs']['d0.md'][:4]
+    path.write_text(json.dumps(data), encoding='utf-8')
+    assert TitleCache(root, cfg).get('d0.md', st) == ('지도', False, False)

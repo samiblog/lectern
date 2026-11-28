@@ -98,6 +98,8 @@ declare global {
     gather?: any;
     /** 펼친 담기함의 화면 상태 (clipview.js — D197) */
     clipv?: any;
+    /** 한 일 화면의 상태 (activity.js — D218): 범위·기간·거르기·받은 것 */
+    actv?: any;
     /** PDF 보기의 상태 (pdfview.js — D201) */
     pdf?: any;
     /** 찾기(find.js)를 화면이 스스로 할 때 — PDF (D201) */
@@ -127,6 +129,8 @@ declare global {
     treeLoaded: boolean;
     /** 트리를 받은 횟수 — 뒤에서 받는 제목 있는 트리가 그사이의 새 트리를 덮지 않게 (project.js, D140) */
     treeGen?: number;
+    /** 리서치 지도들 (GET /api/research — research.js, D219) */
+    research?: { maps: any[]; at: number };
     /** 문서 속 형광펜·할 일 (GET /api/marks — tree.js, D143) */
     marks?: { data: Map<string, any> | null; loading: Promise<any> | null; stale: boolean; error?: string | null };
     loaded: boolean;
