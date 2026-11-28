@@ -29,6 +29,21 @@ export function rangeOf(preset, day = '', now = new Date()) {
 /** 요청 글의 첫 줄 (80자까지) */
 export const firstLine = (text) => (text || '').split('\n').map((x) => x.trim()).find(Boolean)?.slice(0, 80) || '';
 
+// Lectern 의 요청 글은 앞이 같다 ('Lectern 작성 안내(경로)의 … 절을 읽고,') — 세션 제목이 없을 때(claude -p 등) 첫 요청으로 제목을 지으면 모두 같아 보였다 (실제 Claude 시나리오가 찾음)
+const BOILER = [
+  /^Lectern[^()]{0,20}\([^)]*\)[^,]{0,40}?(?:읽고|따라)\s*,?\s*/,   // 'Lectern 작성 안내(경로)의 '…' 절을 읽고,' · '…를 따라' · ' 4장의 '…'을 읽고,'
+  /^(?:Read|Following)\b[^()]{0,60}Lectern's[^()]{0,30}\([^)]*\)(?:\s*and)?,?\s*/i,
+  /^아래는 Lectern 의 '한 일' 기록입니다\s*—?\s*/,
+];
+
+/** 세션의 제목으로 쓸 요청 글의 첫 줄 — Lectern 요청 글의 같은 앞부분과 긴 경로는 떼고 (80자까지) */
+export function promptTitle(text) {
+  let line = (text || '').split('\n').map((x) => x.trim()).find(Boolean) || '';
+  for (const re of BOILER) line = line.replace(re, '');
+  line = line.replace(/\((?:[A-Za-z]:|\/)[^()]*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  return line.slice(0, 80);
+}
+
 /**
  * 서버의 것(GET /api/activity)을 날마다 → 프로젝트마다 → 세션·파일로. 새 날이 앞.
  * - 세션은 그날의 요청·쓰기만. 쓰기는 파일마다 하나 — 그날 한 번이라도 만들었으면 만듦(create), 처음 쓴 차례로 (at 은 그날 마지막으로 쓴 시각).

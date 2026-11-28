@@ -1,5 +1,5 @@
 // activitydata.js 의 계산 점검 — 한 일 (D218). rules_check.mjs 가 돌린다 (m: activitydata.js, 끝에서 {n, fails} 를 돌려준다).
-const { rangeOf, group, filterDays, matcher, firstLine, dayKey, isDoc } = m;
+const { rangeOf, group, filterDays, matcher, firstLine, promptTitle, dayKey, isDoc } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -27,6 +27,13 @@ eq(firstLine('\n  보고서 초안 써 줘\n둘째 줄'), '보고서 초안 써 
 eq(firstLine('가'.repeat(100)).length, 80, '80자까지');
 eq(firstLine(''), '', '빈 글');
 eq(matcher(''), null, '빈 거르기');
+// 세션 제목 — Lectern 요청 글의 같은 앞부분은 뗀다 (실제 Claude 시나리오)
+eq(promptTitle("Lectern 작성 안내(D:\\Works\\lectern\\web\\help\\writing.md)의 '리서치 지도' 절을 읽고, @research/a.md 의 질문에 답해 줘. 연결된 것을 모두 읽어"), '@research/a.md 의 질문에 답해 줘. 연결된 것을 모두 읽어', '리서치 요청 글');
+eq(promptTitle('Lectern 작성 안내(C:\\x\\writing.md)를 따라 @a.md 의 질문과 답을 엮어 보고서를 새 문서로 써 줘'), '@a.md 의 질문과 답을 엮어 보고서를 새 문서로 써 줘', '보고서 요청 글');
+eq(promptTitle("Lectern 작성 안내(C:\\x\\writing.md) 4장의 '색 없이 나누는 법'을 읽고, @a.md 의 그림·차트에 원문이 정한 색을 빼 줘"), '@a.md 의 그림·차트에 원문이 정한 색을 빼 줘', '색 빼기 요청 글');
+eq(promptTitle("Read the 'Research map' section of Lectern's writing guide (C:\\x\\writing.en.md) and answer the question of @a.md."), 'answer the question of @a.md.', '영어 요청 글');
+eq(promptTitle('보고서 초안 써 줘\n둘째 줄'), '보고서 초안 써 줘', '보통 요청은 그대로');
+eq(promptTitle('@src (C:\\Users\\me\\a.md) 를 봐 줘'), '@src 를 봐 줘', '괄호 속 긴 경로는 뗀다');
 eq(matcher('보고서 초안')('2026 보고서', '초안 작성'), true, '낱말이 여러 칸에 나뉘어도');
 eq(matcher('보고서 최종')('2026 보고서', '초안'), false, '낱말이 하나라도 없으면');
 eq(matcher('REPORT')('my report.md'), true, '대소문자 없이');

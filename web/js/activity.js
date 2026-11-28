@@ -23,7 +23,7 @@ import { aiCli, aiTool } from './aitool.js';
 import { openFolder, selectTab } from './tabs.js';
 import { $$, basename, isMd, isHtml, isPdf, copyText, toast, linkHow, middleClickOpens, repeatClick } from './util.js';
 import { t, LANG } from './i18n.js';
-import { iso, shift, clock, isDoc, rangeOf, firstLine, group, matcher, filterDays } from './activitydata.js';
+import { iso, shift, clock, isDoc, rangeOf, firstLine, promptTitle, group, matcher, filterDays } from './activitydata.js';
 
 const ALL = '*';
 const isView = (pane) => !!pane?.actv && !!pane.view?.classList.contains('act-view');
@@ -68,7 +68,7 @@ function titleOf(p, path, given) {
   return tab?.fileMap?.get(path)?.title || given || '';
 }
 
-const sessionTitle = (s) => s.title || firstLine(s.prompts[0]?.text) || t('(요청 없이 쓴 파일)');
+const sessionTitle = (s) => s.title || promptTitle(s.prompts[0]?.text) || t('(요청 없이 쓴 파일)');
 
 /** 거른 날들 (activitydata.js — 파일의 제목은 트리의 것으로) */
 const filtered = (days, st) => filterDays(days, st.filter, titleOf);
