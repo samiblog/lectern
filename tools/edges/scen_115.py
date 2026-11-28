@@ -1,5 +1,5 @@
 """시나리오 — 리서치 지도 (D219), 사람의 쓰임대로 (Claude 가 쓰는 것은 점검이 파일로 흉내 낸다):
-1. 지도가 없는 프로젝트 — '작업' 에 리서치가 없고, AI 요청의 '새 리서치 시작 요청…' 으로 시작한다. Claude 가 지도를 만들면 목록·막대가 저절로.
+1. 지도가 없는 프로젝트 — 사이드바 리서치 탭에 리서치가 없고 (D220), AI 요청의 '새 리서치 시작 요청…' 으로 시작한다. Claude 가 지도를 만들면 목록·막대가 저절로.
 2. 넓게 쌓기 — Claude 가 자료를 모아 링크를 더하면 연결 수·빈 곳이 따라온다. 질문을 바꾸면 막대의 질문도.
 3. 소유하지 않음 — 두 번째 리서치가 같은 자료를 가리키면 상태줄 '리서치 2', 한 지도를 지워도 자료는 그대로이고 '리서치 1'. 자료의 이름이 바뀌면 지도에 '없는 연결'.
 4. 하위 폴더의 지도·폴더 링크·자유로운 지도(절 없음).
@@ -34,7 +34,7 @@ config.mkdir()
 
 V = "const v = window.__S?.pane?.scroller?.querySelector(':scope > .rs-bar');"
 BAR = "() => { " + V + " return v ? { q: v.querySelector('.rs-q').textContent, links: v.querySelector('.rs-links').textContent, gaps: [...v.querySelectorAll('.rs-gap')].map((g) => g.textContent), w: [v.scrollWidth, v.clientWidth] } : null; }"
-KINDS = "() => [...document.querySelectorAll('#lec-work .kind-head')].map((b) => b.dataset.kind + ':' + (b.querySelector('.n')?.textContent || ''))"
+MAPS = "() => document.querySelectorAll('#lec-basket-list .bk-group:not([data-group=\"\"])').length"   # 사이드바 리서치 탭의 리서치 줄 (D220)
 MENU = "() => { const m = document.querySelector('#lec-menu'); return m && !m.hidden ? [...m.querySelectorAll('button[data-i], .menu-head')].map((b) => b.textContent.trim()) : null; }"
 ST = "() => { const b = document.querySelector('#lec-st-research'); return b && !b.hidden ? b.textContent.trim() : ''; }"
 VIEW = "() => window.__S ? [window.__S.view?.type || '', window.__S.view?.path ?? ''].join('|') : ''"
@@ -82,16 +82,16 @@ try:
 
         boot()
         print('[1. 지도가 없는 프로젝트에서 시작]')
-        page.click('#lec-work-head')
-        kinds = until(page, lambda: page.evaluate(KINDS) or None)
-        check("'작업' 에 리서치가 없다 (지도가 없으면)", kinds and not any(k.startswith('research') for k in kinds), kinds)
+        page.click('#lec-sidebar [data-tab="basket"]')
+        page.wait_for_timeout(500)
+        check('사이드바 리서치 탭에 리서치가 없다 (지도가 없으면)', page.evaluate(MAPS) == 0, page.evaluate(MAPS))
         page.click('#lec-btn-ai')
         page.wait_for_selector('#lec-menu:not([hidden])')
         page.locator('#lec-menu button[data-i]', has_text='새 리서치 시작 요청…').click()
         got = page.evaluate('() => window.__pasted')[-1]
         check('새 리서치 시작 요청 — 이어서 질문을 적는다', got.endswith('질문: ') and 'lectern: research' in got, got)
         write(proj / '리서치' / '구리-3분기.md', MAP1)   # Claude 가 지도를 만든다
-        expect(page, "Claude 가 지도를 만들면 '작업' 에 리서치 1", lambda: any(k == 'research:1' for k in page.evaluate(KINDS)), lambda: page.evaluate(KINDS), ms=15000)
+        expect(page, 'Claude 가 지도를 만들면 리서치 탭에 리서치 1', lambda: page.evaluate(MAPS) == 1, lambda: page.evaluate(MAPS), ms=15000)
         open_doc(page, '리서치/구리-3분기.md')
         got = bar(page)
         check('막대 — 질문·연결 1·연결 없는 하위 질문 1·답이 비었다', got and got['q'] == '구리 가격은 3분기에 오를까?' and got['links'] == '연결 1'
@@ -109,7 +109,7 @@ try:
 
         print('[3. 소유하지 않음 — 두 리서치가 한 자료를]')
         write(proj / '공급-리서치.md', '---\nlectern: research\nquestion: 공급은 언제 풀리나\n---\n\n# 공급\n\n- [재고](data/재고.csv)\n')
-        expect(page, "'작업' › 리서치 2", lambda: any(k == 'research:2' for k in page.evaluate(KINDS)), lambda: page.evaluate(KINDS), ms=15000)
+        expect(page, '리서치 탭에 리서치 2', lambda: page.evaluate(MAPS) == 2, lambda: page.evaluate(MAPS), ms=15000)
         open_doc(page, 'data/재고.csv', 'code')
         expect(page, '자료를 열면 상태줄 리서치 2', lambda: page.evaluate(ST) == '리서치 2', lambda: page.evaluate(ST), ms=10000)
         (proj / '공급-리서치.md').unlink()   # 지도 하나를 지운다
@@ -120,7 +120,7 @@ try:
 
         print('[4. 하위 폴더의 지도 · 폴더 링크 · 자유로운 지도]')
         write(proj / '깊은' / '곳' / '자유.md', '---\nlectern: research\n---\n\n# 자유롭게 적는 지도\n\n생각나는 대로. [자료 폴더](../../data/) · [위의 README](../../README.md)\n')
-        until(page, lambda: any(k == 'research:2' for k in page.evaluate(KINDS)), ms=15000)
+        until(page, lambda: page.evaluate(MAPS) == 2, ms=15000)
         open_doc(page, '깊은/곳/자유.md')
         got = bar(page)
         check('자유로운 지도 — 질문·평가 기준이 없다는 것과 답은 아직만 (하위 질문 절이 없어 그 빈 곳은 말하지 않는다)', got and got['gaps'] == ['질문이 없습니다 — 머리 설정의 question', '평가 기준이 없습니다', '답은 아직'] and got['links'] == '연결 2', got)
@@ -134,7 +134,7 @@ try:
         for i in range(150):
             write(proj / 'data' / 'many' / f'{i:03d}.csv', 'a\n1\n')
         write(proj / '많은.md', f'---\nlectern: research\nquestion: 많은 연결\n---\n\n# 많은 연결\n\n## 평가 기준\n- 기준\n\n{lines}\n\n## 답\n- 있음\n')
-        until(page, lambda: any(k == 'research:3' for k in page.evaluate(KINDS)), ms=20000)
+        until(page, lambda: page.evaluate(MAPS) == 3, ms=20000)
         open_doc(page, '많은.md')
         got = bar(page, ms=15000)
         check('연결 150', got and got['links'] == '연결 150' and not got['gaps'], got)

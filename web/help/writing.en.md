@@ -232,9 +232,11 @@ Markdown with `marp: true` in the front matter shows as **slides** — Lectern's
 - Keep tabular data as CSV — clicked in Lectern it shows as a table (filter, sort and stats per column), and charts can read it with `data.url`. **Make the first row the header** (column names), put only values in cells and units in the header (`price (USD/t)`). Save as UTF-8 (Excel's CP949 can be read and edited too, but UTF-8 is better for sharing with other programs).
 - To point at data from a document, use a link (`[monthly prices](../data/월별-가격.csv)`) or a path such as `data/월별-가격.csv:5` — clicking goes to that row of the table.
 
-## Clip boxes — .lectern/clips/
+## Evidence boxes — .lectern/clips/
 
-Pieces a person clips in Lectern pile up in one md file per clip box (`.lectern/clips/name.md`). Read it as is when asked — it holds the box's title and description, and for each clip where it came from, its title and note, and the text as it was when clipped. Add or change clips **only when the person asks**, and leave the others as they are.
+Clipped pieces are **the evidence of a research map** (the person made clipping part of research maps). The line `<!-- lectern-research path=research%2Fexports.md -->` at the top of an evidence box file names its research map — without it the box is 'unsorted', not yet part of any research. Lectern writes that line (when the person attaches or detaches a box). When synthesizing, read the research's evidence boxes as well as the map's links — each piece has its source document and lines.
+
+Pieces a person clips in Lectern pile up in one md file per evidence box (`.lectern/clips/name.md`). Read it as is when asked — it holds the box's title and description, and for each clip where it came from, its title and note, and the text as it was when clipped. Add or change clips **only when the person asks**, and leave the others as they are.
 
 To add a clip, append this to the end of the file:
 
@@ -270,7 +272,7 @@ question: How does the spread of AI change Korea's export structure?
 - Only figures recalculated with code, a year for every source
 
 ## Sub-questions
-- Q1 How much did chip demand grow — [export data](../data/chip-exports.csv), [clip box: chips](../.lectern/clips/chips.md)
+- Q1 How much did chip demand grow — [export data](../data/chip-exports.csv), [evidence box: chips](../.lectern/clips/chips.md)
 - Q2 Did other industries shrink
 
 ## Answer
@@ -282,7 +284,7 @@ question: How does the spread of AI change Korea's export structure?
 ## Record
 ```
 
-- **Links only.** The map points to documents, data and clip boxes with `[text](relative path)`. Research does not own documents — several maps can point to one document, so do not move or rename documents for a map, and do not edit files other maps point to. Keep newly gathered material and analysis as files and add links.
+- **Links only.** The map points to documents, data and evidence boxes with `[text](relative path)`. Research does not own documents — several maps can point to one document, so do not move or rename documents for a map, and do not edit files other maps point to. Keep newly gathered material and analysis as files and add links.
 - **What Lectern reads** is only `question` in the front matter and the links in the body. The sections above (question, evaluation criteria, sub-questions, answer, outputs, record) are a suggested shape — change them to suit the topic. If you use these names, Lectern points out gaps such as 'No evaluation criteria', 'sub-questions without links' and 'The answer is empty'.
 - **Criteria first.** When framing the question, write how the answer will be judged (quantitative targets, conditions for evidence) before the sub-questions.
 - **When the question changes**, update `question` in the front matter and the question section, keep the old question and add one line with the date and reason.

@@ -29,7 +29,7 @@ question: AI 확산이 한국 수출에 주는 영향은?
 - 수치는 코드로 재계산한 것만
 
 ## 하위 질문
-- Q1 반도체 수요 — [자료](../data/반도체.csv), [담기함](../.lectern/clips/반도체.md)
+- Q1 반도체 수요 — [자료](../data/반도체.csv), [근거함](../.lectern/clips/반도체.md)
 - Q2 다른 업종
   - 아직 자료 없음
 - Q3 환율 효과
@@ -76,7 +76,7 @@ def test_read_map_links_and_gaps(proj):
     assert m['title'] == 'AI 확산과 한국 수출' and m['question'] == 'AI 확산이 한국 수출에 주는 영향은?'
     got = [(x.get('path'), x.get('exists'), x.get('clips'), x.get('outside', False)) for x in m['links']]
     assert ('data/반도체.csv', True, False, False) in got
-    assert ('.lectern/clips/반도체.md', True, True, False) in got   # 담기함은 숨긴 폴더지만 연결된다
+    assert ('.lectern/clips/반도체.md', True, True, False) in got   # 근거함은 숨긴 폴더지만 연결된다
     assert ('리서치/환율 메모.md', True, False, False) in got        # %20 은 푼다, 지도의 폴더 기준
     assert ('reports/보고서.md', True, False, False) in got          # / 는 프로젝트 맨 위
     assert ('reports/발표.md', False, False, False) in got           # 없는 연결 (#앵커는 뗀다)

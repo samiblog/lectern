@@ -1,4 +1,4 @@
-// 담기함의 글 (clipdata.js — D197): 쓰고 읽으면 그대로, 손으로 고친 파일, 합치기, 원문에서 찾기. rules_check.mjs 가 돌린다 (m: 모듈)
+// 근거함의 글 (clipdata.js — D197): 쓰고 읽으면 그대로, 손으로 고친 파일, 합치기, 원문에서 찾기. rules_check.mjs 가 돌린다 (m: 모듈)
 const fails = [];
 let n = 0;
 const eq = (name, got, want) => {
@@ -8,12 +8,12 @@ const eq = (name, got, want) => {
   if (a !== b) fails.push(`${name}: ${a} ≠ ${b}`);
 };
 const clip = (o = {}) => ({ id: 'c1', path: 'a/b.md', lines: [3, 5], kind: 'table', name: '표 1', label: '표 1. 구리', text: '| a |\n|---|\n| 1 |', notes: '', plain: false, at: '2026-11-25', title: '', memo: '', extra: {}, ...o });
-const box = (items, o = {}) => ({ title: '구리 전망', note: '', items, ...o });
+const box = (items, o = {}) => ({ title: '구리 전망', note: '', items, research: '', ...o });   // research: 리서치 지도 (D220 — 없으면 분류 전)
 const round = (b) => m.parseBox(m.writeBox(b));
 
 for (const [name, b] of Object.entries({
-  '빈 담기함': box([]),
-  '제목이 없는 담기함': box([clip()], { title: '' }),
+  '빈 근거함': box([]),
+  '제목이 없는 근거함': box([clip()], { title: '' }),
   '설명 여러 줄': box([clip()], { note: '질문 하나\n\n- 가\n- 나' }),
   '조각 하나': box([clip()]),
   '제목과 메모': box([clip({ title: '재고가 줄었다', memo: '왜?\n\n둘째 문단' })]),
@@ -49,7 +49,16 @@ eq('손: 조각 셋', hand.items.map((c) => [c.title, c.memo, c.text, c.path, c.
 eq('손: id 가 저절로', hand.items.map((c) => !!c.id && typeof c.id), ['string', 'string', 'string']);
 eq('손: 겹친 id', new Set(m.parseBox('<!-- lectern-clip id=a -->\n<!-- /lectern-clip -->\n<!-- lectern-clip id=a -->\n<!-- /lectern-clip -->\n<!-- lectern-clip id=x1 -->').items.map((c) => c.id)).size, 3);
 eq('보통 Markdown', m.parseBox('그냥 글').note, '그냥 글');
-eq('빈 파일', m.parseBox(''), { title: '', note: '', items: [] });
+eq('빈 파일', m.parseBox(''), { title: '', note: '', items: [], research: '' });
+
+// 리서치와의 짝 (D220): 머리 줄 하나 — 쓰고 읽으면 그대로, 안전한 경로만, 조각 사이의 같은 줄은 글로 (합치기는 아래 marks 뒤에)
+eq('리서치 줄 — 쓰고 읽기', round(box([clip()], { research: '리서치/수출 보고.md' })), box([clip()], { research: '리서치/수출 보고.md' }));
+eq('리서치 줄은 머리에 하나 — 경로는 %인코딩', m.writeBox(box([], { research: '리서치/수출 보고.md' })).split('\n').slice(0, 4),
+  ['<!-- lectern-clips: read and written by Lectern, safe to edit by hand. Relative paths in a piece are relative to its source document (path=) -->', '<!-- lectern-research path=%EB%A6%AC%EC%84%9C%EC%B9%98%2F%EC%88%98%EC%B6%9C%20%EB%B3%B4%EA%B3%A0.md -->', '', '# 구리 전망']);
+eq('리서치가 없으면 줄도 없다', m.writeBox(box([])).includes('lectern-research'), false);
+eq('밖을 가리키는 리서치 줄은 버린다', m.parseBox('<!-- lectern-research path=..%2F..%2Fx.md -->\n# 제목\n').research, '');
+eq('손으로 쓴 리서치 줄도 (%인코딩 없이)', m.parseBox('<!-- lectern-research path=a.md -->\n# 제목\n').research, 'a.md');
+eq('조각 사이의 리서치 줄은 리서치가 아니다', m.parseBox('# 제목\n\n<!-- lectern-clip id=c1 -->\n글\n<!-- lectern-clip-text -->\n원문\n<!-- /lectern-clip -->\n<!-- lectern-research path=b.md -->\n').research, '');
 // 밖에서 고친 경로는 믿지 않는다
 for (const bad of ['../x.md', 'a/../../x.md', '/etc/x', '\\\\server\\share\\x.md', 'C:/x.md', 'a\\b.md', 'http://x/y.md', './a.md', 'a//b.md', 'a\u0000.md']) eq(`경로 ${bad}`, m.safePath(bad), '');
 for (const ok of ['a.md', '가 나/다.md', 'a/.b/c.md', 'a..b/c.md']) eq(`경로 ${ok}`, m.safePath(ok), ok);
@@ -58,6 +67,8 @@ for (const ok of ['a.md', '가 나/다.md', 'a/.b/c.md', 'a..b/c.md']) eq(`경�
 const ids = (b) => b.items.map((c) => c.id).join('');
 const of = (s, o = {}) => ({ title: 't', note: '', items: [...s].map((id) => clip({ id, ...(o[id] || {}) })) });
 const marks = (o = {}) => ({ touched: new Set(o.touched || ''), removed: new Set(o.removed || ''), head: !!o.head, order: !!o.order });
+eq('합치기: 내가 붙였으면 내 것 (D220)', m.mergeBox(box([], { research: 'a.md' }), box([], { research: '' }), marks({ head: true })).research, 'a.md');
+eq('합치기: 고치지 않았으면 파일의 것 (D220)', m.mergeBox(box([], { research: 'a.md' }), box([], { research: 'b.md' }), marks({})).research, 'b.md');
 eq('합치기: 내가 더한 것은 앞 조각 뒤에', ids(m.mergeBox(of('abN'), of('abX'), marks({ touched: 'N' }))), 'abNX');
 eq('합치기: 맨 앞에 더한 것', ids(m.mergeBox(of('Nab'), of('ab'), marks({ touched: 'N' }))), 'Nab');
 eq('합치기: 내가 뺀 것', ids(m.mergeBox(of('ac'), of('abcX'), marks({ removed: 'b' }))), 'acX');

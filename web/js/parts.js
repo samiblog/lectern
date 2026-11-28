@@ -893,8 +893,8 @@ async function partMenu(pane, el, x, y) {
   /** @type {MenuItem[]} */
   const takes = [];
   if (snip) {
-    takes.push({ label: clipLabel(t('담기')), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+C' : '', tip: t('지금 담기함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip]) },
-      { label: t('다른 담기함에 담기…'), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+Shift+C' : '', tip: t('담기함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(x, y, (to) => addSnippets([snip], '', to)) },
+    takes.push({ label: clipLabel(t('담기')), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+C' : '', tip: t('지금 근거함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip]) },
+      { label: t('다른 근거함에 담기…'), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+Shift+C' : '', tip: t('근거함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(x, y, (to) => addSnippets([snip], '', to)) },
       { label: t('문서로 보내기…'), tip: t('열린 문서 탭이나 새 문서로 바로'), action: () => sendSnippets([snip]) },
       { label: t('새 메모로 보내기'), tip: t('이 프로젝트의 메모에 — 어디서 왔는지도 함께'), action: () => emit('new-note', { body: snip.text, path, line: range?.[0] || 0, end: range?.[1] || 0 }) });
   }
@@ -1059,7 +1059,7 @@ function onMenu(e) {
   else partMenu(pane, el, e.clientX, e.clientY);
 }
 
-/** Alt+C (D197): 초점이 있는 덩어리·행을 지금 담기함에. 이 화면이 아니면 false */
+/** Alt+C (D197): 초점이 있는 덩어리·행을 지금 근거함에. 이 화면이 아니면 false */
 export function clipChunk(choose = false) {
   const pane = S.pane;
   if (!isParts(pane)) return false;

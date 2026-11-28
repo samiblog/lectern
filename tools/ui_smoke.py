@@ -3084,7 +3084,7 @@ def run(headed: bool) -> None:
                 page.wait_for_selector('#lec-menu:not([hidden])')
                 page.locator('#lec-menu button[data-i]', has_text='담기').first.click()
 
-            def send_box() -> None:   # 담기함 우클릭 → 문서로 보내기 (D198)
+            def send_box() -> None:   # 근거함 우클릭 → 문서로 보내기 (D198)
                 page.locator('#lec-basket-list .bk-box').first.click(button='right')
                 page.wait_for_selector('#lec-menu:not([hidden])')
                 page.locator('#lec-menu button[data-i]', has_text='문서로 보내기').click()

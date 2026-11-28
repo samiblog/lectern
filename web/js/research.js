@@ -5,7 +5,8 @@
 // - 지도 막대: 지도 문서를 보는 칸의 글 위에 (`.rs-bar` — 문서 밖이라 인쇄·편집에 들지 않는다). 질문, 연결 n, 빈 곳, [요청 ▾].
 // - 상태줄 '리서치 n': 지금 문서를 가리키는 지도들 (거꾸로 연결) — 누르면 그 지도의 그 줄로.
 // - 요청 글은 aitool.researchPrompt — 터미널에 Enter 없이 (D51). 탭 막대의 AI 요청 메뉴에도 (tabtools.js 가 researchMenuItems 를 쓴다).
-// - 사이드바 '작업' › 리서치 는 tree.js 의 WORK_KINDS (트리 노드의 `research` 표시로 거른다).
+// - 근거 (D220 — 담기가 리서치의 일부): 근거함(.lectern/clips 의 파일, 머리 줄 research=지도)이 그 리서치의 근거다. 막대의 '근거 n', 요청 글에 근거함의 @경로도.
+//   사이드바 '리서치' 탭(basket.js)이 지도마다 근거함을 묶어 보인다.
 
 import { html, setHtml } from './html.js';
 import { S, on, emit } from './store.js';
@@ -14,9 +15,10 @@ import { showMenu } from './ui.js';
 import { paneShown } from './panes.js';
 import { isViewable } from './icons.js';
 import { aiName, researchPrompt } from './aitool.js';
-import { $, basename, isMd, isHtml, isPdf } from './util.js';
+import { $, basename, isMd, isHtml, isPdf, toast } from './util.js';
 import { t } from './i18n.js';
 import { linksOf, backlinksOf, atPaths, gapsOf, mapName } from './researchdata.js';
+import { boxesOf, boxName, loadClips, newBox } from './clipstore.js';
 
 const timers = new WeakMap();
 
@@ -40,6 +42,7 @@ async function load(tab) {
     return;   // 탭이 닫혔거나 서버가 잠깐 — 다음에 다시
   }
   emit('research', tab);
+  loadClips(tab);   // 근거함 (D220) — 읽으면 'clips' 로 막대의 근거 수를 다시 그린다
 }
 
 /** 조금 뒤에 다시 읽는다 (트리 받기·문서 바뀜이 몰려 와도 한 번) */
@@ -60,11 +63,24 @@ const STAGES = () => [
   [t('결과물'), [['report', t('보고서 쓰기 요청…'), t('질문과 답을 엮어 새 문서로 — 함께 엮을 지도를 이어서 적습니다 (사이드바에서 Shift+→)')], ['retro', t('회고 요청'), t('바뀐 질문·빗나간 것·다음에 다르게 할 것')]]],
 ];
 
+/** 그 리서치의 근거함들 (D220) — 근거 조각이 쌓인 곳 */
+const evidenceOf = (tab, map) => (tab && map ? boxesOf(tab, map.path) : []);
+
+/** 요청 글에 넣을 것: 지도의 연결과 근거함 (D220 — 조각의 원래 문서·줄을 따라 읽게). 같은 경로는 한 번 */
+function requestPaths(tab, map) {
+  const out = atPaths(map);
+  for (const b of evidenceOf(tab, map)) {
+    const at = `@.lectern/clips/${b.file}`;
+    if (!out.includes(at)) out.push(at);
+  }
+  return out;
+}
+
 /** 지도 하나의 요청 메뉴 항목 — 단계마다 머리와 함께 */
-export function researchMenuItems(map) {
+export function researchMenuItems(map, tab = S.tab) {
   if (!map || map.error) return [];
   const ref = `@${map.path}`;
-  const links = atPaths(map);
+  const links = requestPaths(tab, map);
   /** @type {MenuItem[]} */
   const items = [];
   for (const [stage, rows] of STAGES()) {
@@ -88,7 +104,7 @@ function openLink(l, how = {}) {
   else revealInExplorer(l.path);
 }
 
-const linkState = (l, map) => (!l.exists ? t('없음') : l.clips ? t('담기함') : l.dir ? t('폴더')
+const linkState = (l, map) => (!l.exists ? t('없음') : l.clips ? t('근거함') : l.dir ? t('폴더')
   : l.mtime && map.mtime && l.mtime > map.mtime + 1 ? t('지도보다 나중에 바뀜') : '');
 
 /** 연결된 것의 메뉴 — which: all | missing | newer */
@@ -126,13 +142,16 @@ const gapText = (g) => {
 };
 const ACTIONABLE = new Set(['missing', 'newer', 'unlinked']);
 
-function barHtml(map) {
+function barHtml(map, tab) {
   const gaps = gapsOf(map);
   const n = linksOf(map).length;
+  const boxes = evidenceOf(tab, map);
+  const pieces = boxes.reduce((sum, b) => sum + b.items.length, 0);
   return html`<div class="rs-top"><svg class="rs-icon" aria-hidden="true"><use href="#i-research"/></svg><b>${t('리서치 지도')}</b>
       <span class="rs-q${map.question ? '' : ' none'}">${map.question || t('(질문이 없습니다)')}</span>
       <span class="tb-spacer"></span>
       <button type="button" class="text-btn rs-links"${n ? '' : ' disabled'}>${t('연결 {n}', { n })}</button>
+      <button type="button" class="text-btn rs-evidence" title="${boxes.length ? t('이 리서치의 근거함 — 담은 조각') : t('이 리서치를 지금 리서치로 — 담는 것(Alt+C)이 이 리서치의 근거가 됩니다')}">${boxes.length ? t('근거 {n}', { n: pieces }) : t('여기에 담기')}</button>
       <button type="button" class="rs-ask" aria-haspopup="menu" title="${t('단계마다 {ai} 에게 건넬 요청 글 — 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() })}">${t('{ai} 에 요청', { ai: aiName() })} ▾</button></div>
     ${gaps.length ? html`<div class="rs-gaps">${gaps.map((g) => (ACTIONABLE.has(g.code)
     ? html`<button type="button" class="rs-gap ${g.code}" data-gap="${g.code}"${g.line ? html` data-line="${g.line}"` : ''}>${gapText(g)}</button>`
@@ -154,7 +173,7 @@ function drawBar(pane) {
   bar.dataset.path = path;
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', t('리서치 지도'));
-  setHtml(bar, barHtml(map));
+  setHtml(bar, barHtml(map, pane.tab));
   if (!old) pane.scroller.insertBefore(bar, pane.view);
 }
 
@@ -170,9 +189,33 @@ function onBarClick(e) {
     const r = btn.getBoundingClientRect();
     showMenu(r.left, r.bottom + 2, [{ header: t('{ai} 에 요청 — 최근에 쓴 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() }) }, ...researchMenuItems(map)]);
   } else if (btn.classList.contains('rs-links')) linksMenu(map, btn);
+  else if (btn.classList.contains('rs-evidence')) evidence(map, btn);
   else if (btn.dataset.gap === 'missing') linksMenu(map, btn, 'missing');
   else if (btn.dataset.gap === 'newer') linksMenu(map, btn, 'newer');
   else if (btn.dataset.gap === 'unlinked') emit('open', { type: 'doc', path: map.path, line: Number(btn.dataset.line) });
+}
+
+/** 막대의 '근거 n' — 근거함이 하나면 펼치고, 여럿이면 고르고, 없으면 이 리서치를 지금 리서치로 (근거함을 만든다 — 사람이 누를 때, D220) */
+async function evidence(map, btn) {
+  const tab = S.tab;
+  if (!tab) return;
+  await loadClips(tab);
+  const boxes = evidenceOf(tab, map).sort((a, b) => b.mtime - a.mtime);
+  if (boxes.length === 1) {
+    emit('open', { type: 'clips', path: boxes[0].file });
+    return;
+  }
+  if (boxes.length > 1) {
+    const r = btn.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 2, [{ header: t('이 리서치의 근거함') }, ...boxes.map((b) => ({ label: boxName(b), hint: t('{n}개', { n: b.items.length }),
+      action: () => emit('open', { type: 'clips', path: b.file }) }))]);
+    return;
+  }
+  if (tab.readonly) return;
+  if (await newBox(tab, t('{name} 근거', { name: mapName(map) }), map.path)) {
+    emit('show-panel', 'basket');
+    toast(t('지금 리서치: {name} — 담는 것(Alt+C)이 이 리서치의 근거가 됩니다', { name: mapName(map) }));
+  }
 }
 
 // ---- 상태줄 — 거꾸로 연결 ----------------------------------------------------------------
@@ -221,6 +264,7 @@ export function initResearch() {
   });
   on('view', renderStatus);
   on('pane', renderStatus);
+  on('clips', (tab) => { for (const p of tab?.panes || []) if (p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p); });   // 근거 수 (D220)
   on('research', (tab) => {
     for (const p of tab.panes || []) if (paneShown(p) || p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p);
     if (tab === S.tab) renderStatus();

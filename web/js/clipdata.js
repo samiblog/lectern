@@ -1,8 +1,8 @@
-// 담기함의 글 (D197, DOM 없음): .lectern/clips/<이름>.md ↔ 담기함 {title, note, items}. 화면은 basket.js(사이드바)·clipview.js(펼쳐 보기), 저장은 clipstore.js.
+// 근거함의 글 (D197, DOM 없음): .lectern/clips/<이름>.md ↔ 근거함 {title, note, items}. 화면은 basket.js(사이드바)·clipview.js(펼쳐 보기), 저장은 clipstore.js.
 //
 // 사람과 Claude Code 가 그대로 읽는 Markdown 이다:
 //
-//   # 담기함 제목
+//   # 근거함 제목
 //
 //   질문이나 설명
 //
@@ -19,6 +19,7 @@
 
 const HEADER = '<!-- lectern-clips: read and written by Lectern, safe to edit by hand. Relative paths in a piece are relative to its source document (path=) -->';
 const META = /^<!-- lectern-clip(?: (.*?))? ?-->$/;
+const RESEARCH = /^<!-- lectern-research(?: (.*?))? ?-->$/;   // 이 근거함의 리서치 지도 (D220 — path=지도의 프로젝트 기준 경로)
 const TEXT = '<!-- lectern-clip-text -->';
 const NOTES = '<!-- lectern-clip-notes -->';
 const END = '<!-- /lectern-clip -->';
@@ -92,6 +93,7 @@ export function parseBox(source) {
   let cur = null;         // 읽는 조각 {meta, head, text, notes}
   let part = 'top';       // 지금 줄이 들어갈 곳: top(조각 앞) | head | text | notes | loose(조각 사이)
   let loose = [];
+  let research = '';      // 이 근거함의 리서치 지도 (D220 — 없으면 분류 전)
   const flush = () => {
     if (cur) items.push(makeClip(cur.meta, cur.head, cur.text, cur.notes));
     cur = null;
@@ -102,6 +104,11 @@ export function parseBox(source) {
   for (const line of lines) {
     const bare = line.trim();
     const m = META.exec(bare);
+    const r = part === 'top' && !research ? RESEARCH.exec(bare) : null;
+    if (r) {
+      research = safePath(readMeta(r[1] || '').path || '');
+      continue;
+    }
     if (m) {
       flush();
       cur = { meta: readMeta(m[1]), head: [], text: [], notes: [] };
@@ -130,12 +137,12 @@ export function parseBox(source) {
     while (seen.has(it.id)) it.id += 'x';
     seen.add(it.id);
   });
-  return { title, note: unescapeLines(trimmed(rest)), items };
+  return { title, note: unescapeLines(trimmed(rest)), items, research };
 }
 
-/** {title, note, items} → 파일의 글 */
-export function writeBox({ title, note, items }) {
-  const out = [HEADER, `# ${String(title || '').replace(/\s+/g, ' ').trim()}`.trim()];
+/** {title, note, items, research} → 파일의 글. research: 이 근거함의 리서치 지도 (D220 — 머리 줄 하나, 없으면 분류 전) */
+export function writeBox({ title, note, items, research = '' }) {
+  const out = [research ? `${HEADER}\n<!-- lectern-research path=${encode(research)} -->` : HEADER, `# ${String(title || '').replace(/\s+/g, ' ').trim()}`.trim()];
   if (note?.trim()) out.push(escapeLines(note.trim()));
   for (const c of items) {
     const meta = { id: c.id, path: c.path, line: c.lines?.[0] || '', end: c.lines?.[1] || '', kind: c.kind, name: c.name, label: c.label, at: c.at, plain: c.plain ? '1' : '', ...c.extra };
@@ -181,7 +188,7 @@ export function mergeBox(mine, theirs, { touched, removed, head = false, order =
     });
     items.sort((x, y) => keys.get(x.id)[0] - keys.get(y.id)[0] || keys.get(x.id)[1] - keys.get(y.id)[1]);
   }
-  return { title: head ? mine.title : theirs.title, note: head ? mine.note : theirs.note, items };
+  return { title: head ? mine.title : theirs.title, note: head ? mine.note : theirs.note, research: head ? (mine.research || '') : (theirs.research || ''), items };
 }
 
 /**

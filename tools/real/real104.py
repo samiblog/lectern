@@ -1,4 +1,4 @@
-"""0.104.0 — 실제 창(WebView2)에서: 담기함 (D197) — Alt+C 로 담고, 새 담기함, 문서 탭에 펼쳐 보기, 제목·메모, 원래 문서가 바뀐 것, 앱을 다시 켜도 남는지,
+"""0.104.0 — 실제 창(WebView2)에서: 근거함 (D197) — Alt+C 로 담고, 새 근거함, 문서 탭에 펼쳐 보기, 제목·메모, 원래 문서가 바뀐 것, 앱을 다시 켜도 남는지,
 'Claude 에 맡기기' 가 실제 셸에 (Enter 없이).
   python tools/real/real104.py [--exe <Lectern.exe>]   (없으면 소스의 app.py)"""
 import json
@@ -29,7 +29,7 @@ TEXT = """(n) => import('/static/js/store.js').then((m) => { const term = (m.S.t
   const b = term.xterm.buffer.active; const out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out.join(''); })"""
 
 
-def src(name='담기함.md'):
+def src(name='근거함.md'):
     for _ in range(30):
         try:
             return (CLIPS / name).read_text(encoding='utf-8')
@@ -80,7 +80,7 @@ try:
         page.locator('.bk-box').first.click()
         page.wait_for_selector('#lec-view.clips-view .cb-card', timeout=15000)
         R.wait(lambda: [c['table'] for c in page.evaluate(CARDS)] == [1, 0], 10)
-        R.check('문서 탭에 실제 모습으로', page.evaluate(TABS) == ['가격.md', '담기함*'] and [c['table'] for c in page.evaluate(CARDS)] == [1, 0], (page.evaluate(TABS), page.evaluate(CARDS)))
+        R.check('문서 탭에 실제 모습으로', page.evaluate(TABS) == ['가격.md', '근거함*'] and [c['table'] for c in page.evaluate(CARDS)] == [1, 0], (page.evaluate(TABS), page.evaluate(CARDS)))
         page.locator('#lec-view .cb-name').first.click()
         page.keyboard.type('재고가 줄었다')
         page.keyboard.press('Enter')
@@ -93,17 +93,17 @@ try:
         R.wait(lambda: page.evaluate(CARDS)[0]['state'] != '', 20)
         R.check('원래 문서가 바뀌면 그 조각에만 알린다', [c['state'] for c in page.evaluate(CARDS)] == ['원래 문서가 바뀌었습니다', ''], page.evaluate(CARDS))
 
-        print('[새 담기함 · 맡기기]')
+        print('[새 근거함 · 맡기기]')
         page.click('#lec-basket-new')
         page.keyboard.type('둘째 질문')
         page.keyboard.press('Enter')
         R.wait(lambda: (CLIPS / '둘째-질문.md').exists(), 10)
-        R.check('새 담기함 — 파일 이름은 제목에서', (CLIPS / '둘째-질문.md').exists())
-        page.locator('.bk-box', has_text='담기함').first.locator('.caret').click()
+        R.check('새 근거함 — 파일 이름은 제목에서', (CLIPS / '둘째-질문.md').exists())
+        page.locator('.bk-box', has_text='근거함').first.locator('.caret').click()
         R.wait(lambda: page.locator('.bk-item').count() == 2, 5)
         row = page.locator('.bk-item').first
         R.check('펼치면 조각이 한 줄씩 — ✎ 와 ⚠', page.locator('.bk-item').count() == 2 and [x.strip() for x in row.locator('.bk-mark').all_inner_texts()] == ['✎', '⚠'] and row.bounding_box()['height'] <= 30, row.inner_text())
-        page.locator('.bk-box', has_text='담기함').first.click()
+        page.locator('.bk-box', has_text='근거함').first.click()
         page.wait_for_timeout(300)
         R.check('문서로 돌아가 Alt+Shift+C', R.open_doc(page, '가격.md'))
         page.locator('#lec-view p', has_text='끝 문단').click()
@@ -113,15 +113,15 @@ try:
         page.wait_for_timeout(200)
         page.keyboard.press('Enter')
         R.wait(lambda: '끝 문단입니다' in src('둘째-질문.md'), 8)
-        R.check('고른 담기함에 담긴다', '끝 문단입니다' in src('둘째-질문.md') and '끝 문단입니다' not in src(), src('둘째-질문.md'))
-        page.locator('.bk-box', has_text='담기함').first.click()
+        R.check('고른 근거함에 담긴다', '끝 문단입니다' in src('둘째-질문.md') and '끝 문단입니다' not in src(), src('둘째-질문.md'))
+        page.locator('.bk-box', has_text='근거함').first.click()
         page.wait_for_selector('#lec-view.clips-view .cb-card', timeout=15000)
         page.click('#lec-view [data-act="ai"]')
         R.wait(lambda: page.locator('#lec-menu .menu-term').count() > 0, 5)
         page.locator('#lec-menu .menu-term').first.click()
-        R.wait(lambda: '@.lectern/clips/담기함.md' in page.evaluate(TEXT, 0).replace(' ', ''), 60)
+        R.wait(lambda: '@.lectern/clips/근거함.md' in page.evaluate(TEXT, 0).replace(' ', ''), 60)
         got = page.evaluate(TEXT, 0)
-        R.check('요청 글이 실제 셸에 — 담기함 파일까지, Enter 없이', '@.lectern/clips/담기함.md' in got.replace(' ', '') and got.count('PS ') == 1, got[-200:])
+        R.check('요청 글이 실제 셸에 — 근거함 파일까지, Enter 없이', '@.lectern/clips/근거함.md' in got.replace(' ', '') and got.count('PS ') == 1, got[-200:])
         R.check('화면 스크립트 오류 없음', not errors, errors[:3])
         b.close()
         subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)], capture_output=True)
@@ -134,8 +134,8 @@ try:
         page.click('.side-tabs button[data-tab="basket"]')
         R.wait(lambda: page.locator('.bk-box').count() == 2, 10)
         heads = page.evaluate("() => [...document.querySelectorAll('.bk-box')].map((e) => e.querySelector('.label').textContent + ' ' + e.querySelector('.n').textContent)")
-        R.check('담기함 둘이 그대로', sorted(heads) == ['담기함 2', '둘째 질문 1'], heads)
-        page.locator('.bk-box', has_text='담기함').first.click()
+        R.check('근거함 둘이 그대로', sorted(heads) == ['근거함 2', '둘째 질문 1'], heads)
+        page.locator('.bk-box', has_text='근거함').first.click()
         page.wait_for_selector('#lec-view.clips-view .cb-card', timeout=15000)
         R.check('제목과 메모도', page.evaluate(CARDS)[0]['title'] == '재고가 줄었다' and page.evaluate(CARDS)[0]['memo'] == '시점이 겹침', page.evaluate(CARDS))
         b.close()

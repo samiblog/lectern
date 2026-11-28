@@ -232,7 +232,7 @@ try:
         page.locator('#lec-basket-list .bk-box .caret').first.click()
         scan('담기', '#lec-basket-list', 'data-xss')
         menu(page.locator('#lec-basket-list .bk-item').first, '담은 것의 우클릭 메뉴')
-        menu(page.locator('#lec-basket-list .bk-box').first, '담기함의 우클릭 메뉴')
+        menu(page.locator('#lec-basket-list .bk-box').first, '근거함의 우클릭 메뉴')
 
         print('[폴더 개요]')
         show('overview', '')

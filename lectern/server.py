@@ -783,13 +783,13 @@ def create_app(state: AppState) -> Flask:
 
     @app.get('/api/clips')
     def api_clips() -> Any:
-        """?p= — 프로젝트의 담기함들 (D197 — .lectern/clips/, 없으면 만들지 않고 빈 목록). {boxes: [{file, text, hash, mtime} | {file, error}], cur(지금 담기함으로 적어 둔 파일 — D199)}"""
+        """?p= — 프로젝트의 근거함들 (D197 — .lectern/clips/, 없으면 만들지 않고 빈 목록). {boxes: [{file, text, hash, mtime} | {file, error}], cur(지금 근거함으로 적어 둔 파일 — D199)}"""
         root = arg_project().root
         return jsonify(clips.read_clips(root) | {'cur': state.config.clip_box(str(root))})
 
     @app.post('/api/clips/current')
     def api_clips_current() -> Any:
-        """{p, file} — 지금 담기함(담는 곳)을 설정에 적는다 (D199 — 이름만, 담기함 파일은 건드리지 않는다)"""
+        """{p, file} — 지금 근거함(담는 곳)을 설정에 적는다 (D199 — 이름만, 근거함 파일은 건드리지 않는다)"""
         data = body()
         if not clips.good_name(data.get('file')):
             abort(400)
@@ -798,7 +798,7 @@ def create_app(state: AppState) -> Flask:
 
     @app.post('/api/clips')
     def api_clips_save() -> Any:
-        """{p, file, text, hash} — 담기함 하나를 쓴다, 그사이 바뀌었으면 409. {p, title, text} — 새 담기함 (file 없이). {file, hash, mtime}"""
+        """{p, file, text, hash} — 근거함 하나를 쓴다, 그사이 바뀌었으면 409. {p, title, text} — 새 근거함 (file 없이). {file, hash, mtime}"""
         data = body()
         text = data.get('text')
         if not isinstance(text, str):
@@ -813,7 +813,7 @@ def create_app(state: AppState) -> Flask:
 
     @app.post('/api/clips/delete')
     def api_clips_delete() -> Any:
-        """{p, file} — 담기함 하나를 휴지통으로 (사용자가 물은 뒤 고를 때만)"""
+        """{p, file} — 근거함 하나를 휴지통으로 (사용자가 물은 뒤 고를 때만)"""
         data = body()
         try:
             clips.delete_clips(project_of(data.get('p')).root, data.get('file'))

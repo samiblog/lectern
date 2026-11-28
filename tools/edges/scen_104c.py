@@ -1,6 +1,6 @@
 """0.104.0 다른 방식의 시나리오 — 손으로 적은 차례가 아니라 임의의 사용자 둘과 밖의 프로그램 (D197~D199).
 
-두 창(사용자)이 같은 프로젝트에서 담고·빼고·되돌리고·옮기고·복사하고·차례를 바꾸고·제목과 메모를 쓰고·담기함을 만들고·이름을 바꾸고·담는 곳을
+두 창(사용자)이 같은 프로젝트에서 담고·빼고·되돌리고·옮기고·복사하고·차례를 바꾸고·제목과 메모를 쓰고·근거함을 만들고·이름을 바꾸고·담는 곳을
 바꾸고·다시 켜는 일을 마구 섞는다. 그 사이 밖의 프로그램(Claude Code 자리)이 파일에 조각을 더하고 메모를 고치고 원래 문서를 고친다.
 무엇이 있어야 하는지를 따로 적어 두고(본보기), 한참 뒤 모두 가라앉으면 파일·두 창의 목록·펼친 화면이 본보기와 같은지 본다:
 담은 글을 하나도 잃지 않고, 뺀 것이 되살아나지 않고, 두 벌이 되지 않고, 쓴 제목·메모가 남는다.
@@ -76,7 +76,7 @@ def run(p, seed):
         for w in wins:
             load(w)
         used = set()
-        # 본보기: 글 → 있는 담기함 파일들(여러 번 담지 않는다). 제목·메모는 글 → (제목, 메모)
+        # 본보기: 글 → 있는 근거함 파일들(여러 번 담지 않는다). 제목·메모는 글 → (제목, 메모)
         have = {}
         words = {}
         boxes = 0
@@ -185,7 +185,7 @@ def run(p, seed):
                 if row is None:
                     continue
                 row.click(button='right')
-                page.locator('#lec-menu button[data-i]', has_text='다른 담기함으로 옮기기' if op == 'move' else '다른 담기함에 복사').click()
+                page.locator('#lec-menu button[data-i]', has_text='다른 근거함으로 옮기기' if op == 'move' else '다른 근거함에 복사').click()
                 page.wait_for_selector('#lec-boxpick:not([hidden])')
                 cands = [f for f in disk() if f != file and f not in have[text]]
                 opts = page.locator('#lec-boxpick button:not(.new)')
@@ -275,10 +275,10 @@ def run(p, seed):
                 want.setdefault(f, []).append(text)
         real = {f: sorted(x[1] for x in items) for f, items in got.items() if items}
         want = {f: sorted(v) for f, v in want.items()}
-        check(f'[{seed}] {STEPS}걸음 뒤 파일에 있는 조각이 본보기와 같다 (조각 {sum(map(len, want.values()))}개, 담기함 {len(got)}개)', real == want,
+        check(f'[{seed}] {STEPS}걸음 뒤 파일에 있는 조각이 본보기와 같다 (조각 {sum(map(len, want.values()))}개, 근거함 {len(got)}개)', real == want,
               {f: (sorted(set(want.get(f, [])) - set(real.get(f, []))), sorted(set(real.get(f, [])) - set(want.get(f, [])))) for f in {*real, *want} if real.get(f) != want.get(f)})
         dup = [i for items in got.values() for i in [x[0] for x in items] if [x[0] for x in items].count(i) > 1]
-        check(f'[{seed}] 한 담기함 안에 두 벌이 없다', not dup, dup)
+        check(f'[{seed}] 한 근거함 안에 두 벌이 없다', not dup, dup)
         lost = [(text, w) for text, w in words.items() if text in have and len(have[text]) == 1 and not all(x in ''.join(h for items in got.values() for _, t, h in items if t == text) for x in w if x)]
         check(f'[{seed}] 쓴 제목과 메모가 남는다 ({len(words)}곳)', not lost, lost)
         for k, w in enumerate(wins):

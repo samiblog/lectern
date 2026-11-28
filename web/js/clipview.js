@@ -1,7 +1,7 @@
-// 담기함 펼쳐 보기 (D197): 담기함 하나를 문서 탭에 — 담은 것을 차례대로 실제 모습(표·그림·차트·글)으로, 조각마다 제목과 메모를 적는다.
-// 화면 종류 'clips' (path = 담기함의 파일 이름) — main.js 가 nav.js 에 등록한 렌더러 showClips 가 칸에 그린다 (doctabs.js: 담기함마다 탭 하나).
+// 근거함 펼쳐 보기 (D197): 근거함 하나를 문서 탭에 — 담은 것을 차례대로 실제 모습(표·그림·차트·글)으로, 조각마다 제목과 메모를 적는다.
+// 화면 종류 'clips' (path = 근거함의 파일 이름) — main.js 가 nav.js 에 등록한 렌더러 showClips 가 칸에 그린다 (doctabs.js: 근거함마다 탭 하나).
 //
-// - 머리(담기함의 제목·설명), 붙어 있는 줄(문서로 보내기·AI 에 맡기기·되돌리기·개수), 조각 카드.
+// - 머리(근거함의 제목·설명), 붙어 있는 줄(문서로 보내기·AI 에 맡기기·되돌리기·개수), 조각 카드.
 // - 카드: 차례, 제목 칸(비우면 캡션이 흐리게), 출처 줄(담은 곳·날짜·원래 문서가 바뀌었는지 — 누르면 그 자리로, Alt+← 로 돌아온다), 담은 내용, 메모 칸.
 // - 내용은 담은 순간의 것이다 — 담은 글을 본문과 같은 규칙으로 그린다 (markdown.js → 정화 → doc.js 의 finishPart, 상대경로는 원래 문서 기준).
 //   카드가 화면에 가까워질 때 그리고, 다이어그램·차트는 따로 줄을 서서. 다시 그려도 그린 카드와 쓰던 칸은 그대로 둔다 (제자리 고치기 — reconcile).
@@ -36,7 +36,7 @@ const boxAt = (pane) => boxOf(pane.tab, pane.clipv.file);
 
 const STATE_NAMES = { changed: t('원래 문서가 바뀌었습니다'), gone: t('원래 문서가 없습니다') };
 
-/** 사이드바가 고른 조각으로 — 그 카드를 보이고 초점을 (id 가 없으면 담기함), title 이면 제목 칸에 */
+/** 사이드바가 고른 조각으로 — 그 카드를 보이고 초점을 (id 가 없으면 근거함), title 이면 제목 칸에 */
 function goClip({ file, id, title }) {
   const pane = S.pane;
   if (!isClips(pane) || pane.clipv.file !== file) return;
@@ -56,14 +56,14 @@ function grow(area) {
 
 function skeleton() {
   return [html`<header class="cb-head">
-    <p class="cb-kind">${t('담기함')}</p>
-    <input class="cb-title" type="text" placeholder="${t('담기함의 제목')}" aria-label="${t('담기함의 제목')}" spellcheck="false" autocomplete="off">
-    <textarea class="cb-note" rows="1" placeholder="${t('질문이나 설명 — 비워 두어도 됩니다')}" aria-label="${t('담기함의 설명')}" spellcheck="false"></textarea>
+    <p class="cb-kind">${t('근거함')}</p>
+    <input class="cb-title" type="text" placeholder="${t('근거함의 제목')}" aria-label="${t('근거함의 제목')}" spellcheck="false" autocomplete="off">
+    <textarea class="cb-note" rows="1" placeholder="${t('질문이나 설명 — 비워 두어도 됩니다')}" aria-label="${t('근거함의 설명')}" spellcheck="false"></textarea>
   </header>`, html`<div class="cb-bar">
     <button type="button" class="parts-send cb-here" data-act="here" aria-pressed="false"></button>
     <button type="button" class="parts-send" data-act="send" title="${t('담은 것을 차례대로 열린 문서 탭이나 새 문서로 — 제목과 메모도 함께')}">${t('문서로 보내기…')}</button>
     <button type="button" class="parts-send" data-act="ai" title="${t('담은 것의 위치로 새 문서를 만들어 달라는 요청 글 — 복사·터미널')}">${t('{cli} 에', { cli: aiCli() })}</button>
-    <button type="button" class="icon-btn small toggle" data-act="menu" title="${t('담기함의 메뉴')}">${t('더 보기')}</button>
+    <button type="button" class="icon-btn small toggle" data-act="menu" title="${t('근거함의 메뉴')}">${t('더 보기')}</button>
     <span class="tb-spacer"></span>
     <span class="cb-undo" hidden><span></span> <button type="button" class="text-btn" data-act="undo">${t('되돌리기')}</button></span>
     <span class="cb-info"></span>
@@ -110,7 +110,7 @@ function draw(pane) {
   q(pane, '.cb-bar').hidden = !!miss;
   if (miss) {
     const state = clipsOf(tab);
-    setHtml(list, html`<p class="cb-empty">${!state.loaded && !state.error ? t('담기함을 읽는 중…') : box?.error || state.error ? t('담기함을 읽지 못했습니다: {error}', { error: box?.error || state.error }) : t('이 담기함이 없습니다 — 지워졌거나 이름이 바뀌었습니다')}</p>`);
+    setHtml(list, html`<p class="cb-empty">${!state.loaded && !state.error ? t('근거함을 읽는 중…') : box?.error || state.error ? t('근거함을 읽지 못했습니다: {error}', { error: box?.error || state.error }) : t('이 근거함이 없습니다 — 지워졌거나 이름이 바뀌었습니다')}</p>`);
     setToc(pane, null);
     return;
   }
@@ -156,11 +156,11 @@ function draw(pane) {
   for (const b of $$('.cb-bar .parts-send:not(.cb-here)', pane.view)) b.disabled = !box.items.length;
   const here = q(pane, '.cb-here');
   const cur = box.file === state.cur;
-  here.textContent = cur ? `● ${t('지금 담기함')}` : t('여기에 담기');
-  here.title = cur ? t('담는 것이 여기에 들어갑니다 (Alt+C)') : t('누르면 지금 담기함으로 — 담는 것이 여기에 들어갑니다 (Alt+C)');
+  here.textContent = cur ? `● ${t('지금 근거함')}` : t('여기에 담기');
+  here.title = cur ? t('담는 것이 여기에 들어갑니다 (Alt+C)') : t('누르면 지금 근거함으로 — 담는 것이 여기에 들어갑니다 (Alt+C)');
   here.setAttribute('aria-pressed', String(cur));
   showStates(pane);
-  setStatus({ path: t('담기함 — {name}', { name: boxName(box) }), info: t('{n}개', { n: box.items.length }) }, pane);
+  setStatus({ path: t('근거함 — {name}', { name: boxName(box) }), info: t('{n}개', { n: box.items.length }) }, pane);
   watch(pane);
   checkSources(pane);   // 바뀐 것이 없으면 서버에 묻지 않는다
 }
@@ -251,7 +251,7 @@ const checkSources = (pane) => checkBox(pane.tab, boxAt(pane));
 // ---- 화면 (nav.js 의 렌더러) -----------------------------------------------------
 
 /**
- * 담기함을 칸(pane)에 그린다 (화면 종류 'clips' — path 는 담기함의 파일 이름)
+ * 근거함을 칸(pane)에 그린다 (화면 종류 'clips' — path 는 근거함의 파일 이름)
  * @param {Pane} pane
  * @param {string} path
  * @param {ShowOptions} [options]

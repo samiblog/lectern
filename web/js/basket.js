@@ -1,9 +1,9 @@
 // 담기·보내기 (D63·D65): 문서의 조각(장·절·블록·표·그림·차트·수식·코드·강조글, 고른 글)을 모아 두었다가 열린 문서나 새 문서로 보낸다.
 //
 // - 담는 곳: 본문 우클릭 '담기'(docmenu.js)와 Alt+C, 모아 보기 항목 우클릭 '담기'·'보이는 것 모두 담기'(parts.js). 담는 순간의 원문을 남긴다
-//   (그 뒤에 원래 문서가 바뀌어도 담은 것은 그대로). 각주는 그 조각이 쓰는 정의를 함께 담는다. '지금 담기함'에 들어가고, 다른 담기함은 메뉴에서 고른다.
-// - 담기함 (D197): 프로젝트마다 여럿, .lectern/clips/ 의 파일로 남는다 (clipstore.js·clipdata.js). 하나도 없이 담으면 '담기함' 하나가 생긴다.
-// - 사이드바 '담기' 탭: 담기함의 목록 — 문서 목록처럼 (D198). 누르면 문서 탭에 펼치고(clipview.js), ● 는 지금 담기함, 화살표로 조각을 한 줄씩 펼친다(처음은 접힘).
+//   (그 뒤에 원래 문서가 바뀌어도 담은 것은 그대로). 각주는 그 조각이 쓰는 정의를 함께 담는다. '지금 근거함'에 들어가고, 다른 근거함은 메뉴에서 고른다.
+// - 근거함 (D197): 프로젝트마다 여럿, .lectern/clips/ 의 파일로 남는다 (clipstore.js·clipdata.js). 하나도 없이 담으면 '근거함' 하나가 생긴다.
+// - 사이드바 '담기' 탭: 근거함의 목록 — 문서 목록처럼 (D198). 누르면 문서 탭에 펼치고(clipview.js), ● 는 지금 근거함, 화살표로 조각을 한 줄씩 펼친다(처음은 접힘).
 //   조각을 누르면 펼친 화면의 그 카드로. 편집 중인 md 문서가 있으면 조각 줄의 '보내기'가 커서 자리로. 나머지(문서로 보내기·맡기기·비우기·지우기)는 우클릭과 펼친 화면에서.
 // - 바로 보내기: 우클릭 '…보내기…' — 그 조각 하나를.
 // - 보낼 곳 고르기 창(#lec-insert): 받는 곳은 편집 중인 곳(커서)·새 문서·문서 탭에 열린 문서뿐 (D65) → 자리(맨 끝·맨 앞·절 끝).
@@ -19,8 +19,9 @@ import { insertIntoDoc, editingDoc } from './editor.js';
 import { insertLines } from './lineedit.js';
 import { buildBody, headingsOf, levelAt, noteDefs, noteIds, placeLine, placeText } from './snippet.js';
 import {
-  clipsOf, boxOf, curBox, boxName, loadClips, setCur, newBox, ensureBox, addClips, removeClips, undoRemove, moveClip, toBox, deleteBox, flushClips, checkBox, stateOf,
+  clipsOf, boxOf, curBox, boxName, boxesOf, loadClips, setCur, newBox, ensureBox, addClips, removeClips, undoRemove, moveClip, toBox, deleteBox, flushClips, checkBox, stateOf, editBox,
 } from './clipstore.js';
+import { mapName } from './researchdata.js';
 import { pickBox } from './boxpick.js';
 import { newDocGuess, cleanPath, createDoc } from './newdoc.js';
 import { html, setHtml } from './html.js';
@@ -53,7 +54,7 @@ export function snippetOf(doc, range, { kind = 'block', name = '', label = '', t
   return { id: seq, path: doc.path, lines: range, kind, name, label, text: body, notes, plain };
 }
 
-/** 담는다 (선택된 탭의 지금 담기함에 — box 를 주면 거기에). 알림에 무엇을 담았는지와 담기함·개수 (note: 덧붙일 말 — 담지 않은 것 등) */
+/** 담는다 (선택된 탭의 지금 근거함에 — box 를 주면 거기에). 알림에 무엇을 담았는지와 근거함·개수 (note: 덧붙일 말 — 담지 않은 것 등) */
 export async function addSnippets(list, note = '', box = null) {
   const tab = S.tab;
   const items = list.filter(Boolean);
@@ -71,8 +72,8 @@ export async function addSnippets(list, note = '', box = null) {
 }
 
 /**
- * '다른 담기함에 담기…' — 담기함들과 '새 담기함…' 의 메뉴를 (x, y)에. 고른 담기함이 지금 담기함이 되지는 않는다 (하나만 다른 곳에 넣는 일이 잦다).
- * 새 담기함은 사이드바에서 이름을 받아 만들고 담는다. make: 조각들을 주는 함수
+ * '다른 근거함에 담기…' — 근거함들과 '새 근거함…' 의 메뉴를 (x, y)에. 고른 근거함이 지금 근거함이 되지는 않는다 (하나만 다른 곳에 넣는 일이 잦다).
+ * 새 근거함은 사이드바에서 이름을 받아 만들고 담는다. make: 조각들을 주는 함수
  */
 export async function boxMenu(x, y, pick_, { except = null, header = t('담을 곳') } = {}) {
   const tab = S.tab;
@@ -81,7 +82,7 @@ export async function boxMenu(x, y, pick_, { except = null, header = t('담을 �
   if (tab === S.tab) pickBox(tab, { x, y, header, except, pick: pick_ });
 }
 
-/** 우클릭 메뉴의 '담기' 에 — 담기함이 여럿이면 어디에 담기는지 이름을 붙인다 (하나뿐이면 그대로) */
+/** 우클릭 메뉴의 '담기' 에 — 근거함이 여럿이면 어디에 담기는지 이름을 붙인다 (하나뿐이면 그대로) */
 export function clipLabel(label) {
   const st = S.tab ? clipsOf(S.tab) : null;
   const cur = st && st.boxes.length > 1 ? curBox(S.tab) : null;
@@ -90,12 +91,14 @@ export function clipLabel(label) {
 
 // ---- 사이드바 '담기' 탭 ----------------------------------------------------------
 
-let asking = false;   // 새 담기함의 이름을 묻는 중
+let asking = false;   // 새 근거함의 이름을 묻는 중
+let askingFor = '';   // 그 근거함의 리서치 지도 (D220 — '' 이면 분류 전)
 
-/** 사이드바에서 새 담기함의 이름을 묻는다 (이름을 적고 Enter — 그때 만든다) */
-function askBox() {
+/** 사이드바에서 새 근거함의 이름을 묻는다 (이름을 적고 Enter — 그때 만든다). research: 그 리서치의 근거함으로 (D220) */
+function askBox(research = '') {
   if (!S.tab) return;
   asking = true;
+  askingFor = research;
   render();
   const el = /** @type {HTMLInputElement} */ ($('#lec-basket-name'));
   el.value = '';
@@ -108,28 +111,29 @@ function stopAsking() {
 }
 
 /** 조각 한 줄 — 이름, 메모가 있으면 ✎, 원래 문서가 바뀌었거나 없으면 ⚠. 자세한 것은 마우스를 올리면 */
-function row(box, sn, put) {
+function row(box, sn, put, depth = 1) {
   const { state } = stateOf(S.tab, sn);
   const main = sn.title || sn.label || sn.name || clip(sn.text, 40);
   const tip = [main, sn.title && sn.label, sn.name !== main && sn.name, sn.path && spotText(sn).replace(`${sn.path} `, `${sn.path} · `), sn.at && t('{date} 담음', { date: sn.at }),
     state && (state === 'gone' ? t('원래 문서가 없습니다') : t('원래 문서가 바뀌었습니다')), sn.memo && `✎ ${sn.memo}`].filter(Boolean).join('\n');
-  return html`<div class="row bk-item" tabindex="-1" data-file="${box.file}" data-id="${sn.id}" style="--d:1" title="${tip}"><span class="caret-space"></span><svg class="ficon" aria-hidden="true"><use href="#${iconOf(sn)}"/></svg><span class="label">${main}</span>${sn.memo ? html`<span class="bk-mark" aria-label="${t('메모')}">✎</span>` : ''}${state ? html`<span class="bk-mark warn">⚠</span>` : ''}${put ? html`<button type="button" class="text-btn bk-put" tabindex="-1" title="${t('편집 중인 문서의 커서 자리로 보내기')}">${t('보내기')}</button>` : ''}</div>`;
+  return html`<div class="row bk-item" tabindex="-1" data-file="${box.file}" data-id="${sn.id}" style="--d:${depth}" title="${tip}"><span class="caret-space"></span><svg class="ficon" aria-hidden="true"><use href="#${iconOf(sn)}"/></svg><span class="label">${main}</span>${sn.memo ? html`<span class="bk-mark" aria-label="${t('메모')}">✎</span>` : ''}${state ? html`<span class="bk-mark warn">⚠</span>` : ''}${put ? html`<button type="button" class="text-btn bk-put" tabindex="-1" title="${t('편집 중인 문서의 커서 자리로 보내기')}">${t('보내기')}</button>` : ''}</div>`;
 }
 
-/** 담기함 한 줄 — 문서 행처럼. 화살표는 조각을 펼치고, ● 는 지금 담기함(다른 것은 마우스를 올리면 ○) */
-function boxRow(box, cur, open) {
+/** 근거함 한 줄 — 문서 행처럼. 화살표는 조각을 펼치고, ● 는 지금 근거함(다른 것은 마우스를 올리면 ○) */
+function boxRow(box, cur, open, depth = 0) {
   const active = S.view?.type === 'clips' && S.view.path === box.file;
-  const here = cur ? t('지금 담기함 — 담는 것이 여기에 들어갑니다 (Alt+C)') : t('여기에 담기 — 누르면 지금 담기함으로');
-  return html`<div class="row bk-box${cur ? ' cur' : ''}${active ? ' active' : ''}${box.error ? ' bad' : ''}" tabindex="-1" data-file="${box.file}" aria-expanded="${open}" title="${[boxName(box), box.note, box.error].filter(Boolean).join('\n')}"><span class="caret${open ? ' open' : ''}${box.items.length ? '' : ' none'}" data-toggle aria-hidden="true"></span><svg class="ficon" aria-hidden="true"><use href="#i-clip"/></svg><span class="label">${boxName(box)}</span>${box.error ? html`<span class="pt-bad">${t('읽지 못함')}</span>` : html`<button type="button" class="bk-here" tabindex="-1" title="${here}" aria-label="${here}" aria-pressed="${cur}"></button><span class="n">${box.items.length}</span>`}</div>`;
+  const here = cur ? t('지금 근거함 — 담는 것이 여기에 들어갑니다 (Alt+C)') : t('여기에 담기 — 누르면 지금 근거함으로');
+  return html`<div class="row bk-box${cur ? ' cur' : ''}${active ? ' active' : ''}${box.error ? ' bad' : ''}" tabindex="-1" data-file="${box.file}" aria-expanded="${open}" style="--d:${depth}" title="${[boxName(box), box.note, box.error].filter(Boolean).join('\n')}"><span class="caret${open ? ' open' : ''}${box.items.length ? '' : ' none'}" data-toggle aria-hidden="true"></span><svg class="ficon" aria-hidden="true"><use href="#i-clip"/></svg><span class="label">${boxName(box)}</span>${box.error ? html`<span class="pt-bad">${t('읽지 못함')}</span>` : html`<button type="button" class="bk-here" tabindex="-1" title="${here}" aria-label="${here}" aria-pressed="${cur}"></button><span class="n">${box.items.length}</span>`}</div>`;
 }
 
 const clipWords = (sn) => [sn.title, sn.label, sn.name, sn.memo, sn.path].join(' ').toLowerCase();
 
-/** 목록에 보일 담기함들 [{box, open(펼쳤는지), items(보일 조각)}] — 차례(이름·최근)와 거르기. 거르는 동안 조각이 맞으면 그 조각만 펼쳐 보인다 */
-function shownBoxes(st) {
-  const words = $('#lec-basket-filter').value.toLowerCase().split(/\s+/).filter(Boolean);
+/** 목록에 보일 근거함들 [{box, open(펼쳤는지), items(보일 조각)}] — 차례(이름·최근)와 거르기. 거르는 동안 조각이 맞으면 그 조각만 펼쳐 보인다.
+ * all: 묶음(리서치)의 이름이 거르기에 맞아 그 근거함을 모두 */
+function shownBoxes(st, list = st.boxes, all = false) {
+  const words = all ? [] : $('#lec-basket-filter').value.toLowerCase().split(/\s+/).filter(Boolean);
   const has = (hay) => words.every((w) => hay.includes(w));
-  const boxes = [...st.boxes].sort((a, b) => (S.config.clip_sort === 'time' ? b.mtime - a.mtime : 0) || natCompare(boxName(a), boxName(b)));
+  const boxes = [...list].sort((a, b) => (S.config.clip_sort === 'time' ? b.mtime - a.mtime : 0) || natCompare(boxName(a), boxName(b)));
   if (!words.length) return boxes.map((box) => ({ box, open: st.open.has(box.file) && box.items.length > 0, items: box.items }));
   return boxes.map((box) => {
     const named = has(`${boxName(box)} ${box.note}`.toLowerCase());
@@ -138,11 +142,115 @@ function shownBoxes(st) {
   }).filter((x) => x.hit);
 }
 
-/** Tab 으로 들어올 행 하나 — 초점이 있던 것, 보고 있는 담기함, 지금 담기함, 첫 줄 */
+/** 사이드바 '리서치' 탭의 묶음 (D220): 리서치 지도마다 그 근거함, 끝에 분류 전(리서치가 없거나 그 지도가 없어진 근거함) — [{key, map, boxes, shown, open}].
+ * 지도는 research.js 가 읽어 둔 것 (`tab.research`). 거르기는 리서치의 이름·질문이나 근거함·조각에 맞는 것만 */
+function groupsOf(tab, st) {
+  const words = $('#lec-basket-filter').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const maps = (tab.research?.maps || []).filter((m) => !m.error).sort((a, b) => natCompare(mapName(a), mapName(b)));
+  const known = new Set(maps.map((m) => m.path));
+  const groups = maps.map((m) => ({ key: `r:${m.path}`, map: m, boxes: boxesOf(tab, m.path) }));
+  groups.push({ key: 'r:', map: null, boxes: [...boxesOf(tab, '', known), ...st.boxes.filter((b) => b.error)] });
+  const out = [];
+  for (const g of groups) {
+    const named = !!g.map && words.length > 0 && words.every((w) => `${mapName(g.map)} ${g.map.question || ''}`.toLowerCase().includes(w));
+    const shown = shownBoxes(st, g.boxes, named);
+    if (words.length && !named && !shown.length) continue;
+    if (!g.map && !g.boxes.length) continue;   // 분류 전이 비었으면 묶음을 보이지 않는다
+    out.push({ ...g, shown, open: words.length > 0 || !st.shut?.has(g.key) });
+  }
+  return out;
+}
+
+/** 묶음 한 줄 — 리서치(누르면 지도, ● 는 여기에 담기)나 분류 전 */
+function groupRow(g, cur) {
+  const n = g.boxes.reduce((sum, b) => sum + b.items.length, 0);
+  const caret = html`<span class="caret${g.open ? ' open' : ''}${g.boxes.length ? '' : ' none'}" data-toggle aria-hidden="true"></span>`;
+  if (!g.map) {
+    return html`<div class="row bk-group loose" tabindex="-1" data-group="" aria-expanded="${g.open}" title="${t('리서치에 딸리지 않은 근거함 — 우클릭해 리서치에 붙입니다')}">${caret}<svg class="ficon" aria-hidden="true"><use href="#i-clip"/></svg><span class="label">${t('분류 전')}</span><span class="n">${n}</span></div>`;
+  }
+  const here = g.boxes.some((b) => b.file === cur);
+  const tip = here ? t('지금 리서치 — 담는 것이 이 리서치의 근거함에 들어갑니다 (Alt+C)') : t('여기에 담기 — 누르면 지금 리서치로 (근거함이 없으면 만듭니다)');
+  return html`<div class="row bk-group${here ? ' cur' : ''}" tabindex="-1" data-group="${g.map.path}" aria-expanded="${g.open}" title="${[mapName(g.map), g.map.question, g.map.path].filter(Boolean).join('\n')}">${caret}<svg class="ficon" aria-hidden="true"><use href="#i-research"/></svg><span class="label">${mapName(g.map)}</span><button type="button" class="bk-here" tabindex="-1" title="${tip}" aria-label="${tip}" aria-pressed="${here}"></button><span class="n">${n}</span></div>`;
+}
+
+/** 리서치를 지금 리서치로 — 그 리서치의 근거함(최근에 고친 것)을 지금 근거함으로, 없으면 만든다 (사람이 누를 때 — D220) */
+async function hereResearch(path) {
+  const tab = S.tab;
+  const map = tab?.research?.maps?.find((m) => m.path === path);
+  if (!tab || !map) return;
+  const mine = boxesOf(tab, path).sort((a, b) => b.mtime - a.mtime);
+  if (mine.length) setCur(tab, mine[0].file);
+  else await newBox(tab, t('{name} 근거', { name: mapName(map) }), path);
+  render();
+}
+
+/** 근거함을 리서치에 붙이거나 뗀다 (D220 — 근거함 파일의 머리 줄만 고친다) */
+function attachMenu(box, x, y) {
+  const maps = (S.tab?.research?.maps || []).filter((m) => !m.error);
+  /** @type {MenuItem[]} */
+  const items = [{ header: t('붙일 리서치') }, ...maps.map((m) => ({ label: mapName(m), hint: m.path === box.research ? t('지금') : '', tip: [m.question, m.path].filter(Boolean).join('\n'),
+    action: () => editBox(S.tab, box, { research: m.path }) }))];
+  if (!maps.length) items.push({ header: t('리서치 지도가 없습니다 — AI 요청의 새 리서치 시작 요청으로 만듭니다') });
+  showMenu(x, y, items);
+}
+
+/** 묶음의 메뉴 (우클릭) */
+function groupMenu(path, x, y) {
+  const tab = S.tab;
+  const map = path && tab?.research?.maps?.find((m) => m.path === path);
+  /** @type {MenuItem[]} */
+  const items = [{ header: map ? mapName(map) : t('분류 전') }];
+  if (map) {
+    items.push({ label: t('리서치 지도 열기'), hint: 'Enter', action: () => emit('open', { type: 'doc', path }) },
+      { label: t('여기에 담기'), tip: t('지금 리서치로 — 담는 것이 이 리서치의 근거함에 들어갑니다 (Alt+C)'), action: () => hereResearch(path) });
+  }
+  items.push({ label: t('새 근거함…'), tip: map ? t('이 리서치에 근거함을 하나 더 — 하위 질문·주제마다 나눌 때') : t('리서치에 딸리지 않은 근거함'), action: () => askBox(map ? path : '') });
+  showMenu(x, y, items);
+}
+
+function setGroupOpen(key, open) {
+  const st = clipsOf(S.tab);
+  st.shut ??= new Set();
+  if (open) st.shut.delete(key);
+  else st.shut.add(key);
+  render();
+}
+
+/** 묶음 줄의 키 — ↑↓·Home·End 는 줄을, →·← 는 펼치고 접고, Enter 는 지도를 (분류 전은 펼치고 접기) */
+function onGroupKey(e, line) {
+  const rows = /** @type {HTMLElement[]} */ ($$('.row', $('#lec-basket-list')));
+  const i = rows.indexOf(line);
+  const go = (el) => {
+    if (!el) return;
+    rove(el);
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest' });
+  };
+  const key = `r:${line.dataset.group}`;
+  const open = line.getAttribute('aria-expanded') === 'true';
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowDown') go(rows[Math.min(rows.length - 1, i + 1)]);
+  else if (e.key === 'ArrowUp') go(rows[Math.max(0, i - 1)]);
+  else if (e.key === 'Home') go(rows[0]);
+  else if (e.key === 'End') go(rows[rows.length - 1]);
+  else if (e.key === 'ArrowRight') {
+    if (!open) setGroupOpen(key, true);
+    else go(rows[i + 1]);
+  } else if (e.key === 'ArrowLeft') {
+    if (open) setGroupOpen(key, false);
+  } else if (e.key === 'Enter') {
+    if (line.dataset.group) emit('open', { type: 'doc', path: line.dataset.group, ...openHow(e) });
+    else setGroupOpen(key, !open);
+  } else return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+/** Tab 으로 들어올 행 하나 — 초점이 있던 것, 보고 있는 근거함, 지금 근거함, 첫 줄 */
 function rove(row_ = null) {
   const list = $('#lec-basket-list');
   for (const r of $$('.row[tabindex="0"]', list)) r.tabIndex = -1;
-  const pick_ = row_ || list.querySelector('.row:focus') || list.querySelector('.bk-box.active') || list.querySelector('.bk-box.cur') || list.querySelector('.row');
+  const pick_ = row_ || list.querySelector('.row:focus') || list.querySelector('.bk-box.active') || list.querySelector('.bk-box.cur') || list.querySelector('.bk-group.cur') || list.querySelector('.row');
   if (pick_) pick_.tabIndex = 0;
 }
 
@@ -157,9 +265,10 @@ function render() {
   const editing = editingDoc();
   const list = $('#lec-basket-list');
   const st = tab ? clipsOf(tab) : null;
-  const shown = st ? shownBoxes(st) : [];
+  const groups = st ? groupsOf(tab, st) : [];
+  const shown = groups.filter((g) => g.open).flatMap((g) => g.shown);
   keepFocus(list, () => {
-    setHtml(list, shown.map(({ box, open, items: mine }) => [boxRow(box, box.file === st.cur, open), open && !box.error ? mine.map((sn) => row(box, sn, !!editing)) : '']));
+    setHtml(list, groups.map((g) => [groupRow(g, st.cur), g.open ? g.shown.map(({ box, open, items: mine }) => [boxRow(box, box.file === st.cur, open, 1), open && !box.error ? mine.map((sn) => row(box, sn, !!editing, 2)) : '']) : '']));
   });
   rove();
   for (const { box, open } of shown) if (open) checkBox(tab, box);   // 보이는 조각만 원래 문서와 대조 (바뀐 것이 없으면 묻지 않는다)
@@ -167,17 +276,17 @@ function render() {
   $('#lec-basket-new').disabled = !tab;
   const sort = $('#lec-basket-sort');
   sort.textContent = S.config.clip_sort === 'time' ? t('최근 순') : t('이름순');
-  sort.title = S.config.clip_sort === 'time' ? t('누르면 이름순으로') : t('누르면 마지막에 고친 담기함부터');
+  sort.title = S.config.clip_sort === 'time' ? t('누르면 이름순으로') : t('누르면 마지막에 고친 근거함부터');
   const undo = st?.undo && boxOf(tab, st.undo.file);
   $('#lec-basket-undo').hidden = !undo;
   if (undo) $('#lec-basket-undo span').textContent = t('{n}개를 뺐습니다', { n: st.undo.entries.length });
   let info = '';
   if (!tab) info = t('먼저 폴더를 여세요');
-  else if (st.error) info = t('담기함을 읽지 못했습니다: {error}', { error: st.error });
-  else if (!st.boxes.length) info = t("담은 것이 없습니다. 문서의 절·표·그림·차트 등을 우클릭해 '담기'를 고르거나 Alt+C 를 누르세요");
-  else if (!shown.length) info = t('맞는 담기함이 없습니다');
+  else if (st.error) info = t('근거함을 읽지 못했습니다: {error}', { error: st.error });
+  else if (!st.boxes.length && !groups.length) info = t("담은 것이 없습니다. 문서의 절·표·그림·차트 등을 우클릭해 '담기'를 고르거나 Alt+C 를 누르세요");
+  else if (!groups.length) info = t('맞는 근거함이 없습니다');
   else if (st.memory) info = t('보기만 하는 프로젝트라 담은 것을 저장하지 않습니다 — 앱을 끄면 비워집니다');
-  else if (editing) info = t("편집 중: {path} — 담기함을 펼쳐 조각의 '보내기'를 누르면 커서 자리로", { path: editing.path });
+  else if (editing) info = t("편집 중: {path} — 근거함을 펼쳐 조각의 '보내기'를 누르면 커서 자리로", { path: editing.path });
   $('#lec-basket-info').textContent = info;
   $('#lec-basket-info').hidden = !info;
 }
@@ -189,7 +298,7 @@ function setOpen(box, open) {
   render();
 }
 
-/** 목록의 행이 가리키는 담기함과 조각 (담기함 행이면 조각은 null) */
+/** 목록의 행이 가리키는 근거함과 조각 (근거함 행이면 조각은 null) */
 function rowOf(el) {
   const line = el?.closest?.('#lec-basket-list .row');
   const box = line && boxOf(S.tab, line.dataset.file);
@@ -215,28 +324,32 @@ function remove(box, sn) {
   else focusRow(`.bk-box[data-file="${CSS.escape(box.file)}"]`);
 }
 
-/** 담기함을 문서 탭에 펼친다 (clipview.js). how: 열 곳 (util.openHow — 문서 목록과 같다) */
+/** 근거함을 문서 탭에 펼친다 (clipview.js). how: 열 곳 (util.openHow — 문서 목록과 같다) */
 export const openBox = (box, how = {}) => emit('open', { type: 'clips', path: box.file, ...how });
 
-/** 펼친 담기함의 그 조각으로 (title: 제목 칸에 초점 — 조각이 없으면 담기함의 제목) */
+/** 펼친 근거함의 그 조각으로 (title: 제목 칸에 초점 — 조각이 없으면 근거함의 제목) */
 async function openClip(box, sn = null, title = false) {
   await openTarget({ type: 'clips', path: box.file });   // 열기가 초점을 본문에 두고 나서
   emit('clips-goto', { file: box.file, id: sn?.id || '', title });
 }
 
-/** 담기함을 휴지통으로 — 담은 것이 있으면 묻는다 */
+/** 근거함을 휴지통으로 — 담은 것이 있으면 묻는다 */
 async function dropBox(box) {
-  if (!window.confirm(t("담기함 '{box}' 를 지울까요? 담은 것 {n}개와 메모가 함께 휴지통으로 갑니다 (문서는 그대로입니다)", { box: boxName(box), n: box.items.length }))) return;
+  if (!window.confirm(t("근거함 '{box}' 를 지울까요? 담은 것 {n}개와 메모가 함께 휴지통으로 갑니다 (문서는 그대로입니다)", { box: boxName(box), n: box.items.length }))) return;
   if (await deleteBox(S.tab, box)) toast(t('휴지통으로 보냈습니다: {what}', { what: boxName(box) }));
 }
 
-/** 담기함의 메뉴 — 사이드바의 우클릭과 펼친 화면의 '더 보기'. (x, y): 이어지는 메뉴의 자리 */
+/** 근거함의 메뉴 — 사이드바의 우클릭과 펼친 화면의 '더 보기'. (x, y): 이어지는 메뉴의 자리 */
 export function boxActions(box, x = 0, y = 0) {
   const tab = S.tab;
   /** @type {MenuItem[]} */
   const acts = [{ label: t('펼쳐 보기'), hint: 'Enter', action: () => openBox(box) }];
-  if (box.file !== clipsOf(tab).cur) acts.push({ label: t('여기에 담기'), tip: t('지금 담기함으로 — 담는 것이 여기에 들어갑니다 (Alt+C)'), action: () => setCur(tab, box.file) });
+  if (box.file !== clipsOf(tab).cur) acts.push({ label: t('여기에 담기'), tip: t('지금 근거함으로 — 담는 것이 여기에 들어갑니다 (Alt+C)'), action: () => setCur(tab, box.file) });
   acts.push({ label: t('제목과 설명 고치기'), hint: 'F2', action: () => openClip(box, null, true) });
+  if (!clipsOf(tab).memory) {   // 리서치와의 짝 (D220 — 근거함 파일의 머리 줄)
+    acts.push({ label: box.research ? t('다른 리서치에 붙이기…') : t('리서치에 붙이기…'), tip: t('이 근거함을 리서치의 근거로 — 지도는 고치지 않습니다'), action: () => attachMenu(box, x, y) });
+    if (box.research) acts.push({ label: t('리서치에서 떼기'), tip: t('분류 전으로 — 담은 것은 그대로'), action: () => editBox(tab, box, { research: '' }) });
+  }
   /** @type {MenuItem[]} */
   const sends = box.items.length ? [{ label: t('{ai} 에 맡기기', { ai: aiName() }), tip: t('담은 것의 위치로 새 문서를 만들어 달라는 요청 글 — 복사·터미널'), action: () => claudeMenu(x, y, box) },
     { label: t('문서로 보내기…'), tip: t('담은 것을 차례대로 열린 문서 탭이나 새 문서로 — 제목과 메모도 함께'), action: () => sendBox(box) }] : [];
@@ -246,7 +359,7 @@ export function boxActions(box, x = 0, y = 0) {
   /** @type {MenuItem[]} */
   const danger = [];
   if (box.items.length) danger.push({ label: t('비우기'), tip: t('담은 것을 모두 뺍니다 — 되돌릴 수 있습니다 (문서는 그대로)'), action: () => removeClips(tab, box, new Set(box.items.map((c) => c.id))) });
-  danger.push({ label: t('담기함 지우기…'), tip: t('휴지통으로 보냅니다'), action: () => dropBox(box) });
+  danger.push({ label: t('근거함 지우기…'), tip: t('휴지통으로 보냅니다'), action: () => dropBox(box) });
   return menuGroups([{ header: boxName(box) }], box.error ? [] : acts, box.error ? [] : sends, copies, box.error ? [] : danger);
 }
 
@@ -316,7 +429,7 @@ const pick = { snips: [], step: 'target', items: [], sel: 0, doc: null, heads: [
 const box = () => $('#lec-insert');
 const input = () => $('#lec-insert-input');
 
-/** 조각들을 보낼 곳을 고르는 창을 연다. fresh: 새 문서의 경로를 묻는 단계부터 (모아 보기의 '새 문서로' — D196). name: 새 문서의 이름 (담기함의 제목 — D197) */
+/** 조각들을 보낼 곳을 고르는 창을 연다. fresh: 새 문서의 경로를 묻는 단계부터 (모아 보기의 '새 문서로' — D196). name: 새 문서의 이름 (근거함의 제목 — D197) */
 export function sendSnippets(snips, { fresh = false, name = '' } = {}) {
   if (!snips.length || !S.tab || blockedReadOnly(S.tab)) return;   // 받는 곳이 모두 이 프로젝트 안 (D71)
   Object.assign(pick, { snips, step: fresh ? 'new' : 'target', doc: null, name });
@@ -324,7 +437,7 @@ export function sendSnippets(snips, { fresh = false, name = '' } = {}) {
   showStep(fresh ? newGuess() : '');
 }
 
-/** 새 문서의 처음 경로 — 담기함을 보내면 그 제목으로 (같은 이름이 있으면 '새 문서') */
+/** 새 문서의 처음 경로 — 근거함을 보내면 그 제목으로 (같은 이름이 있으면 '새 문서') */
 function newGuess() {
   const guess = newDocGuess();
   const name = pick.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 60);
@@ -332,7 +445,7 @@ function newGuess() {
   return S.fileMap.has(path) ? guess : path;
 }
 
-/** 담기함을 통째로 보낸다 — 담은 차례대로, 단 제목과 메모도 */
+/** 근거함을 통째로 보낸다 — 담은 차례대로, 단 제목과 메모도 */
 export const sendBox = (b) => sendSnippets([...b.items], { name: b.title });
 
 function closePick() {
@@ -477,14 +590,14 @@ async function choose(i) {
 export function claudeRequest(snips, b = null) {
   const refs = snips.map((sn) => `@${spotText(sn)}${sn.title || sn.label || sn.name ? ` ('${clip(sn.title || sn.label || sn.name, 30).replace(/'/g, '’')}')` : ''}`).join(', ');
   const ask = t('다음 조각을 이 차례로 모아 새 Markdown 문서를 만들어 주세요. 파일 이름과 폴더는 내용에 맞게 정하고, 그림·링크·데이터의 상대경로는 새 문서 기준으로 고치고, 조각마다 담은 곳을 <!-- 담은 곳: 경로 줄 --> 주석으로 남겨 주세요: {refs}', { refs });
-  const words = b && !clipsOf(S.tab).memory && (b.note || snips.some((sn) => sn.title || sn.memo)) ? ` ${t('담기함의 설명과 조각마다 단 제목·메모는 @.lectern/clips/{file} 에 있습니다.', { file: b.file })}` : '';
+  const words = b && !clipsOf(S.tab).memory && (b.note || snips.some((sn) => sn.title || sn.memo)) ? ` ${t('근거함의 설명과 조각마다 단 제목·메모는 @.lectern/clips/{file} 에 있습니다.', { file: b.file })}` : '';
   return `${ask}${words}${S.writingGuide ? ` ${t('문서는 Lectern 작성 안내({path})를 따라 주세요.', { path: S.writingGuide })}` : ''}`;
 }
 
 export async function claudeMenu(x, y, b) {
   const snips = b?.items || [];
   if (!snips.length) return;
-  await flushClips();   // 요청 글이 담기함 파일을 가리킨다 — 쓰던 메모까지 저장하고
+  await flushClips();   // 요청 글이 근거함 파일을 가리킨다 — 쓰던 메모까지 저장하고
   const known = snips.filter((sn) => sn.path);
   const text = claudeRequest(known.length ? known : [/** @type {any} */ ({ path: `.lectern/clips/${b.file}` })], b);
   showMenu(x, y, [{ header: t('{cli} 에 맡기기 — 담은 것 {n}개로 새 문서', { cli: aiCli(), n: snips.length }) },
@@ -508,8 +621,8 @@ export function clipMenu(b, sn, el, x, y, open = null) {
   const moves = [];
   if (i > 0) moves.push({ label: t('위로'), hint: 'Alt+↑', action: () => moveClip(tab, b, sn, -1) });
   if (i < items.length - 1) moves.push({ label: t('아래로'), hint: 'Alt+↓', action: () => moveClip(tab, b, sn, 1) });
-  moves.push({ label: t('다른 담기함으로 옮기기…'), action: () => boxMenu(x, y, (to) => toBox(tab, b, [sn], to), { except: b, header: t('옮길 담기함') }) },
-    { label: t('다른 담기함에 복사…'), action: () => boxMenu(x, y, (to) => toBox(tab, b, [sn], to, { copy: true }), { except: b, header: t('복사할 담기함') }) });
+  moves.push({ label: t('다른 근거함으로 옮기기…'), action: () => boxMenu(x, y, (to) => toBox(tab, b, [sn], to), { except: b, header: t('옮길 근거함') }) },
+    { label: t('다른 근거함에 복사…'), action: () => boxMenu(x, y, (to) => toBox(tab, b, [sn], to, { copy: true }), { except: b, header: t('복사할 근거함') }) });
   const copyItem = { label: t('원문 복사'), tip: sn.lines || sn.extra?.page ? spotText(sn) : '', term: sn.text,
     action: async () => toast(await copyText(sn.text) ? t('복사했습니다: {what}', { what: clip(sn.label || sn.name, 30) }) : t('복사하지 못했습니다')) };
   const menu = menuGroups([{ header: `${clip(sn.title || sn.label || sn.name || sn.text, 40)}${sn.path ? ` · ${sn.path}` : ''}` }], [...(open ? [{ label: t('펼친 화면에서 보기'), hint: 'Enter', action: open }] : []), ...(sn.path ? [{ label: t('문서에서 보기'), hint: open ? '' : 'Enter', action: () => goToSource(sn) }] : [])],
@@ -521,8 +634,8 @@ export function clipMenu(b, sn, el, x, y, open = null) {
 let typed = '';
 let typedAt = 0;
 
-/** 목록의 키 — 문서 트리와 같게 (D169·D195): ↑·↓·Home·End, → 펼치기·← 접기(조각에서는 그 담기함으로), Enter 열기, F2 제목, Delete 빼기·지우기,
- * 조각은 Alt+↑·↓ 로 차례, Shift+→ 는 담기함 파일·담은 곳을 터미널로, 글자는 그 글자로 시작하는 줄 */
+/** 목록의 키 — 문서 트리와 같게 (D169·D195): ↑·↓·Home·End, → 펼치기·← 접기(조각에서는 그 근거함으로), Enter 열기, F2 제목, Delete 빼기·지우기,
+ * 조각은 Alt+↑·↓ 로 차례, Shift+→ 는 근거함 파일·담은 곳을 터미널로, 글자는 그 글자로 시작하는 줄 */
 function onListKey(e) {
   const hit = rowOf(e.target);
   if (!hit || !e.target.matches('.row')) return;
@@ -574,6 +687,14 @@ export function initBasket() {
   on('note-send', ({ text, label }) => sendSnippets([snippetOf({ path: '.lectern/notes.md', lines: [] }, null, { kind: 'text', name: t('메모'), label, text, plain: true })]));   // 메모를 문서로 (D92)
   const list = $('#lec-basket-list');
   list.addEventListener('click', (e) => {
+    const group = e.target.closest?.('#lec-basket-list .bk-group');
+    if (group) {   // 리서치·분류 전 (D220)
+      const key = `r:${group.dataset.group}`;
+      if (e.target.closest('[data-toggle]') || !group.dataset.group) setGroupOpen(key, group.getAttribute('aria-expanded') !== 'true');
+      else if (e.target.closest('.bk-here')) hereResearch(group.dataset.group);
+      else if (!repeatClick(e)) emit('open', { type: 'doc', path: group.dataset.group, ...openHow(e) });
+      return;
+    }
     const hit = rowOf(e.target);
     if (!hit) return;
     const { box, sn } = hit;
@@ -586,8 +707,18 @@ export function initBasket() {
   });
   middleClickOpens(list, '.bk-box');
   list.addEventListener('focusin', (e) => { if (e.target.matches?.('.row')) rove(e.target); });
-  list.addEventListener('keydown', onListKey);
+  list.addEventListener('keydown', (e) => {
+    const group = e.target.closest?.('.bk-group');
+    if (group && e.target === group) onGroupKey(e, group);
+    else onListKey(e);
+  });
   list.addEventListener('contextmenu', (e) => {
+    const group = e.target.closest?.('#lec-basket-list .bk-group');
+    if (group) {
+      e.preventDefault();
+      groupMenu(group.dataset.group, e.clientX, e.clientY);
+      return;
+    }
     const hit = rowOf(e.target);
     if (!hit) return;
     e.preventDefault();
@@ -612,10 +743,10 @@ export function initBasket() {
   });
   on('config-follow', (keys) => { if (keys.has('clip_sort')) render(); });
   on('clips-state', (tab) => { if (tab === S.tab) render(); });
-  on('view', () => { if (!$('#lec-basket').hidden) render(); });   // 보고 있는 담기함
+  on('view', () => { if (!$('#lec-basket').hidden) render(); });   // 보고 있는 근거함
   on('tree', () => { if (!$('#lec-basket').hidden) render(); });   // 원래 문서가 바뀌었는지
   $('#lec-basket-undo button').addEventListener('click', () => undoRemove(S.tab));
-  $('#lec-basket-new').addEventListener('click', () => askBox());
+  $('#lec-basket-new').addEventListener('click', () => askBox(curBox(S.tab)?.research || ''));   // 지금 리서치의 근거함으로 (D220)
   const name = /** @type {HTMLInputElement} */ ($('#lec-basket-name'));
   name.addEventListener('keydown', async (e) => {
     if (e.key === 'Escape') {
@@ -626,7 +757,7 @@ export function initBasket() {
       e.preventDefault();
       if (!asking || !name.value.trim()) return;
       asking = false;   // 두 번 누른 Enter 로 둘을 만들지 않게
-      if (!(await newBox(S.tab, name.value))) asking = true;
+      if (!(await newBox(S.tab, name.value, askingFor))) asking = true;
       render();
     }
   });
@@ -672,6 +803,7 @@ export function initBasket() {
     if (tab) loadClips(tab);
   });
   on('clips', (tab) => { if (tab === S.tab) render(); });
+  on('research', (tab) => { if (tab === S.tab) render(); });   // 리서치 지도가 바뀌면 묶음도 (D220)
   addEventListener('focus', () => { if (S.tab?.clips?.loaded && (S.tab.clips.boxes.length || !$('#lec-basket').hidden)) loadClips(S.tab, { force: true }); });
   addEventListener('pagehide', () => { flushClips(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushClips(); });

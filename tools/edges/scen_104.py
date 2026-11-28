@@ -1,12 +1,12 @@
-"""0.104.0 사람 시나리오 — 연구원이 질문마다 담기함을 두고 며칠 쌓는다 (D197).
+"""0.104.0 사람 시나리오 — 연구원이 질문마다 근거함을 두고 며칠 쌓는다 (D197).
 
-1. 두 창에서 같은 담기함에 번갈아 담는다 — 하나도 잃지 않는다
+1. 두 창에서 같은 근거함에 번갈아 담는다 — 하나도 잃지 않는다
 2. 메모를 쓰는 동안(한글 조합) 다른 창이 조각을 더한다 — 쓰던 글과 초점이 그대로
 3. 쓰다가 곧바로 다른 프로젝트·다른 탭으로, 쓰다가 바로 다시 켜기 — 마지막 글자까지 저장
 4. 저장이 실패한다(연결 끊김) — 알리고, 다음에 고칠 때 함께 저장
 5. 조각 300개 — 펼치고 끝까지 내리고 차례를 바꾼다
 6. 같은 문서를 크게 고쳐 쓴 뒤 — 어느 조각이 옛것인지
-7. 담기함 파일을 밖에서 지운다 — 담은 것을 잃지 않는다
+7. 근거함 파일을 밖에서 지운다 — 담은 것을 잃지 않는다
 8. 편집 모드로 보고서를 쓰며 커서 자리에 하나씩
 9. 펼친 화면에서 담고(다른 탭에서 Alt+C) 되돌리고 옮기기를 섞는다"""
 import json
@@ -38,7 +38,7 @@ TOAST = "() => { const e = document.querySelector('#lec-toast'); return e && !e.
 IDS = "() => [...document.querySelectorAll('#lec-view .cb-card')].map((e) => e.dataset.id)"
 
 
-def src(name='담기함.md'):
+def src(name='근거함.md'):
     for _ in range(30):
         try:
             return (CLIPS / name).read_text(encoding='utf-8')
@@ -47,7 +47,7 @@ def src(name='담기함.md'):
     return ''
 
 
-def count(name='담기함.md'):
+def count(name='근거함.md'):
     return src(name).count('<!-- /lectern-clip -->')
 
 
@@ -77,7 +77,7 @@ try:
         def basket(page):
             page.click('.side-tabs button[data-tab="basket"]')
 
-        def expand(page, name='담기함'):
+        def expand(page, name='근거함'):
             row = page.locator('.bk-box', has_text=name).first
             if row.get_attribute('aria-expanded') != 'true':
                 row.locator('.caret').click()
@@ -88,7 +88,7 @@ try:
         doc(c)
         a.locator('#lec-view p', has_text='문단 1 입니다').first.click()
         a.evaluate("() => import('/static/js/docmenu.js').then((m) => { m.clipHere(); m.clipHere(); m.clipHere(); })")
-        expect(a, '처음부터 잇따라 세 번 담아도 담기함은 하나', lambda: count() == 3 and len(list(CLIPS.glob('*.md'))) == 1, lambda: [x.name for x in CLIPS.glob('*.md')])
+        expect(a, '처음부터 잇따라 세 번 담아도 근거함은 하나', lambda: count() == 3 and len(list(CLIPS.glob('*.md'))) == 1, lambda: [x.name for x in CLIPS.glob('*.md')])
         basket(a)
         expand(a)
         for _ in range(2):
@@ -114,12 +114,12 @@ try:
             clip(a if i % 2 else c, f'문단 {i} 입니다')
             a.wait_for_timeout(60)
         expect(a, '여덟을 번갈아 담아도 아홉 모두 남는다', lambda: count() == 9 and all(f'문단 {i} 입니다' in src() for i in range(1, 10)), lambda: (count(), src()[-500:]), ms=15000)
-        check('담기함은 하나다 (두 창이 따로 만들지 않았다)', [p_.name for p_ in CLIPS.glob('*.md')] == ['담기함.md'], [p_.name for p_ in CLIPS.glob('*.md')])
+        check('근거함은 하나다 (두 창이 따로 만들지 않았다)', [p_.name for p_ in CLIPS.glob('*.md')] == ['근거함.md'], [p_.name for p_ in CLIPS.glob('*.md')])
 
         print('[2. 쓰는 동안 다른 창이 더한다]')
         basket(a)
         a.evaluate("() => window.dispatchEvent(new Event('focus'))")
-        a.locator('.bk-box', has_text='담기함').first.click()
+        a.locator('.bk-box', has_text='근거함').first.click()
         a.wait_for_selector('#lec-view.clips-view .cb-card')
         expect(a, '아홉이 펼쳐진다', lambda: len(a.evaluate(IDS)) == 9, lambda: a.evaluate(IDS))
         memo = a.locator('#lec-view .cb-memo').nth(2)
@@ -140,7 +140,7 @@ try:
         a.keyboard.type(' 끝까지')
         a.keyboard.press('Control+Tab')
         expect(a, '문서 탭을 바꿔도 마지막 글자까지', lambda: '구리 재고 끝까지\n' in src(), lambda: src()[:700])
-        a.locator('#lec-doctab-list .doc-tab', has_text='담기함').click()
+        a.locator('#lec-doctab-list .doc-tab', has_text='근거함').click()
         a.wait_for_selector('#lec-view.clips-view .cb-card')
         a.locator('#lec-view .cb-name').nth(0).fill('첫 근거')
         a.evaluate("(dir) => import('/static/js/tabs.js').then((m) => m.openFolder(dir))", str(other))
@@ -162,7 +162,7 @@ try:
         a.evaluate("() => import('/static/js/tabs.js').then((m) => m.selectTabAt(1))")
         basket(a)
         a.wait_for_selector('.bk-box')
-        a.locator('.bk-box', has_text='담기함').first.click()
+        a.locator('.bk-box', has_text='근거함').first.click()
         a.wait_for_selector('#lec-view.clips-view .cb-card')
         a.route('**/api/clips', lambda r: r.abort() if r.request.method == 'POST' else r.continue_())
         a.locator('#lec-view .cb-memo').nth(3).fill('끊긴 동안')
@@ -198,10 +198,10 @@ try:
         a.keyboard.press('Escape')
         a.keyboard.press('Alt+ArrowUp')
         expect(a, '차례 바꾸기', lambda: a.evaluate(IDS)[-2:] == ['m289', 'm288'], lambda: a.evaluate(IDS)[-3:])
-        check('다른 담기함은 건드리지 않았다', src() == body)
+        check('다른 근거함은 건드리지 않았다', src() == body)
 
         print('[6. 원래 문서를 크게 고친 뒤]')
-        a.locator('#lec-doctab-list .doc-tab', has_text='담기함').first.click()
+        a.locator('#lec-doctab-list .doc-tab', has_text='근거함').first.click()
         a.wait_for_selector('#lec-view.clips-view .cb-card')
         text = (proj / '조사.md').read_text(encoding='utf-8')
         time.sleep(0.3)
@@ -211,12 +211,12 @@ try:
         print('[7. 파일을 밖에서 지운다]')
         n = len(a.evaluate(IDS))
         a.locator('#lec-view .cb-memo').nth(0).fill('지워진 뒤에 씀')
-        (CLIPS / '담기함.md').unlink(missing_ok=True)
+        (CLIPS / '근거함.md').unlink(missing_ok=True)
         a.locator('#lec-view .cb-memo').nth(0).fill('지워진 뒤에 또 씀')
-        expect(a, '쓰고 있던 담기함은 다시 만든다 — 담은 것이 그대로', lambda: count() == n and '지워진 뒤에 또 씀\n' in src(), lambda: (count(), n), ms=10000)
+        expect(a, '쓰고 있던 근거함은 다시 만든다 — 담은 것이 그대로', lambda: count() == n and '지워진 뒤에 또 씀\n' in src(), lambda: (count(), n), ms=10000)
         (CLIPS / '많음.md').unlink()
         a.evaluate("() => window.dispatchEvent(new Event('focus'))")
-        expect(a, '쓰지 않던 담기함은 목록에서 사라진다', lambda: a.locator('.bk-box', has_text='많음').count() == 0, ms=8000)
+        expect(a, '쓰지 않던 근거함은 목록에서 사라진다', lambda: a.locator('.bk-box', has_text='많음').count() == 0, ms=8000)
 
         print('[8. 편집 모드로 쓰며 하나씩]')
         doc(a, '보고.md', '보고')
@@ -236,7 +236,7 @@ try:
         c.click('#lec-basket-new')
         c.keyboard.type('둘째 질문')
         c.keyboard.press('Enter')
-        expect(c, '새 담기함', lambda: c.locator('.bk-box.cur', has_text='둘째 질문').count() == 1)
+        expect(c, '새 근거함', lambda: c.locator('.bk-box.cur', has_text='둘째 질문').count() == 1)
         doc(c)
         for i in (11, 12, 13):
             clip(c, f'문단 {i} 입니다')
@@ -254,9 +254,9 @@ try:
         c.click('#lec-view [data-act="undo"]')
         expect(c, '빼고 하나 더 담은 뒤 되돌려도 제자리로 (11·12·13·14)', lambda: c.evaluate("() => [...document.querySelectorAll('#lec-view .cb-name')].map((e) => e.placeholder.match(/문단 (\\d+)/)?.[1]).join()") == '11,12,13,14', lambda: c.evaluate("() => [...document.querySelectorAll('#lec-view .cb-name')].map((e) => e.placeholder)"))
         c.locator('#lec-view .cb-card').last.locator('.cb-src').click(button='right', position={'x': 420, 'y': 6})
-        c.locator('#lec-menu button[data-i]', has_text='다른 담기함으로 옮기기').click()
+        c.locator('#lec-menu button[data-i]', has_text='다른 근거함으로 옮기기').click()
         c.wait_for_selector('#lec-boxpick:not([hidden])')
-        c.locator('#lec-boxpick button', has_text='담기함').first.click()
+        c.locator('#lec-boxpick button', has_text='근거함').first.click()
         expect(c, '옮기면 한 곳에만', lambda: '문단 14 입니다' in src() and '문단 14 입니다' not in src('둘째-질문.md') and count('둘째-질문.md') == 3, lambda: (count(), count('둘째-질문.md')), ms=8000)
         check('화면 스크립트 오류 없음', not errors, errors[:3])
         b.close()

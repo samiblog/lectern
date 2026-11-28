@@ -1,14 +1,14 @@
 """0.104.0 사람 시나리오 2 — 연구원의 하루: 문서를 읽으며 질문마다 나눠 담고, 훑고, 보고서에 옮긴다 (D198·D199).
 
-1. 아침 — 담기함이 하나도 없는 프로젝트에서 키보드만으로 세 질문에 나눠 담는다
+1. 아침 — 근거함이 하나도 없는 프로젝트에서 키보드만으로 세 질문에 나눠 담는다
 2. 담는 동안 사이드바는 다른 탭, 편집하는 칸, html 문서, Lectern 슬라이드, vi 키, 고르다 말고 다른 데로
 3. 한글 이름을 치며 고른다 (조합 중의 Enter), 좁은 창
 4. 펼친 화면을 열어 둔 채 문서로 돌아가 담고 이름을 바꾼다
-5. 담는 곳(●)을 정해 두고 다른 담기함의 메모를 쓴 뒤 다시 켠다 — ● 가 그대로
-6. 담기함 서른 개 — 거르기, 이름이 긴 것·비슷한 것, 사이드바를 좁혀도
+5. 담는 곳(●)을 정해 두고 다른 근거함의 메모를 쓴 뒤 다시 켠다 — ● 가 그대로
+6. 근거함 서른 개 — 거르기, 이름이 긴 것·비슷한 것, 사이드바를 좁혀도
 7. 터미널을 연 채(목차가 숨는다) 목록에서 조각을 훑는다
-8. 열어 둔 담기함을 지운다, 거르는 동안 담는다
-9. 보고서를 편집하며 여러 담기함의 조각을 커서 자리에"""
+8. 열어 둔 근거함을 지운다, 거르는 동안 담는다
+9. 보고서를 편집하며 여러 근거함의 조각을 커서 자리에"""
 import json
 import tempfile
 import time
@@ -103,7 +103,7 @@ try:
         on('p', '가격 첫 문단')
         page.keyboard.press('Alt+Shift+c')
         page.wait_for_selector('#lec-boxpick:not([hidden])')
-        check('담기함이 없으면 새 담기함 줄만', page.evaluate(ROWS) == ['새 담기함…*'], page.evaluate(ROWS))
+        check('근거함이 없으면 새 근거함 줄만', page.evaluate(ROWS) == ['새 근거함…*'], page.evaluate(ROWS))
         page.keyboard.press('Enter')
         page.keyboard.press('Enter')   # 이름 없이 또 — 아무 일도 없다
         check('이름 없이 Enter 는 만들지 않는다', page.locator('#lec-boxpick').is_visible() and not CLIPS.exists())
@@ -121,12 +121,12 @@ try:
         expect(page, '절을 셋째 질문에', lambda: count('반증.md') == 1 and '수급 항목 둘' in src('반증.md'))
         on('td', '20')
         pick()
-        check('최근에 담은 것부터 — 처음 고른 것은 지금 담기함이 아닌 것', page.evaluate(ROWS) == ['반증', '공급은 어떤가*', '왜 올랐나', '새 담기함…'], page.evaluate(ROWS))
+        check('최근에 담은 것부터 — 처음 고른 것은 지금 근거함이 아닌 것', page.evaluate(ROWS) == ['반증', '공급은 어떤가*', '왜 올랐나', '새 근거함…'], page.evaluate(ROWS))
         page.keyboard.press('Enter')
-        expect(page, 'Enter 두 번이면 바로 앞의 담기함에', lambda: count('공급은-어떤가.md') == 2)
+        expect(page, 'Enter 두 번이면 바로 앞의 근거함에', lambda: count('공급은-어떤가.md') == 2)
         page.keyboard.press('Alt+c')
-        expect(page, 'Alt+C 는 여전히 지금 담기함(마지막에 만든 것)에', lambda: count('반증.md') == 2, lambda: src('반증.md')[-200:])
-        check('알림에 어느 담기함인지', "'반증' (2개)" in page.evaluate(TOAST), page.evaluate(TOAST))
+        expect(page, 'Alt+C 는 여전히 지금 근거함(마지막에 만든 것)에', lambda: count('반증.md') == 2, lambda: src('반증.md')[-200:])
+        check('알림에 어느 근거함인지', "'반증' (2개)" in page.evaluate(TOAST), page.evaluate(TOAST))
 
         print('[2. 담기 어려운 자리]')
         page.click('.side-tabs button[data-tab="search"]')
@@ -240,7 +240,7 @@ try:
         page.wait_for_selector('#lec-view.clips-view .cb-card')
         page.locator('#lec-view .cb-memo').first.fill('나중에 쓴 메모')
         page.keyboard.press('Tab')
-        expect(page, '다른 담기함에 메모', lambda: '나중에 쓴 메모' in src('공급은-어떤가.md'))
+        expect(page, '다른 근거함에 메모', lambda: '나중에 쓴 메모' in src('공급은-어떤가.md'))
         page.wait_for_timeout(1200)
         start()
         basket()
@@ -265,7 +265,7 @@ try:
         check('바꾸자마자 다시 읽어도 되돌아가지 않는다', '왜 올랐나 2*' in boxes(), boxes())
         second.close()
 
-        print('[6. 담기함 서른 개]')
+        print('[6. 근거함 서른 개]')
         for i in range(1, 26):
             (CLIPS / f'주제-{i}.md').write_text(f'# {"아주 긴 이름의 " * 6 if i == 7 else ""}주제 {i}\n', encoding='utf-8', newline='\n')
         page.evaluate("() => window.dispatchEvent(new Event('focus'))")
@@ -284,7 +284,7 @@ try:
         page.keyboard.press('End')
         page.keyboard.press('Enter')
         page.wait_for_timeout(500)
-        check('거른 채 Enter 로 연다 — 빈 담기함', page.evaluate(VIEW) == 'clips:주제-25.md', page.evaluate(VIEW))
+        check('거른 채 Enter 로 연다 — 빈 근거함', page.evaluate(VIEW) == 'clips:주제-25.md', page.evaluate(VIEW))
         doc('수급.md', '수급 전망')
         on('p', '수급 배경')
         pick('주제 2')
@@ -315,7 +315,7 @@ try:
         check('마우스를 올리면 담은 곳과 메모', '가격.md' in tip and '나중에 쓴 메모' in tip, tip)
         page.click('#lec-btn-term')
 
-        print('[8. 열어 둔 담기함을 지운다, 거르는 동안 담는다]')
+        print('[8. 열어 둔 근거함을 지운다, 거르는 동안 담는다]')
         row('공급은 어떤가').click()
         page.wait_for_selector('#lec-view.clips-view .cb-card')
         doc('가격.md', '가격 동향')
@@ -326,10 +326,10 @@ try:
         page.fill('#lec-basket-filter', '')
         row('공급은 어떤가').focus()
         page.keyboard.press('Delete')
-        expect(page, '담기함을 지운다 (휴지통)', lambda: not (CLIPS / '공급은-어떤가.md').exists() and len(boxes()) == 2, boxes, ms=15000)
+        expect(page, '근거함을 지운다 (휴지통)', lambda: not (CLIPS / '공급은-어떤가.md').exists() and len(boxes()) == 2, boxes, ms=15000)
         page.locator('#lec-doctab-list .doc-tab', has_text='공급은').first.click() if page.locator('#lec-doctab-list .doc-tab', has_text='공급은').count() else page.locator('#lec-doctab-list .doc-tab').last.click()
         page.wait_for_timeout(500)
-        check('열려 있던 탭은 없다고 말한다', '담기함이 없습니다' in page.inner_text('#lec-view') or page.evaluate(VIEW) != 'clips:공급은-어떤가.md', (page.evaluate(VIEW), page.inner_text('#lec-view')[:120]))
+        check('열려 있던 탭은 없다고 말한다', '근거함이 없습니다' in page.inner_text('#lec-view') or page.evaluate(VIEW) != 'clips:공급은-어떤가.md', (page.evaluate(VIEW), page.inner_text('#lec-view')[:120]))
         check('담는 곳은 그대로', '왜 올랐나 3*' in boxes(), boxes())
 
         print('[9. 보고서에 옮긴다]')
@@ -345,7 +345,7 @@ try:
         page.locator('#lec-basket-list .bk-item', has_text='가격 첫 문단').first.locator('.bk-put').click()
         page.wait_for_timeout(300)
         page.locator('#lec-basket-list .bk-item', has_text='수급 배경').first.locator('.bk-put').click()
-        expect(page, '두 담기함의 조각이 차례로 커서 자리에', lambda: 0 < page.evaluate(TEXT).find('가격 첫 문단입니다') < page.evaluate(TEXT).find('수급 배경 문단입니다'), lambda: page.evaluate(TEXT))
+        expect(page, '두 근거함의 조각이 차례로 커서 자리에', lambda: 0 < page.evaluate(TEXT).find('가격 첫 문단입니다') < page.evaluate(TEXT).find('수급 배경 문단입니다'), lambda: page.evaluate(TEXT))
         check('펼친 화면으로 떠나지 않았다', page.evaluate(VIEW) == 'doc:보고.md', page.evaluate(VIEW))
         page.evaluate("() => import('/static/js/store.js').then((m) => import('/static/js/editor.js').then((e) => e.closeEditor(m.S.pane, { ask: false, sync: false })))")
         check('화면 스크립트 오류 없음', not errors, errors[:3])

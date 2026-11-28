@@ -39,7 +39,7 @@ import { aiName, aiCli, reviewPrompt, voicePrompt } from './aitool.js';
 import { printDoc, openPrint, canSavePdf, canExportHtml } from './printdoc.js';
 import { copyParts, copyTable, tableSize } from './tablecopy.js';
 
-let menuAt = [0, 0];   // 메뉴를 띄운 자리 — 이어서 고르는 메뉴(다른 담기함)를 거기에
+let menuAt = [0, 0];   // 메뉴를 띄운 자리 — 이어서 고르는 메뉴(다른 근거함)를 거기에
 let doc = null;   // 메뉴를 띄운 탭의 문서 {path, lines}. 문서를 그리지 못했으면 null
 
 const sourceLines = (text) => text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
@@ -221,8 +221,8 @@ const noteItem = (body, path, range) => ({ label: t('새 메모로 보내기'), 
 function takeItems(range, info, labels = [t('담기'), t('문서로 보내기…')], hint = '') {
   const from = doc;
   const snip = () => snippetOf(from, range, info);
-  return [{ label: clipLabel(labels[0]), hint, tip: t('지금 담기함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip()]) },
-    { label: t('다른 담기함에 담기…'), hint: hint && 'Alt+Shift+C', tip: t('담기함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(menuAt[0], menuAt[1], (to) => addSnippets([snip()], '', to)) },
+  return [{ label: clipLabel(labels[0]), hint, tip: t('지금 근거함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip()]) },
+    { label: t('다른 근거함에 담기…'), hint: hint && 'Alt+Shift+C', tip: t('근거함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(menuAt[0], menuAt[1], (to) => addSnippets([snip()], '', to)) },
     { label: labels[1], tip: t('열린 문서 탭이나 새 문서로 바로'), action: () => sendSnippets([snip()]) },
     noteItem(info.text ?? sourceOf(range), from.path, range)];
 }
@@ -293,7 +293,7 @@ function blockTake(picked) {
 }
 
 /**
- * Alt+C (D197): 지금 담기함에 담는다 — 고른 글, 고른 줄, 아니면 현재 줄의 블록(표·그림은 캡션과 '자료:' 줄까지, 제목은 그 절 전체 — 우클릭 '담기'와 같게).
+ * Alt+C (D197): 지금 근거함에 담는다 — 고른 글, 고른 줄, 아니면 현재 줄의 블록(표·그림은 캡션과 '자료:' 줄까지, 제목은 그 절 전체 — 우클릭 '담기'와 같게).
  * md 문서에서만. 무엇을 담았는지는 알림에
  */
 function hereSnippet() {
@@ -335,13 +335,13 @@ function hereSnippet() {
   return take ? at(el, snippetOf(doc, take.range, take.info)) : null;
 }
 
-/** Alt+C: 지금 담기함에 담는다 (D197) */
+/** Alt+C: 지금 근거함에 담는다 (D197) */
 export function clipHere() {
   const here = hereSnippet();
   if (here) addSnippets([here.snip]);
 }
 
-/** Alt+Shift+C: 담기함을 골라 담는다 (D199) — 고르는 창은 담을 것의 바로 아래에 */
+/** Alt+Shift+C: 근거함을 골라 담는다 (D199) — 고르는 창은 담을 것의 바로 아래에 */
 export function clipHereTo() {
   const here = hereSnippet();
   if (here) boxMenu(here.rect.left, here.rect.bottom + 6, (to) => addSnippets([here.snip], '', to));
@@ -622,7 +622,7 @@ function pdfMenu(e, x, y, pane = S.pane) {
   if (selected) {
     const here = () => pdfHere(pane);
     takes.push({ label: clipLabel(t('고른 글 담기')), hint: 'Alt+C', action: () => { const h = here(); if (h) addSnippets([h.snip]); } },
-      { label: t('다른 담기함에 담기…'), hint: 'Alt+Shift+C', action: () => { const h = here(); if (h) boxMenu(x, y, (to) => addSnippets([h.snip], '', to)); } });
+      { label: t('다른 근거함에 담기…'), hint: 'Alt+Shift+C', action: () => { const h = here(); if (h) boxMenu(x, y, (to) => addSnippets([h.snip], '', to)); } });
   }
   showMenu(x, y, menuGroups([{ header: `${basename(st.path)} · ${t('{n}쪽', { n })}` }],
     selected ? [{ label: t('고른 글 복사'), hint: 'Ctrl+C', action: () => copyText(selected).then((ok) => toast(ok ? t('복사했습니다: {what}', { what: t('고른 글') }) : t('복사하지 못했습니다'))), term: selected }] : [],

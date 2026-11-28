@@ -170,7 +170,7 @@
         <button role="tab" data-tab="files" class="active">파일</button>
         <button role="tab" data-tab="recent">최근 변경<span id="lec-changed-count" class="count" hidden></span></button>
         <button role="tab" data-tab="search" title="문서·코드의 본문과 파일 이름에서 찾기 (Ctrl+Shift+F)">검색</button>
-        <button role="tab" data-tab="basket" title="담은 조각 — 문서의 절·표·그림 등을 우클릭해 '담기', 모아서 열린 문서나 새 문서로 보내기">담기<span id="lec-basket-count" class="count" hidden></span></button>
+        <button role="tab" data-tab="basket" title="리서치 — 리서치 지도와 그 근거. 문서의 절·표·그림 등을 우클릭해 '담기'(Alt+C) 하면 지금 리서치의 근거함에 쌓입니다">리서치<span id="lec-basket-count" class="count" hidden></span></button>
       </div>
       <div class="side-filter">
         <input id="lec-filter" type="search" placeholder="이름·제목으로 거르기" spellcheck="false" autocomplete="off">
@@ -204,9 +204,9 @@
           <button type="button" id="lec-code-new" class="side-new" title="새 코드 파일 만들기">만들기</button>
           <div id="lec-code-list" class="side-list explorer" role="tree" aria-label="코드" data-list="code"></div>
         </section>
-        <!-- 작업 (D204 — tree.js): 리서치(D219)·형광펜·할 일 (업무 카드는 D218 에 걷었다). 문서 묶음처럼 하위 묶음 하나를 펼치고 그 아래 트리 -->
+        <!-- 작업 (D204 — tree.js): 형광펜·할 일 (업무 카드는 D218 에 걷었고, 리서치는 사이드바 리서치 탭 — D220). 문서 묶음처럼 하위 묶음 하나를 펼치고 그 아래 트리 -->
         <section id="lec-work" class="side-sec" aria-label="작업">
-          <button type="button" id="lec-work-head" class="side-head" aria-expanded="false" title="작업 펼치기 — 리서치·형광펜·할 일">
+          <button type="button" id="lec-work-head" class="side-head" aria-expanded="false" title="작업 펼치기 — 형광펜·할 일">
             <span class="caret" aria-hidden="true"></span><span>작업</span></button>
           <div id="lec-work-kinds-top" class="doc-kinds"></div>
           <nav id="lec-work-list" class="side-list" aria-label="작업"></nav>
@@ -240,17 +240,17 @@
         <p id="lec-search-info" class="side-info"></p>
         <nav id="lec-search-results" class="side-list" aria-label="검색 결과"></nav>
       </div>
-      <!-- 담기 (basket.js, D63·D65·D197·D198): 담기함의 목록 — 문서 목록처럼. 누르면 문서 탭에 펼치고, ● 는 지금 담기함, 화살표로 조각을 펼친다 -->
+      <!-- 담기 (basket.js, D63·D65·D197·D198): 근거함의 목록 — 문서 목록처럼. 누르면 문서 탭에 펼치고, ● 는 지금 근거함, 화살표로 조각을 펼친다 -->
       <div id="lec-basket" hidden>
         <div class="side-filter">
-          <input id="lec-basket-filter" type="search" placeholder="담기함·조각 거르기" spellcheck="false" autocomplete="off">
+          <input id="lec-basket-filter" type="search" placeholder="리서치·근거함·조각 거르기" spellcheck="false" autocomplete="off">
           <button type="button" id="lec-basket-sort" class="icon-btn small toggle">이름순</button>
-          <button type="button" id="lec-basket-new" class="icon-btn small" title="새 담기함 만들기" aria-label="새 담기함 만들기"><svg><use href="#i-plus"/></svg></button>
+          <button type="button" id="lec-basket-new" class="icon-btn small" title="새 근거함 만들기" aria-label="새 근거함 만들기"><svg><use href="#i-plus"/></svg></button>
         </div>
-        <div id="lec-basket-ask" class="side-filter" hidden><input id="lec-basket-name" type="text" placeholder="새 담기함의 이름 — Enter" aria-label="새 담기함의 이름 — Enter" spellcheck="false" autocomplete="off"></div>
+        <div id="lec-basket-ask" class="side-filter" hidden><input id="lec-basket-name" type="text" placeholder="새 근거함의 이름 — Enter" aria-label="새 근거함의 이름 — Enter" spellcheck="false" autocomplete="off"></div>
         <p id="lec-basket-info" class="side-info"></p>
         <p id="lec-basket-undo" class="side-info bk-undo" hidden><span></span> <button type="button" class="text-btn">되돌리기</button></p>
-        <nav id="lec-basket-list" class="side-list" aria-label="담기함과 담은 것"></nav>
+        <nav id="lec-basket-list" class="side-list" aria-label="리서치와 근거"></nav>
       </div>
     </aside>
 

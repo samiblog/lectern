@@ -1,4 +1,4 @@
-"""담기함 (D197): .lectern/clips/ 에 담기함마다 파일 하나 — 담거나 고칠 때만 만들고, 그 폴더 안에만 쓴다"""
+"""근거함 (D197): .lectern/clips/ 에 근거함마다 파일 하나 — 담거나 고칠 때만 만들고, 그 폴더 안에만 쓴다"""
 from __future__ import annotations
 
 import os
@@ -155,7 +155,7 @@ def test_clips_do_not_show_in_the_tree(client, state):
 
 
 def test_current_box_is_remembered(client, state, project):
-    """지금 담기함은 설정에 — 문서 위치를 적어도 남고, 이름이 아닌 것은 받지 않는다 (D199)"""
+    """지금 근거함은 설정에 — 문서 위치를 적어도 남고, 이름이 아닌 것은 받지 않는다 (D199)"""
     pid = client.get('/api/state').get_json()['projects'][0]['id']
     cur = lambda: client.get(f'/api/clips?p={pid}').get_json()['cur']   # noqa: E731
     assert cur() == ''

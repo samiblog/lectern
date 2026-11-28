@@ -1,4 +1,4 @@
-// 담기함의 상태와 저장 (D197): 프로젝트 탭마다 tab.clips — 담기함들과 '지금 담기함'(담는 곳). 글은 .lectern/clips/ 의 파일마다 하나
+// 근거함의 상태와 저장 (D197): 프로젝트 탭마다 tab.clips — 근거함들과 '지금 근거함'(담는 곳). 글은 .lectern/clips/ 의 파일마다 하나
 // (clipdata.js 가 읽고 쓰고, 서버는 lectern/clips.py). 화면은 basket.js(사이드바 '담기' 탭)와 clipview.js(펼쳐 보기) — 바뀌면 'clips' 이벤트로 함께 다시 그린다.
 // 저장은 담고 빼고 옮긴 것은 바로, 글을 쓰는 동안은 조금 뒤에, 칸을 떠나면 바로. 그사이 파일이 바뀌었으면(다른 창·Claude Code) 다시 읽어 합친다 (mergeBox).
 // 사용자가 담거나 고칠 때만 파일이 생긴다. 보기만 하는 프로젝트(D71)는 쓰지 않고 이 창에만 둔다 (memory).
@@ -12,20 +12,26 @@ import { parseBox, writeBox, mergeBox, newClipId, findPiece } from './clipdata.j
 const SAVE_MS = 500;
 
 const fresh = (file, data, hash, mtime) => ({
-  file, title: data.title, note: data.note, items: data.items, hash, mtime, error: '', touched: new Set(), removed: new Set(), head: false, order: false, timer: 0, saving: null, again: false,
+  file, title: data.title, note: data.note, items: data.items, research: data.research || '', hash, mtime, error: '', touched: new Set(), removed: new Set(), head: false, order: false, timer: 0, saving: null, again: false,
 });
 
-/** 탭의 담기함 상태. undo: 마지막에 뺀 조각들 {file, entries: [{clip, at}]}, clock: 이 창이 저장·만들기·지우기를 한 횟수 (읽는 사이에 바뀌었는지), making: 만드는 중인 첫 담기함,
- * open: 사이드바에서 펼친 담기함의 파일, states: 조각 id → 원래 문서와 대조한 것 {key, state('' | 'changed' | 'gone'), lines(지금 있는 줄)} */
+/** 탭의 근거함 상태. undo: 마지막에 뺀 조각들 {file, entries: [{clip, at}]}, clock: 이 창이 저장·만들기·지우기를 한 횟수 (읽는 사이에 바뀌었는지), making: 만드는 중인 첫 근거함,
+ * open: 사이드바에서 펼친 근거함의 파일, states: 조각 id → 원래 문서와 대조한 것 {key, state('' | 'changed' | 'gone'), lines(지금 있는 줄)} */
 export const clipsOf = (tab) => (tab.clips ??= { boxes: [], cur: '', saved: '', loaded: false, loading: null, next: null, error: '', memory: !!tab.readonly, undo: null, clock: 0, making: null, open: new Set(), states: new Map() });
 export const boxOf = (tab, file) => clipsOf(tab).boxes.find((b) => b.file === file) || null;
-/** 지금 담기함 (담는 곳) — 하나도 없으면 null */
+/** 지금 근거함 (담는 곳) — 하나도 없으면 null */
 export const curBox = (tab) => (tab ? boxOf(tab, clipsOf(tab).cur) : null);
 export const boxName = (box) => box.title || box.file.replace(/\.md$/i, '');
+/** 그 리서치 지도의 근거함들 (D220 — 근거함 파일의 머리 줄 research=). path 가 '' 이면 분류 전 (리서치가 없거나 그 지도가 없어진 것 — known: 있는 지도들의 경로) */
+export function boxesOf(tab, path, known = null) {
+  const boxes = clipsOf(tab).boxes.filter((b) => !b.error);
+  if (path) return boxes.filter((b) => b.research === path);
+  return boxes.filter((b) => !b.research || (known && !known.has(b.research)));
+}
 const pending = (box) => box.touched.size > 0 || box.removed.size > 0 || box.head || box.order;
 const changed = (tab) => emit('clips', tab);
 
-/** 담기함들을 읽는다. 저장을 기다리는 것이 있는 담기함은 그대로 둔다 (저장할 때 합친다). 처음 읽으면 마지막에 고친 것이 지금 담기함 */
+/** 근거함들을 읽는다. 저장을 기다리는 것이 있는 근거함은 그대로 둔다 (저장할 때 합친다). 처음 읽으면 마지막에 고친 것이 지금 근거함 */
 export async function loadClips(tab, { force = false } = {}) {
   const st = clipsOf(tab);
   if (st.memory) {
@@ -72,7 +78,7 @@ export async function loadClips(tab, { force = false } = {}) {
   return st.loading;
 }
 
-/** 지금 담기함이 없어졌으면 마지막에 고친 것으로 */
+/** 지금 근거함이 없어졌으면 마지막에 고친 것으로 */
 function pickCur(st, saved = '') {
   if (saved && saved !== st.saved && st.boxes.some((b) => b.file === saved && !b.error)) st.cur = saved;   // 다른 창에서 정한 담는 곳
   st.saved = saved || st.saved;
@@ -80,7 +86,7 @@ function pickCur(st, saved = '') {
   st.cur = st.boxes.some((b) => b.file === saved && !b.error) ? saved : [...st.boxes].filter((b) => !b.error).sort((a, b) => b.mtime - a.mtime)[0]?.file || '';
 }
 
-/** 담는 곳을 정한다 — 다시 켜도 그대로 (D199 — 마지막에 고친 담기함으로 정하면, 다른 담기함에 메모를 쓴 뒤 다시 켰을 때 담는 곳이 바뀐다) */
+/** 담는 곳을 정한다 — 다시 켜도 그대로 (D199 — 마지막에 고친 근거함으로 정하면, 다른 근거함에 메모를 쓴 뒤 다시 켰을 때 담는 곳이 바뀐다) */
 export function setCur(tab, file) {
   const st = clipsOf(tab);
   st.cur = file;
@@ -92,10 +98,10 @@ export function setCur(tab, file) {
   changed(tab);
 }
 
-/** 새 담기함을 만들고 지금 담기함으로. 만들지 못하면 null (까닭을 알린다) */
-export async function newBox(tab, title) {
+/** 새 근거함을 만들고 지금 근거함으로. research: 그 리서치 지도의 근거함으로 (D220). 만들지 못하면 null (까닭을 알린다) */
+export async function newBox(tab, title, research = '') {
   const st = clipsOf(tab);
-  const data = { title: title.replace(/\s+/g, ' ').trim() || t('담기함'), note: '', items: [] };
+  const data = { title: title.replace(/\s+/g, ' ').trim() || t('근거함'), note: '', items: [], research };
   let box;
   if (st.memory) {
     let file = 'clips.md';
@@ -107,7 +113,7 @@ export async function newBox(tab, title) {
       st.clock += 1;
       box = fresh(r.file, data, r.hash, r.mtime);
     } catch (e) {
-      toast(t('담기함을 만들지 못했습니다: {error}', { error: e.message }), 'error', 6000);
+      toast(t('근거함을 만들지 못했습니다: {error}', { error: e.message }), 'error', 6000);
       return null;
     }
   }
@@ -116,17 +122,17 @@ export async function newBox(tab, title) {
   return box;
 }
 
-/** 담을 곳: 지금 담기함, 하나도 없으면 '담기함' 하나를 만든다 (처음 담을 때) */
+/** 담을 곳: 지금 근거함, 하나도 없으면 '근거함' 하나를 만든다 (처음 담을 때) */
 export async function ensureBox(tab) {
   await loadClips(tab);
   const st = clipsOf(tab);
   if (st.error) {
-    toast(t('담기함을 읽지 못했습니다: {error}', { error: st.error }), 'error', 6000);
+    toast(t('근거함을 읽지 못했습니다: {error}', { error: st.error }), 'error', 6000);
     return null;
   }
   const box = curBox(tab);
   if (box && !box.error) return box;
-  st.making ??= newBox(tab, t('담기함')).finally(() => { st.making = null; });   // 잇따라 담아도 하나만 만든다
+  st.making ??= newBox(tab, t('근거함')).finally(() => { st.making = null; });   // 잇따라 담아도 하나만 만든다
   return st.making;
 }
 
@@ -142,7 +148,7 @@ async function merge(tab, box, marks) {
   }
   if (theirs.error) throw new Error(theirs.error);
   Object.assign(box, mergeBox(box, parseBox(theirs.text), marks), { hash: theirs.hash });
-  toast(t('담기함이 밖에서 바뀌어 다시 읽고 합쳤습니다'));
+  toast(t('근거함이 밖에서 바뀌어 다시 읽고 합쳤습니다'));
 }
 
 export async function saveBox(tab, box) {
@@ -191,7 +197,7 @@ export async function saveBox(tab, box) {
             why = err;
           }
         }
-        toast(t('담기함을 저장하지 못했습니다: {error}', { error: why.message }), 'error', 6000);
+        toast(t('근거함을 저장하지 못했습니다: {error}', { error: why.message }), 'error', 6000);
         failed = true;   // 다시 시도하지 않는다 — 다음에 고칠 때 함께 저장한다
         return false;
       }
@@ -226,7 +232,7 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** 조각들(basket.js 의 snippetOf)을 담기함에 더한다 */
+/** 조각들(basket.js 의 snippetOf)을 근거함에 더한다 */
 export function addClips(tab, box, snips) {
   const made = snips.map((sn) => ({
     id: newClipId(), path: sn.path || '', lines: sn.lines || null, kind: sn.kind, name: sn.name || '', label: sn.label || '', text: sn.text, notes: sn.notes || '', plain: !!sn.plain,
@@ -291,7 +297,7 @@ export function editClip(tab, box, clip, fields) {
   later(tab, box);
 }
 
-/** 담기함의 제목·설명을 고친다 */
+/** 근거함의 제목·설명·리서치(D220 — 붙이기·떼기)를 고친다 */
 export function editBox(tab, box, fields) {
   Object.assign(box, fields);
   box.head = true;
@@ -299,7 +305,7 @@ export function editBox(tab, box, fields) {
   later(tab, box);
 }
 
-/** 조각들을 다른 담기함으로 복사하거나(copy) 옮긴다 — 받는 쪽을 저장한 뒤에 뺀다 */
+/** 조각들을 다른 근거함으로 복사하거나(copy) 옮긴다 — 받는 쪽을 저장한 뒤에 뺀다 */
 export async function toBox(tab, from, clips, to, { copy = false } = {}) {
   addClips(tab, to, clips);
   if (copy) return true;
@@ -310,7 +316,7 @@ export async function toBox(tab, from, clips, to, { copy = false } = {}) {
   return true;
 }
 
-/** 담기함을 휴지통으로. 안 되면 까닭을 알리고 false */
+/** 근거함을 휴지통으로. 안 되면 까닭을 알리고 false */
 export async function deleteBox(tab, box) {
   const st = clipsOf(tab);
   await saveBox(tab, box);   // 고치던 것까지 휴지통으로 — 되살렸을 때 잃지 않게
@@ -318,7 +324,7 @@ export async function deleteBox(tab, box) {
     try {
       await postJSON('/api/clips/delete', { p: tab.id, file: box.file });
     } catch (e) {
-      toast(t('담기함을 지우지 못했습니다: {error}', { error: e.message }), 'error', 6000);
+      toast(t('근거함을 지우지 못했습니다: {error}', { error: e.message }), 'error', 6000);
       return false;
     }
   }
@@ -330,10 +336,11 @@ export async function deleteBox(tab, box) {
   return true;
 }
 
-/** Lectern 에서 파일 이름을 바꿈 (rename.js): 담은 곳의 경로도 — 읽어 둔 담기함만 (아직 읽지 않았으면 다음에 '원래 문서 없음') */
+/** Lectern 에서 파일 이름을 바꿈 (rename.js): 담은 곳의 경로도 — 읽어 둔 근거함만 (아직 읽지 않았으면 다음에 '원래 문서 없음') */
 export async function renameSources(tab, from, to) {
   await loadClips(tab);
   for (const box of clipsOf(tab).boxes) {
+    if (box.research === from && !box.error) editBox(tab, box, { research: to });   // 리서치 지도의 이름을 바꾸면 그 근거함도 따라간다 (D220)
     const mine = box.items.filter((c) => c.path === from);
     if (!mine.length || box.error) continue;
     for (const c of mine) {
@@ -352,7 +359,7 @@ export const stateOf = (tab, clip) => clipsOf(tab).states.get(clip.id) || { stat
 
 /**
  * 담은 글이 지금 원래 문서에 그대로 있는지 본다 (md 문서 — 바뀐 문서만 다시 받는다). 바뀐 것이 있으면 'clips-state' 이벤트.
- * 고른 글(보이는 글)과 문서가 아닌 것은 있는지만. 화면에 보이는 담기함만 부른다 (사이드바에서 펼친 것, 펼친 화면)
+ * 고른 글(보이는 글)과 문서가 아닌 것은 있는지만. 화면에 보이는 근거함만 부른다 (사이드바에서 펼친 것, 펼친 화면)
  */
 export async function checkBox(tab, box) {
   const st = clipsOf(tab);

@@ -55,11 +55,11 @@ DEFAULTS: dict[str, Any] = {
     'sidebar_width': None,   # 사이드바 폭(px, 200~480). None 이면 기본 폭
     'toc_width': None,       # 목차 폭(px, 160~560). None 이면 기본 폭 — 경계를 끌어 바꾸고 두 번 누르면 기본 (D47)
     'side_sort': 'name',     # 사이드바 목록의 차례: name | time | type (D97 — 폴더가 먼저)
-    'clip_sort': 'name',     # 사이드바 '담기' 탭의 담기함 차례: name | time (마지막에 고친 것부터 — D198)
+    'clip_sort': 'name',     # 사이드바 '담기' 탭의 근거함 차례: name | time (마지막에 고친 것부터 — D198)
     'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
     'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
     'doc_kinds': [],         # '문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp (D206 — 기본은 없음: '문서' 에는 md·html 만, 나머지는 '자료'. D202·D204)
-    'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — research·marks·tasks (D204·D219 — 업무 카드는 D218 에 걷음)
+    'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — marks·tasks (D204 — 업무 카드는 D218 에 걷음, 리서치는 사이드바 리서치 탭 D220)
     'others_kind': 'all',    # '자료' 묶음에서 펼친 하위 묶음 — all·pdf·word·ppt·excel·hwp·image·etc (D207)
     'toc_visible': True,
     'search_docs': True,     # 전체 검색에서 문서를 찾음 (검색 탭의 '문서' 버튼)
@@ -90,7 +90,7 @@ DEFAULTS: dict[str, Any] = {
     'terminal_font_size': 14,  # 터미널 글자 크기(px) 10~24 (D130 — 설정 창. 0.72 까지는 13 고정)
     'csv_stats': True,       # CSV 표 위의 통계 줄 (표 막대의 '통계' 버튼, D60)
     'table_align': 'auto',   # md 문서 표의 칸 맞춤: auto(글 왼쪽·숫자 오른쪽·위) | report(보고서식 — 머리행·짧은 열 가운데, 세로 가운데) (D174 — 설정 창)
-    'projects': {},          # 프로젝트별 마지막 문서와 문서별 스크롤 위치, 지금 담기함(clip — D199) (서버가 기록)
+    'projects': {},          # 프로젝트별 마지막 문서와 문서별 스크롤 위치, 지금 근거함(clip — D199) (서버가 기록)
     'activity_claude': True,  # 한 일(D218)이 Claude Code 의 기록(~/.claude 의 요청·대화 기록)을 읽는지 — 끄면 파일 날짜만. 설정 창 'AI 도구'
     'print_font': 'serif',   # 인쇄·PDF 의 본문 글꼴: serif(명조) | sans(고딕) (D131 — 설정 창, 보고서 인쇄 양식 web/themes/print.css)
     'print_margin': 'normal',  # 인쇄·PDF 의 여백: normal(위 25·아래 22·좌우 22mm) | narrow(사방 15mm) | wide(위 30·아래 25·좌우 30mm) | custom(print_margin_mm) (D134·D200 — PDF·인쇄 창)
@@ -150,7 +150,7 @@ def value_ok(key: str, value: Any) -> bool:
     if key == 'docs_kind':
         return value in DOCS_KINDS
     if key == 'work_kind':
-        return value in ('research', 'marks', 'tasks')
+        return value in ('marks', 'tasks')
     if key == 'others_kind':
         return value in ('all', 'pdf', 'word', 'ppt', 'excel', 'hwp', 'image', 'etc')
     if key == 'doc_kinds':
@@ -398,7 +398,7 @@ class Config:
         self._update(change)
 
     def remember_clip(self, root: str, file: str) -> None:
-        """프로젝트의 지금 담기함(담는 곳)의 파일 이름 — 다시 켜도 정해 둔 곳에 담기게 (D199)"""
+        """프로젝트의 지금 근거함(담는 곳)의 파일 이름 — 다시 켜도 정해 둔 곳에 담기게 (D199)"""
         def change(data: dict[str, Any]) -> None:
             projects = data.get('projects') if isinstance(data.get('projects'), dict) else {}
             key = os.path.normcase(root)

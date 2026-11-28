@@ -1,7 +1,7 @@
 """0.105.0 사람 시나리오 — 연구원이 기관 보고서 PDF 를 읽으며 근거를 모으고 보고서에 옮긴다 (D201).
 
 1. 키보드로 PDF 를 찾아 열고(Ctrl+P) 넘기고 찾고, 책갈피로 장을 오간다
-2. 근거를 골라 담기함에 (Alt+Shift+C) — 여러 PDF 에서, 담은 곳은 쪽
+2. 근거를 골라 근거함에 (Alt+Shift+C) — 여러 PDF 에서, 담은 곳은 쪽
 3. 보고서 초안(md)의 링크로 PDF 의 그 쪽에 가고, 뒤로(Alt+←) 돌아온다
 4. 편집 모드로 초안을 쓰며 담은 근거를 커서 자리에 — 주석에 쪽
 5. PDF 와 문서 탭 여럿을 오가고, 모두 펼치기·사이드바 감추기·좁은 창·어두운 스타일
@@ -117,14 +117,14 @@ try:
         page.wait_for_selector('#lec-boxpick:not([hidden])')
         page.keyboard.insert_text('재고 근거')
         page.keyboard.press('Enter')
-        expect(page, '고른 글을 새 담기함에 — 담은 곳은 12쪽', lambda: 'page=12' in clips() and 'LME 12장 본문입니다' in clips(), clips)
+        expect(page, '고른 글을 새 근거함에 — 담은 곳은 12쪽', lambda: 'page=12' in clips() and 'LME 12장 본문입니다' in clips(), clips)
         page.evaluate(OPEN, '자료/광산 동향.pdf')
         page.wait_for_selector('#lec-view.pdf-view .pdf-pg[data-n="1"].drawn', timeout=20000)
         page.locator('#lec-toc a[data-i]').nth(4).click()
         expect(page, '광산 5쪽', lambda: st()['cur'] == 5 and '광산 5장 본문입니다' in page.evaluate(LAYER, 5))
         select_in(5, '광산 5장 본문입니다')
         page.keyboard.press('Alt+c')
-        expect(page, 'Alt+C 로 같은 담기함에', lambda: clips().count('/lectern-clip -->') == 2 and 'page=5' in clips(), clips)
+        expect(page, 'Alt+C 로 같은 근거함에', lambda: clips().count('/lectern-clip -->') == 2 and 'page=5' in clips(), clips)
         page.evaluate(OPEN, '자료/정부 보고서.pdf')
         page.wait_for_selector('#lec-view.pdf-view .pdf-pg[data-n="1"].drawn', timeout=20000)
         expect(page, '글꼴을 넣지 않은 한글 PDF', lambda: '핵심 광물 공급망' in page.evaluate(LAYER, 1), lambda: page.evaluate(LAYER, 1))

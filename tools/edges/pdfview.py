@@ -160,7 +160,7 @@ try:
         page.locator('#lec-view .cb-go').first.click()
         page.wait_for_selector('#lec-view.pdf-view .pdf-pg.drawn', timeout=20000)
         expect(page, '출처 줄을 누르면 그 PDF 의 그 쪽으로 (열려 있던 탭)', lambda: st() and st()['cur'] == 2 and page.evaluate("() => document.querySelector('#lec-doctab-list .doc-tab.active .name').textContent") == '구리 보고서.pdf', st)
-        page.locator('#lec-doctab-list .doc-tab', has_text='담기함').click()
+        page.locator('#lec-doctab-list .doc-tab', has_text='근거함').click()
         page.wait_for_selector('#lec-view.clips-view .cb-card', timeout=15000)
         page.locator('#lec-view .cb-card').first.locator('.cb-src').click(button='right', position={'x': 400, 'y': 6})
         page.locator('#lec-menu button[data-i]', has_text='문서로 보내기').click()
