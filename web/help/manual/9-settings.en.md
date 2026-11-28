@@ -10,7 +10,7 @@
 | Go to a section | Click a section on the left | The right side moves to it. As you scroll, the current section is highlighted |
 | Choose one of several | One-line buttons | The chosen one's description shows below |
 | Turn on or off | Switch at the right end | Applies the moment you choose — there is no save button |
-| Open it from where you use it | Right-click the terminal header for **Terminal settings…** · **Style settings…** at the bottom of the toolbar style list · **Work settings…** on the work board · the **vi** sign in the status bar · **Font and layout settings…** in the export window | Opens at that section (Terminal · View · Work · Edit · Print and export) |
+| Open it from where you use it | Right-click the terminal header for **Terminal settings…** · **Style settings…** at the bottom of the toolbar style list · the **vi** sign in the status bar · **Font and layout settings…** in the export window | Opens at that section (Terminal · View · Edit · Print and export) |
 
 ## Where settings apply
 
@@ -19,7 +19,7 @@
 | Settings in the settings window | All of Lectern — every folder and window. They are not kept per folder |
 | Other windows | Open separate windows and slide windows follow within a second or two. The same happens when you edit the settings file in an editor and save it |
 | View settings changed only in a separate window (text size and so on) | Stay in that window only. They follow when another window changes that setting |
-| md document style · notes · work cards · the last place you read | Belong to that folder or document |
+| md document style · notes · the last place you read | Belong to that folder or document |
 | **What you hand to the AI tool** under 'AI tool' | Not Lectern settings but files of the AI tool (Claude Code and others) |
 
 ## General
@@ -78,6 +78,7 @@ The upper part, **Lectern settings**, belongs to Lectern; the lower part, **What
 | Teach Claude Code about Lectern | Where it goes (All folders (personal) · Only the ○○ folder) → copy a request to read the writing guide and write up its rules · ▣ · **Open samples** | [Sending and requests](7.2-sending-and-requests.en.md) |
 | PowerPoint and Word skills | Where they go → a request to install only the ones that are missing or different | [Skills](7.3-skills.en.md) |
 | Writing style | **Choose a style…** → where it is on (Turn on in ○○ · Turn on in all folders · Turn off in ○○) → a request to install it and turn it on. Codex · Antigravity · OpenCode get it as a 'Writing' section in the personal instruction file or that folder's AGENTS.md | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |
+| Use Claude records in Activity | When on (default), Activity reads that project's session titles · typed prompts · paths of written files from Claude Code's records. When off, file dates only | [Activity](8-activity.en.md) |
 | My voice | A request to make your voice note (one in your personal folder) from writing you wrote yourself — add the samples as `@paths` at the end | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |
 
 | What you hand to the AI tool | What happens |
@@ -86,13 +87,6 @@ The upper part, **Lectern settings**, belongs to Lectern; the lower part, **What
 | How things stand | Lectern only reads a few fixed files in your personal folder (`~/.claude` and others) and the open folder — from a settings file, only the `outputStyle` value |
 | Who writes the files | The AI tool that gets the request, after it tells you how things stand and asks |
 | Writing inside `.claude` | Claude Code asks permission once more — allow it if it matches what Files that change showed |
-
-## Work
-
-| Setting | What you choose |
-|---|---|
-| Work management | **Choose common folder…** · **Clear**, and removing folders from the work folder list |
-| Work alerts | At the bottom right of the window while Lectern is running — today's summary at start, events 10 minutes ahead, and at 17:30 active tasks with no record today. On by default |
 
 ## Advanced — settings changed only in the file
 

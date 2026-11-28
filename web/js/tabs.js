@@ -418,8 +418,8 @@ function tabMenu(tab) {
   const items = menuGroups([{ header: tab.root }],
     [{ label: t('프로젝트 개요'), action: there(openOverview) },
       { label: t('새 문서 만들기…'), action: there(() => emit('new-doc', { dir: '' })) },
-      { label: tab.fileMap.has('WORK.md') ? t('업무 카드 열기') : t('업무 카드 만들기…'), tip: t('이 폴더 맨 위의 WORK.md — 업무 현황과 알림이 읽습니다'), action: there(() => emit('work-card', { tab })) },
-      { label: t('프로젝트의 표·그림 등 모아 보기'), tip: t('문서 탭 하나에 펼쳐 놓습니다'), action: there(() => emit('parts', { path: '' })) }],
+      { label: t('프로젝트의 표·그림 등 모아 보기'), tip: t('문서 탭 하나에 펼쳐 놓습니다'), action: there(() => emit('parts', { path: '' })) },
+      { label: t('한 일'), tip: t('이 프로젝트에서 만들고 고친 문서와 Claude 에게 시킨 일, 날짜별로'), action: there(() => emit('activity', {})) }],
     [{ label: t('전체 경로 복사'), action: () => copy(tab.root) }, { label: t('탐색기에서 보기'), action: () => revealInExplorer('', tab) }],
     closes);
   return items;

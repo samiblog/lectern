@@ -152,7 +152,7 @@ function numbersOnly(lines, slug) {
 /**
  * 문서를 점검한다 → [{line(1부터), group('A'|'B'|'C'), code, args, fix?: {kind, apply}}] — 줄 차례로.
  * slug: 제목 글 → 앵커 id (markdown.js 의 slugify), style: C 묶음(글버릇)도, md: markdown-it (없으면 window.markdownit),
- * emptyOk: 글이 없는 절을 보지 않는다 (업무 카드 WORK.md — 기본 틀의 절은 비어 있다, D124)
+ * emptyOk: 글이 없는 절을 보지 않는다 (틀만 잡아 둔 문서 — 0.113 까지는 업무 카드 WORK.md 가 썼다)
  * @param {string[]} lines
  * @param {{slug?: (text: string) => string, style?: boolean, md?: any, emptyOk?: boolean}} [opt]
  * @returns {LintIssue[]}

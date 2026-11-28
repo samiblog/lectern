@@ -109,7 +109,6 @@ async function dstylePreview() {
 export function openSettings(section) {
   fillControls();
   renderMyStyles();
-  emit('settings-open');   // 업무 관리 칸 (work.js, D124)
   $('#lec-aiguide-samples').hidden = !S.samples;
   renderValues();
   refreshAiSetup();   // AI 도구에 건네는 것의 넣을 곳·바뀌는 파일 (D159 — 지금 상태는 받는 대로 다시 그린다)
@@ -123,7 +122,7 @@ export function openSettings(section) {
 
 // ---- 분류 (D154) — 왼쪽 분류를 누르면 그 절로, 내리면 지금 절을 강조. 고르는 칸은 숨기지 않는다 -----------------
 
-const SECTIONS = ['general', 'view', 'edit', 'print', 'term', 'ai', 'work', 'more'];
+const SECTIONS = ['general', 'view', 'edit', 'print', 'term', 'ai', 'more'];
 const content = () => $('#lec-set-content');
 
 function setActive(sec) {

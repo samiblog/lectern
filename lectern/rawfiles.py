@@ -26,7 +26,6 @@ W_EDIT = N_("설정 창 '편집'")
 W_PRINT = N_("설정 창 '인쇄·내보내기'")
 W_TERM = N_("설정 창 '터미널'")
 W_AI = N_("설정 창 'AI 도구'")
-W_WORK = N_("설정 창 '업무'")
 W_TOOLBAR = N_('툴바')
 W_SIDEBAR = N_('사이드바')
 W_TOC = N_('목차')
@@ -68,9 +67,9 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'side_sort': (N_('사이드바 목록의 차례 — name(이름)·time(시간)·type(형식). 폴더가 먼저'), W_SIDEBAR),
     'clip_sort': (N_('담기함의 차례 — name(이름)·time(마지막에 고친 것부터)'), W_SIDEBAR),
     'files_open': (N_("사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder(폴더 구조 그대로)"), W_SIDEBAR),
-    'docs_kind': (N_("'문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·word·ppt·excel·hwp·work·marks·tasks"), W_SIDEBAR),
+    'docs_kind': (N_("'문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·word·ppt·excel·hwp·marks·tasks"), W_SIDEBAR),
     'doc_kinds': (N_("'문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp 가운데 (기본은 없음 — '자료' 에. 설정 창 '일반')"), W_SIDEBAR),
-    'work_kind': (N_("'작업' 묶음에서 펼친 하위 묶음 — work·marks·tasks"), W_SIDEBAR),
+    'work_kind': (N_("'작업' 묶음에서 펼친 하위 묶음 — marks·tasks"), W_SIDEBAR),
     'others_kind': (N_("'자료' 묶음에서 펼친 하위 묶음 — all·pdf·word·ppt·excel·hwp·image·etc"), W_SIDEBAR),
     'toc_visible': (N_('오른쪽 목차 보이기'), W_TOC),
     'search_docs': (N_('검색에서 문서를 찾음'), W_SIDEBAR),
@@ -102,9 +101,7 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'csv_stats': (N_('CSV 표 위의 통계 줄'), W_TABLE),
     'table_align': (N_('md 문서 표의 칸 맞춤 — auto(글 왼쪽·숫자 오른쪽)·report(보고서식 — 머리행·짧은 열 가운데)'), W_VIEW),
     'projects': (N_('프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 담기함 (스무 프로젝트까지)'), W_RECORD),
-    'work_home': (N_('업무 관리의 공통 폴더'), W_WORK),
-    'work_folders': (N_('WORK.md 가 있는 폴더들 — 업무 현황이 모아 보인다 (경로만)'), W_RECORD),
-    'work_alerts': (N_('Lectern 안의 업무 알림'), W_WORK),
+    'activity_claude': (N_('한 일이 Claude Code 의 기록(요청·대화 기록)을 읽는지 — 끄면 파일 날짜만'), W_AI),
     'print_font': (N_('인쇄·PDF 본문 글꼴 — serif(명조)·sans(고딕)'), W_PRINT),
     'print_margin': (N_('인쇄·PDF 여백 — normal·narrow·wide·custom(아래 print_margin_mm)'), W_EXPORT),
     'print_margin_mm': (N_("여백 '직접' 의 숫자 — 위·오른쪽·아래·왼쪽 mm (0~80)"), W_EXPORT),

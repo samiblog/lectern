@@ -18,7 +18,7 @@ const MAX_FILTER_RESULTS = 300;
 // 문서 외 파일 목록(others.js 가 받은 '자료')에서 거르는 것(file — 오피스, D202)이 있다.
 // 문서가 없는 종류와 '전체'와 같은 종류는 머리줄을 감춘다. opt 는 설정 doc_kinds 에 있을 때만 — 기본은 없음: '문서' 에는 md·html 만,
 // PDF·오피스는 '자료' 에 (D206). 켠 종류는 '문서' 의 하위 묶음이 되고 '자료' 에서는 빠진다 (others.js — 한 파일은 한 곳에).
-// 업무 카드·형광펜·할 일은 따로 '작업' 묶음 (D204 — WORK_KINDS). 설정 docs_kind, 프로젝트 탭마다 tab.side.docKind
+// 형광펜·할 일은 따로 '작업' 묶음 (D204 — WORK_KINDS. 업무 카드는 D218 에 걷었다). 설정 docs_kind, 프로젝트 탭마다 tab.side.docKind
 const KINDS = () => [
   { id: 'all', name: t('전체') },
   { id: 'md', name: t('문서'), keep: (f) => f.kind === 'markdown' && !f.deck },
@@ -30,10 +30,9 @@ const KINDS = () => [
   { id: 'excel', name: 'Excel·CSV', opt: true, file: (f) => isOffice('excel', f.name) },
   { id: 'hwp', name: t('한글(HWP)'), opt: true, file: (f) => isOffice('hwp', f.name) },
 ];
-// '작업' 묶음 (D204 — 문서·자료·코드·작업·폴더, D205): 업무 카드(폴더마다의 WORK.md)와 문서 속을 읽어 거르는 것(content — 형광펜·할 일, GET /api/marks).
+// '작업' 묶음 (D204 — 문서·자료·코드·작업·폴더, D205): 문서 속을 읽어 거르는 것(content — 형광펜·할 일, GET /api/marks). 업무 카드(WORK.md)는 D218 에 걷었다.
 // 폴더는 늘 펼쳐 둔다. 설정 work_kind, 프로젝트 탭마다 tab.side.workKind
 const WORK_KINDS = () => [
-  { id: 'work', name: t('업무 카드', { n: 2 }), keep: (f) => f.name.toLowerCase() === 'work.md' },
   { id: 'marks', name: t('형광펜'), content: true },
   { id: 'tasks', name: t('할 일', { n: 2 }), content: true },
 ];
@@ -218,7 +217,7 @@ function kindCounts(tab, L = LISTS.docs) {
 }
 
 /** 보일 하위 묶음 — 문서가 없거나 '전체'와 같은 종류는 뺀다. 고르는 것(opt)은 설정에서 켠 것만 (D202).
- * '작업' 묶음: 업무 카드는 WORK.md 가 있으면, 형광펜·할 일은 Markdown 문서가 있으면 늘 (D204 — 하나여도 머리줄을 보인다) */
+ * '작업' 묶음: 형광펜·할 일은 Markdown 문서가 있으면 늘 (D204 — 하나여도 머리줄을 보인다) */
 function shownKinds(tab, L = LISTS.docs) {
   if (!tab?.treeLoaded) return [];
   const n = kindCounts(tab, L);
@@ -290,7 +289,7 @@ function renderTree(L = LISTS.docs) {
   const kind = currentKind(L, kinds);
   const query = $('#lec-filter').value.trim().toLowerCase();
   if (L === LISTS.work && !kinds.length) {
-    setHtml(box, html`<p class="side-empty">${t('문서가 없어 업무 카드·형광펜·할 일이 없습니다')}</p>`);
+    setHtml(box, html`<p class="side-empty">${t('문서가 없어 형광펜·할 일이 없습니다')}</p>`);
   } else if (kind.content) {   // 형광펜·할 일 (D143) — '작업' 묶음이 펼쳐 있을 때만 읽는다
     const got = marksOf(S.tab);
     if ((!got || S.tab.marks?.stale) && listOpen(L)) loadMarks(S.tab);
@@ -367,10 +366,6 @@ function openSort(e) {
   });
   showMenu(r.left, r.bottom + 2, [{ header: t('폴더 먼저, 그 안의 차례') }, item('name', t('이름순')), item('time', t('시간순')), item('type', t('형식순'))]);
 }
-
-/** 업무 카드 만들기 (D124 — work.js). 그 폴더(dir — '' 이면 맨 위)의 WORK.md 가 있으면 연다. 하위 폴더에도 (D149 — 업무 나무) */
-export const workCardItem = (dir = '') => ({ label: S.fileMap.has(dir ? `${dir}/WORK.md` : 'WORK.md') ? t('업무 카드 열기') : dir ? t('이 폴더에 업무 카드 만들기…') : t('업무 카드 만들기…'),
-  tip: dir ? t('이 폴더에 WORK.md — 위 폴더의 업무가 모아 봅니다') : '', action: () => emit('work-card', { folder: dir }) });
 
 /** 폴더 모두 펼치기·접기 (D125) — 문서 트리는 여기서, 코드·자료 목록은 others.js 가 'side-open' 을 듣는다. mode: all | none | first */
 function setAllOpen(mode) {
@@ -599,7 +594,7 @@ function onContextMenu(e) {
     return;
   }
   if (!row) {   // 목록의 빈 곳
-    if (S.tab && !S.tab.readonly) showMenu(e.clientX, e.clientY, [newDocItem(''), workCardItem()]);   // 폴더는 '폴더' 묶음에서만 (D203)
+    if (S.tab && !S.tab.readonly) showMenu(e.clientX, e.clientY, [newDocItem('')]);   // 폴더는 '폴더' 묶음에서만 (D203)
     return;
   }
   if (row.dataset.doc != null) {
@@ -607,7 +602,7 @@ function onContextMenu(e) {
     const items = [...docMenuItems(path), ...(currentKind(listOf(row)).id === 'marks' ? clearItems(path) : [])];
     showMenu(e.clientX, e.clientY, S.tab?.readonly ? items : [...items, '-', newDocItem(dirname(path)), ...(isPdf(path) ? [] : [deleteItem(path)])]);   // PDF 는 보기만 (D201)
   }
-  else showMenu(e.clientX, e.clientY, [newDocItem(row.dataset.dir), ...(S.tab && !S.tab.readonly ? [workCardItem(row.dataset.dir)] : []), '-', ...pathMenuItems(row.dataset.dir, false)]);
+  else showMenu(e.clientX, e.clientY, [newDocItem(row.dataset.dir), '-', ...pathMenuItems(row.dataset.dir, false)]);
 }
 
 // 글자를 치면 그 글자로 시작하는 다음 행으로 (탐색기처럼 — others.js 와 같게). 잠깐 사이에 이어 치면 이어진 글자로

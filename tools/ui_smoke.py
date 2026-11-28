@@ -2067,7 +2067,7 @@ def run(headed: bool) -> None:
             no_edit = wait_until(page, "document.querySelector('#lec-btn-edit').disabled", 3000)
             page.locator('#lec-tree .row.file', has_text='후속 과제').click(modifiers=['Alt'])
             page.wait_for_selector('#lec-view h1:has-text("후속 과제")')
-            check(pressed_on and off and no_edit and order == ['lec-btn-overview', 'lec-btn-parts', 'lec-btn-changed', 'lec-btn-card', 'lec-btn-put', 'lec-btn-edit', 'lec-btn-toc', 'lec-btn-style', 'lec-btn-export', 'lec-btn-ai', 'lec-btn-notes', 'lec-btn-term'],
+            check(pressed_on and off and no_edit and order == ['lec-btn-overview', 'lec-btn-parts', 'lec-btn-changed', 'lec-btn-activity', 'lec-btn-put', 'lec-btn-edit', 'lec-btn-toc', 'lec-btn-style', 'lec-btn-export', 'lec-btn-ai', 'lec-btn-notes', 'lec-btn-term'],
                   f"탭 막대의 [편집] [목차] [내보내기] [메모] [터미널] (D135·D193) — [편집]을 누르면 편집 모드가 켜지고(눌린 모양) 다시 누르면 꺼짐, 폴더 개요에서는 누를 수 없음 ({order})")
             page.click('#lec-st-edit')
             page.wait_for_selector('.lec-editor .CodeMirror')
@@ -2527,7 +2527,7 @@ def run(headed: bool) -> None:
             page.keyboard.press('Control+Comma')
             dialog = page.locator('#lec-settings')
             boxes = page.evaluate("[...document.querySelectorAll('#lec-settings input[data-key]')].map(i => i.dataset.key + '=' + i.checked)")
-            check(dialog.is_visible() and boxes == ['restore_last=true', 'expand_first_level=true', 'show_titles=true', 'math=true', 'md_breaks=true', 'doc_check=true', 'doc_check_style=false', 'external_images=false', 'vi_keys=false', 'terminal_follow_style=true', 'work_alerts=true'],   # 분류 차례 — 일반·보기·편집·터미널·업무 (D154)
+            check(dialog.is_visible() and boxes == ['restore_last=true', 'expand_first_level=true', 'show_titles=true', 'math=true', 'md_breaks=true', 'doc_check=true', 'doc_check_style=false', 'external_images=false', 'vi_keys=false', 'terminal_follow_style=true', 'activity_claude=true'],   # 분류 차례 — 일반·보기·편집·터미널·AI 도구 (D154·D218)
                   f'Ctrl+, 로 설정 창, 지금 설정이 표시됨 ({boxes})')
             shot('07-settings')
             page.locator('#lec-settings input[data-key="expand_first_level"]').click()
@@ -2892,9 +2892,9 @@ def run(headed: bool) -> None:
             meta_keys = list(mk())
             page.click('#lec-view .parts-kinds button[data-mkey="status"]')
             meta_rows = page.evaluate("[...document.querySelectorAll('#lec-view .parts-list .pt-val .label, #lec-view .parts-list .pt-mdoc .label')].map(e => e.textContent)")
-            # '진행' 묶음에 견본 WORK.md (예제의 업무 나무 — D149 의 하위 업무도 '진행'), 그다음 '진행 중' 묶음에 계획 문서
+            # '진행 중' 묶음에 계획 문서 (0.113 까지는 예제의 WORK.md 가 '진행' 묶음에 먼저 있었다 — D218 에 걷음)
             cut = meta_rows.index('진행 중') if '진행 중' in meta_rows else len(meta_rows)
-            meta_ok = meta_rows[:1] == ['진행'] and '구리 시장 리서치 자동화' in meta_rows[1:cut] and meta_rows[cut + 1:cut + 2] == ['리서치 자동화 구현 계획']
+            meta_ok = '진행' not in meta_rows and cut < len(meta_rows) and meta_rows[cut + 1:cut + 2] == ['리서치 자동화 구현 계획']
             shot('23-parts-meta')
             page.click('#lec-view .parts-mode button[data-mode="parts"]')
             page.click('#lec-view .parts-kinds button[data-kind="table"]')

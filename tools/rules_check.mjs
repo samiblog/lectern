@@ -99,8 +99,8 @@ const notes = await load('web/js/notesdata.js');
   say('참조·캡션·인용 표 점검', r.fails, r.n);
 }
 {
-  const r = cases('tools/edges/work_cases.js', await load('web/js/workdata.js'));
-  say('업무 관리 표 점검', r.fails, r.n);
+  const r = cases('tools/edges/activity_cases.js', await load('web/js/activitydata.js'));   // 한 일 (D218)
+  say('한 일 표 점검', r.fails, r.n);
 }
 {
   const r = cases('tools/edges/impress_cases.js', await load('web/js/impresslayout.js'));

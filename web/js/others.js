@@ -25,7 +25,7 @@
 
 import { S, emit, on } from './store.js';
 import { getJSON, postJSON, saveConfig, openExternal, revealInExplorer } from './api.js';
-import { loadMarks, docKindOn, docShown, fullPath, labelOf, tipOf, telling, tellHtml, docMenuItems, newFolderItem, newFileItem, renameItem, hasChangedInside, shellWord, workCardItem, switchPanel, sendRowKey, fileTip } from './tree.js';
+import { loadMarks, docKindOn, docShown, fullPath, labelOf, tipOf, telling, tellHtml, docMenuItems, newFolderItem, newFileItem, renameItem, hasChangedInside, shellWord, switchPanel, sendRowKey, fileTip } from './tree.js';
 import { fileIcon, folderIcon, isCode, isViewable, isOffice, isImage } from './icons.js';
 import { showMenu, menuGroups } from './ui.js';
 import { html, setHtml } from './html.js';
@@ -46,7 +46,7 @@ const LISTS = {
 // 묶음 넷 (위에서부터 — index.html 의 순서와 같게). 한 번에 하나만 펼친다 (D143). list: 그 묶음의 목록 (문서는 tree.js 의 #lec-tree)
 // 차례는 문서 → 자료 → 코드 → 작업 → 폴더 (D205 — 사용자 요청)
 const SECTIONS = [{ name: 'docs', el: '#lec-docs', list: '#lec-tree' }, { name: 'others', el: '#lec-others', list: '#lec-others-list' },
-  { name: 'code', el: '#lec-code', list: '#lec-code-list' }, { name: 'work', el: '#lec-work', list: '#lec-work-list' },   // 작업 — 업무 카드·형광펜·할 일 (D204, tree.js)
+  { name: 'code', el: '#lec-code', list: '#lec-code-list' }, { name: 'work', el: '#lec-work', list: '#lec-work-list' },   // 작업 — 형광펜·할 일 (D204, tree.js)
   { name: 'folder', el: '#lec-folder', list: '#lec-folder-list' }];
 
 const listEl = (k) => $(LISTS[k].el);
@@ -675,7 +675,7 @@ function menuItems(k, n) {
   if (k === 'folder' && S.dirs.has(n.path)) items.push({ label: t('폴더 개요 보기'), action: () => emit('open', { type: 'overview', path: n.path }) });
   // 새로 만들기 (D65·D177) — 그 묶음의 것만, 폴더는 '폴더' 묶음에서만 (D203). 제외 폴더·숨긴 폴더 안은 트리에 보이지 않아 만들지 않는다
   if (!n.excluded && !n.hidden) items.push(...(k === 'code' ? [newFileItem(n.path, 'code')] : k === 'files' ? [newFileItem(n.path, 'data')]
-    : [newAnyItem(n.path), newFolderItem(n.path), ...(S.tab && !S.tab.readonly ? [workCardItem(n.path)] : [])]));   // 업무 카드 (D152 — 문서가 없는 폴더는 문서 트리에 없다)   // 새로 만들기 (D65 — 제외 폴더 안은 트리에 보이지 않아 만들지 않는다)
+    : [newAnyItem(n.path), newFolderItem(n.path)]));   // 새로 만들기 (D65 — 제외 폴더 안은 트리에 보이지 않아 만들지 않는다)
   /** @type {MenuItem[]} */
   const opens = [{ label: t('탐색기에서 열기'), action: () => openExternal(n.path) }];
   if (!n.excluded) {   // 제외 폴더 안은 세지 않는다 (D49)

@@ -24,7 +24,7 @@ This is the first screen when you open a folder.
 | The project's overview | Click the project tab that is already selected once more |
 | Elements of just that folder | **Elements** in the overview — [Elements](3.7-elements.en.md) |
 | Filtering the tree | **Ctrl+F** in the overview |
-| Work board | At the top of the common folder's overview — [Work management](8-work-management.en.md) |
+| Activity | In one document tab, by date — [Activity](8-activity.en.md) |
 
 ## What the body shows
 

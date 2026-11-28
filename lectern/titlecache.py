@@ -63,6 +63,11 @@ class TitleCache:
             return row[2], row[3]
         return None
 
+    def last(self, rel: str) -> Info | None:
+        """마지막으로 기억한 제목 — 그 뒤 파일이 바뀌었어도 (한 일 D218 — 닫힌 프로젝트의 문서를 열지 않고 이름 대신). 없으면 None"""
+        row = self._docs.get(rel)
+        return (row[2], row[3]) if row else None
+
     def put(self, rel: str, st: Any, info: Info) -> None:
         row = (st.st_mtime_ns, st.st_size, info[0], bool(info[1]))
         with self._lock:

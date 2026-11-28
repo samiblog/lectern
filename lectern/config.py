@@ -24,7 +24,6 @@ MAX_PROJECTS = 20     # 마지막 위치를 기억하는 프로젝트 수
 MAX_POSITIONS = 100   # 프로젝트마다 스크롤 위치를 기억하는 문서 수
 MAX_DOC_TABS = 40     # 프로젝트 탭마다 여는 문서 탭 수 (D64·D67·D140 — 화면의 doctabs.js MAX_DOCS 와 같게)
 MAX_TABS = 10         # 한 번에 여는 프로젝트 탭 수 (최근 폴더 수와 같게)
-MAX_WORK_FOLDERS = 1000   # 업무 폴더 목록에 기억하는 폴더 수 (D124 — WORK.md 가 있는 폴더, D149 — 하위 폴더의 것도 들어 200 → 1000)
 
 CONFIG_VERSION = 4   # 설정 형식 판. 올리면 _upgrade 에 옛 판을 바꾸는 코드를 둔다
 TERM_FONT = (10, 24)   # 터미널 글자 크기(px)의 범위 (D130 — 화면 terminal.js 의 TERM_FONT 와 같게)
@@ -58,9 +57,9 @@ DEFAULTS: dict[str, Any] = {
     'side_sort': 'name',     # 사이드바 목록의 차례: name | time | type (D97 — 폴더가 먼저)
     'clip_sort': 'name',     # 사이드바 '담기' 탭의 담기함 차례: name | time (마지막에 고친 것부터 — D198)
     'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
-    'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·work·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
+    'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
     'doc_kinds': [],         # '문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp (D206 — 기본은 없음: '문서' 에는 md·html 만, 나머지는 '자료'. D202·D204)
-    'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — work·marks·tasks (D204)
+    'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — marks·tasks (D204 — 업무 카드는 D218 에 걷음)
     'others_kind': 'all',    # '자료' 묶음에서 펼친 하위 묶음 — all·pdf·word·ppt·excel·hwp·image·etc (D207)
     'toc_visible': True,
     'search_docs': True,     # 전체 검색에서 문서를 찾음 (검색 탭의 '문서' 버튼)
@@ -92,9 +91,7 @@ DEFAULTS: dict[str, Any] = {
     'csv_stats': True,       # CSV 표 위의 통계 줄 (표 막대의 '통계' 버튼, D60)
     'table_align': 'auto',   # md 문서 표의 칸 맞춤: auto(글 왼쪽·숫자 오른쪽·위) | report(보고서식 — 머리행·짧은 열 가운데, 세로 가운데) (D174 — 설정 창)
     'projects': {},          # 프로젝트별 마지막 문서와 문서별 스크롤 위치, 지금 담기함(clip — D199) (서버가 기록)
-    'work_home': None,       # 업무 관리의 공통 폴더 (D124 — 공통 WORK.md 와 정리 문서. 설정 창·업무 현황에서 고른다, 서버가 기록)
-    'work_folders': [],      # WORK.md 가 있는 폴더들 (D124 — 열거나 '폴더 더하기'로 더한다. 경로만, 서버가 기록)
-    'work_alerts': True,     # Lectern 안의 업무 알림 (D124 — 시작 요약·일정 10분 전·17:30 기록. 설정 창)
+    'activity_claude': True,  # 한 일(D218)이 Claude Code 의 기록(~/.claude 의 요청·대화 기록)을 읽는지 — 끄면 파일 날짜만. 설정 창 'AI 도구'
     'print_font': 'serif',   # 인쇄·PDF 의 본문 글꼴: serif(명조) | sans(고딕) (D131 — 설정 창, 보고서 인쇄 양식 web/themes/print.css)
     'print_margin': 'normal',  # 인쇄·PDF 의 여백: normal(위 25·아래 22·좌우 22mm) | narrow(사방 15mm) | wide(위 30·아래 25·좌우 30mm) | custom(print_margin_mm) (D134·D200 — PDF·인쇄 창)
     'print_margin_mm': [25, 22, 22, 22],  # 여백 '직접' 의 숫자 — 위·오른쪽·아래·왼쪽 mm (0~80, D200)
@@ -112,11 +109,11 @@ DEFAULTS: dict[str, Any] = {
 AI_TOOLS = ('claude', 'codex', 'antigravity', 'opencode', 'any')
 AI_STYLES = ('research', 'brief', 'academic', 'plain')   # 설정 ai_style (D161 — web/help/writing-styles.json 의 id 와 같게, 시험이 견준다)
 FILES_OPEN = ('docs', 'code', 'others', 'work', 'folder')   # 설정 files_open (D143·D169 — 화면은 others.js)
-DOC_KINDS_OPTIONAL = ('pdf', 'word', 'ppt', 'excel', 'hwp', 'work', 'marks', 'tasks')   # 설정 doc_kinds — 고를 수 있는 하위 묶음 (D202)
+DOC_KINDS_OPTIONAL = ('pdf', 'word', 'ppt', 'excel', 'hwp', 'marks', 'tasks')   # 설정 doc_kinds — 고를 수 있는 하위 묶음 (D202)
 DIAGRAM_STYLES = 10   # 도해 스타일의 수 (D212 — web/js/diagramstyles.js 의 STYLES 와 같게, 시험이 견준다)
 DIAGRAM_COLORS = 8    # 색 조합의 수 (D213 — web/js/diagramstyles.js 의 PALETTES 와 같게, 시험이 견준다)
 DIAGRAM_NUMBER_MAX = 99   # 내 도해 스타일·내 색 조합의 번호 끝 (D215 — mydiagrams.LAST_NUMBER)
-DOCS_KINDS = ('all', 'md', 'deck', 'html', 'pdf', 'work', 'marks', 'tasks', 'word', 'ppt', 'excel', 'hwp')   # 설정 docs_kind (D143 — 화면은 tree.js 의 KINDS)   # 설정 ai_tool (D138 — 화면의 표는 web/js/aitool.js)
+DOCS_KINDS = ('all', 'md', 'deck', 'html', 'pdf', 'marks', 'tasks', 'word', 'ppt', 'excel', 'hwp')   # 설정 docs_kind (D143 — 화면은 tree.js 의 KINDS)   # 설정 ai_tool (D138 — 화면의 표는 web/js/aitool.js)
 
 # 프런트엔드(POST /api/config)에서 바꿀 수 있는 키. 나머지는 config.json 직접 편집.
 # recent·last_folder·tabs·active_tab·projects 는 서버가 기록한다 (add_recent, set_tabs, remember_position).
@@ -124,12 +121,12 @@ CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'rece
                          'external_images', 'restore_last', 'expand_first_level', 'side_sort', 'clip_sort', 'files_open', 'docs_kind', 'doc_kinds', 'work_kind', 'others_kind',
                          'terminal_width', 'terminal_height', 'terminal_position',
                          'terminal_follow_style', 'terminal_font_size', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
-                         'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'work_alerts', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
+                         'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
                          'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style'})
 
 # null 도 되는 키 (나머지는 기본값과 같은 형식이어야 한다)
 NULLABLE = frozenset({'last_folder', 'editor', 'sidebar_width', 'toc_width', 'terminal_shell', 'terminal_width',
-                      'terminal_height', 'work_home'})
+                      'terminal_height'})
 _EXAMPLE = {bool: N_('true 또는 false'), int: N_('숫자'), float: N_('숫자'), str: N_('"글자"'), list: N_('["이름", ...] 목록'),
             dict: N_('{ } 객체')}
 
@@ -153,7 +150,7 @@ def value_ok(key: str, value: Any) -> bool:
     if key == 'docs_kind':
         return value in DOCS_KINDS
     if key == 'work_kind':
-        return value in ('work', 'marks', 'tasks')
+        return value in ('marks', 'tasks')
     if key == 'others_kind':
         return value in ('all', 'pdf', 'word', 'ppt', 'excel', 'hwp', 'image', 'etc')
     if key == 'doc_kinds':
@@ -179,12 +176,12 @@ def value_ok(key: str, value: Any) -> bool:
     if key == 'ref_windows':
         return value in ('auto', 'on', 'off')
     if key == 'settings_section':
-        return value in ('general', 'view', 'edit', 'print', 'term', 'ai', 'work', 'more')
+        return value in ('general', 'view', 'edit', 'print', 'term', 'ai', 'more')
     if key in ('diagram_style', 'diagram_colors'):   # 기본 번호, 내 도해 스타일·내 색 조합(D215 — 모양 11~·색 9~)까지. 그 파일이 없으면 화면이 1 로 그린다
         return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= DIAGRAM_NUMBER_MAX
     if key == 'terminal_font_size':
         return isinstance(value, int) and not isinstance(value, bool) and TERM_FONT[0] <= value <= TERM_FONT[1]
-    if key in ('last_folder', 'editor', 'terminal_shell', 'work_home'):
+    if key in ('last_folder', 'editor', 'terminal_shell'):
         return isinstance(value, str)
     if isinstance(default, bool):
         return isinstance(value, bool)
@@ -213,9 +210,18 @@ def _upgrade(data: dict[str, Any], loaded: dict[str, Any] | None = None) -> None
     data['version'] = max(data['version'], CONFIG_VERSION)
 
 
+def _retired(key: str, value: Any) -> Any:
+    """걷은 기능이 남긴 값 (D218 — 업무 관리의 'work' 묶음·설정 분류)을 지금의 값으로. 그 값이 든 설정 파일이 '형식이 틀림'으로 저장을 멈추지 않게"""
+    if value == 'work' and key in ('work_kind', 'docs_kind', 'settings_section'):
+        return {'work_kind': 'tasks', 'docs_kind': 'all', 'settings_section': 'general'}[key]
+    if key == 'doc_kinds' and isinstance(value, list):
+        return [x for x in value if x != 'work']
+    return value
+
+
 def _expected(key: str, lang: str) -> str:
     default = DEFAULTS[key]
-    kind = (str if key in ('last_folder', 'editor', 'terminal_shell', 'work_home')
+    kind = (str if key in ('last_folder', 'editor', 'terminal_shell')
             else int if key in ('sidebar_width', 'toc_width', 'terminal_width') else type(default))
     return t(_EXAMPLE.get(kind, N_('맞는 형식')), lang)
 
@@ -264,6 +270,7 @@ class Config:
         for key, value in loaded.items():
             if key not in DEFAULTS:
                 continue
+            value = _retired(key, value)
             if value_ok(key, value):
                 data[key] = value
             else:
@@ -363,51 +370,6 @@ class Config:
             data['active_tab'] = active
             return True
         self._update(change)
-
-    def set_work_home(self, folder: str | None) -> None:
-        """업무 관리의 공통 폴더 (D124). None 이면 비운다. 목록에 같은 폴더가 있으면 뺀다 — 공통 WORK.md 는 과제가 아니다"""
-        def change(data: dict[str, Any]) -> None:
-            data['work_home'] = folder
-            if folder:
-                norm = os.path.normcase(folder)
-                data['work_folders'] = [p for p in data.get('work_folders') or [] if os.path.normcase(p) != norm]
-        self._update(change)
-
-    def add_work_folder(self, folder: str) -> bool:
-        """업무 폴더 목록에 더한다 (D124). 이미 있거나 공통 폴더면 그대로. 더했으면 True"""
-        norm = os.path.normcase(folder)
-        added = False
-
-        def change(data: dict[str, Any]) -> bool:
-            nonlocal added
-            folders = [p for p in data.get('work_folders') or [] if isinstance(p, str)]
-            home = data.get('work_home')
-            if any(os.path.normcase(p) == norm for p in folders) or (isinstance(home, str) and os.path.normcase(home) == norm):
-                return False
-            if len(folders) >= MAX_WORK_FOLDERS:
-                return False
-            data['work_folders'] = folders + [folder]
-            added = True
-            return True
-        self._update(change)
-        return added
-
-    def remove_work_folder(self, folder: str) -> bool:
-        """업무 폴더 목록에서 뺀다 (D124 — 파일은 그대로). 뺐으면 True"""
-        norm = os.path.normcase(folder)
-        removed = False
-
-        def change(data: dict[str, Any]) -> bool:
-            nonlocal removed
-            folders = [p for p in data.get('work_folders') or [] if isinstance(p, str)]
-            kept = [p for p in folders if os.path.normcase(p) != norm]
-            if len(kept) == len(folders):
-                return False
-            data['work_folders'] = kept
-            removed = True
-            return True
-        self._update(change)
-        return removed
 
     def remember_position(self, root: str, doc: str, scroll: int, docs: list[str] | None = None) -> None:
         """프로젝트의 마지막 문서와 스크롤 위치. 문서별 스크롤 위치도 남긴다 (뒤로 가기·다시 열 때).

@@ -72,8 +72,7 @@ import { initGather, gatherOn, toggleGather, leaveGather, leaveToFocused, leaveT
 import { initSpread, spreadOn, leaveSpread } from './spread.js';
 import { initTabTools } from './tabtools.js';
 import { loadTree } from './project.js';
-import { initWork, openBoard, openEventDialog } from './work.js';
-import { initWorkAlert } from './workalert.js';
+import { initActivity, openActivity, showActivity } from './activity.js';
 import { initCommands } from './commands.js';
 import { forgetFailedImages } from './doc.js';
 import { html, setHtml } from './html.js';
@@ -96,6 +95,8 @@ function updateWindowTitle() {
     title = `${t('담기함')} - ${S.name}`;
   } else if (S.view?.type === 'parts') {
     title = `${t('모아 보기')} - ${S.name}`;
+  } else if (S.view?.type === 'activity') {
+    title = `${t('한 일')} - ${S.name}`;
   }
   native.setTitle(`${title} - Lectern`);
 }
@@ -494,14 +495,11 @@ function bindKeys() {
       e.preventDefault();   // 목차 보이기·숨기기 (D170 — 탭 막대의 [목차])
       toggleToc();
     } else if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyW' && !typing(e)) {
-      e.preventDefault();   // 업무 현황 (work.js, D124)
-      openBoard();
+      e.preventDefault();   // 한 일 — 모든 프로젝트 (activity.js, D218 — 0.113 까지는 업무 현황)
+      openActivity({ all: true });
     } else if (e.altKey && !mod && e.code === 'KeyC' && !typing(e) && docKeyTarget(e) && !manualOpen()) {
       e.preventDefault();   // 담기 — 고른 글·고른 줄·현재 줄의 블록, 모아 보기에서는 초점이 있는 덩어리 (D197)
       if (!e.repeat && !clipChunk(e.shiftKey)) (e.shiftKey ? clipHereTo : clipHere)();   // Shift 면 담기함을 골라 (D199)
-    } else if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyS' && !typing(e)) {
-      e.preventDefault();   // 일정 더하기 (work.js, D124)
-      openEventDialog();
     } else if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyH' && !typing(e) && spotButton()) {
       e.preventDefault();   // 장 하이라이트 (spotlight.js, D91)
     } else if (((e.key === 'F10' && e.shiftKey && !mod && !e.altKey) || e.key === 'ContextMenu') && !typing(e) && menuHere()) {
@@ -574,6 +572,7 @@ async function boot() {
   addRenderer('parts', showParts);   // 모아 보기 화면 (D196 — 문서 탭 하나에)
   initParts();
   addRenderer('clips', showClips);   // 펼친 담기함 (D197)
+  addRenderer('activity', showActivity);   // 한 일 (D218 — 문서 탭 하나에)
   addRenderer('pdf', showPdf);   // PDF 보기 (D201) — 문서 화면에서 경로가 .pdf 일 때 nav.js 가 부른다
   initPdf();
   initClipView();
@@ -618,9 +617,8 @@ async function boot() {
   initTableCopy();   // 표의 [복사] (D136)
   initChartData();   // 차트의 [표]·[복사] (D136)
   initSpread();
-  initTabTools();   // 탭 막대의 개요·바뀜·업무 카드·내보내기 (D193)
-  initWork();
-  initWorkAlert();
+  initTabTools();   // 탭 막대의 개요·모아 보기·바뀜·한 일·내보내기 (D193)
+  initActivity();
   initCommands({ toggleSidebar, toggleToc, refresh: manualRefresh, focusFiles: filesKey });   // 명령 찾기 (D170)
   bindToolbar();
   bindKeys();

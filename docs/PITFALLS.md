@@ -84,6 +84,7 @@
 - 다시 그리기(`refreshView`)는 `scrollTop` 에 함수를 넘겨 바꿔 끼우기 직전의 위치를 읽는다. 그리는 동안 사용자가 스크롤해도 되돌리지 않게. 렌더러를 새로 만들면 같은 방식을 받는다.
 - 다시 그리는 중에 또 다시 그리면(저장 뒤 그리기를 파일 감시의 자동 새로고침이 앞지름 — `keepView` 는 그리는 중이면 그대로 두지 않는다) 앞의 것은 `renderId` 로 버려진다. `refreshView` 는 버려져도 바로 돌아오지 않고 가장 나중 것(`pane.drawing`)이 끝날 때까지 기다린다 — 저장한 쪽이 옛 화면에 고른 줄을 놓으면 새 화면에서 다른 줄을 고르거나 풀린다 (2026-11-08 시나리오 시험에서 찾음).
 - 문서 탭 이름은 `pane.current || pane.deferred || pane.coming` 에서 온다 (`doctabs.viewOf`). 미뤄 둔 탭(되살린 탭·뒤에서 연 탭 — `deferred`)을 그릴 때 `deferred` 만 비우고 `navigate` 하면 다 그릴 때까지 셋 다 비어, 그 사이 탭 줄을 다시 그리면 그 탭이 '빈 탭'으로 보인다 (고른 탭을 닫아 옆의 되살린 탭이 앞으로 올 때 — 사용자 보고, 탭이 많을 때만 보였다). 미뤄 둔 탭은 `drawDeferred(pane)` 로 그린다 — 그리는 동안 `coming` 에 둔다 (`tools/edges/closeall.py`).
+- 가장자리 점검에서 '보이는 칸' 을 `offsetParent` 로 찾지 않는다 — 숨은 프로젝트 탭의 칸도 offsetParent 가 있다 (D218 의 `activity` 점검이 다른 탭의 한 일을 읽었다). 지금 칸은 `store.S.pane` 으로, Playwright 의 누르기는 `:visible` 로. 문서 탭 화면이 다 읽었는지는 화면이 남기는 표시(`act-view` 의 `data-state=ready`)를 기다린다 — 단추를 누른 뒤의 열기가 늦게 와 앞 데이터를 다시 그릴 수 있다.
 
 ## 문서 그리기
 
@@ -191,6 +192,8 @@
 - pptx 판정은 `convert.is_pptx` 로 한다. `zipfile.is_zipfile` 은 안 된다 — PowerPoint 가 저장한 `.ppt` 도 끝에 ZIP 조각이 있어 참이 나온다.
 - `skillrun.main` 이 예외를 직접 찍는다. PyInstaller 에 맡기면 stderr 마지막 줄이 `Failed to execute script` 가 되어 `convert.py` 가 까닭을 읽지 못한다.
 - PowerPoint 에 대화상자가 떠 있으면 COM 호출이 `AttributeError` 로 돌아온다. Office 의 첫 실행 개인정보 안내도 그렇다. 동의를 묻는 창이니 시험에서 대신 누르지 않는다.
+- 한 일(D218 — `activity.py`)이 읽는 Claude Code 의 기록은 공개된 약속이 아니다. 대화 기록 폴더 이름은 글자·숫자 밖을 모두 '-' 로 바꿔 지어 한글 폴더끼리 겹치므로 이름으로 고른 뒤 기록 안의 `cwd` 로 다시 본다. 사람이 친 요청은 `origin.kind == human` (없는 옛 판은 `<` 로 시작하는 안쪽 글·`isMeta`·`isCompactSummary` 를 뺀다), 쓴 파일은 도구 결과의 `filePath`. 줄을 모두 JSON 으로 읽지 않는다 — 한 세션이 100MB 를 넘고, 큰 줄은 도구 결과다. 못 읽는 줄은 건너뛴다. 대화 기록은 Claude Code 가 30일쯤 뒤에 지운다 (그 전은 `history.jsonl` 의 요청만).
+- 기능을 걷을 때 그 기능이 설정에 남긴 **값**을 `config._retired` 에서 지금 값으로 바꾼다 — 값 검사가 모르는 값을 만나면 '형식이 틀림' 으로 저장을 멈춘다 (D21). 모르는 **키**는 읽을 때 버리고 다음 저장에서 빠진다 (D218 — `work_kind: work`·`settings_section: work`).
 
 ### 지면 틀 (D145)
 

@@ -60,7 +60,7 @@ try:
         page.wait_for_selector('#lec-view h1')
         sweep(page, '한국어')
         page.set_viewport_size({'width': 1440, 'height': 760})
-        lb = page.evaluate("() => getComputedStyle(document.querySelector('#lec-btn-work .lb')).display")
+        lb = page.evaluate("() => getComputedStyle(document.querySelector('#lec-btn-done .lb')).display")
         check('넓은 창에서는 \'업무\' 같은 단추 이름이 보인다', lb != 'none', lb)
 
         page.evaluate("() => import('/static/js/api.js').then((m) => m.saveConfig({ language: 'en' }))")

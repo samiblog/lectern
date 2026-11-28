@@ -116,7 +116,7 @@ function check(pane) {
       return;
     }
     const path = pane.view.dataset.docPath;
-    const issues = lintDoc(pane.source.lines, { slug: slugify, style: S.config?.doc_check_style === true, emptyOk: /(^|\/)WORK\.md$/i.test(path) });
+    const issues = lintDoc(pane.source.lines, { slug: slugify, style: S.config?.doc_check_style === true });
     pane.lint = { path, issues };
     if (pane === S.pane) show();
     const images = await missingImages(pane.view);

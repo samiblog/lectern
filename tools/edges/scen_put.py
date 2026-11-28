@@ -146,7 +146,7 @@ try:
         page.wait_for_selector('#lec-settings:not([hidden])')
         sbox = page.locator('#lec-settings .set-box').bounding_box()
         check('설정 창도 좁은 창 안에', sbox['x'] >= 0 and sbox['x'] + sbox['width'] <= 700 and sbox['y'] >= 0 and sbox['y'] + sbox['height'] <= 640, sbox)
-        check('— 분류 여덟이 모두 보이고 내용은 가로로 넘치지 않는다', page.locator('#lec-settings .set-nav button:visible').count() == 8
+        check('— 분류 일곱이 모두 보이고 내용은 가로로 넘치지 않는다 (업무는 D218 에 걷음)', page.locator('#lec-settings .set-nav button:visible').count() == 7
               and page.evaluate("() => { const c = document.querySelector('#lec-set-content'); return c.scrollWidth <= c.clientWidth + 1; }"))
         page.keyboard.press('Escape')
         page.set_viewport_size({'width': 1366, 'height': 860})
@@ -212,8 +212,8 @@ try:
         expect(page, '수식 스위치를 누르면 설정 파일에', lambda: saved().get('math') == (not was), lambda: saved().get('math'))
         page.locator('#lec-settings label:has(input[data-key="math"])').first.click()
         expect(page, '— 다시 누르면 되돌아옴', lambda: saved().get('math') == was, lambda: saved().get('math'))
-        page.evaluate("() => import('/static/js/store.js').then((m) => m.emit('open-settings', 'work'))")
-        expect(page, '열려 있을 때 다른 화면이 부르면 그 분류로 (창은 하나)', lambda: on() == '업무' and page.locator('#lec-settings:not([hidden])').count() == 1, on)
+        page.evaluate("() => import('/static/js/store.js').then((m) => m.emit('open-settings', 'ai'))")
+        expect(page, '열려 있을 때 다른 화면이 부르면 그 분류로 (창은 하나)', lambda: on() == 'AI 도구' and page.locator('#lec-settings:not([hidden])').count() == 1, on)
         page.keyboard.press('Escape')
         check('Esc 로 닫힘', page.locator('#lec-settings').is_hidden())
 

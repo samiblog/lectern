@@ -111,7 +111,7 @@ try:
         set_config({'doc_check': True})
         expect(page, '— 다시 켜면 나온다', lambda: label() == '점검 4곳', label)
 
-        print('[점검할 곳이 없는 문서·슬라이드·업무 카드]')
+        print('[점검할 곳이 없는 문서·슬라이드, 옛 업무 카드]')
         open_doc('깨끗.md', '깨끗한 문서')
         expect(page, '점검할 곳이 없으면 상태줄에 없다', lambda: label() is None, label)
         open_doc('발표.md', '표지')
@@ -120,7 +120,7 @@ try:
         page.locator('#lec-tree .row.file[data-doc="일/WORK.md"]').click()
         page.wait_for_selector('#lec-view h1:has-text("업무")')
         page.wait_for_timeout(400)
-        expect(page, '업무 카드(WORK.md)의 빈 절은 점검하지 않는다', lambda: label() is None, label)
+        expect(page, '옛 업무 카드(WORK.md)도 보통 문서처럼 점검한다 — 빈 절 (D218)', lambda: (label() or '').startswith('점검'), label)
 
         print('[명령 찾기]')
         open_doc('점검.md', '점검 문서')

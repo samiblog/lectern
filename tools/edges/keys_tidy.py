@@ -232,7 +232,7 @@ try:
         page.wait_for_timeout(400)
         check('Ctrl+Shift+/ 는 단축키 표를 열지 않음', page.locator('#lec-keys').is_hidden())
 
-        print("['폴더' 묶음 폴더의 업무 카드 — '자료' 목록은 자료만 만든다 (D203)]")
+        print("['자료' 목록은 자료만 만든다 (D203) — 업무 카드는 걷었다 (D218)]")
         page.click('#lec-others-head')
         page.locator('#lec-others-list .row', has_text='자료만').first.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
@@ -243,7 +243,7 @@ try:
         page.locator('#lec-folder-list .row', has_text='자료만').first.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = page.evaluate("() => [...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent.trim())")
-        check("문서가 없는 폴더에도 '폴더' 묶음에서 '이 폴더에 업무 카드 만들기…'", any('이 폴더에 업무 카드 만들기' in x for x in items), items)
+        check("'폴더' 묶음의 폴더 메뉴에도 업무 카드가 없다 (D218)", not any('업무 카드' in x for x in items), items)
         page.keyboard.press('Escape')
         check('화면 스크립트 오류 없음', not errors, errors[:3])
         b.close()

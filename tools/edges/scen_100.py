@@ -333,7 +333,7 @@ try:
         page.locator('#lec-tree .row.file[data-doc="과제/WORK.md"]').click()
         page.wait_for_selector('#lec-view h1:has-text("업무")')
         page.wait_for_timeout(500)
-        check('업무 카드의 빈 절 — 점검 없음', label() is None, label())
+        check('옛 업무 카드도 보통 문서 — 빈 절을 점검한다 (D218)', (label() or '').startswith('점검'), label())
         open_doc('보고서.md', 'AI 확산에 따른 세계 경제 영향')
         expect(page, '보고서로 돌아오면 다시 점검 8곳', lambda: label() == '점검 8곳', label)
         open_doc('깨끗.md', '깨끗한 문서')

@@ -1,6 +1,6 @@
 """넣기 창의 판과 설정 창의 분류 (D154): 다섯 열의 판·←→ 열 옮기기·초성 거르기·최근 넣은 것('/ Enter' 두 번)·탭 막대의 [넣기],
 설정 창의 왼쪽 분류(누르면 그 절로·강조·마지막 분류 기억)·한 줄 단추의 설명·고급의 값, 관련 화면에서 그 분류로 열기
-(스타일 목록·vi 표시·업무 현황·내보내기 창·터미널 머리줄)"""
+(스타일 목록·vi 표시·내보내기 창·터미널 머리줄)"""
 import json
 import tempfile
 import time
@@ -97,7 +97,7 @@ try:
         page.keyboard.press('Control+,')
         page.wait_for_selector('#lec-settings:not([hidden])')
         on = lambda: page.locator('#lec-settings .set-nav button.on').inner_text()
-        check('분류 여덟, 처음은 일반', page.locator('#lec-settings .set-nav button').count() == 8 and on() == '일반', on())
+        check('분류 일곱, 처음은 일반 (업무는 D218 에 걷음)', page.locator('#lec-settings .set-nav button').count() == 7 and on() == '일반', on())
         check('고른 것의 설명만 아래에 (언어 — 자동)', page.locator('#lec-settings .opt-choice .seg-desc').first.inner_text() == 'Windows 표시 언어')
         page.locator('#lec-settings .set-nav button[data-set="term"]').click()
         expect(page, '터미널을 누르면 그 절로 — 강조', lambda: on() == '터미널' and page.evaluate("() => document.querySelector('#lec-set-content').scrollTop") > 100)
@@ -129,11 +129,6 @@ try:
         page.wait_for_selector('#lec-print:not([hidden])')
         page.click('#lec-print-settings')
         expect(page, '내보내기 창의 글꼴·틀 설정… → 인쇄·내보내기 (내보내기 창은 닫힘)', lambda: on() == '인쇄·내보내기' and page.locator('#lec-print').is_hidden())
-        page.keyboard.press('Escape')
-        page.keyboard.press('Alt+w')
-        page.wait_for_selector('.wk-board:visible button[data-wk="settings"]', timeout=10000)
-        page.locator('.wk-board:visible button[data-wk="settings"]').click()
-        expect(page, '업무 현황의 업무 설정… → 업무', lambda: on() == '업무')
         page.keyboard.press('Escape')
         check('화면 스크립트 오류 없음', not errors, errors[:3])
         browser.close()

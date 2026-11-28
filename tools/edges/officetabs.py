@@ -181,7 +181,7 @@ try:
         page.click('#lec-docs .kind-head[data-kind="all"]', button='right')
         page.locator('#lec-menu').get_by_text('Excel·CSV', exact=True).click()
         page.click('#lec-work-head')
-        check("업무 카드·형광펜·할 일은 '작업' 묶음에", until(page, lambda: page.evaluate("() => [...document.querySelectorAll('#lec-work .kind-head')].map((b) => b.dataset.kind)") == ['work', 'marks', 'tasks']))
+        check("형광펜·할 일은 '작업' 묶음에 (업무 카드는 D218 에 걷음)", until(page, lambda: page.evaluate("() => [...document.querySelectorAll('#lec-work .kind-head')].map((b) => b.dataset.kind)") == ['marks', 'tasks']))
         check('할 일 묶음이 그대로 돈다', until(page, lambda: '표 고치기' in page.inner_text('#lec-work-list')), page.inner_text('#lec-work-list')[:100])
         page.click('#lec-docs-head')
         pick_kind('all')   # 다시 켠 Excel·CSV 가 펼친 묶음으로 돌아와 있다 — 전체로

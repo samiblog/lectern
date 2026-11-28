@@ -1,6 +1,6 @@
-"""탭 막대의 단추들 (D193): 개요 · 바뀜 N · 업무 카드 │ 넣기 · 편집 · 목차 · 스타일 · 내보내기 │ AI 요청 · 메모 · 터미널.
+"""탭 막대의 단추들 (D193): 개요 · 모아 보기 · 바뀜 N · 한 일 │ 넣기 · 편집 · 목차 · 스타일 · 내보내기 │ AI 요청 · 메모 · 터미널.
 이름은 적지 않고 아이콘만 — 마우스를 올리면 단추 아래에 이름과 설명이 뜬다.
-사람이 쓰는 차례로 — 문서를 읽다가 개요로, Claude 가 문서 셋을 고친 뒤 '바뀜'을 거듭 눌러 다 보기, 업무 카드가 없을 때와 생긴 뒤,
+사람이 쓰는 차례로 — 문서를 읽다가 개요로, Claude 가 문서 셋을 고친 뒤 '바뀜'을 거듭 눌러 다 보기, 한 일(D218 — 업무 카드 자리),
 문서·슬라이드·폴더 개요에서의 내보내기, md 문서 스타일, AI 요청(터미널에 넣는 글), 설명 풍선, 좁은 창, 영어 화면"""
 import json
 import tempfile
@@ -31,7 +31,7 @@ config.mkdir()
 server, url, port = serve(proj, config)
 
 OPEN = "(p) => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: p }))"
-ORDER = ['lec-btn-overview', 'lec-btn-parts', 'lec-btn-changed', 'lec-btn-card', 'lec-btn-put', 'lec-btn-edit', 'lec-btn-toc', 'lec-btn-style', 'lec-btn-export',
+ORDER = ['lec-btn-overview', 'lec-btn-parts', 'lec-btn-changed', 'lec-btn-activity', 'lec-btn-put', 'lec-btn-edit', 'lec-btn-toc', 'lec-btn-style', 'lec-btn-export',
          'lec-btn-ai', 'lec-btn-notes', 'lec-btn-term']
 TIP = "() => { const b = document.querySelector('#lec-tabtip'); return b && !b.hidden ? { name: b.querySelector('b').textContent, more: b.querySelector('span').hidden ? '' : b.querySelector('span').textContent, top: b.getBoundingClientRect().top, left: b.getBoundingClientRect().left, right: b.getBoundingClientRect().right } : null; }"
 PASTED = "() => window.__pasted || []"
@@ -68,7 +68,7 @@ try:
 
         print('[차례와 묶음]')
         order = page.evaluate("() => [...document.querySelectorAll('#lec-tabbar .tabbar-btn')].map((b) => b.id)")
-        check('개요·바뀜·업무 카드 │ 넣기·편집·목차·스타일·내보내기 │ AI 요청·메모·터미널', order == ORDER, order)
+        check('개요·모아 보기·바뀜·한 일 │ 넣기·편집·목차·스타일·내보내기 │ AI 요청·메모·터미널', order == ORDER, order)
         seps = page.evaluate("() => [...document.querySelectorAll('#lec-tabbar .tabbar-btn.tb-sep')].map((b) => b.id)")
         check('묶음의 첫 단추 앞에 세로줄 — 넣기·AI 요청', seps == ['lec-btn-put', 'lec-btn-ai'], seps)
         names = page.evaluate("() => [...document.querySelectorAll('#lec-tabbar .tabbar-btn > span:not(.n)')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.textContent)")
@@ -165,22 +165,15 @@ try:
         names = page.evaluate("() => [...document.querySelectorAll('#lec-doctabs [role=tab], #lec-doctab-list [role=tab]')].map((e) => e.textContent.trim())")
         check('연 문서는 새 문서 탭에 — 보던 보고서는 탭에 남는다', any('보고서' in n for n in names) or page.evaluate("() => import('/static/js/store.js').then((m) => m.S.tab.panes.some((p) => p.current?.path === '보고서.md'))"), names)
 
-        print('[업무 카드 — 없을 때와 생긴 뒤]')
-        check('WORK.md 가 없으면 흐리다', 'none' in page.get_attribute('#lec-btn-card', 'class'))
-        check('없을 때의 설명은 만들기', '만들기' in page.get_attribute('#lec-btn-card', 'data-tip'), page.get_attribute('#lec-btn-card', 'data-tip'))
-        page.click('#lec-btn-card')
-        page.wait_for_selector('#lec-workcard', timeout=5000)
-        check("누르면 '업무 카드 만들기' 창 — 파일은 아직 없다", not (proj / 'WORK.md').exists())
-        page.keyboard.press('Escape')
-        until(page, lambda: page.locator('#lec-workcard').count() == 0)
-        check('Esc 로 닫으면 만들지 않는다', not (proj / 'WORK.md').exists())
+        print('[한 일 — 업무 카드 자리 (D218)]')
+        check('한 일의 설명', page.get_attribute('#lec-btn-activity', 'data-tip').startswith('한 일'), page.get_attribute('#lec-btn-activity', 'data-tip'))
+        page.click('#lec-btn-activity')
+        until(page, lambda: view(page)['type'] == 'activity')
+        check('누르면 이 프로젝트의 한 일', view(page) == {'type': 'activity', 'path': ''}, view(page))
+        expect(page, '한 일을 보는 동안 눌린 모양', "() => document.querySelector('#lec-btn-activity').getAttribute('aria-pressed') === 'true'")
         touch('WORK.md', '---\nstatus: 진행\n---\n\n# 업무\n\n## 할 일\n\n- [ ] 초안\n')
-        until(page, lambda: 'none' not in page.get_attribute('#lec-btn-card', 'class'), ms=15000)
-        check('WORK.md 가 생기면 또렷해지고 설명은 열기', '열기' in page.get_attribute('#lec-btn-card', 'data-tip'), page.get_attribute('#lec-btn-card', 'data-tip'))
-        page.click('#lec-btn-card')
-        until(page, lambda: view(page)['path'] == 'WORK.md')
-        check('누르면 업무 카드를 연다', view(page) == {'type': 'doc', 'path': 'WORK.md'}, view(page))
-        expect(page, '업무 카드를 보는 동안 눌린 모양', "() => document.querySelector('#lec-btn-card').getAttribute('aria-pressed') === 'true'")
+        page.wait_for_timeout(600)
+        check('WORK.md 가 생겨도 단추는 그대로 (보통 문서)', page.get_attribute('#lec-btn-activity', 'data-tip').startswith('한 일'))
 
         print('[내보내기 — 문서·슬라이드·폴더 개요]')
         open_doc(page, '보고서.md', '보고서')
@@ -267,7 +260,7 @@ try:
         page.click('#lec-btn-ai')
         until(page, lambda: page.evaluate(MENU) is not None)
         rows = page.evaluate(MENU) or []
-        check('업무 카드: 기획 메모 반영 요청이 더 있다', any('기획 메모 반영 요청' in r for r in rows), rows)
+        check('WORK.md 도 보통 문서 — 기획 메모 반영 요청은 없다 (D218)', rows and not any('기획 메모' in r for r in rows), rows)
         page.keyboard.press('Escape')
         open_doc(page, '발표.md', '발표')
         page.click('#lec-btn-ai')

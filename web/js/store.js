@@ -7,6 +7,7 @@
 //   tab              다른 탭을 고름 {tab, prev} — 사이드바를 그 탭의 것으로 (tabs → tree·recent·search)
 //   tree             선택된 탭의 트리 데이터를 새로 받음                  (project → tree·search)
 //   panel            사이드바 탭(파일·최근 변경·검색·담기)을 바꿈 (이름)   (tree → others·recent)
+//   activity         한 일을 엶 {all?, preset?} — 문서 탭 하나에 (tabtools·tabs·commands → activity, D218)
 //   parts            모아 보기를 엶 {path(범위 폴더), kind?, mode?('files' = 파일 종류)} — 문서 탭 하나에 (overview·tree·others·tabs → parts, D196)
 //   show-sidebar     사이드바가 숨어 있으면 보인다                         (basket → main)
 //   show-panel       사이드바 탭을 바꿈 (이름)                              (basket → tree)

@@ -18,7 +18,7 @@ import { spotButton, putKey } from './spotlight.js';
 import { toggleSpread } from './spread.js';
 import { step as stepText, resetText } from './textsize.js';
 import { toggleNotes } from './notes.js';
-import { openBoard, openEventDialog } from './work.js';
+import { openActivity } from './activity.js';
 import { toggleTerminal, reattachTerminal } from './terminal.js';
 import { toggleGather } from './gather.js';
 import { toggleEditor } from './editor.js';
@@ -100,10 +100,10 @@ function list(local) {
       }],
       [t('발표 — 지금 보는 슬라이드부터'), 'Shift+F5', or(() => (S.pane?.view.classList.contains('lec-deck') ? startPresent() : false), t('발표는 Lectern 슬라이드를 볼 때 씁니다'))],
     ]],
-    [t('메모·업무·터미널'), [
+    [t('메모·한 일·터미널'), [
       [t('메모 열기·닫기'), 'Alt+M', toggleNotes, true],
-      [t('업무 현황'), 'Alt+W', openBoard, true],
-      [t('일정 더하기'), 'Alt+S', () => openEventDialog(), true],
+      [t('한 일 — 이 프로젝트'), '', () => openActivity(), true],
+      [t('한 일 — 모든 프로젝트'), 'Alt+W', () => openActivity({ all: true }), true],
       [t('터미널 열기·닫기'), 'Ctrl+`', () => toggleTerminal(), true],
       [t('터미널 모음 열기·닫기'), 'Ctrl+Shift+`', toggleGather, true],
       [t('터미널 화면 다시 붙기 — 셸과 그 안의 프로그램은 그대로'), '', or(() => (S.tab?.term?.alive ? reattachTerminal() : false), t('다시 붙을 터미널이 없습니다 — 먼저 터미널을 여세요')), true],

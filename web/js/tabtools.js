@@ -1,10 +1,10 @@
-// 탭 막대의 단추들 (D193): [개요 · 바뀜 N · 업무 카드] │ [넣기 · 편집 · 목차 · 스타일 · 내보내기] │ [AI 요청 · 메모 · 터미널].
+// 탭 막대의 단추들 (D193): [개요 · 모아 보기 · 바뀜 N · 한 일] │ [넣기 · 편집 · 목차 · 스타일 · 내보내기] │ [AI 요청 · 메모 · 터미널].
 // 열한 개라 이름은 적지 않고 아이콘만 — 마우스를 올리면(키보드로 가면) 바로 아래에 이름과 설명이 뜬다 (설명 풍선, 아래 '설명 풍선').
 // 앞의 셋은 고른 프로젝트의 것 — 프로젝트 탭의 우클릭·'또 누르기'·사이드바 '최근 변경'에 숨어 있던 길을 한 번 누르기로.
 // - 개요: 프로젝트 개요 (맨 위 폴더의 폴더 개요). 보는 동안 눌린 모양.
 // - 바뀜 N: 밖에서(Claude 등) 고쳐졌는데 아직 열어 보지 않은 문서의 수 (tab.changed — 탭 이름 옆의 점·사이드바 '최근 변경'의 수와 같다).
 //   누르면 ① 지금 문서의 바뀐 곳을 다 보지 않았으면 다음 곳(F7 과 같다), ② 아니면 가장 최근에 바뀐 안 본 문서를 연다, ③ 그것도 없으면 바뀐 곳을 처음부터.
-// - 업무 카드: 이 프로젝트 맨 위의 WORK.md 를 연다. 없으면 흐리고, 누르면 '업무 카드 만들기' 창 (work.js — 만드는 것은 그 창에서 사용자가 누를 때).
+// - 한 일: 이 프로젝트에서 만들고 고친 파일과 Claude 에게 시킨 일을 날짜별로 (activity.js, D218 — 0.113 까지는 업무 카드). 보는 동안 눌린 모양.
 // - 스타일: md 문서 스타일 창 (mdstyle.js — 상태줄의 'md 문서 스타일'과 같다).
 // - 내보내기: 지금 문서를 밖으로 내는 길을 한 메뉴로 — 인쇄, PDF·html·Word 로 저장(내보내기 창, printdoc.js), Lectern 슬라이드는 pptx·html 로 전환
 //   (탭 막대에 따로 있던 [인쇄] — D135 — 는 이 메뉴의 '인쇄…' 가 되었다)
@@ -20,10 +20,9 @@ import { t } from './i18n.js';
 import { stepChange } from './diffmark.js';
 import { gatherOn, leaveGather } from './gather.js';
 import { openPrint, printDoc, canSavePdf, canExportHtml } from './printdoc.js';
-import { aiName, reviewPrompt, voicePrompt, memoPrompt, uncolorPrompt } from './aitool.js';
+import { aiName, reviewPrompt, voicePrompt, uncolorPrompt } from './aitool.js';
 import { solo } from './solo.js';
 
-const CARD = 'WORK.md';
 const shown = (id) => !$(id).hidden;
 
 /** 터미널 모음이 덮고 있으면 걷고 이 프로젝트로 */
@@ -94,12 +93,16 @@ async function nextChanged() {
   toast(t('바뀐 문서가 없습니다 — 밖에서(Claude 등) 문서가 고쳐지면 여기에 수가 뜹니다'));
 }
 
-// ---- 업무 카드 -------------------------------------------------------------------
+// ---- 한 일 -----------------------------------------------------------------------
 
-async function openCard() {
-  if (!S.tab) return;
+/** 한 일 탭으로: 열려 있으면 그 탭을 그대로(범위·기간·거르기), 없으면 이 프로젝트로 (activity.js — 'activity' 이벤트) */
+async function openActivityTab() {
+  const tab = S.tab;
+  if (!tab) return;
   await uncover();
-  emit('work-card', { tab: S.tab });
+  const open = tab.panes.find((p) => (p.current || p.coming)?.type === 'activity');
+  if (open) emit('open', { type: 'activity', path: (open.current || open.coming).path });
+  else emit('activity', {});
 }
 
 // ---- 스타일 ----------------------------------------------------------------------
@@ -171,10 +174,6 @@ function aiItems() {
       if (S.pane.view.querySelector('pre.lec-chart, pre.mermaid')) {
         items.push({ label: t('그림·차트의 색 지정 빼기 요청'), tip: t('{ai} 에게 이 문서의 그림·차트에 원문이 정한 색을 빼 달라는 요청 — 빼면 색 조합·도해 스타일을 따릅니다. 터미널에 (Enter 는 누르지 않음)', { ai }),
           action: () => emit('term-paste', uncolorPrompt(ref)) });
-      }
-      if (/(^|\/)work\.md$/i.test(path)) {
-        items.push({ label: t('기획 메모 반영 요청'), tip: t('{ai} 에게 이 업무 카드의 기획 메모를 할 일·일정·결정에 옮겨 달라는 요청 — 터미널에 (Enter 는 누르지 않음)', { ai }),
-          action: () => emit('term-paste', memoPrompt(ref)) });
       }
     }
     // 점검 목록 (상태줄의 '점검 N곳' — 그 목록에 '목록을 터미널에 붙여 넣기'가 있다)
@@ -295,14 +294,11 @@ function render() {
   setTip(chg, n ? t('바뀐 문서 {n}개 — 누르면 다음 바뀐 곳으로, 이 문서를 다 보았으면 다음 바뀐 문서를 엽니다', { n })
     : t('바뀜 — 밖에서 고쳐진 문서가 있으면 수가 뜹니다. 누르면 이 문서의 다음 바뀐 곳으로 (F7)'));
 
-  const card = $('#lec-btn-card');
-  const has = !!tab?.fileMap.has(CARD);
-  const on2 = has && view?.type === 'doc' && view.path === CARD;
-  card.classList.toggle('none', !has);
-  card.classList.toggle('on', on2);
-  card.setAttribute('aria-pressed', String(on2));
-  card.disabled = !tab;
-  setTip(card, has ? t('업무 카드 열기 — 이 프로젝트 맨 위의 WORK.md') : t('업무 카드 만들기… — 이 프로젝트 맨 위에 WORK.md 가 아직 없습니다'));
+  const done = $('#lec-btn-activity');   // 한 일 (D218) — 그 탭을 보는 동안 눌린 모양
+  const on2 = !!tab && view?.type === 'activity';
+  done.classList.toggle('on', on2);
+  done.setAttribute('aria-pressed', String(on2));
+  done.disabled = !tab;
 }
 
 export function initTabTools() {
@@ -310,7 +306,7 @@ export function initTabTools() {
   $('#lec-btn-overview').addEventListener('click', openOverview);
   $('#lec-btn-parts').addEventListener('click', openPartsTab);
   $('#lec-btn-changed').addEventListener('click', nextChanged);
-  $('#lec-btn-card').addEventListener('click', openCard);
+  $('#lec-btn-activity').addEventListener('click', openActivityTab);
   $('#lec-btn-style').addEventListener('click', openStyle);
   $('#lec-btn-export').addEventListener('click', exportMenu);
   $('#lec-btn-ai').addEventListener('click', aiMenu);

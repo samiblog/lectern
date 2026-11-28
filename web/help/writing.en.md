@@ -250,64 +250,6 @@ Lines 3-3 of that document, exactly as they are
 - `path` is relative to the project (write spaces as `%20`), `line` and `end` are the first and last source lines, and `kind` is one of `table`, `image`, `chart`, `section` or `block`. Lectern adds the `id`.
 - Do not reword the clipped text — if it differs from the document, Lectern says 'The source document changed'. Put interpretation in the note.
 
-## Work card — WORK.md
-
-A folder's `WORK.md` is that folder's **work card** — the one at the top of a project covers the whole task, one in a subfolder covers a piece of work inside it. Lectern gathers the WORK.md of many folders into a work board (status, due date, to-dos, events) and alerts. People write and edit this file without AI — when an AI tool writes it, keep the same format so people can carry on editing it.
-
-```markdown
----
-status: active
-priority: high
-due: 2026-12-15
----
-
-# Market analysis report
-
-This task in one line.
-
-## Planning notes
-
-- Ask the team lead whether to widen the scope to Southeast Asia
-- First-draft meeting around next Wednesday?
-
-## Current state
-
-## To do
-
-- [ ] Draft chapter 3 (2026-11-14)
-
-## Schedule
-
-- 2026-11-12 14:00-15:00 First report to the team lead
-- 2026-11-20 all-day Commodities seminar
-
-## Decisions
-
-## Log
-
-### 2026-11-10
-
-- First report to the team lead. Scope narrowed to the home market
-
-## Materials
-```
-
-- **Only four front-matter keys are read**: `status` (`planned`, `active`, `at-risk`, `blocked`, `on-hold`, `done`, `dropped` — the Korean values 예정·진행·지연위험·막힘·보류·완료·중단 work too), `priority` (high, medium, low), `due` (`YYYY-MM-DD`), `start` (`YYYY-MM-DD` — the start in the Gantt chart and calendar; may be left empty). Don't rename the keys or decorate the values. Adding other keys is fine (they group in Gather view's 'Document info').
-- **To-dos**: `- [ ] what (YYYY-MM-DD)` — the date in parentheses at the end is the due date (`(11/14)` works too). Mark done with `[x]`.
-- **Events**: `- YYYY-MM-DD HH:MM what`, an end time as `HH:MM-HH:MM`, a whole day as `all-day`. Always write absolute dates — not 'tomorrow' or 'Friday'. Events with a time are announced 10 minutes before.
-- **Log**: a `### YYYY-MM-DD` per day, newest first, one line each under it. Don't rewrite past entries.
-- **Planning notes**: a section where people jot things down as they come (`## Planning notes`, Korean `## 기획 메모`). Lectern does not read it — checkboxes and dates there do not reach the work board. When people ask you to fold the notes in:
-  - Move to-dos to 'To do', appointments with a set date and time to 'Schedule', things decided to 'Decisions', and how things stand to 'Current state', in the formats above.
-  - Skip anything already there.
-  - When a date is unclear ('around next Wednesday'), ask rather than guess — proposing a date counted from today is fine.
-  - Don't edit or delete the notes. They are the person's writing — removing notes that have been folded in is up to them.
-  - Afterwards add one line under today's date in the log — 'Folded in from planning notes: 2 to-dos, 1 event'.
-- **Sub-tasks**: a subfolder can have its own WORK.md. Its parent is the WORK.md of the nearest folder above. Write a sub-task's to-dos and events only in its own file and don't copy them into the parent — Lectern gathers them there. A WORK.md that groups several sub-tasks can leave `status:` empty to have it worked out from them.
-- Section names and order are a recommendation. Lectern reads only the front matter and the shape of to-do and event lines. Keep event lines in the 'Schedule' section (where people add events with Add event).
-- Events and to-dos outside any task (meetings, admin) go in the common folder's `WORK.md`. Facts of one task (status, due date, to-dos, events) live only in that task's WORK.md — don't repeat them in review documents.
-- The work board is a view. Don't write the board out as a file.
-- 'Lines to check' on the work board are lines outside this format (an unknown status, a misspelled key, an unreadable date or time, a checkbox like `- []`, unclosed front matter). When people hand you such a line, fix it to the format.
-
 ## 6. HTML documents
 
 - Their own styles (`<style>`) show as they are. Without styles, Lectern applies its document style.
@@ -339,7 +281,7 @@ This task in one line.
 ## Documents (read with Lectern)
 <!-- lectern-summary: 2 -->
 - Writing before formatting: decide the reader and the purpose first, write to the kind of document (narrative or bullet-point), and reread as the reader when done. No file paths or code formatting in the body; keep sources for facts you bring in.
-- Detailed formatting is in the Lectern writing guide `<full path of this guide>` — read the section when writing tables, charts, boxes, slides or work cards.
+- Detailed formatting is in the Lectern writing guide `<full path of this guide>` — read the section when writing tables, charts, boxes or slides.
 - Write Markdown. One `# Title` first, then a one- or two-sentence summary paragraph. Don't skip heading levels (## → ###).
 - Only values in table cells, units in the header. About six columns and one or two lines per cell (long explanations go outside the table); alignment marks (`:---:`) only when needed. Captions as `Table 1. Title` · `Figure 1. Title` right above a table, figure or chart, the source right below as `Source: organization (year)`; refer with `[Table 1](#table-1)`.
 - Callouts as `> [!NOTE]` and so on; boxes between `<!-- box -->` and `<!-- /box -->` (first line `**Box 1. Title**`).
@@ -347,5 +289,5 @@ This task in one line.
 - Write no colors, background colors or fonts in diagrams and charts — people pick the look (diagram style) and colors (color set) with a right-click in Lectern, and colors written in the source come first, so nothing changes. Instead: series as a data column (`"color": {"field": "group"}`), a datum per layer for bars and a line (`"color": {"datum": "name"}`), fade the rest (opacity) to make one stand out, dashed lines for forecasts, `:::key`, `:::warn`, `:::muted` for emphasis in diagrams. Also no `classDef`, `style`, `%%{init}%%`, `fillcolor`, `itemStyle.color`, `marker.color`, `layout.template`, `scale.scheme`. Write colors only when they carry meaning (red for increase, blue for decrease) and tell the person — the full table is in section 4 of the writing guide.
 - Look and color numbers: only when the person names a number ("style 3", "colors 2") or a name, one line in the block, `%% style: 3 Card · colors: 2 Report navy` (the name after the number; Graphviz and charts use `//`; for the whole document `<!-- diagram: style 3 · colors 2 -->`) — the numbers are in `diagrams.en.md` next to the writing guide. With more than four boxes side by side, go vertical.
 - `@path lines 12-17` (Korean UI: `@path 12~17행`) from people means those lines of that file. Asked to summarize into a box after that line, insert exactly one box there.
-- Slides are Lectern slides (read `slides.en.md` first); pptx goes through the skills `pptx-to-lectern` and `lectern-to-pptx`, and Word (docx) through the skill `lectern-to-docx` (a company Word template with `--template`). `WORK.md` at the top of a folder is the work card.
+- Slides are Lectern slides (read `slides.en.md` first); pptx goes through the skills `pptx-to-lectern` and `lectern-to-pptx`, and Word (docx) through the skill `lectern-to-docx` (a company Word template with `--template`).
 ```

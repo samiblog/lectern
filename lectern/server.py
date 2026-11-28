@@ -19,7 +19,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, sheet, slidetemplates, styles, terminal, work
+from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import MARKS_READ, marks_of
@@ -717,7 +717,6 @@ def create_app(state: AppState) -> Flask:
                 made = editing.create_source(target, text) | {'path': target.relative_to(project.root).as_posix()}
             except editing.EditError as exc:
                 return jsonify(error=exc.message), exc.status
-            work.note_card(state.config, project.root, target)   # 업무 카드 만들기 (D124·D149) — 만든 WORK.md 의 폴더를 업무 폴더 목록에
             return jsonify(made)
         target = resolve_inside(project.root, rel)
         if target is None:   # 없음·밖·숨김 — 새로 만들지 않는다
@@ -740,60 +739,20 @@ def create_app(state: AppState) -> Flask:
             return jsonify(error=t('같은 이름의 파일이 있습니다 — 다른 이름으로 만드세요'), status=409)
         return jsonify(path=target.relative_to(project.root).as_posix())
 
-    # ---- 업무 관리 (D124): 폴더마다 맨 위의 WORK.md, 공통 폴더, 업무 폴더 목록 (lectern/work.py) ----------------
+    # ---- 한 일 (D218): 연 프로젝트의 파일 날짜와 Claude Code 의 기록에서 짓는다 (lectern/activity.py — 읽기만, 쓰는 것 없음) ----
 
-    @app.get('/api/work')
-    def api_work() -> Any:
-        """업무 현황의 재료 — 공통 폴더와 기억한 폴더들의 WORK.md 글 (탭이 닫혀 있어도). 열린 탭에 그사이 생긴 WORK.md 도 더한다.
-        {home: {path, name, text, hash, mtime} | {path, name, error} | null, folders: [같은 모양…], alerts}"""
-        for project in list(state.projects.values()):
-            if not project.readonly:
-                work.note_opened(state.config, project.root)
-                work.discover(state.config, project.root, project.scan_quick()[0])   # 하위 폴더의 WORK.md (D149 — 업무 나무)
-        return jsonify(work.board(state.config))
-
-    @app.get('/api/work/card')
-    def api_work_card() -> Any:
-        """?folder= — 목록·공통 폴더의 WORK.md 원문 (일정 더하기가 고친다). /api/source 와 같은 모양"""
+    @app.get('/api/activity')
+    def api_activity() -> Any:
+        """?from=YYYY-MM-DD&to=YYYY-MM-DD[&p=<탭 id>] — 그 기간에 만들고 고친 파일과 Claude Code 세션. p 가 없으면 Lectern 에서 연 프로젝트 모두
+        (열린 탭·최근 목록). {claude, projects: [{root, name, tab, files, sessions, more} | {root, name, tab, error: missing|slow}]}"""
         try:
-            return jsonify(work.read_card(state.config, request.args.get('folder')))
-        except editing.EditError as exc:
-            return jsonify(error=exc.message), exc.status
-
-    @app.post('/api/work/card')
-    def api_work_card_save() -> Any:
-        """{folder, text, hash} — 목록·공통 폴더의 WORK.md 를 쓴다 (일정 더하기 — 사용자가 넣을 곳을 고르고 누를 때). 바뀌었으면 409"""
-        data = body()
-        text = data.get('text')
-        if not isinstance(text, str):
+            since, until = activity.day_range(request.args.get('from'), request.args.get('to'))
+        except ValueError:
             abort(400)
-        try:
-            return jsonify(work.save_card(state.config, data.get('folder'), text, data.get('hash')))
-        except editing.EditError as exc:
-            return jsonify(error=exc.message), exc.status
-
-    @app.post('/api/work/folders')
-    def api_work_folders() -> Any:
-        """{add: 경로} 또는 {remove: 경로} — 업무 폴더 목록에 더하거나 뺀다 (파일은 그대로). 더할 폴더에 WORK.md 가 없으면
-        404 와 code: no-card (화면이 업무 카드 만들기를 권한다). {folders, path?}"""
-        data = body()
-        try:
-            if 'remove' in data:
-                work.remove_folder(state.config, data.get('remove'))
-                return jsonify(folders=state.config.get('work_folders'))
-            path = work.add_folder(state.config, data.get('add'))
-        except editing.EditError as exc:
-            no_card = exc.status == 404 and exc.message == t('그 폴더에 WORK.md 가 없습니다')
-            return jsonify(error=exc.message, code='no-card' if no_card else None), exc.status
-        return jsonify(folders=state.config.get('work_folders'), path=path)
-
-    @app.post('/api/work/home')
-    def api_work_home() -> Any:
-        """{path} — 공통 폴더를 정한다 (null·빈 글이면 비운다). {home}"""
-        try:
-            return jsonify(home=work.set_home(state.config, body().get('path')))
-        except editing.EditError as exc:
-            return jsonify(error=exc.message), exc.status
+        pid = request.args.get('p')
+        if pid is not None:
+            project_of(pid)
+        return jsonify(activity.collect(state, since, until, pid))
 
     @app.get('/api/notes')
     def api_notes() -> Any:
