@@ -164,6 +164,9 @@ try:
         check('이어 하기는 터미널에 그 세션의 명령 (Enter 없이)', pasted and pasted[-1] == f'claude --resume {S1}', pasted)
 
         print('[거르기]')
+        until(page, lambda: page.evaluate("() => !!document.activeElement?.closest('#lec-term')"), ms=5000)   # 이어 하기가 초점을 터미널로 옮긴 뒤에 (늦게 오면 친 글이 터미널로 갔다)
+        page.wait_for_timeout(300)
+        page.click('.act-view:visible .act-filter')
         page.fill('.act-view:visible .act-filter', '그림도')
         prompts = page.evaluate("() => { " + VIEW + " return V().querySelectorAll('.act-sess .act-prompts li.hit').length; }")
         check('요청 글로 거르면 그 세션만, 맞은 요청이 보인다', len(page.evaluate(SESS, TODAY.isoformat())) == 1 and prompts == 1)
