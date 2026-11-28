@@ -4064,7 +4064,7 @@ def run_english(headed: bool) -> None:
               sub: document.querySelector('.ov-sub').textContent, when: document.querySelector('.ov-files .when')?.textContent })''')
             shot('en-01-overview')
             scan('개요')
-            check(ui['lang'] == 'en' and ui['open'] == 'Quick open' and ui['tabs'] == ['Files', 'Recent', 'Search', 'Clip']
+            check(ui['lang'] == 'en' and ui['open'] == 'Quick open' and ui['tabs'] == ['Files', 'Recent', 'Search', 'Research']
                   and ui['sub'] == '3 documents, 1 folder' and ui['when'] == 'just now',
                   f'설정 language: en 이면 화면이 영어 — 툴바·사이드바 탭·개수(복수형)·날짜 ({ui})')
             page.locator('#lec-tree .row.file', has_text='README').click(modifiers=['Alt'])
