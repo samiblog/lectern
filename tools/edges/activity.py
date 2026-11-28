@@ -168,7 +168,7 @@ try:
         prompts = page.evaluate("() => { " + VIEW + " return V().querySelectorAll('.act-sess .act-prompts li.hit').length; }")
         check('요청 글로 거르면 그 세션만, 맞은 요청이 보인다', len(page.evaluate(SESS, TODAY.isoformat())) == 1 and prompts == 1)
         page.fill('.act-view:visible .act-filter', '받은 자료')
-        check('문서 제목으로', page.evaluate(LOOSE, TODAY.isoformat()) == ['가져옴 받은.md — 받은 자료'] and not page.evaluate(SESS, TODAY.isoformat()))
+        expect(page, '문서 제목으로', lambda: page.evaluate(LOOSE, TODAY.isoformat()) == ['가져옴 받은.md — 받은 자료'] and not page.evaluate(SESS, TODAY.isoformat()))
         page.fill('.act-view:visible .act-filter', '없는낱말')
         expect(page, '맞는 것이 없으면 알림', lambda: '거르기에 맞는 것이 없습니다' in page.inner_text('.act-view:visible .act-list'))
         page.fill('.act-view:visible .act-filter', '')
