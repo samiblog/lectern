@@ -23,7 +23,7 @@ proj.mkdir(parents=True)
 (proj / '보고서.md').write_text('# 보고서\n\n## 요약\n\n첫 문단입니다.\n\n## 본론\n\n둘째 문단입니다.\n', encoding='utf-8', newline='\n')
 (proj / '조사.md').write_text('# 조사\n\n조사한 내용입니다.\n', encoding='utf-8', newline='\n')
 
-ORDER = ['lec-btn-overview', 'lec-btn-parts', 'lec-btn-changed', 'lec-btn-card', 'lec-btn-put', 'lec-btn-edit', 'lec-btn-toc', 'lec-btn-style', 'lec-btn-export',
+ORDER = ['lec-btn-overview', 'lec-btn-parts', 'lec-btn-changed', 'lec-btn-activity', 'lec-btn-put', 'lec-btn-edit', 'lec-btn-toc', 'lec-btn-style', 'lec-btn-export',
          'lec-btn-ai', 'lec-btn-notes', 'lec-btn-term']
 TIP = "() => { const b = document.querySelector('#lec-tabtip'); return b && !b.hidden ? b.querySelector('b').textContent : ''; }"
 MENU = "() => { const m = document.querySelector('#lec-menu'); return m && !m.hidden ? [...m.querySelectorAll('button[data-i]')].map((e) => e.textContent.trim()) : null; }"
@@ -66,7 +66,7 @@ try:
         print('[탭 막대 — 아이콘 단추 열하나와 설명 풍선 (D193)]')
         R.check('보고서를 연다', R.open_doc(page, '보고서.md'))
         order = page.evaluate("() => [...document.querySelectorAll('#lec-tabbar .tabbar-btn')].map((b) => b.id)")
-        R.check('개요·바뀜·업무 카드 │ 넣기·편집·목차·스타일·내보내기 │ AI 요청·메모·터미널 (인쇄 단추는 없다)', order == ORDER, order)
+        R.check('개요·모아 보기·바뀜·한 일 │ 넣기·편집·목차·스타일·내보내기 │ AI 요청·메모·터미널 (인쇄 단추는 없다)', order == ORDER, order)
         names = page.evaluate("() => [...document.querySelectorAll('#lec-tabbar .tabbar-btn > span:not(.n)')].filter((e) => getComputedStyle(e).display !== 'none').length")
         R.check('이름은 보이지 않는다', names == 0, names)
         page.hover('#lec-btn-export')
