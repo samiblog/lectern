@@ -2,7 +2,7 @@
 
 People read and edit in place this project's documents with **Lectern** (an Integrated Research Work Environment for Windows, centred on Markdown, where people work together with AI). Follow these rules when writing or editing documents. The full rules are in Lectern's writing guide (`web/help/writing.en.md` — 'Teach Claude Code about Lectern' in Lectern's settings shows the path).
 
-<!-- lectern-summary: 3 -->
+<!-- lectern-summary: 4 -->
 
 ## Writing first
 
@@ -34,6 +34,7 @@ People read and edit in place this project's documents with **Lectern** (an Inte
   - Settings are JSON values only — functions (`formatter: function…`) are not allowed.
   - Put data in the document, or point to a CSV/JSON file in the project with a path relative to the document (Vega-Lite `data.url`). Data and images at internet addresses are not read.
   - To fit the document width, use `"width": "container"` in Vega-Lite, and only `"height"` in ECharts or `layout.height` in Plotly.
+- An impress.js presentation html for the browser is made by Lectern's 'Convert to html' (status bar) — do not write the html. If asked to arrange it, write only each slide's place as `<!-- impress: x=… y=… -->` and tell the person to convert again.
 - For new Lectern slides, pick the matching example in `slides/README.en.md` and follow its process document in `slides/상황별/과정/`.
 - Write presentations as Lectern slides: put `marp: true` in the front matter and separate slides with `---`. Keep one heading and five or six short bullets per slide — anything longer first shrinks to 14pt body text and is then cut off at the bottom (pictures and diagrams shrink to fit, charts are redrawn to fit). Speaker notes go in `<!-- … -->`; `paginate: true` adds page numbers.
 - Math is `$…$` and `$$…$$`. Dollar amounts such as `$105` stay as they are (a closing `$` after a space is not math).

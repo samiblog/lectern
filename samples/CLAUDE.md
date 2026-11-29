@@ -2,7 +2,7 @@
 
 이 프로젝트의 문서는 사람이 **Lectern**(Markdown을 중심으로 AI와 함께 작업하는 Windows용 통합 리서치 작업 환경)으로 읽고 그 자리에서 고친다. 문서를 쓰거나 고칠 때 아래를 따른다. 자세한 규칙은 Lectern 의 작성 안내(`web/help/writing.md` — Lectern 설정 창의 'Claude Code 에 Lectern 알려 주기'가 경로를 알려 준다)에 있다.
 
-<!-- lectern-summary: 3 -->
+<!-- lectern-summary: 4 -->
 
 ## 글
 
@@ -35,6 +35,7 @@
   - 데이터는 차트 안에 values 로 적는다 — 문서만 보내도 차트가 그려지고, 사람은 차트의 [표] 단추로 값을 본다. 프로젝트의 CSV·JSON 을 문서 기준 상대경로로 가리키는 것(Vega-Lite 의 `data.url`)은 행이 많거나 `src/collect.py` 처럼 프로그램이 갱신하는 자료만. 인터넷 주소의 데이터·그림은 읽지 않는다.
   - 문서 폭에 맞추려면 Vega-Lite 는 `"width": "container"`, ECharts 는 `"height"` 만, Plotly 는 `layout.height` 만 적는다.
 - 발표 자료는 Lectern 슬라이드로 쓴다: 맨 앞 설정에 `marp: true`, 슬라이드는 `---` 로 나눈다. 칸(`::: a card`)과 배치(`<!-- layout: quad -->`)를 쓰고, 넘치면 그림·다이어그램은 줄고 차트는 다시 그려지며, 그래도 넘치면 글이 본문 14pt 까지 줄고 그다음은 잘린다 — 분량 기준 안에서 쓴다. 쓰기 전에 작성 안내 옆의 `web/help/slides.md` 를 읽는다. 발표자 노트는 `<!-- … -->`, 쪽 번호는 `paginate: true`.
+- 브라우저로 넘기는 impress.js 발표 html 은 Lectern 의 'html 로 전환'(상태줄)이 만든다 — html 을 직접 쓰지 않는다. 배치를 맡으면 장마다 자리만 `<!-- impress: x=… y=… -->` 로 적고 다시 전환하라고 말한다 (예: `slides/기초/07-html-발표.md`).
 - Lectern 슬라이드를 새로 쓸 때는 `slides/README.md` 에서 상황이 맞는 예제를 고르고, `slides/상황별/과정/` 의 과정 문서대로 만든다. 칸이 많은 배치는 `slides/복잡한-배치/` 를 본다.
 - 수식은 `$…$`·`$$…$$`. `$105` 같은 달러 금액은 그대로 둔다 (닫는 `$` 앞이 빈칸이면 수식이 아니다).
 - 사람이 Lectern 의 '담기'로 넣은 조각 앞의 `<!-- 담은 곳: 경로 a~b행 -->` 주석은 출처 기록이다 — 지우지 않는다.

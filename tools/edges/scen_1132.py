@@ -21,7 +21,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import ROOT, check, fails, report, serve, stop, until
+NOW = int(next(line.split('=')[1].split('#')[0] for line in (ROOT / 'lectern' / 'aistatus.py').read_text(encoding='utf-8').splitlines() if line.startswith('SUMMARY_NOW')))   # 작성 안내 요약의 지금 판
 
 OLD = """# 2026 상반기 철광석 수입 동향
 
@@ -413,7 +414,7 @@ try:
         g = page.evaluate('() => navigator.clipboard.readText()')
         check('요청 글: 작성 안내를 읽고 이 프로젝트의 CLAUDE.md 에 — 요약도 함께', 'writing.md' in g and '이 프로젝트의 CLAUDE.md' in g and '요약도 이 프로젝트에 맞게' in g, g[-200:])
         page.keyboard.press('Escape')
-        rules.write_text(OLD_SUMMARY.replace('## 문서 (Lectern 으로 읽음)\n', '## 문서 (Lectern 으로 읽음)\n<!-- lectern-summary: 3 -->\n- 그림·차트에 색을 적지 않는다.\n'), encoding='utf-8', newline='\n')
+        rules.write_text(OLD_SUMMARY.replace('## 문서 (Lectern 으로 읽음)\n', f'## 문서 (Lectern 으로 읽음)\n<!-- lectern-summary: {NOW} -->\n- 그림·차트에 색을 적지 않는다.\n'), encoding='utf-8', newline='\n')
         page.keyboard.press('Control+,')
         page.wait_for_selector('#lec-settings:not([hidden])')
         until(page, lambda: '확인 중…' not in page.inner_text('#lec-aiguide-files'), ms=8000)

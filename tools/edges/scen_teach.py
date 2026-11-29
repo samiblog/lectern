@@ -14,6 +14,7 @@ from harness import ROOT, check, expect, fails, report, serve, stop, until
 
 VERSION = next(line.split("'")[1] for line in (ROOT / 'lectern' / '__init__.py').read_text(encoding='utf-8').splitlines() if line.startswith('__version__'))
 base = Path(tempfile.mkdtemp(prefix='lec-scen-teach-'))
+NOW = int(next(line.split('=')[1].split('#')[0] for line in (ROOT / 'lectern' / 'aistatus.py').read_text(encoding='utf-8').splitlines() if line.startswith('SUMMARY_NOW')))   # 작성 안내 요약의 지금 판
 proj = base / '해운 보고서'
 (proj / 'docs').mkdir(parents=True)
 (proj / 'docs' / '전망.md').write_text('# 해운 시장 전망\n\n컨테이너 운임은 3분기에 내렸다.\n', encoding='utf-8')
@@ -23,7 +24,7 @@ config.mkdir()
 
 home = base / 'home'
 c = home / '.claude'
-SUMMARY = (ROOT / 'web' / 'help' / 'writing.md').read_text(encoding='utf-8').rsplit('```markdown', 1)[1].split('```', 1)[0].strip('\n')
+SUMMARY = (ROOT / 'web' / 'help' / 'writing.md').read_text(encoding='utf-8').rsplit('```markdown\n', 1)[1].split('\n```\n', 1)[0].strip('\n')
 STYLE = (ROOT / 'web' / 'help' / 'research-writing.md').read_text(encoding='utf-8')
 (c / 'rules').mkdir(parents=True)
 (c / 'rules' / 'lectern.md').write_text('## 문서 (Lectern 으로 읽음)\n- 표의 칸에는 값만\n- 박스글은 > [!NOTE]\n', encoding='utf-8')   # 0.84 무렵의 요약 — 판 표시 없음
@@ -110,7 +111,7 @@ try:
         until(page, lambda: '확인 중…' not in page.inner_text('#lec-aiov') and page.evaluate(OV)[0][0] == 'ok', ms=8000)
         ov = page.evaluate(OV)
         check('다시 연 설정 창 — 넷 모두 맞음', [r[0] for r in ov] == ['ok', 'ok', 'ok', 'ok'], ov)
-        check(f'문서 규칙 — 판 3', ov and '모든 폴더: 판 3' in ov[0][2], ov and ov[0])
+        check(f'문서 규칙 — 판 {NOW}', ov and f'모든 폴더: 판 {NOW}' in ov[0][2], ov and ov[0])
         check('상태줄 단추는 다시 나오지 않는다', page.evaluate(STAI) is None)
 
         print('[만들게 하는 것 — 지면 틀을 만들게]')

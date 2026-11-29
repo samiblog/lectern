@@ -37,7 +37,8 @@ VOICE_HEADS = ('## 내 문체', '## My style')   # i18n-ok (파일 속 제목) �
 # 작성 안내 요약의 판 (web/help/writing.md 의 요약 맨 위 줄 — 시험이 견준다). 요약을 크게 고치면 올린다:
 #   2 — 0.113.2: 그림·차트에 색을 적지 않는다 (사람이 고른 색 조합·도해 스타일이 듣게). 표시가 없는 것은 그 전의 판
 #   3 — 0.114: 리서치 지도(D219 — lectern: research, 연결만·소유하지 않음), 업무 카드(WORK.md) 줄을 걷음 (D218)
-SUMMARY_NOW = 3
+#   4 — 0.115.1: impress.js 발표 html 은 Lectern 의 html 로 전환이 만든다 — html 을 직접 쓰지 않고 장의 자리만 (사용자가 Lectern 슬라이드에서 impress html 을 많이 만든다)
+SUMMARY_NOW = 4
 SUMMARY_MARK = re.compile(r'<!--\s*lectern-summary:\s*(\d+)\s*-->')
 MAX_READ = 1_000_000   # 지시·설정 파일을 읽는 크기 (넘으면 읽지 않는다)
 SKIP_DIRS = {'__pycache__'}

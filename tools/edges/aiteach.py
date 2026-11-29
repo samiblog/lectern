@@ -13,6 +13,7 @@ from harness import ROOT, check, expect, fails, report, serve, stop, until
 
 VERSION = next(line.split("'")[1] for line in (ROOT / 'lectern' / '__init__.py').read_text(encoding='utf-8').splitlines() if line.startswith('__version__'))
 base = Path(tempfile.mkdtemp(prefix='lec-aiteach-'))
+NOW = int(next(line.split('=')[1].split('#')[0] for line in (ROOT / 'lectern' / 'aistatus.py').read_text(encoding='utf-8').splitlines() if line.startswith('SUMMARY_NOW')))   # 작성 안내 요약의 지금 판
 
 
 def project(name, claude_md=None):
@@ -38,7 +39,7 @@ def saved(config):
         return {}
 
 
-# 넣어 둔 것: 개인 규칙은 예전 판(판 표시 없음), 이 폴더의 CLAUDE.md 는 판 3, 글쓰기 스타일은 Lectern 의 것과 다름(켜 둠), 스킬 하나는 다름, 내 문체는 없음
+# 넣어 둔 것: 개인 규칙은 예전 판(판 표시 없음), 이 폴더의 CLAUDE.md 는 지금 판, 글쓰기 스타일은 Lectern 의 것과 다름(켜 둠), 스킬 하나는 다름, 내 문체는 없음
 home = base / 'home'
 c = home / '.claude'
 (c / 'rules').mkdir(parents=True)
@@ -52,7 +53,7 @@ for n in ('pptx-to-lectern', 'lectern-to-pptx'):
 (c / 'skills' / 'lectern-to-pptx' / 'SKILL.md').write_text('옛 판\n', encoding='utf-8')
 before = {p: p.read_bytes() for p in home.rglob('*') if p.is_file()}
 
-proj = project('보고서', '# 규칙\n\n## 문서 (Lectern 으로 읽음)\n<!-- lectern-summary: 3 -->\n- 새 요약\n')
+proj = project('보고서', f'# 규칙\n\n## 문서 (Lectern 으로 읽음)\n<!-- lectern-summary: {NOW} -->\n- 새 요약\n')
 config = config_with('config', ai_seen='0.0.1')   # 지난 판에 본 것 — 이번 판은 처음 켠다
 
 OV = "() => [...document.querySelectorAll('#lec-aiov tr')].map((r) => [r.className.replace('ai-ov-', ''), r.querySelector('th').textContent, r.querySelector('td').textContent])"
@@ -113,7 +114,7 @@ try:
         ov = page.evaluate(OV)
         check('넷의 차례 — 문서 규칙·글쓰기 스타일·내 문체·스킬', [r[1] for r in ov] == ['문서 규칙', '글쓰기 스타일', '내 문체', 'PowerPoint·Word 스킬'], ov)
         check('상태 — 맞출 것·맞출 것·없음·맞출 것', [r[0] for r in ov] == ['old', 'old', 'none', 'old'], ov)
-        check('문서 규칙 — 모든 폴더는 예전 판, 이 폴더의 CLAUDE.md 는 판 3', ov and '모든 폴더: 예전 판' in ov[0][2] and '보고서 폴더의 CLAUDE.md: 판 3' in ov[0][2], ov and ov[0])
+        check(f'문서 규칙 — 모든 폴더는 예전 판, 이 폴더의 CLAUDE.md 는 판 {NOW}', ov and '모든 폴더: 예전 판' in ov[0][2] and f'보고서 폴더의 CLAUDE.md: 판 {NOW}' in ov[0][2], ov and ov[0])
         check('글쓰기 스타일 — 다름과 켜진 곳', ov and '리서치 글쓰기: Lectern 의 것과 다름' in ov[1][2] and '켜진 곳: 모든 폴더 리서치 글쓰기' in ov[1][2], ov and ov[1])
         check('내 문체 — 없음, 견본으로 만든다', ov and ov[2][2].startswith('없음') and '견본' in ov[2][2], ov and ov[2])
         check('스킬 — 같음 1 · 다름 1 · 없음 1', ov and '모든 폴더: 같음 1 · 다름 1 · 없음 1' in ov[3][2], ov and ov[3])

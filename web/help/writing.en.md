@@ -9,7 +9,7 @@ If the task is to put these rules somewhere, it is one of two things, depending 
 - **All folders (personal folder)**: put the **Summary** at the end into the person's personal rules — for Claude Code the one file `~/.claude/rules/lectern.md` (do not change the person's own `~/.claude/CLAUDE.md`), for Codex a section of `~/.codex/AGENTS.md`, for Antigravity of `~/.gemini/AGENTS.md`, for OpenCode of `~/.config/opencode/AGENTS.md`. Write down this guide's full path with it so it is read again when writing tables, charts or slides. Leave out what differs by project (readers, purpose, tone).
 - **One folder**: in that project's instruction file (`CLAUDE.md` for Claude Code and `AGENTS.md` for Codex, Antigravity and OpenCode — if the project uses both, put it in `AGENTS.md` and leave just the line `@AGENTS.md` in `CLAUDE.md`), write that project's readers, purpose and tone. If the personal rules already have the Lectern summary, leave out the formatting rules; if not, trim the summary to fit the project and add it too. Keep the project's instruction file from becoming a formatting rulebook: put readers, purpose and tone before the formatting rules.
 
-Either way, before writing, say whether the file exists now and whether it already has the Lectern summary, show the text you will add, and ask. Keep the `<!-- lectern-summary: 3 -->` line at the top of the summary — Lectern's settings window tells the summary's version by it (also when you trim it for a project). If there is an older summary without that line or with a smaller number, replace it with the new one — older summaries lack rules such as not writing colors in diagrams and charts. For examples, see `samples` in Lectern's install folder ('Open samples' in Lectern) — especially `samples/CLAUDE.en.md` and `samples/guide/04-문서-쓰는-법.md`.
+Either way, before writing, say whether the file exists now and whether it already has the Lectern summary, show the text you will add, and ask. Keep the `<!-- lectern-summary: 4 -->` line at the top of the summary — Lectern's settings window tells the summary's version by it (also when you trim it for a project). If there is an older summary without that line or with a smaller number, replace it with the new one — older summaries lack rules such as not writing colors in diagrams and charts. For examples, see `samples` in Lectern's install folder ('Open samples' in Lectern) — especially `samples/CLAUDE.en.md` and `samples/guide/04-문서-쓰는-법.md`.
 
 ## 1. What Lectern shows
 
@@ -225,7 +225,7 @@ When asked to make an md document style, write one `name.json` file to `md-style
 
 Markdown with `marp: true` in the front matter shows as **slides** — Lectern's presentation format, which starts from Marp. Cells (`::: a card`) and layouts (`<!-- layout: quad -->`) give each slide its own arrangement. People edit the text on a slide line by line.
 
-**Before making or changing a deck, read `slides.en.md` next to this file.** It has the syntax, layouts, text sizes and how much fits. Do not make presentations in HTML.
+**Before making or changing a deck, read `slides.en.md` next to this file.** It has the syntax, layouts, text sizes and how much fits. Do not make presentations in HTML. When an impress.js presentation html for the browser is needed, write Lectern slides; the person makes the html with **Convert to html** on the status bar — do not write the html yourself. If asked to arrange it, write only each slide's place as `<!-- impress: x=… y=… -->` in the md and tell the person to convert again (the 'Convert to html' section of `slides.en.md`).
 
 ### Data (CSV and text)
 
@@ -321,7 +321,7 @@ question: How does the spread of AI change Korea's export structure?
 
 ```markdown
 ## Documents (read with Lectern)
-<!-- lectern-summary: 3 -->
+<!-- lectern-summary: 4 -->
 - Writing before formatting: decide the reader and the purpose first, write to the kind of document (narrative or bullet-point), and reread as the reader when done. No file paths or code formatting in the body; keep sources for facts you bring in.
 - Detailed formatting is in the Lectern writing guide `<full path of this guide>` — read the section when writing tables, charts, boxes or slides.
 - Write Markdown. One `# Title` first, then a one- or two-sentence summary paragraph. Don't skip heading levels (## → ###).
@@ -332,5 +332,5 @@ question: How does the spread of AI change Korea's export structure?
 - Look and color numbers: only when the person names a number ("style 3", "colors 2") or a name, one line in the block, `%% style: 3 Card · colors: 2 Report navy` (the name after the number; Graphviz and charts use `//`; for the whole document `<!-- diagram: style 3 · colors 2 -->`) — the numbers are in `diagrams.en.md` next to the writing guide. With more than four boxes side by side, go vertical.
 - A research map is an md with `lectern: research` and `question` in its front matter — it only points to documents and data with links (never moves or owns them; several maps can point to one document), records a changed question with its date and reason, and a synthesis reads everything linked and writes the answer with evidence links — the guide's 'Research maps' section.
 - `@path lines 12-17` (Korean UI: `@path 12~17행`) from people means those lines of that file. Asked to summarize into a box after that line, insert exactly one box there.
-- Slides are Lectern slides (read `slides.en.md` first); pptx goes through the skills `pptx-to-lectern` and `lectern-to-pptx`, and Word (docx) through the skill `lectern-to-docx` (a company Word template with `--template`).
+- Slides are Lectern slides (read `slides.en.md` first). An impress.js presentation html is made by Lectern's 'Convert to html' — do not write the html; write only each slide's place as `<!-- impress: x=… y=… -->`. pptx goes through the skills `pptx-to-lectern` and `lectern-to-pptx`, and Word (docx) through the skill `lectern-to-docx` (a company Word template with `--template`).
 ```
