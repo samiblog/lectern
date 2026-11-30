@@ -102,3 +102,12 @@ def test_read_text_reads_windows_encoded_prg(tmp_path):
     assert '구리' not in read_text(tmp_path / 'd.py')
     # limit 에서 UTF-8 글자가 잘려도 CP949 로 읽지 않는다 (잘린 글자만 버린다)
     assert read_text(tmp_path / 'b.prg', 4) == "' "
+
+
+def test_front_matter_quotes_only_the_outer_pair():
+    """D224: 바깥 따옴표 한 쌍만 뗀다 — 질문 안의 따옴표는 글이다 (빈 지도로 시작이 작은따옴표로 감싼다)"""
+    q = lambda v: split_front_matter(f'---\nquestion: {v}\n---\n')[0]['question']
+    assert q("'\"운임\" 이 #1 걱정: 정말 오르나?'") == '"운임" 이 #1 걱정: 정말 오르나?'
+    assert q("'It''s rising'") == "It's rising"
+    assert q('"따옴표 안의 \'작은\' 따옴표"') == "따옴표 안의 '작은' 따옴표"
+    assert q('그냥 글') == '그냥 글' and q('"짝이 없는') == '짝이 없는'

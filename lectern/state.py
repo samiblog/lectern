@@ -261,13 +261,17 @@ class AppState:
             ids = list(self.projects)
             i = ids.index(pid)
             del self.projects[pid]
+            picked = None
             if self.active == pid:
                 rest = ids[:i] + ids[i + 1:]
                 self.active = rest[min(i, len(rest) - 1)] if rest else None
+                picked = self.projects.get(self.active) if self.active else None
             self.tabs_seq += 1
         project.stop()
         self.terminals.close_project(pid)   # 그 탭의 셸과 셸에서 띄운 프로그램도
         self.remember_tabs()
+        if picked:
+            self.config.add_recent(str(picked.root))   # 닫으면 옆 탭으로 간다 — 이어서 쓰는 그 프로젝트가 최근의 맨 앞 (D223)
         if self.on_closed:
             self.on_closed(pid)
         self._tell_active()

@@ -250,6 +250,9 @@ def test_recent_follows_picked_tab(client, state, project, other, pid, tmp_path)
     assert recent()[:2] == [str(project), str(other)]
     client.post('/api/activate', json={'p': second})
     assert recent()[:2] == [str(other), str(project)]
+    client.post('/api/close', json={'p': second})         # 고른 탭을 닫으면 옆 탭으로 — 그 프로젝트가 맨 앞
+    assert recent()[:2] == [str(project), str(other)]
+    second = client.post('/api/open', json={'path': str(other)}).get_json()['opened']
     gone = tmp_path / '지운 폴더'
     gone.mkdir()
     state.config.add_recent(str(gone))

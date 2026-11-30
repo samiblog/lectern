@@ -17,7 +17,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-VERSION = 1
+VERSION = 2   # 2 — 머리 설정 값의 따옴표는 바깥 한 쌍만 (D224, docinfo._unquote)
 MAX_FILES = 60          # 설정 폴더에 두는 기억 파일 수 — 넘으면 오래 안 쓴 것부터 지운다
 MAX_DOCS = 50_000       # 한 프로젝트에서 기억하는 문서 수
 Info = tuple[str | None, bool, bool]   # (제목, Lectern 슬라이드인지, 리서치 지도인지 — D219)

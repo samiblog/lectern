@@ -2,8 +2,9 @@
 // 나무는 지도의 글에서 바로 짓는다 (researchdata.mapTree — 따로 적는 그림이 아니라 글과 어긋나지 않는다). 그리기는 Markmap(markmap-view, d3 위에서) —
 // 처음 켤 때 web/vendor/markmap 에서 불러온다. md 를 읽는 markmap-lib 는 넣지 않았다 (플러그인을 인터넷에서 불러오는 길이 있다).
 // - 가운데는 질문, 가지는 절과 목록 항목. 연결(프로젝트 안의 링크)을 누르면 그 문서, 글을 누르면 지도의 그 줄, 동그라미를 누르면 접고 펼친다.
-// - 연결 없는 하위 질문·빈 절은 빈 곳의 색. 기록 절은 접어 둔다. Ctrl+휠 확대, 끌어 옮기기 — 휠만 굴리면 문서가 스크롤된다.
+// - 연결 없는 하위 질문·빈 절은 빈 곳의 색. 기록 절은 접어 둔다. 잎이 예순이 넘는 큰 지도는 항목의 아래 항목도 접어 둔다 (맞추면 글이 너무 작아진다). Ctrl+휠 확대, 끌어 옮기기 — 휠만 굴리면 문서가 스크롤된다.
 //   글이 바뀌거나 칸의 폭이 바뀌면 다시 맞춘다 — 사람이 확대하거나 옮긴 뒤에는 '맞추기' 를 누를 때까지 그대로.
+//   맞춘 크기가 너무 작으면(긴 항목이 많은 지도) 하위 질문 절만 펼쳐 두고 다른 절은 접는다 — 질문에서 하위 질문으로가 마인드맵의 뼈대다.
 // - 켜고 끈 것은 설정 research_mindmap 에 (모든 지도에). 문서 밖이라 인쇄·편집·줄 번호에 들지 않는다.
 
 import { emit } from './store.js';
@@ -52,7 +53,19 @@ function content(node) {
 }
 
 /** mapTree 의 나무 → markmap 의 {content, children, payload} */
-const toMarkmap = (node) => ({ content: content(node), children: node.children.map(toMarkmap), payload: node.fold ? { fold: 1 } : {} });
+const FOLD_LEAVES = 60;   // 잎이 이보다 많으면 항목의 아래 항목을 접어 둔다 — 화면에 맞추면 글이 너무 작아진다 (동그라미로 펼친다)
+
+const MIN_SCALE = 0.7;    // 전체를 맞춘 크기가 이보다 작으면 하위 질문 밖의 절을 접는다 — 글이 읽히게 (실제 Claude 가 쓴 지도가 7px 쯤으로 작아졌다)
+
+const leaves = (node) => (node.children.length ? node.children.reduce((n, c) => n + leaves(c), 0) : 1);
+const hasSub = (node) => !!node.sub || node.children.some(hasSub);
+
+/** mapTree 의 나무 → markmap 의 {content, children, payload}. deep: 항목의 아래 항목을 접는다 (큰 지도), compact: 하위 질문 절이 아닌 절을 접는다 */
+const toMarkmap = (node, deep = false, compact = false) => ({ content: content(node), children: node.children.map((c) => toMarkmap(c, deep, compact)),
+  payload: node.fold || (deep && node.kind === 'item' && node.children.length) || (compact && node.kind === 'head' && node.children.length && !hasSub(node)) ? { fold: 1 } : {} });
+
+/** 지금 확대 배율 (d3 zoom 이 svg 에 둔 값) */
+const scaleOf = (box) => /** @type {any} */ (box.mm.svg.node()).__zoom?.k ?? 1;
 
 const branchColor = (node) => {
   const path = String(node?.state?.path || '').split('.');
@@ -83,6 +96,11 @@ export async function drawMindmap(pane, map, on) {
     box.on = on;
     return;
   }
+  if (box && box.dataset.path !== map.path) {   // 같은 칸에서 다른 지도로 — 앞 지도의 나무가 새 나무 위로 옮겨 가며 사라지지 않게 새로 (확대·자리도 새로)
+    box.mm?.destroy?.();
+    box.remove();
+    box = null;
+  }
   if (!box) {
     box = document.createElement('div');
     box.className = 'rs-mm';
@@ -102,7 +120,10 @@ export async function drawMindmap(pane, map, on) {
       }
       else if (btn?.dataset.mm === 'close') act.close();
       else if (el.closest('a.mm-link')) act.link(/** @type {HTMLElement} */ (el.closest('a.mm-link')).dataset.path);
-      else if (el.closest('[data-line]')) act.line(Number(/** @type {HTMLElement} */ (el.closest('[data-line]')).dataset.line));
+      else if (el.closest('[data-line]')) {
+        act.line(Number(/** @type {HTMLElement} */ (el.closest('[data-line]')).dataset.line));
+        /** @type {HTMLElement | null} */ (box.closest('.lec-scroll'))?.focus({ preventScroll: true });   // 마인드맵은 초점을 받지 않는다 — 그 줄로 간 뒤 키(PageDown·↑↓)는 문서에
+      }
     });
     box.addEventListener('wheel', (e) => { if (e.ctrlKey) e.stopPropagation(); });   // Ctrl+휠은 마인드맵 확대만 — 마인드맵이 받은 뒤에 멈춘다 (창·PDF 확대로 가지 않게)
     bar.after(box);
@@ -131,6 +152,13 @@ export async function drawMindmap(pane, map, on) {
       timer = setTimeout(() => { if (box.isConnected && !box.touched) box.mm.fit(); }, 150);
     }).observe(box);
   }
-  await box.mm.setData(toMarkmap(tree));
-  if (first || !box.touched) await box.mm.fit();   // 글이 바뀌면 (Claude 가 지도를 채움) 다시 맞춘다 — 사람이 확대·옮긴 뒤에는 그대로
+  const deep = leaves(tree) > FOLD_LEAVES;
+  await box.mm.setData(toMarkmap(tree, deep));
+  if (!box.isConnected) return;   // 그리는 사이 다른 지도로 바뀌어 걷혔다 — 떼어 낸 그림은 크기를 잴 수 없다
+  if (!first && box.touched) return;   // 사람이 확대·옮긴 뒤에는 그대로
+  await box.mm.fit();   // 글이 바뀌면 (Claude 가 지도를 채움) 다시 맞춘다
+  if (box.isConnected && scaleOf(box) < MIN_SCALE && hasSub(tree)) {   // 너무 작으면 하위 질문만 펼쳐 둔다 — 다른 절은 동그라미로 펼친다
+    await box.mm.setData(toMarkmap(tree, deep, true));
+    if (box.isConnected) await box.mm.fit();
+  }
 }

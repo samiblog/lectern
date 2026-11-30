@@ -71,6 +71,16 @@ def strip_inline(text: str) -> str:
     return re.sub(r'\s+', ' ', text).strip()
 
 
+def _unquote(value: str) -> str:
+    """머리 설정 값의 따옴표 — 짝이 맞는 바깥 한 쌍만 뗀다 (YAML 의 작은따옴표 안 '' 는 '). 안쪽의 따옴표는 글이다:
+    '"운임" 이 오르나?' 는 "운임" 이 오르나? (D224 — 예전에는 양 끝의 따옴표를 모두 떼어 안쪽 따옴표까지 사라졌다).
+    짝이 맞지 않으면 예전처럼 양 끝의 따옴표를 뗀다"""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in '"\'':
+        inner = value[1:-1]
+        return inner.replace("''", "'") if value[0] == "'" else inner
+    return value.strip('"\'')
+
+
 def split_front_matter(text: str) -> tuple[dict[str, str], str]:
     lines = text.splitlines()
     if not lines or lines[0].strip() != '---':
@@ -83,7 +93,7 @@ def split_front_matter(text: str) -> tuple[dict[str, str], str]:
                     meta['marp'] = 'true'
                 m = _RE_FM_KEY.match(line)
                 if m and m.group(1).lower() not in meta:
-                    value = m.group(2).strip().strip('"\'')
+                    value = _unquote(m.group(2).strip())
                     if value not in ('|', '>', '|-', '>-'):
                         meta[m.group(1).lower()] = value
             return meta, '\n'.join(lines[i + 1:])

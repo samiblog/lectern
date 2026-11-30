@@ -72,6 +72,8 @@ eq(show(tree), ['root:AI 와 수출', [
   ['head fold:기록', ['item:2026-11-30 시작']]]],
 '마인드맵 — 가운데 질문, 절·항목·하위 항목, 연결은 지도의 연결과 맞춤(그림은 빼고), 아래 줄의 연결은 그 항목에, 머리말·그림·표·둘째 줄은 빼고, 빈 절·연결 없는 하위 질문·접은 기록');
 eq([tree.line, tree.children[1].line, tree.children[1].children[2].children[0].line], [1, 14, 20], '노드의 줄 — 누르면 지도의 그 줄로');
+eq(tree.children.map((c) => !!c.sub), [false, true, false, false, false], '하위 질문 절의 표시 — 마인드맵이 좁으면 이 절만 펼쳐 둔다');
+eq(mapTree({ title: 't' }, ['## Sub-questions', '- Q1', '### 하위질문', '- Q2']).children.map((c) => [c.sub, c.children.map((x) => !!x.sub)]), [[true, [false, true]]], '영어·붙여 쓴 이름도');
 eq(mapTree({ path: 'x/지도.md' }, ['# 제목만'], []).parts[0].text, '지도', '질문도 제목도 없으면 파일 이름이 가운데');
 eq(mapTree({ title: '제목' }, ['- [밖](https://example.com) 링크']).children[0].parts, [{ text: '밖 링크' }], '지도가 연결로 읽지 않은 링크(인터넷)는 글로');
 const many = mapTree({ title: 't' }, Array.from({ length: 500 }, (_, i) => `- 항목 ${i}`));

@@ -57,6 +57,7 @@ export const mapName = (map) => map?.title || (map?.path || '').split('/').pop()
 const MM_MAX = 400;          // 노드 수 — 넘으면 '…' 한 노드로 끝낸다
 const MM_TEXT = 80;          // 노드 글의 길이
 const FOLDED = /^(기록|log|record|history)(?![A-Za-z])/i;   // 처음에 접어 두는 절 — 리서치의 기록은 길어진다
+const SUBQ = /하위\s?질문|sub[- ]?questions?/i;   // 하위 질문 절 (research.py 의 SUBQ 와 같은 낱말) — 마인드맵이 좁으면 이 절만 펼쳐 둔다
 const HEAD_RE = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
 const ITEM_RE = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+(.*)$/;
 const FENCE_RE = /^[ \t]*(`{3,}|~{3,})/;
@@ -108,7 +109,7 @@ function partsOf(text, line, links, used) {
  * 지도의 마인드맵 나무 (D225). 가운데는 질문(없으면 제목·파일 이름), 가지는 절 제목(## 아래)과 목록 항목(들여쓰기대로) — 지도의 글에서 바로 짓는다
  * (따로 적는 그림이 아니라 어긋나지 않는다). 표·코드 블록(그림·차트도)·인용은 넣지 않고, 절 안의 문단은 첫 줄만 한 노드로 (# 제목 아래 머리말은 빼고).
  * 하위 질문의 연결 없는 항목(빈 곳 unlinked)은 gap 'unlinked', 아무것도 없는 절은 gap 'empty'. 기록 절은 접어 둔다.
- * lines: 원문의 줄 (머리 설정 포함 — 줄 번호가 지도의 것과 같게). 노드: {line, kind: root|head|item|text, parts, gap?, fold?, children}
+ * lines: 원문의 줄 (머리 설정 포함 — 줄 번호가 지도의 것과 같게). 노드: {line, kind: root|head|item|text, parts, gap?, fold?, sub?(하위 질문 절), children}
  */
 export function mapTree(map, lines) {
   const links = map?.links || [];
@@ -169,7 +170,7 @@ export function mapTree(map, lines) {
       if (level === 1) continue;   // 제목 — 가운데가 질문이나 제목이다
       while (heads.length > 1 && heads[heads.length - 1].level >= level) heads.pop();
       const parent = heads[heads.length - 1].node;
-      const node = add(parent, { line: n, kind: 'head', parts: partsOf(h[2], n, links, used), fold: FOLDED.test(plain(h[2]).trim()), children: [] });
+      const node = add(parent, { line: n, kind: 'head', parts: partsOf(h[2], n, links, used), fold: FOLDED.test(plain(h[2]).trim()), children: [], ...(SUBQ.test(plain(h[2])) ? { sub: true } : {}) });
       if (node) heads.push({ level, node });
       continue;
     }
