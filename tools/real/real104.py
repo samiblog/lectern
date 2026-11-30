@@ -94,7 +94,9 @@ try:
         R.check('원래 문서가 바뀌면 그 조각에만 알린다', [c['state'] for c in page.evaluate(CARDS)] == ['원래 문서가 바뀌었습니다', ''], page.evaluate(CARDS))
 
         print('[새 근거함 · 맡기기]')
-        page.click('#lec-basket-new')
+        page.click('#lec-basket-new')   # + 는 새 리서치·새 근거함 메뉴 (D224)
+        page.locator('#lec-menu button[data-i]', has_text='새 근거함…').click()
+        page.wait_for_selector('#lec-basket-name', state='visible', timeout=8000)
         page.keyboard.type('둘째 질문')
         page.keyboard.press('Enter')
         R.wait(lambda: (CLIPS / '둘째-질문.md').exists(), 10)
