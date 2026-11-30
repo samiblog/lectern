@@ -2701,10 +2701,13 @@ def run(headed: bool) -> None:
             t = tabs()
             check(ext and h1_has('samples') and t[2]['sub'] == 'other' and t[0]['sub'] == tmp.name,
                   f'서버에 새로 연 폴더는 탭으로 생기고 고름, 같은 이름의 탭은 상위 폴더 이름을 붙임 ({t})')
-            page.click('#lec-btn-recent')
-            page.locator('#lec-menu button', has_text='second').first.click()
+            page.click('#lec-btn-recent')   # 최근에 쓴 프로젝트 (D223) — 열린 탭은 메뉴에 없다
+            menu_open = page.evaluate("[...document.querySelectorAll('#lec-menu button')].map(b => b.textContent)")
+            page.keyboard.press('Escape')
+            page.evaluate("p => import('/static/js/tabs.js').then(m => m.openFolder(p))", str(second))
             again = wait_until(page, "document.querySelectorAll('#lec-tablist .lec-tab')[1]?.classList.contains('active')")
-            check(again and len(tabs()) == 3 and h1_has('둘째 프로젝트'), '이미 열린 폴더를 다시 열면 새 탭 대신 그 탭으로')
+            check(again and len(tabs()) == 3 and h1_has('둘째 프로젝트') and not any('second' in x for x in menu_open),
+                  f'이미 열린 폴더를 다시 열면 새 탭 대신 그 탭으로, 열린 탭은 최근 메뉴에 없음 ({menu_open})')
             page.keyboard.press('Control+1')
             k1 = tabs()[0]['active']
             before = ui_now()['top']

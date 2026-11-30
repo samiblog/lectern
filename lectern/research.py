@@ -6,7 +6,7 @@ Lectern 은 지도를 보여 주고 연결된 것을 Claude 에게 건넬 요청
   - 연결: 본문의 `[글](경로)`·`![글](경로)`·`<경로>`. 코드 블록·머리 설정 안은 보지 않는다. 인터넷 주소·#앵커만인 것·mailto 는 연결이 아니다.
     경로는 지도의 폴더 기준이고 `%20` 은 푼다. 프로젝트 밖·숨김은 `resolve_inside` 가 막는다 — 'outside' 로만 알리고 그 파일을 보지 않는다
     (`\\서버` 는 글자만 본다 — D29). 예외는 근거함 `.lectern/clips/*.md` (D197 — 숨긴 폴더지만 Lectern 의 것).
-  - 빈 곳: 질문 없음, 평가 기준 절 없음, 연결 없음, 없는 연결, '하위 질문' 절의 연결 없는 항목, '답' 절이 없거나 빈 것, 지도보다 나중에 바뀐 연결.
+  - 빈 곳: 질문 없음, 평가 기준 절이 없거나 빔, 하위 질문 절이 있는데 항목 없음 (D224 — 빈 지도로 시작한 틀), 연결 없음, 없는 연결, '하위 질문' 절의 연결 없는 항목, '답' 절이 없거나 빈 것, 지도보다 나중에 바뀐 연결.
     절은 제목의 낱말로 찾는다 — 그 절이 없으면 그 안의 빈 곳(하위 질문의 연결)은 말하지 않는다. 틀을 강제하지 않는다.
 """
 from __future__ import annotations
@@ -153,14 +153,16 @@ def _section(heads: list[dict[str, Any]], words: tuple[str, ...], end: int) -> t
 def _gaps(lines: list[str], start: int, heads: list[dict[str, Any]], links: list[dict[str, Any]], question: str, mtime: float) -> dict[str, Any]:
     end = len(lines)
     found = [x for x in links if not x.get('outside')]
+    crit = _section(heads, CRITERIA, end)
     gaps: dict[str, Any] = {
         'question': not question,
-        'criteria': _section(heads, CRITERIA, end) is None,
+        'criteria': crit is None or not any(lines[n - 1].strip() for n in range(crit[0] + 1, crit[1] + 1)),   # 없거나 빈 절 (D224)
         'links': not found,
         'missing': sum(1 for x in found if not x['exists']),
         'outside': sum(1 for x in links if x.get('outside')),
         'newer': sum(1 for x in found if x['exists'] and not x['dir'] and x['mtime'] and x['mtime'] > mtime + 1),
         'unlinked': [],
+        'subq': False,    # 하위 질문 절이 있는데 항목이 없다 (D224 — 빈 지도로 시작한 틀)
         'answer': None,   # None: 답 절이 없음, False: 있는데 비었음, True: 있음
     }
     sub = _section(heads, SUBQ, end)
@@ -177,6 +179,7 @@ def _gaps(lines: list[str], start: int, heads: list[dict[str, Any]], links: list
             elif items and line.strip():
                 items[-1].append(n)
         gaps['unlinked'] = [it[0] for it in items if not any(n in linked_lines for n in it)]
+        gaps['subq'] = not items
     ans = _section(heads, ANSWER, end)
     if ans:
         gaps['answer'] = any(lines[n - 1].strip() for n in range(ans[0] + 1, ans[1] + 1))

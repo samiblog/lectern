@@ -28,7 +28,7 @@ flowchart LR
 | Method | Where | Result |
 |---|---|---|
 | **Ctrl+O** · **+** in the tab bar | In Lectern | The chosen folder opens as a new project tab. If it is already open, Lectern goes to its tab |
-| **∨** next to **+** | Tab bar | Recent folders · Open samples |
+| **∨** next to **+** | Tab bar | Recently used projects · Open samples |
 | Right-click a folder, **Open with Lectern** | Windows Explorer | If Lectern is running, a new tab in that window |
 | Start again | — | The tabs you left open, each at the document and position you were reading |
 

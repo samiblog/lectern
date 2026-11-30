@@ -30,7 +30,7 @@ CLIPS = proj / '.lectern' / 'clips'
 (other / '개요.md').write_text('# 다른 개요\n\n글.\n', encoding='utf-8', newline='\n')
 config = base / 'config'
 config.mkdir()
-(config / 'config.json').write_text(json.dumps({'work_alerts': False}), encoding='utf-8')
+(config / 'config.json').write_text(json.dumps({'work_alerts': False, 'clip_sort': 'name'}), encoding='utf-8')   # 이름순에서 시작 (D224 부터 기본은 최근 순)
 server, url, port = serve(proj, config)
 
 OPEN = "(p) => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: p }))"
@@ -234,6 +234,7 @@ try:
         basket(c)
         c.wait_for_timeout(600)
         c.click('#lec-basket-new')
+        c.locator('#lec-menu button[data-i]', has_text='새 근거함…').click()   # + 는 새 리서치·새 근거함 메뉴 (D224)
         c.keyboard.type('둘째 질문')
         c.keyboard.press('Enter')
         expect(c, '새 근거함', lambda: c.locator('.bk-box.cur', has_text='둘째 질문').count() == 1)

@@ -146,7 +146,7 @@
   <nav id="lec-tabbar" aria-label="프로젝트 탭">
     <div id="lec-tablist" role="tablist"></div>
     <button id="lec-btn-open" class="icon-btn small" title="폴더 열기 — 새 탭으로 (Ctrl+O)" aria-label="폴더 열기"><svg><use href="#i-plus"/></svg></button>
-    <button id="lec-btn-recent" class="icon-btn small" title="최근 연 폴더" aria-label="최근 연 폴더"><svg><use href="#i-chevron"/></svg></button>
+    <button id="lec-btn-recent" class="icon-btn small" title="최근에 쓴 프로젝트" aria-label="최근에 쓴 프로젝트"><svg><use href="#i-chevron"/></svg></button>
     <!-- 오른쪽 패널: 목차(toc.js)와 선택된 프로젝트의 터미널(terminal.js, D38) — 화면의 왼쪽부터 같은 순서 -->
     <!-- 탭 막대의 단추 (tabtools.js, D193): 이 프로젝트(개요·모아 보기·바뀜·한 일) │ 지금 문서(넣기·편집·목차·스타일·내보내기) │ AI 요청·패널(메모·터미널).
          이름(span)은 화면에 보이지 않는다 — 마우스를 올리면 title 의 글이 단추 아래에 뜬다 -->
@@ -245,12 +245,28 @@
         <div class="side-filter">
           <input id="lec-basket-filter" type="search" placeholder="리서치·근거함·조각 거르기" spellcheck="false" autocomplete="off">
           <button type="button" id="lec-basket-sort" class="icon-btn small toggle">이름순</button>
-          <button type="button" id="lec-basket-new" class="icon-btn small" title="새 근거함 만들기" aria-label="새 근거함 만들기"><svg><use href="#i-plus"/></svg></button>
+          <button type="button" id="lec-basket-new" class="icon-btn small" title="새 리서치·새 근거함" aria-label="새 리서치·새 근거함" aria-haspopup="menu"><svg><use href="#i-plus"/></svg></button>
         </div>
         <div id="lec-basket-ask" class="side-filter" hidden><input id="lec-basket-name" type="text" placeholder="새 근거함의 이름 — Enter" aria-label="새 근거함의 이름 — Enter" spellcheck="false" autocomplete="off"></div>
         <p id="lec-basket-info" class="side-info"></p>
         <p id="lec-basket-undo" class="side-info bk-undo" hidden><span></span> <button type="button" class="text-btn">되돌리기</button></p>
         <nav id="lec-basket-list" class="side-list" aria-label="리서치와 근거"></nav>
+        <!-- 새 리서치 (researchstart.js, D224): 목록 아래 — 질문을 적고 AI 에 시작 요청 또는 빈 지도로 시작. 리서치가 없으면 세 단계와 예제·설명서 -->
+        <section id="lec-rs-start" class="rs-start" aria-labelledby="lec-rs-start-head" hidden>
+          <h3 id="lec-rs-start-head">새 리서치</h3>
+          <label for="lec-rs-q">무엇을 알고 싶은가요?</label>
+          <textarea id="lec-rs-q" rows="2" placeholder="예: 3분기 구리 구매를 앞당겨야 하나?" spellcheck="false"></textarea>
+          <div class="rs-start-acts">
+            <button type="button" id="lec-rs-ask" class="primary">Claude 에 시작 요청</button>
+            <button type="button" id="lec-rs-blank" class="text-btn">빈 지도로 시작…</button>
+          </div>
+          <ol id="lec-rs-steps" class="rs-steps">
+            <li>질문을 적고 시작합니다 — 지도에 평가 기준·하위 질문을 세웁니다</li>
+            <li>문서를 읽다 근거를 담습니다 — 우클릭 '담기' 나 Alt+C</li>
+            <li>지도 위 막대의 요청으로 조사·종합·보고서까지</li>
+          </ol>
+          <p class="rs-start-links"><button type="button" id="lec-rs-example" class="text-btn">예제 리서치 지도 보기</button><span aria-hidden="true">·</span><button type="button" id="lec-rs-manual" class="text-btn">사용설명서 — 리서치 지도</button></p>
+        </section>
       </div>
     </aside>
 

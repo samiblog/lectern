@@ -98,7 +98,20 @@ def test_gaps_without_suggested_sections(tmp_path):
     root = tmp_path / 'p'
     write(root / 'm.md', '---\nlectern: research\n---\n\n# 자유로운 지도\n\n생각을 적는다.\n')
     g = research.read_map(root.resolve(), 'm.md')['gaps']
-    assert g == {'question': True, 'criteria': True, 'links': True, 'missing': 0, 'outside': 0, 'newer': 0, 'unlinked': [], 'answer': None}
+    assert g == {'question': True, 'criteria': True, 'links': True, 'missing': 0, 'outside': 0, 'newer': 0, 'unlinked': [], 'subq': False, 'answer': None}
+
+
+def test_gaps_of_an_empty_map(tmp_path):
+    """D224: 빈 지도로 시작한 틀 — 절은 있는데 비었으면 평가 기준·하위 질문도 빈 곳 (절이 있으면 할 일이 보이게)"""
+    root = tmp_path / 'p'
+    text = ('---\nlectern: research\nquestion: 운임은 오르나?\n---\n\n# 운임은 오르나\n\n## 질문\n\n- 핵심 질문: 운임은 오르나?\n\n'
+            '## 평가 기준\n\n## 하위 질문\n\n## 답\n\n## 산출물\n\n## 기록\n\n- 2026-11-30 리서치를 시작함\n')
+    write(root / 'm.md', text)
+    g = research.read_map(root.resolve(), 'm.md')['gaps']
+    assert g['question'] is False and g['criteria'] is True and g['subq'] is True and g['links'] is True and g['answer'] is False
+    write(root / 'm.md', text.replace('## 평가 기준\n', '## 평가 기준\n\n- 운임 지수로\n').replace('## 하위 질문\n', '## 하위 질문\n\n- Q1 수요\n'))
+    g = research.read_map(root.resolve(), 'm.md')['gaps']
+    assert g['criteria'] is False and g['subq'] is False and len(g['unlinked']) == 1
 
 
 def test_newer_links_and_errors(tmp_path):

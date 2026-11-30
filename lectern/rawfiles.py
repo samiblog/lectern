@@ -40,7 +40,7 @@ W_FILE = N_("이 파일에서만 — 설정 창 '고급'의 '설정 파일 열�
 # Lectern 설정의 열쇠마다 (뜻, 바꾸는 곳) — config.DEFAULTS 와 같은 열쇠 (시험이 견준다)
 CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'version': (N_('설정 형식의 판 — 옛 설정을 새 판으로 바꿀 때 본다'), W_RECORD),
-    'recent': (N_('최근 연 프로젝트 폴더 (최신순, 열 개까지)'), W_RECORD),
+    'recent': (N_('최근에 쓴 프로젝트 폴더 (최신순, 스무 개까지 — 열거나 탭을 고를 때 맨 앞으로)'), W_RECORD),
     'last_folder': (N_('마지막으로 연 폴더 — 탭 기록이 없던 옛 설정이면 이 폴더를 연다'), W_RECORD),
     'tabs': (N_('열어 둔 프로젝트 탭 (왼쪽부터) — 다음 실행에 되살린다'), W_RECORD),
     'active_tab': (N_('선택돼 있던 프로젝트 탭의 순번 (0부터)'), W_RECORD),
@@ -65,7 +65,8 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'sidebar_width': (N_('사이드바 폭 (px) — null 이면 기본 폭'), W_SIDEBAR),
     'toc_width': (N_('목차 폭 (px) — null 이면 기본 폭'), W_TOC),
     'side_sort': (N_('사이드바 목록의 차례 — name(이름)·time(시간)·type(형식). 폴더가 먼저'), W_SIDEBAR),
-    'clip_sort': (N_('근거함의 차례 — name(이름)·time(마지막에 고친 것부터)'), W_SIDEBAR),
+    'clip_sort': (N_('리서치 탭의 리서치·근거함 차례 — time(마지막에 고친 것부터)·name(이름)'), W_SIDEBAR),
+    'research_mindmap': (N_('리서치 지도의 마인드맵을 막대 아래에 펼침 — 막대의 마인드맵 단추'), N_('리서치 지도 막대')),
     'files_open': (N_("사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder(폴더 구조 그대로)"), W_SIDEBAR),
     'docs_kind': (N_("'문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·word·ppt·excel·hwp·marks·tasks"), W_SIDEBAR),
     'doc_kinds': (N_("'문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp 가운데 (기본은 없음 — '자료' 에. 설정 창 '일반')"), W_SIDEBAR),

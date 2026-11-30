@@ -45,6 +45,10 @@ PACKAGES: dict[str, str] = {
     '@viz-js/viz': '3.31.0',            # ```dot · ```graphviz — Graphviz 를 WebAssembly 로 (파일 하나에 들어 있다)
     'plotly.js-dist-min': '4.1.2',      # ```plotly — 전체판 (사용자가 고름 — 나눈 판보다 크지만 모든 종류)
     'pdfjs-dist': '6.5.438',            # PDF 보기 (D201) — 처음 PDF 를 열 때 pdfview.js 가 ES 모듈로 불러온다
+    # 리서치 지도의 마인드맵 (D225) — 처음 마인드맵을 펼 때 mindmap.js 가 불러온다. markmap-lib(md 를 읽는 쪽)은 넣지 않는다:
+    # 플러그인을 인터넷에서 불러오는 길이 있고, 나무는 Lectern 이 지도의 글에서 직접 짓는다
+    'd3': '7.9.0',
+    'markmap-view': '0.18.12',
 }
 
 # npm 에 없는 판 — GitHub 태그에서 받는다: {패키지: (저장소, 태그)}. --latest 여도 이 태그 그대로다.
@@ -101,6 +105,8 @@ FILES: list[tuple[str, str, str]] = [
     ('pdfjs-dist', 'cmaps', 'pdfjs/cmaps'),                    # 글꼴을 넣지 않은 한·중·일 PDF 의 글자표 (*.bcmap)
     ('pdfjs-dist', 'standard_fonts', 'pdfjs/standard_fonts'),  # Foxit 기본 글꼴만 (*.pfb — GPL 인 Liberation 은 넣지 않는다)
     *(('pdfjs-dist', f'wasm/{w}', f'pdfjs/wasm/{w}') for w in ('openjpeg.wasm', 'jbig2.wasm', 'qcms_bg.wasm')),
+    ('d3', 'dist/d3.min.js', 'markmap/d3.min.js'),
+    ('markmap-view', 'dist/browser/index.js', 'markmap/markmap-view.js'),   # 전역 markmap — 전역 d3 위에서
 ]
 
 LICENSE_NAMES = ('LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'UNLICENSE')

@@ -113,8 +113,8 @@ flowchart LR
 
 | 키 | 기본값 | 프런트에서 변경 | 설명 |
 |---|---|---|---|
-| `version` | `2` | 불가 | 설정 파일 형식 판 (`CONFIG_VERSION`). 올리면 `_upgrade` 에 옛 판을 바꾸는 코드를 둔다 — 2: `show_titles` 를 한 번 `false` 로 (D35). 바꾼 값은 다음에 설정을 저장할 때 파일에 쓰인다 |
-| `recent` | `[]` | 불가 | 최근 연 폴더 (최대 10). 폴더를 열 때 서버가 기록 |
+| `version` | `5` | 불가 | 설정 파일 형식 판 (`CONFIG_VERSION`). 올리면 `_upgrade` 에 옛 판을 바꾸는 코드를 둔다 — 2: `show_titles` 를 한 번 `false` 로 (D35), 3: `files_view` → `files_open`, 4: 오피스 넷의 옛 기본값, 5: `clip_sort` 의 옛 기본값 name 을 한 번 time 으로 (D224). 바꾼 값은 다음에 설정을 저장할 때 파일에 쓰인다 |
+| `recent` | `[]` | 불가 | 최근에 쓴 프로젝트 폴더 (최대 20, 최신순). 폴더를 열 때와 탭을 고를 때(켤 때 되살린 탭 가운데 고른 것도) 서버가 맨 앞으로 (D223) |
 | `last_folder` | `null` | 불가 | 마지막으로 연 폴더. `tabs` 가 없는 옛 설정(v0.6 이하)이면 인자 없이 실행할 때 이 폴더를 연다 |
 | `tabs` | `[]` | 불가 | 열어 둔 프로젝트 탭(왼쪽부터 폴더 경로). 다음 실행에 되살린다. 서버가 탭을 열고 닫고 고를 때 기록. 10개까지 |
 | `active_tab` | `0` | 불가 | 선택돼 있던 탭의 순번 |
@@ -133,7 +133,8 @@ flowchart LR
 | `toc_width` | `null` | 가능 | 목차 폭(px, 160~560 — 문서 칸은 360px 이상 남김). 문서와 목차 사이 경계를 끌어 바꾸고 두 번 누르면 `null`(기본 232, D47) |
 | `csv_stats` | `true` | 가능 | CSV·엑셀 표 위의 통계 줄 — 모든 열을 한꺼번에 (표 막대의 '통계' 체크 칸, D60·D172) |
 | `table_align` | `"auto"` | 가능 | md 문서 표의 칸 맞춤 — `auto`(글 왼쪽·숫자 오른쪽·위)·`report`(보고서식 — 머리행·짧은 열 가운데, 세로 가운데). doc.js 가 그릴 때 표에 `lec-report`, 열에 `num`·`short` (설정 창 '보기', D174) |
-| `clip_sort` | `"name"` | 가능 | 사이드바 담기 탭의 근거함 차례 — `name`·`time`(마지막에 고친 것부터, D198) |
+| `clip_sort` | `"time"` | 가능 | 사이드바 리서치 탭의 리서치·근거함 차례 — `time`(마지막에 고친 것부터, D198·D224)·`name`. 설정 판 5 에서 기본이 time 으로 (옛 기본값 name 은 한 번 바꾼다) |
+| `research_mindmap` | `false` | 가능 | 리서치 지도의 마인드맵을 지도 막대 아래에 펼침 (D225 — 막대의 마인드맵 단추, 모든 지도에) |
 | `files_open` | `"docs"` | 가능 | 사이드바 파일 탭에서 펼친 묶음 — `docs`·`code`·`others`·`folder`(폴더 구조 그대로 — D169). 한 번에 하나만 (D143, 프로젝트 탭마다 `tab.side.filesOpen`). 0.92 까지의 `files_view: folder` 는 `folder` 로 옮긴다 |
 | `docs_kind` | `"all"` | 가능 | '문서' 묶음에서 펼친 하위 묶음 — `all`·`md`·`deck`·`html`·`pdf`·`work`·`marks`·`tasks` (D143) |
 | `search_docs` / `search_code` | `true` | 가능 | 전체 검색에서 찾을 곳 — 검색 칸 아래 '문서'·'코드' 버튼 (D44) |
@@ -181,7 +182,8 @@ flowchart LR
 | `POST /api/window-note` | `{p, note}` | 독립창의 '새 메모로 보내기'를 메인 창에 맡긴다 (D95) |
 | `POST /api/window-gone` | `{w}` | 독립창이 닫힌다 — 다른 창의 보낼 곳에서 뺀다 (D95) |
 | `POST /api/close` | `{p}` | 탭을 닫는다 (그 폴더의 감시를 멈춤, 그 프로젝트의 독립창도 닫음). 이미 닫혔으면 그대로. 독립창의 저장하지 않은 편집을 두기로 하면 409. `/api/state` 와 같은 형식 |
-| `POST /api/activate` | `{p}` | 선택된 탭을 알린다 (다음 실행에 되살리고, 폴더 대화상자가 그 폴더에서 시작). `{ok:true}` |
+| `POST /api/activate` | `{p}` | 선택된 탭을 알린다 (다음 실행에 되살리고, 폴더 대화상자가 그 폴더에서 시작, 최근에 쓴 프로젝트의 맨 앞으로 — D223). `{ok:true}` |
+| `GET /api/recent` | — | 최근에 쓴 프로젝트 폴더 (D223 — 최신순). 이 PC 의 드라이브에서 없어진 폴더는 뺀다 (설정에는 남김 — 네트워크 경로는 있는지 묻지 않는다, D29). `{recent: [폴더]}` — 탭 막대의 ∨·시작 화면 |
 | `POST /api/tab-move` | `{p, to}` | 프로젝트 탭을 끌어 옮긴다 (D163) — `to` 번째(0부터, 넘치면 끝)로. 다음 실행의 탭 목록도 그 차례. `/api/state` 와 같은 것 (`to` 가 정수가 아니면 400) |
 | `GET /api/tree?p=<id>&fresh=1&quick=1` | | `{root, tree, pending}` (스캔 결과 — `quick=1` 은 파일을 열지 않고 기억한 제목만으로, `pending` 은 제목을 아직 모르는 문서 수: 화면이 이름으로 먼저 그리고 보통 트리를 뒤에서 받는다, D140. 파일 노드의 `kind` 는 `markdown`·`html`). 변경 기록(`tree_seq` — 문서 외 파일의 내용 수정(touch)은 세지 않는다, D50)이 그대로면 마지막 스캔을 다시 쓴다. `fresh=1`(F5)은 새로 훑는다 |
 | `GET /api/others?p=<id>&fresh=1` | | 문서 외 파일의 트리 `{tree, count, truncated, limit}` — 파일 노드 `{type:'file', name, path, mtime, size, open}` (`open`: `default`·`editor`·`reveal`, 두 번 누르면 열리는 방법). 문서(md·트리에 보이는 html)는 빼고, 숨김·링크 규칙은 트리와 같고, 제외 폴더는 안을 훑지 않은 접힌 노드 `{type:'dir', children: null, excluded: true}` 로만 (D49 — 파일 수에 넣지 않음). 5000개(`MAX_OTHER_FILES`)에서 멈추고 `truncated`. 파일이 생기거나 지워지지 않았으면(`others_seq`) 마지막 스캔을 다시 쓴다 |

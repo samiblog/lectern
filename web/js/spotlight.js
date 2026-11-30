@@ -1418,14 +1418,16 @@ export function initSpotlight() {
     paint();
   };
   on('rendered', (pane) => { if (pane === S.pane) rebuild(); });
-  on('rows-redrawn', (el) => {   // csv 표의 정렬·거르기 (csvview.js) — 높이가 같아도 행의 차례가 바뀐다
+  const remeasure = (el) => {
     if (el !== view()) return;
     gen += 1;
     requestAnimationFrame(() => {
       place();
       drawHere();
     });
-  });
+  };
+  on('rows-redrawn', remeasure);   // csv 표의 정렬·거르기 (csvview.js) — 높이가 같아도 행의 차례가 바뀐다
+  on('view-moved', remeasure);     // 본문 위에 무엇이 들어서거나 걷혀 본문이 내려가거나 올라갔다 — 크기는 같다 (리서치 지도의 마인드맵 — D225)
   on('pane', () => {
     endDrag();
     active = false;

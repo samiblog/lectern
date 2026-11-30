@@ -1,4 +1,4 @@
-d3 — Vega(vega.min.js)·Mermaid 안에 든 d3 모듈, ECharts 안에 든 d3 코드 조각. https://github.com/d3/d3
+d3 — 리서치 지도의 마인드맵(markmap/d3.min.js 7.9.0 — D225), Vega(vega.min.js)·Mermaid 안에 든 d3 모듈, ECharts 안에 든 d3 코드 조각. https://github.com/d3/d3
 
 Copyright 2010-2023 Mike Bostock
 

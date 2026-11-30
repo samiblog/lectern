@@ -5,6 +5,7 @@ PyInstaller로 묶으면 web/ 폴더는 sys._MEIPASS(onedir에서는 _internal) 
 """
 from __future__ import annotations
 
+import ctypes
 import os
 import sys
 from pathlib import Path
@@ -65,3 +66,24 @@ def config_dir() -> Path:
     if appdata:
         return Path(appdata) / APP_NAME
     return Path.home() / '.config' / 'lectern'
+
+
+DRIVE_NO_ROOT_DIR = 1   # GetDriveTypeW — 그런 드라이브가 없다 (빼 둔 USB 등)
+DRIVE_REMOTE = 4        # 네트워크 드라이브
+
+
+def gone_local(folder: str) -> bool:
+    """이 PC 의 드라이브에 있던 폴더가 없어졌는지 (최근 연 폴더 — D223). 네트워크 경로(\\\\서버·연결한 네트워크 드라이브)는
+    묻지 않고 그대로 둔다 — 있는지 보는 것만으로 그 서버에 접속해 로그인 정보가 간다 (D29). 드라이브가 없으면(빼 둔 USB) 없어진 것"""
+    if not folder or folder.replace('/', '\\').startswith('\\\\'):
+        return False
+    drive = os.path.splitdrive(folder)[0]
+    if sys.platform == 'win32' and len(drive) == 2:
+        kernel = ctypes.WinDLL('kernel32')
+        kernel.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+        kind = kernel.GetDriveTypeW(drive + '\\')
+        if kind == DRIVE_REMOTE:
+            return False
+        if kind == DRIVE_NO_ROOT_DIR:
+            return True
+    return not os.path.isdir(folder)

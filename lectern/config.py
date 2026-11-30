@@ -19,18 +19,18 @@ from typing import Any
 from .i18n import N_, resolve, t
 from .paths import config_dir
 
-MAX_RECENT = 10
+MAX_RECENT = 20     # 최근 연 폴더 — 열린 탭은 메뉴에서 빼므로 탭(10)보다 넉넉히 (D223)
 MAX_PROJECTS = 20     # 마지막 위치를 기억하는 프로젝트 수
 MAX_POSITIONS = 100   # 프로젝트마다 스크롤 위치를 기억하는 문서 수
 MAX_DOC_TABS = 40     # 프로젝트 탭마다 여는 문서 탭 수 (D64·D67·D140 — 화면의 doctabs.js MAX_DOCS 와 같게)
-MAX_TABS = 10         # 한 번에 여는 프로젝트 탭 수 (최근 폴더 수와 같게)
+MAX_TABS = 10         # 한 번에 여는 프로젝트 탭 수
 
-CONFIG_VERSION = 4   # 설정 형식 판. 올리면 _upgrade 에 옛 판을 바꾸는 코드를 둔다
+CONFIG_VERSION = 5   # 설정 형식 판. 올리면 _upgrade 에 옛 판을 바꾸는 코드를 둔다
 TERM_FONT = (10, 24)   # 터미널 글자 크기(px)의 범위 (D130 — 화면 terminal.js 의 TERM_FONT 와 같게)
 
 DEFAULTS: dict[str, Any] = {
     'version': CONFIG_VERSION,
-    'recent': [],            # 최근 연 프로젝트 폴더 (최신순)
+    'recent': [],            # 최근에 쓴 프로젝트 폴더 (최신순 — 열거나 탭을 고를 때 맨 앞으로, D223)
     'last_folder': None,     # 마지막으로 연 폴더 (tabs 가 없던 옛 설정이면 이 폴더를 연다)
     'tabs': [],              # 열어 둔 프로젝트 탭 (왼쪽부터). 다음 실행에 되살린다 (서버가 기록)
     'active_tab': 0,         # 선택돼 있던 탭의 순번
@@ -55,7 +55,8 @@ DEFAULTS: dict[str, Any] = {
     'sidebar_width': None,   # 사이드바 폭(px, 200~480). None 이면 기본 폭
     'toc_width': None,       # 목차 폭(px, 160~560). None 이면 기본 폭 — 경계를 끌어 바꾸고 두 번 누르면 기본 (D47)
     'side_sort': 'name',     # 사이드바 목록의 차례: name | time | type (D97 — 폴더가 먼저)
-    'clip_sort': 'name',     # 사이드바 '담기' 탭의 근거함 차례: name | time (마지막에 고친 것부터 — D198)
+    'clip_sort': 'time',     # 사이드바 '리서치' 탭의 리서치·근거함 차례: time (마지막에 고친 것부터 — D198·D224) | name
+    'research_mindmap': False,   # 리서치 지도의 마인드맵을 막대 아래에 펼침 (D225 — 모든 지도에)
     'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
     'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
     'doc_kinds': [],         # '문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp (D206 — 기본은 없음: '문서' 에는 md·html 만, 나머지는 '자료'. D202·D204)
@@ -119,7 +120,7 @@ DOCS_KINDS = ('all', 'md', 'deck', 'html', 'pdf', 'marks', 'tasks', 'word', 'ppt
 # 프런트엔드(POST /api/config)에서 바꿀 수 있는 키. 나머지는 config.json 직접 편집.
 # recent·last_folder·tabs·active_tab·projects 는 서버가 기록한다 (add_recent, set_tabs, remember_position).
 CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'recent_templates', 'recent_puts', 'recent_chars', 'settings_section', 'recent_md_styles', 'theme_groups', 'diagram_style', 'diagram_colors', 'font_scale', 'doc_width', 'line_numbers', 'show_titles', 'sidebar_visible', 'sidebar_width', 'toc_width', 'toc_visible', 'math',
-                         'external_images', 'restore_last', 'expand_first_level', 'side_sort', 'clip_sort', 'files_open', 'docs_kind', 'doc_kinds', 'work_kind', 'others_kind',
+                         'external_images', 'restore_last', 'expand_first_level', 'side_sort', 'clip_sort', 'research_mindmap', 'files_open', 'docs_kind', 'doc_kinds', 'work_kind', 'others_kind',
                          'terminal_width', 'terminal_height', 'terminal_position',
                          'terminal_follow_style', 'terminal_font_size', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
                          'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
@@ -208,6 +209,9 @@ def _upgrade(data: dict[str, Any], loaded: dict[str, Any] | None = None) -> None
     if data['version'] < 4 and (loaded or {}).get('doc_kinds') == ['word', 'ppt', 'excel', 'hwp']:
         # v0.109.0 (D206): 오피스 넷은 기본으로 '자료' 에 — 앱은 저장할 때 기본값도 적으므로 옛 기본값 그대로면 새 기본값으로 (고쳐 둔 것은 그대로)
         data['doc_kinds'] = []
+    if data['version'] < 5 and (loaded or {}).get('clip_sort') == 'name':
+        # v0.116.0 (D224): 리서치 탭은 최근에 고친 리서치부터 — 앱은 저장할 때 기본값도 적으므로 옛 기본값(name)이면 새 기본값으로 한 번
+        data['clip_sort'] = 'time'
     data['version'] = max(data['version'], CONFIG_VERSION)
 
 

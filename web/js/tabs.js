@@ -157,16 +157,29 @@ function loadTab(tab) {
 /** 탭이 첫 화면까지 그려졌는지 보고, 아니면 그린다 (F5 — 처음 열 때 실패한 탭) */
 export const ensureLoaded = (tab) => (tab.loaded ? Promise.resolve() : loadTab(tab));
 
-function showWelcome() {
+/** 최근에 쓴 프로젝트 폴더 (D223 — 최신순, 이 PC 의 드라이브에서 없어진 것은 서버가 뺀다). 받지 못하면 설정에 든 목록 */
+async function recentFolders() {
+  try {
+    return (await getJSON('/api/recent')).recent || [];
+  } catch {
+    return S.config.recent || [];
+  }
+}
+
+const WELCOME_RECENT = 8;   // 시작 화면의 최근 폴더 수
+const MENU_RECENT = 10;     // ∨ 메뉴의 최근 폴더 수 (열린 탭은 빼고)
+
+async function showWelcome() {
   const pane = homePane();
-  const recent = (S.config.recent || []).slice(0, 8);
+  const recent = (await recentFolders()).slice(0, WELCOME_RECENT);
+  if (S.tab) return;   // 받는 사이 탭이 열렸다
   pane.view.className = 'welcome';
   setHtml(pane.view, html`<h1>${t('프로젝트 폴더를 여세요')}</h1>
     <p>${t('폴더 안의 Markdown·HTML 문서를 트리와 개요로 정리해 보여 줍니다. 폴더마다 탭으로 열려 여러 프로젝트를 오가며 볼 수 있습니다. 숨김 파일과 node_modules 같은 폴더는 제외합니다.')}</p>
     <p class="welcome-acts"><button type="button" class="primary" data-act="open">${t('폴더 열기')}</button>
       ${S.samples ? html`<button type="button" class="text-btn" data-act="samples" title="${t('Lectern 둘러보기와 문서 쓰는 법이 든 예제 프로젝트 — {path}', { path: S.samples })}">${t('예제 열기')}</button>` : ''}
       <button type="button" class="text-btn" data-act="help">${t('사용설명서')}<kbd>F1</kbd></button></p>
-    ${recent.length ? html`<h2>${t('최근 연 폴더')}</h2><ul>${recent.map((p) => html`<li><button type="button" data-path="${p}">
+    ${recent.length ? html`<h2>${t('최근에 쓴 프로젝트')}</h2><ul>${recent.map((p) => html`<li><button type="button" data-path="${p}">
       <span class="t">${folderName(p)}</span><span class="p">${p}</span></button></li>`)}</ul>` : ''}`);
   setToc(pane, null);
   setStatus({ path: '', info: '' }, pane);
@@ -425,14 +438,16 @@ function tabMenu(tab) {
   return items;
 }
 
-function recentMenu(e) {
-  const recent = S.config.recent || [];
+/** 탭 막대의 ∨ — 닫아 둔 프로젝트를 최근에 쓴 차례로 (D223 — 열린 탭은 탭 막대에 있으니 뺀다). 열 때마다 서버에서 새로 받는다:
+ *  다른 실행(탐색기 우클릭)이 연 폴더도, 다른 탭을 고른 것도 차례에 든다 */
+async function recentMenu(e) {
   const r = e.currentTarget.getBoundingClientRect();
-  const items = recent.length
-    ? recent.map((p) => ({
-      label: folderName(p), hint: S.tabs.some((tb) => samePath(tb.root, p)) ? t('{path} (열린 탭)', { path: p }) : p, action: () => openFolder(p),
-    }))
-    : [{ label: t('최근 연 폴더가 없습니다'), action: () => {} }];
+  const recent = await recentFolders();
+  const closed = recent.filter((p) => !S.tabs.some((tb) => samePath(tb.root, p))).slice(0, MENU_RECENT);
+  /** @type {MenuItem[]} */
+  const items = closed.length
+    ? [{ header: t('최근에 쓴 프로젝트') }, ...closed.map((p) => ({ label: folderName(p), hint: p, action: () => openFolder(p) }))]
+    : [{ label: recent.length ? t('닫아 둔 최근 프로젝트가 없습니다') : t('최근 연 폴더가 없습니다'), action: () => {} }];
   items.push('-', { label: t('다른 폴더 열기…'), hint: 'Ctrl+O', action: chooseAndOpen });
   if (S.samples) items.push({ label: t('예제 열기'), tip: t('Lectern 둘러보기·문서 쓰는 법'), action: openSamples });
   showMenu(r.left, r.bottom + 4, items);

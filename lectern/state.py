@@ -249,6 +249,8 @@ class AppState:
         if chosen is None:
             chosen = next((p for p in opened if p), None)
         self.active = chosen.id if chosen else None
+        if chosen:
+            self.config.add_recent(str(chosen.root))   # 켜자마자 쓰는 프로젝트 — 최근에 쓴 차례의 맨 앞 (D223)
 
     def close_tab(self, pid: str) -> bool:
         """탭을 닫는다 (감시를 멈춘다). 선택된 탭이었으면 그 오른쪽(없으면 왼쪽) 탭이 선택된다."""
@@ -288,12 +290,16 @@ class AppState:
         return True
 
     def activate(self, pid: str) -> bool:
-        if pid not in self.projects:
+        """사람이 탭을 골랐다 — 다음 실행에 되살릴 탭, 그리고 최근에 쓴 프로젝트의 맨 앞 (D223 — 연 때만 적으면
+        열어 둔 채 쓰는 프로젝트는 처음 연 자리에 머문다)"""
+        project = self.projects.get(pid)
+        if project is None:
             return False
         if self.active != pid:
             self.active = pid
             self.remember_tabs()
             self._tell_active()
+            self.config.add_recent(str(project.root))
         return True
 
     def notify(self, text: str) -> None:

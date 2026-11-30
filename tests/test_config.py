@@ -151,15 +151,15 @@ def test_tree_shows_file_names_from_version_2(tmp_path):
     from lectern.config import CONFIG_VERSION
 
     path = tmp_path / 'config.json'
-    assert Config(path).get('show_titles') is False and CONFIG_VERSION == 4      # 새로 깔면 파일 이름
+    assert Config(path).get('show_titles') is False and CONFIG_VERSION == 5      # 새로 깔면 파일 이름
     # 옛 판(1)의 파일은 기본값도 함께 적혀 있어 show_titles: true 가 사용자가 고른 것인지 알 수 없다 — 한 번 파일 이름으로
     path.write_text(json.dumps({'version': 1, 'show_titles': True, 'theme': 'nord'}), encoding='utf-8')
     cfg = Config(path)
-    assert cfg.get('show_titles') is False and cfg.get('version') == 4 and cfg.get('theme') == 'nord' and cfg.load_error is None
+    assert cfg.get('show_titles') is False and cfg.get('version') == 5 and cfg.get('theme') == 'nord' and cfg.load_error is None
     assert json.loads(path.read_text(encoding='utf-8'))['version'] == 1          # 파일은 다음에 저장할 때 바뀐다
     cfg.update_client({'show_titles': True})                                     # 그 뒤에 다시 켜면 그대로 남는다
     saved = json.loads(path.read_text(encoding='utf-8'))
-    assert saved['version'] == 4 and saved['show_titles'] is True and Config(path).get('show_titles') is True
+    assert saved['version'] == 5 and saved['show_titles'] is True and Config(path).get('show_titles') is True
 
 
 def test_others_layout_settings(tmp_path):
@@ -300,3 +300,15 @@ def test_save_retries_while_another_program_holds_the_file(tmp_path, monkeypatch
     cfg.update_client({'diagram_colors': 6})
     assert len(tries) == 3
     assert json.loads(path.read_text(encoding='utf-8'))['diagram_colors'] == 6
+
+
+def test_research_tab_recent_first_from_version_5(tmp_path):
+    """D224: 리서치 탭은 최근에 고친 리서치부터 — 옛 판(4)의 파일에 적힌 기본값 name 은 한 번 time 으로, 그 뒤에 고른 name 은 그대로"""
+    path = tmp_path / 'config.json'
+    assert Config(path).get('clip_sort') == 'time' and Config(path).get('research_mindmap') is False
+    path.write_text(json.dumps({'version': 4, 'clip_sort': 'name'}), encoding='utf-8')
+    cfg = Config(path)
+    assert cfg.get('clip_sort') == 'time'
+    cfg.update_client({'clip_sort': 'name', 'research_mindmap': True})
+    again = Config(path)
+    assert again.get('clip_sort') == 'name' and again.get('research_mindmap') is True and again.get('version') == 5

@@ -17,5 +17,7 @@
   "@viz-js/viz": "3.31.0",
   "plotly.js-dist-min": "4.1.2",
   "impress.js": "2.0.0",
-  "pdfjs-dist": "6.5.438"
+  "pdfjs-dist": "6.5.438",
+  "d3": "7.9.0",
+  "markmap-view": "0.18.12"
 }

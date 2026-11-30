@@ -109,7 +109,7 @@ try:
         page.reload()
         page.wait_for_selector('#lec-tree .row.file', state='attached', timeout=30000)
         check('다시 켜도 Word 만 문서에', until(page, lambda: page.evaluate(KINDS) == ['all', 'md', 'html', 'word']), page.evaluate(KINDS))
-        check('설정 파일의 판은 4', json.loads((config / 'config.json').read_text(encoding='utf-8')).get('version') == 4)
+        check('설정 파일의 판은 지금 판 (5 — D224)', json.loads((config / 'config.json').read_text(encoding='utf-8')).get('version') == 5)
         check('화면 스크립트 오류 없음', not errors, errors[:5])
         b.close()
 except Exception:   # noqa: BLE001

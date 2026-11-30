@@ -559,10 +559,12 @@ export function closeManual(opts = null) {
 
 export const toggleManual = () => (closeManual({ user: true }) || showManual());
 
-/** 사용설명서를 보인다 (F1·명령 찾기·단축키 표의 설명서) — 따로 창이 기본 (D181). 프로젝트가 없거나(창은 프로젝트에 속한다) 창을 열지 못하면 이 창에 덮어서 */
-export async function showManual() {
-  if (!helpWindow && refWindows() && S.tab && await manualToWindow(null, { quiet: true })) return true;
-  await openManual();
+/** 사용설명서를 보인다 (F1·명령 찾기·단축키 표의 설명서) — 따로 창이 기본 (D181). 프로젝트가 없거나(창은 프로젝트에 속한다) 창을 열지 못하면 이 창에 덮어서.
+ * at: {file, anchor} — 열 문서 (리서치 탭의 '사용설명서 — 리서치 지도' 등, 없으면 읽던 곳) */
+export async function showManual(at = null) {
+  const where = at?.file ? at : null;
+  if (!helpWindow && refWindows() && S.tab && await manualToWindow(where, { quiet: true })) return true;
+  await openManual({ hash: where ? `#${where.file}${where.anchor || ''}` : '' });
   return true;
 }
 
@@ -632,6 +634,7 @@ export function initHelp() {
       setTimeout(() => openManual({ hash: solo.start.hash || '' }), 0);
     });
   }
+  on('manual-at', (at) => showManual(at));   // 그 문서를 펴서 (리서치 탭의 '사용설명서 — 리서치 지도' — D224)
   $('#lec-help-ver').textContent = document.querySelector('meta[name="lec-version"]')?.content || '';
   $('#lec-btn-help').addEventListener('click', toggleShortcuts);
   $('#lec-keys-close').addEventListener('click', closeShortcuts);

@@ -238,6 +238,38 @@ def test_open_records_recent_and_tabs(client, project):
     assert cfg['tabs'] == [str(project)] and cfg['active_tab'] == 0
 
 
+def test_recent_follows_picked_tab(client, state, project, other, pid, tmp_path):
+    """최근에 쓴 프로젝트 (D223): 탭을 고르면 그 폴더가 맨 앞 — 연 때만 적으면 열어 둔 채 쓰는 프로젝트가 처음 연 자리에 머문다.
+    /api/recent 는 이 PC 의 드라이브에서 없어진 폴더를 빼고(설정에는 남김), 네트워크 경로는 있는지 묻지 않는다"""
+    second = client.post('/api/open', json={'path': str(other)}).get_json()['opened']
+    recent = lambda: client.get('/api/recent').get_json()['recent']
+    assert recent()[:2] == [str(other), str(project)]
+    client.post('/api/activate', json={'p': pid})
+    assert recent()[:2] == [str(project), str(other)]
+    client.post('/api/activate', json={'p': pid})         # 이미 고른 탭 — 차례 그대로, 설정도 쓰지 않는다
+    assert recent()[:2] == [str(project), str(other)]
+    client.post('/api/activate', json={'p': second})
+    assert recent()[:2] == [str(other), str(project)]
+    gone = tmp_path / '지운 폴더'
+    gone.mkdir()
+    state.config.add_recent(str(gone))
+    state.config.add_recent(r'\\server-that-does-not-exist\share\proj')
+    gone.rmdir()
+    assert recent()[:3] == [r'\\server-that-does-not-exist\share\proj', str(other), str(project)]
+    assert str(gone) in state.config.get('recent')     # 설정에는 남는다 — 드라이브를 다시 꽂으면 다시 보인다
+    for i in range(25):
+        state.config.add_recent(str(tmp_path / f'p{i}'))
+    assert len(state.config.get('recent')) == 20
+
+
+def test_gone_local_never_touches_network_paths(monkeypatch):
+    touched = []
+    monkeypatch.setattr(paths.os.path, 'isdir', lambda p: touched.append(p) or False)
+    assert paths.gone_local(r'\\srv\share\x') is False and paths.gone_local('//srv/share/x') is False
+    assert touched == []
+    assert paths.gone_local('') is False
+
+
 def test_tabs_open_activate_close(client, state, project, other, pid):
     r = client.post('/api/open', json={'path': str(other)}).get_json()
     second = r['opened']
@@ -483,7 +515,7 @@ def test_startup_restores_tabs(project, other, tmp_path):
         lectern_app.open_initial(st, None)
         # 없어진 폴더는 건너뛰고, 선택돼 있던 탭(순번 2 = other)을 고른다
         assert [p.root for p in st.projects.values()] == [project, other] and st.active_project.root == other
-        assert cfg.get('recent') == []                    # 되살리기는 최근 폴더 순서를 바꾸지 않는다
+        assert cfg.get('recent') == [str(other)]          # 되살린 탭 가운데 고른 것만 최근에 쓴 차례의 맨 앞으로 (D223)
         lectern_app.open_folder(st, str(project))         # 이미 열린 폴더를 인자로 주면 그 탭을 고른다
         assert len(st.projects) == 2 and st.active_project.root == project
         lectern_app.open_folder(st, str(tmp_path / 'gone'))

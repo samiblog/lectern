@@ -24,7 +24,7 @@ from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import MARKS_READ, marks_of
 from .i18n import t
-from .paths import skills_dir, web_dir
+from .paths import gone_local, skills_dir, web_dir
 from .scanner import MAX_DIR_ENTRIES, MAX_HIDDEN, MAX_OTHER_FILES, list_all, list_folders, doc_kind, in_excluded, is_code, iter_files, list_dir, resolve_inside, scan_hidden
 from .search import MAX_QUERY, search
 from .state import AppState, Project, TooManyTabs
@@ -290,6 +290,11 @@ def create_app(state: AppState) -> Flask:
         project = project_of(body().get('p'))
         state.activate(project.id)
         return jsonify(ok=True)
+
+    @app.get('/api/recent')
+    def api_recent() -> Any:
+        """최근에 쓴 프로젝트 폴더 (D223 — 최신순, 탭 막대의 ∨·시작 화면). 이 PC 의 드라이브에서 없어진 폴더는 뺀다 (설정에는 남는다)"""
+        return jsonify(recent=[f for f in state.config.get('recent') or [] if isinstance(f, str) and not gone_local(f)])
 
     @app.get('/api/tree')
     def api_tree() -> Any:

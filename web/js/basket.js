@@ -29,6 +29,7 @@ import { $, $$, toast, copyText, docUrl, isMd, isHtml, basename, dirname, timeAg
 import { t } from './i18n.js';
 import { aiCli, aiName } from './aitool.js';
 import { sendRowKey, labelOf } from './tree.js';
+import { renderStart, focusStart } from './researchstart.js';
 
 let seq = 0;
 
@@ -146,7 +147,10 @@ function shownBoxes(st, list = st.boxes, all = false) {
  * 지도는 research.js 가 읽어 둔 것 (`tab.research`). 거르기는 리서치의 이름·질문이나 근거함·조각에 맞는 것만 */
 function groupsOf(tab, st) {
   const words = $('#lec-basket-filter').value.toLowerCase().split(/\s+/).filter(Boolean);
-  const maps = (tab.research?.maps || []).filter((m) => !m.error).sort((a, b) => natCompare(mapName(a), mapName(b)));
+  // 차례 (D224): 최근 순이면 지도나 그 근거함을 마지막에 고친 때부터 — '최근 리서치', 이름순이면 이름
+  const when = (m) => Math.max(m.mtime || 0, ...boxesOf(tab, m.path).map((b) => b.mtime || 0));
+  const maps = (tab.research?.maps || []).filter((m) => !m.error)
+    .sort((a, b) => (S.config.clip_sort === 'name' ? 0 : when(b) - when(a)) || natCompare(mapName(a), mapName(b)));
   const known = new Set(maps.map((m) => m.path));
   const groups = maps.map((m) => ({ key: `r:${m.path}`, map: m, boxes: boxesOf(tab, m.path) }));
   groups.push({ key: 'r:', map: null, boxes: [...boxesOf(tab, '', known), ...st.boxes.filter((b) => b.error)] });
@@ -276,19 +280,20 @@ function render() {
   $('#lec-basket-new').disabled = !tab;
   const sort = $('#lec-basket-sort');
   sort.textContent = S.config.clip_sort === 'time' ? t('최근 순') : t('이름순');
-  sort.title = S.config.clip_sort === 'time' ? t('누르면 이름순으로') : t('누르면 마지막에 고친 근거함부터');
+  sort.title = S.config.clip_sort === 'time' ? t('누르면 이름순으로') : t('누르면 마지막에 고친 리서치·근거함부터');
   const undo = st?.undo && boxOf(tab, st.undo.file);
   $('#lec-basket-undo').hidden = !undo;
   if (undo) $('#lec-basket-undo span').textContent = t('{n}개를 뺐습니다', { n: st.undo.entries.length });
   let info = '';
   if (!tab) info = t('먼저 폴더를 여세요');
   else if (st.error) info = t('근거함을 읽지 못했습니다: {error}', { error: st.error });
-  else if (!st.boxes.length && !groups.length) info = t("담은 것이 없습니다. 문서의 절·표·그림·차트 등을 우클릭해 '담기'를 고르거나 Alt+C 를 누르세요");
-  else if (!groups.length) info = t('맞는 근거함이 없습니다');
+  else if (!st.boxes.length && !groups.length) info = '';   // 리서치도 담은 것도 없다 — 아래 '새 리서치' 칸이 할 일을 보인다 (D224)
+  else if (!groups.length) info = t('맞는 리서치·근거함이 없습니다');
   else if (st.memory) info = t('보기만 하는 프로젝트라 담은 것을 저장하지 않습니다 — 앱을 끄면 비워집니다');
   else if (editing) info = t("편집 중: {path} — 근거함을 펼쳐 조각의 '보내기'를 누르면 커서 자리로", { path: editing.path });
   $('#lec-basket-info').textContent = info;
   $('#lec-basket-info').hidden = !info;
+  renderStart(tab, groups.some((g) => g.map) || !!tab?.research?.maps?.some((m) => !m.error));
 }
 
 function setOpen(box, open) {
@@ -746,7 +751,12 @@ export function initBasket() {
   on('view', () => { if (!$('#lec-basket').hidden) render(); });   // 보고 있는 근거함
   on('tree', () => { if (!$('#lec-basket').hidden) render(); });   // 원래 문서가 바뀌었는지
   $('#lec-basket-undo button').addEventListener('click', () => undoRemove(S.tab));
-  $('#lec-basket-new').addEventListener('click', () => askBox(curBox(S.tab)?.research || ''));   // 지금 리서치의 근거함으로 (D220)
+  $('#lec-basket-new').addEventListener('click', (e) => {   // 새 리서치·새 근거함 (D224 — 리서치 탭의 + 가 근거함만 만들면 새 리서치로 읽힌다)
+    const r = /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect();
+    showMenu(r.left, r.bottom + 2, [
+      { label: t('새 리서치…'), tip: t('질문을 적고 {ai} 에 시작 요청하거나 빈 지도로 시작합니다', { ai: aiName() }), action: () => focusStart() },
+      { label: t('새 근거함…'), tip: t('지금 리서치의 근거함을 하나 더 — 리서치가 없으면 분류 전에'), action: () => askBox(curBox(S.tab)?.research || '') }]);
+  });
   const name = /** @type {HTMLInputElement} */ ($('#lec-basket-name'));
   name.addEventListener('keydown', async (e) => {
     if (e.key === 'Escape') {

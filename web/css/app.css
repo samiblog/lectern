@@ -992,6 +992,21 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 #lec-present.pr-idle .pr-bar { opacity: 0; }
 
 #lec-basket { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#lec-basket-list { flex: 0 1 auto; padding-bottom: 8px; }
+/* 새 리서치 (researchstart.js, D224): 목록 바로 아래 — 목록이 길면 목록이 스크롤되고 이 칸은 남는다. 리서치가 없으면(.first) 세 단계까지 */
+.rs-start { flex: none; margin: 4px 10px 12px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: color-mix(in srgb, var(--ui-hover) 35%, var(--ui-bg)); font-size: 12.5px; color: var(--ui-fg); }
+.rs-start h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+.rs-start label { display: block; margin-bottom: 4px; color: var(--ui-muted); }
+.rs-start textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; padding: 6px 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; font-size: 13px; }
+.rs-start textarea:focus { outline: none; border-color: var(--ui-accent); }
+.rs-start-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.rs-start-acts .primary { height: 28px; padding: 0 12px; font-size: 12.5px; }
+.rs-start-acts button:disabled { opacity: .5; cursor: default; }
+.rs-steps { margin: 10px 0 0; padding-left: 18px; color: var(--ui-muted); line-height: 1.55; }
+.rs-steps li { margin: 2px 0; }
+.rs-start-links { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 8px 0 0; color: var(--ui-faint); }
+.rs-start-links .text-btn { height: auto; padding: 0; border: 0; background: none; color: var(--ui-accent); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.rs-start.first { margin-top: 10px; }
 /* 담기함의 목록 (basket.js — D197·D198): 문서 행과 같은 줄. ● 는 지금 담기함, 다른 줄은 마우스를 올리면 ○ */
 #lec-basket .side-filter { flex: none; }
 #lec-basket-sort { flex: none; width: auto; padding: 0 8px; font-size: 12px; }
@@ -1724,9 +1739,29 @@ button.primary:hover { filter: brightness(1.08); }
 button.rs-gap { cursor: pointer; }
 button.rs-gap:hover { color: var(--ui-fg); text-decoration: underline; }
 .rs-gap.missing { color: var(--ui-danger); background: color-mix(in srgb, var(--ui-danger) 12%, transparent); }
-.rs-gap.newer, .rs-gap.unlinked, .rs-gap.criteria, .rs-gap.question { color: var(--ui-fresh); background: color-mix(in srgb, var(--ui-fresh) 12%, transparent); }
-@media print { .rs-bar { display: none !important; } }
-@media (max-width: 900px) { .rs-bar { margin: 10px 12px 0; } }
+.rs-gap.newer, .rs-gap.unlinked, .rs-gap.criteria, .rs-gap.subq, .rs-gap.question { color: var(--ui-fresh); background: color-mix(in srgb, var(--ui-fresh) 12%, transparent); }
+.rs-mm-btn[aria-pressed="true"] { color: var(--ui-accent); font-weight: 650; }
+/* 마인드맵 (mindmap.js, D225): 막대 아래 — 폭은 막대와 같게, 높이는 창에 맞춰. 글자·연결·동그라미 색은 문서 스타일을 따른다 */
+.rs-mm { max-width: calc(var(--md-width, 860px) * var(--md-scale, 1) * var(--md-wide, 1)); margin: 6px auto 0; border: 1px solid var(--ui-border); border-radius: 8px;
+  background: var(--md-bg, var(--ui-bg)); box-sizing: border-box; display: flex; flex-direction: column; height: clamp(260px, 58vh, 620px); overflow: hidden; }
+.rs-mm-tools { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--ui-border); font-family: var(--ui-font); font-size: 12px; color: var(--ui-muted); flex: none; }
+.rs-mm-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-mm-bad { color: var(--ui-danger); }
+.rs-mm-svg { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; }
+.rs-mm-svg:active { cursor: grabbing; }
+.rs-mm svg.markmap { --markmap-text-color: var(--md-fg, var(--ui-fg)); --markmap-a-color: var(--md-link, var(--ui-accent)); --markmap-a-hover-color: var(--md-link, var(--ui-accent));
+  --markmap-circle-open-bg: var(--md-bg, var(--ui-bg)); --markmap-font: 400 13.5px/19px var(--ui-font); --markmap-highlight-node-bg: color-mix(in srgb, var(--ui-accent) 18%, transparent); }
+.rs-mm .mm-root { font-weight: 700; font-size: 15px; }
+.rs-mm .mm-head { font-weight: 650; }
+.rs-mm .mm-text { color: var(--ui-muted); }
+.rs-mm [data-line] { cursor: pointer; }
+.rs-mm a.mm-link { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; }
+.rs-mm a.mm-missing { color: var(--ui-danger); text-decoration-style: dashed; }
+.rs-mm .mm-gap { color: var(--ui-fresh); }
+.rs-mm .mm-void { color: var(--ui-muted); }
+.rs-mm .mm-empty { color: var(--ui-faint); font-size: 12px; }
+@media print { .rs-bar, .rs-mm { display: none !important; } }
+@media (max-width: 900px) { .rs-bar { margin: 10px 12px 0; } .rs-mm { margin: 6px 12px 0; } }
 
 /* 한 일 (activity.js, D218): 문서 탭 하나에 날짜별로 — 머리·막대는 모아 보기(.parts-*)의 것을 함께 쓴다 */
 .act-view { max-width: 1040px; margin: 0 auto; padding: 26px 40px 96px; color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); font-size: 13px; }

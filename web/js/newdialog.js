@@ -3,6 +3,7 @@
 // md 문서는 제목과 스타일을 정해 만들고 md 문서 화면에서 바로 쓴다 (편집 모드로 가지 않는다). 제목의 처음 값은 '새 문서'(있으면 번호를 붙여),
 // 스타일의 처음 값은 가장 최근에 쓴 것이다. 제목이 파일 이름이 된다. 번호가 있는 스타일은 보기 머리글 두 줄을 넣는다 (D107).
 // Lectern 슬라이드를 고르면 만들기 다음에 첫 장의 템플릿 갤러리가 뜬다 (D101).
+// 리서치 지도(D224)는 사이드바 리서치 탭의 '빈 지도로 시작' 에서만 — 제목의 처음 값은 적은 질문, 머리 설정과 권하는 절 제목으로 만든다.
 // 코드·자료 파일은 이름(확장자까지)을 정해 빈 파일을 만들고 편집 모드로 연다 (POST /api/new-file — 서버가 확장자를 거른다). 코드의 확장자는 처음에
 // 그 프로젝트에 가장 많은 것. CSV 는 서버가 UTF-8 BOM 을 붙이고, CSV·TSV 는 '머리행'을 적으면 첫 줄로 넣는다.
 // 폴더는 만든 뒤 창을 닫지 않고 그 폴더 안에 만들 것을 정하게 한다 — 빈 폴더는 트리에 나오지 않는다 (D114).
@@ -23,13 +24,14 @@ import { askText } from './putmenu.js';
 
 export const KINDS = ['md', 'deck', 'code', 'data', 'folder'];
 /** 사이드바 묶음마다 만드는 것 (D177) — 문서는 문서만, 코드는 코드만, 자료는 자료만. 폴더는 '폴더' 묶음에서만 (D203) */
-export const SECTION_KINDS = { docs: ['md', 'deck'], code: ['code'], others: ['data'], folder: KINDS };
+export const SECTION_KINDS = { docs: ['md', 'deck'], code: ['code'], others: ['data'], folder: KINDS, research: ['research'] };
 /** 묶음 밖에서 여는 만들기 (Ctrl+N·문서 탭 줄의 +·문서 열기·프로젝트 탭) — 폴더는 빼고 (D203) */
 const GENERAL_KINDS = ['md', 'deck', 'code', 'data'];
+const RESEARCH_DIRS = ['research', '리서치', 'Research'];   // i18n-ok — 새 리서치 지도를 둘 폴더 이름 (있으면)
 // 서버 editing.NEW_CODE_SKIP — 문서로 보는 html, 빈 파일로는 열리지 않는 ipynb, 도구가 만드는 lock
 const CODE_SKIP = new Set(['html', 'htm', 'ipynb', 'lock']);
 
-/** @type {{tab: any, kind: string, kinds: string[], main: string, mine: any[], items: any[], sel: number, folders: string[], touched: boolean, ext: string} | null} */
+/** @type {{tab: any, kind: string, kinds: string[], main: string, mine: any[], items: any[], sel: number, folders: string[], touched: boolean, ext: string, question: string} | null} */
 let asked = null;
 
 const box = () => $('#lec-newdoc');
@@ -37,7 +39,7 @@ const title = () => $('#lec-newdoc-title');
 const list = () => $('#lec-newdoc-list');
 const where = () => $('#lec-newdoc-folder');
 const header = () => $('#lec-newdoc-header');
-const isDoc = (kind) => kind === 'md' || kind === 'deck';
+const isDoc = (kind) => kind === 'md' || kind === 'deck' || kind === 'research';
 const extOf = (name) => (name.lastIndexOf('.') > 0 ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '');
 const codeExt = (ext) => !!ext && isCode(`x.${ext}`) && !CODE_SKIP.has(ext);
 const dataExt = (ext) => DATA_EDIT_EXT.has(ext);
@@ -70,12 +72,23 @@ function usualCodeExt() {
 
 /** 종류마다 이름의 처음 값 — 고른 폴더에 없는 이름 ('새 파일.py', '새 자료.csv', '새 폴더' — 있으면 번호를 붙여) */
 function guessName(kind, dir) {
+  if (kind === 'research') return researchTitle(dir);
   if (isDoc(kind)) return guessTitle(dir);
   const base = kind === 'folder' ? t('새 폴더') : kind === 'data' ? t('새 자료') : t('새 파일');
   const ext = kind === 'code' ? `.${asked.ext}` : kind === 'data' ? '.csv' : '';
   for (let n = 1; ; n += 1) {
     const name = `${base}${n > 1 ? ` ${n}` : ''}${ext}`;
     if (!known(`${dir ? `${dir}/` : ''}${name}`)) return name;
+  }
+}
+
+/** 리서치 지도의 제목 — 적은 질문(끝의 물음표는 떼고), 없으면 '새 리서치'. 같은 이름의 문서가 있으면 번호를 붙여 */
+function researchTitle(dir) {
+  const q = fileName((asked?.question || '').replace(/[?？]+$/, '')).slice(0, 60).trim();
+  const base = q || t('새 리서치');
+  for (let n = 1; ; n += 1) {
+    const name = `${base}${n > 1 ? ` ${n}` : ''}`;
+    if (!known(`${dir ? `${dir}/` : ''}${name}.md`)) return name;
   }
 }
 
@@ -126,10 +139,15 @@ function setMsg(text, ok = false) {
 function headOf(kind) {
   if (kind === 'code') return t('새 코드 파일 만들기');
   if (kind === 'data') return t('새 자료 파일 만들기');
+  if (kind === 'research') return t('새 리서치 지도 만들기');
   return kind === 'folder' ? t('새 폴더 만들기') : t('새 문서 만들기');
 }
 
 function hintOf(kind) {
+  if (kind === 'research') {
+    return asked?.question ? t('질문: {q} — 머리 설정과 질문 절에 들어갑니다. 평가 기준·하위 질문·답은 비워 두고, 지도 막대의 요청으로 채웁니다', { q: asked.question })
+      : t('질문 없이 만듭니다 — 머리 설정의 question 에 나중에 적습니다. 평가 기준·하위 질문·답은 비워 둡니다');
+  }
   if (kind === 'code') return t('확장자로 형식을 정합니다 — .py · .js · .ts · .json · .yaml · .sql · .r 등. 빈 파일을 만들어 편집 모드로 엽니다');
   if (kind === 'data') return t('.csv · .tsv · .txt — 빈 파일을 만들어 편집 모드로 엽니다. CSV 는 한국어 엑셀이 바로 열 수 있게 UTF-8 BOM 을 붙입니다');
   if (kind === 'folder') return t("빈 폴더는 '폴더' 묶음에만 보입니다 — 만든 뒤 그 안에 만들 것을 정합니다");
@@ -138,6 +156,7 @@ function hintOf(kind) {
 
 function draw() {
   const { kind } = asked;
+  $('#lec-newdoc .mdstyle-kinds').hidden = kind === 'research';   // 리서치 지도는 종류를 고르지 않는다
   for (const b of $$('#lec-newdoc .mdstyle-kinds button')) {
     const on = b.dataset.kind === kind;
     b.hidden = !asked.kinds.includes(b.dataset.kind);
@@ -184,16 +203,17 @@ function pick(i) {
  * 만들기 창을 연다. dir: 만들 폴더 (null 이면 지금 보는 문서·폴더 개요의 폴더).
  * kinds: 고를 수 있는 종류 (사이드바 묶음마다 — SECTION_KINDS), kind: 처음 고른 종류
  */
-export async function askNewDocument(dir = null, { kinds = GENERAL_KINDS, kind = '' } = {}) {
+export async function askNewDocument(dir = null, { kinds = GENERAL_KINDS, kind = '', question = '' } = {}) {
   if (!S.tab) {
     toast(t('먼저 폴더를 여세요'));
     return;
   }
   const tab = S.tab;
   if (blockedReadOnly(tab) || asked) return;
-  const guess = newDocGuess(dir);
-  const folder = guess.includes('/') ? guess.slice(0, guess.lastIndexOf('/')) : '';
   const folders = await foldersOf(tab);
+  // 리서치 지도의 자리 (D224): 지도가 있던 폴더, 없으면 research·리서치 폴더(비어 있어도 — 트리에는 없다), 없으면 맨 위
+  const guess = newDocGuess(kind === 'research' && dir == null ? RESEARCH_DIRS.find((d) => folders.includes(d)) || '' : dir);
+  const folder = guess.includes('/') ? guess.slice(0, guess.lastIndexOf('/')) : '';
   let mine = [];
   try {
     mine = (await getJSON('/api/md-styles')).styles;
@@ -201,7 +221,7 @@ export async function askNewDocument(dir = null, { kinds = GENERAL_KINDS, kind =
   } catch { /* 내 스타일 없이 — 기본 스타일로 만들 수 있다 */ }
   if (S.tab !== tab || asked) return;
   const first = kinds.includes(kind) ? kind : kinds[0];
-  asked = { tab, kind: first, kinds, main: first === 'folder' ? kinds.find((k) => k !== 'folder') || 'md' : first, mine, items: [], sel: 0, folders, touched: false, ext: usualCodeExt() };
+  asked = { tab, kind: first, kinds, main: first === 'folder' ? kinds.find((k) => k !== 'folder') || 'md' : first, mine, items: [], sel: 0, folders, touched: false, ext: usualCodeExt(), question };
   drawFolders(folders.includes(folder) || !folder ? folders : [...folders, folder], folder);
   title().value = guessName(first, folder);
   header().value = '';
@@ -231,6 +251,7 @@ function submit() {
 
 async function submitDoc() {
   const deck = asked.kind === 'deck';
+  const research = asked.kind === 'research' ? { question: asked.question } : null;
   const dir = where().value;
   const text = title().value.trim();
   const name = fileName(text);
@@ -240,7 +261,7 @@ async function submitDoc() {
     return;
   }
   const path = cleanPath(`${dir ? `${dir}/` : ''}${name}`);
-  const scheme = deck ? '' : asked.items[asked.sel]?.id || '';
+  const scheme = deck || research ? '' : asked.items[asked.sel]?.id || '';
   const template = deck ? await new Promise((resolve) => { emit('pick-template', { title: t('첫 장의 템플릿을 고르세요'), resolve }); }) : null;
   if (!asked) return;
   if (deck && !template) {   // 취소 — 제목을 고쳐 다시 고를 수 있게
@@ -249,7 +270,7 @@ async function submitDoc() {
   }
   let made;
   try {
-    made = await createDoc(path, { deck, template, title: text.replace(/\.(md|markdown)$/i, ''), scheme });
+    made = await createDoc(path, { deck, template, title: text.replace(/\.(md|markdown)$/i, ''), scheme, research });
   } catch (e) {   // 같은 이름·쓸 수 없는 이름 — 고쳐서 다시 Enter
     if (asked) setMsg(e.message);
     title().focus();
@@ -257,8 +278,8 @@ async function submitDoc() {
   }
   closeNewDocument();
   if (scheme) saveConfig({ recent_md_styles: [scheme, ...(S.config.recent_md_styles || []).filter((x) => x !== scheme)].slice(0, 8) });
-  toast(t('새 문서를 만들었습니다: {path}', { path: made }));
-  openCreated(made, { deck, scheme });
+  toast(research ? t('새 리서치 지도를 만들었습니다: {path}', { path: made }) : t('새 문서를 만들었습니다: {path}', { path: made }));
+  openCreated(made, { deck, scheme, research: !!research });
 }
 
 /** 머리행 칸 → 열 이름들 (쉼표·탭으로 나눔). 모두 비면 [] */
@@ -395,7 +416,7 @@ async function folderInDialog() {
 
 export function initNewDialog() {
   // 우클릭·문서 탭 줄의 +·묶음의 만들기 (tree·others·tabs·palette). section: 사이드바 묶음 이름 — 그 묶음의 종류만
-  on('new-doc', ({ dir = null, section = '', kind = '' } = {}) => askNewDocument(dir, { kinds: SECTION_KINDS[section] || GENERAL_KINDS, kind }));
+  on('new-doc', ({ dir = null, section = '', kind = '', question = '' } = {}) => askNewDocument(dir, { kinds: SECTION_KINDS[section] || GENERAL_KINDS, kind, question }));
   on('new-folder', ({ dir = '' }) => newFolderAt(dir));   // 우클릭 '새 폴더 만들기…' (tree·others·tabs)
   where().addEventListener('change', () => {
     title().value = guessName(asked.kind, where().value);

@@ -2,7 +2,8 @@
 // 리서치는 문서를 소유하지 않는다 (사용자) — 지도는 링크로 가리킬 뿐이고, 한 문서를 여러 지도가 가리킨다. 종합은 Claude 가 한다. 이 화면은 읽기만 한다.
 //
 // - 재료: GET /api/research (lectern/research.py) — 탭마다 `tab.research = {maps, at}`. 트리를 새로 받거나 지도 문서가 바뀌면 다시 읽는다.
-// - 지도 막대: 지도 문서를 보는 칸의 글 위에 (`.rs-bar` — 문서 밖이라 인쇄·편집에 들지 않는다). 질문, 연결 n, 빈 곳, [요청 ▾].
+// - 지도 막대: 지도 문서를 보는 칸의 글 위에 (`.rs-bar` — 문서 밖이라 인쇄·편집에 들지 않는다). 질문, 연결 n, 빈 곳, [마인드맵], [요청 ▾].
+// - 마인드맵 (D225 — mindmap.js): 막대의 '마인드맵' 을 켜면 막대 아래에 지도를 마인드맵으로 (설정 research_mindmap — 모든 지도에).
 // - 상태줄 '리서치 n': 지금 문서를 가리키는 지도들 (거꾸로 연결) — 누르면 그 지도의 그 줄로.
 // - 요청 글은 aitool.researchPrompt — 터미널에 Enter 없이 (D51). 탭 막대의 AI 요청 메뉴에도 (tabtools.js 가 researchMenuItems 를 쓴다).
 // - 근거 (D220 — 담기가 리서치의 일부): 근거함(.lectern/clips 의 파일, 머리 줄 research=지도)이 그 리서치의 근거다. 막대의 '근거 n', 요청 글에 근거함의 @경로도.
@@ -10,7 +11,7 @@
 
 import { html, setHtml } from './html.js';
 import { S, on, emit } from './store.js';
-import { getJSON, revealInExplorer } from './api.js';
+import { getJSON, revealInExplorer, saveConfig } from './api.js';
 import { showMenu } from './ui.js';
 import { paneShown } from './panes.js';
 import { isViewable } from './icons.js';
@@ -19,6 +20,7 @@ import { $, basename, isMd, isHtml, isPdf, toast } from './util.js';
 import { t } from './i18n.js';
 import { linksOf, backlinksOf, atPaths, gapsOf, mapName } from './researchdata.js';
 import { boxesOf, boxName, loadClips, newBox } from './clipstore.js';
+import { drawMindmap, removeMindmap } from './mindmap.js';
 
 const timers = new WeakMap();
 
@@ -130,6 +132,7 @@ const gapText = (g) => {
   switch (g.code) {
     case 'question': return t('질문이 없습니다 — 머리 설정의 question');
     case 'criteria': return t('평가 기준이 없습니다');
+    case 'subq': return t('하위 질문이 없습니다');
     case 'links': return t('연결이 없습니다');
     case 'missing': return t('없는 연결 {n}', { n: g.n });
     case 'newer': return t('지도보다 나중에 바뀐 연결 {n}', { n: g.n });
@@ -141,6 +144,7 @@ const gapText = (g) => {
   }
 };
 const ACTIONABLE = new Set(['missing', 'newer', 'unlinked']);
+const mindmapOn = () => S.config?.research_mindmap === true;
 
 function barHtml(map, tab) {
   const gaps = gapsOf(map);
@@ -151,6 +155,7 @@ function barHtml(map, tab) {
       <span class="rs-q${map.question ? '' : ' none'}">${map.question || t('(질문이 없습니다)')}</span>
       <span class="tb-spacer"></span>
       <button type="button" class="text-btn rs-links"${n ? '' : ' disabled'}>${t('연결 {n}', { n })}</button>
+      <button type="button" class="text-btn rs-mm-btn" aria-pressed="${mindmapOn()}" title="${t('이 지도를 마인드맵으로 — 질문이 가운데, 절과 항목이 가지 (글은 그대로)')}">${t('마인드맵')}</button>
       <button type="button" class="text-btn rs-evidence" title="${boxes.length ? t('이 리서치의 근거함 — 담은 조각') : t('이 리서치를 지금 리서치로 — 담는 것(Alt+C)이 이 리서치의 근거가 됩니다')}">${boxes.length ? t('근거 {n}', { n: pieces }) : t('여기에 담기')}</button>
       <button type="button" class="rs-ask" aria-haspopup="menu" title="${t('단계마다 {ai} 에게 건넬 요청 글 — 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() })}">${t('{ai} 에 요청', { ai: aiName() })} ▾</button></div>
     ${gaps.length ? html`<div class="rs-gaps">${gaps.map((g) => (ACTIONABLE.has(g.code)
@@ -166,6 +171,7 @@ function drawBar(pane) {
   const map = isMapPath(pane.tab, path) ? mapAt(pane.tab, path) : null;
   if (!map || map.error) {
     old?.remove();
+    removeMindmap(pane);
     return;
   }
   const bar = old || document.createElement('div');
@@ -175,6 +181,24 @@ function drawBar(pane) {
   bar.setAttribute('aria-label', t('리서치 지도'));
   setHtml(bar, barHtml(map, pane.tab));
   if (!old) pane.scroller.insertBefore(bar, pane.view);
+  if (!mindmapOn()) removeMindmap(pane);
+  else {
+    drawMindmap(pane, map, {
+      link: (target) => {
+        const l = linksOf(map).find((x) => x.path === target);
+        if (l?.exists) openLink(l);
+        else if (l) toast(t('없는 연결입니다 — {path}', { path: target }));
+      },
+      line: (n) => emit('open', { type: 'doc', path: map.path, line: n }),
+      close: () => setMindmap(false),
+    });
+  }
+}
+
+/** 마인드맵을 켜고 끈다 — 모든 지도에 (설정 research_mindmap), 열린 지도 칸은 바로 */
+async function setMindmap(on) {
+  await saveConfig({ research_mindmap: on });
+  for (const tab of S.tabs) for (const p of tab.panes || []) if (p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p);
 }
 
 function onBarClick(e) {
@@ -188,7 +212,8 @@ function onBarClick(e) {
   if (btn.classList.contains('rs-ask')) {
     const r = btn.getBoundingClientRect();
     showMenu(r.left, r.bottom + 2, [{ header: t('{ai} 에 요청 — 최근에 쓴 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() }) }, ...researchMenuItems(map)]);
-  } else if (btn.classList.contains('rs-links')) linksMenu(map, btn);
+  } else if (btn.classList.contains('rs-mm-btn')) setMindmap(!mindmapOn());
+  else if (btn.classList.contains('rs-links')) linksMenu(map, btn);
   else if (btn.classList.contains('rs-evidence')) evidence(map, btn);
   else if (btn.dataset.gap === 'missing') linksMenu(map, btn, 'missing');
   else if (btn.dataset.gap === 'newer') linksMenu(map, btn, 'newer');

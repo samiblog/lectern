@@ -34,7 +34,7 @@ for name, head in (('가격', '가격 동향'), ('수급', '수급 전망'), ('�
 (other / '개요.md').write_text('# 다른 개요\n\n다른 글.\n', encoding='utf-8', newline='\n')
 config = base / 'config'
 config.mkdir()
-(config / 'config.json').write_text(json.dumps({'work_alerts': False}), encoding='utf-8')
+(config / 'config.json').write_text(json.dumps({'work_alerts': False, 'clip_sort': 'name'}), encoding='utf-8')   # 이름순에서 시작 (D224 부터 기본은 최근 순)
 server, url, port = serve(proj, config)
 
 OPEN = "(p) => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: p, newTab: true }))"

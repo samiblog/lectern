@@ -19,6 +19,12 @@ proj = base / 'proj'
 CLIPS = proj / '.lectern' / 'clips'
 
 
+def new_box(pg):
+    """탭 위 + › 새 근거함… (D224 — + 는 새 리서치·새 근거함 메뉴)"""
+    pg.click('#lec-basket-new')
+    pg.locator('#lec-menu button[data-i]', has_text='새 근거함…').click()
+
+
 def put(rel, text, newline='\n'):
     (proj / rel).write_text(text, encoding='utf-8', newline=newline)
 
@@ -64,7 +70,7 @@ put('보고.md', '# 보고\n\n## 결론\n\n끝 문단.\n')
 put('심은.md', '# 심은 문서\n\n<button class="parts-send" data-act="send">심은 단추</button> <i data-xss="1" onclick="window.__bad=1">x</i>\n\n<img src="x" onerror="window.__bad=1">\n')
 config = base / 'config'
 config.mkdir()
-(config / 'config.json').write_text(json.dumps({'work_alerts': False}), encoding='utf-8')
+(config / 'config.json').write_text(json.dumps({'work_alerts': False, 'clip_sort': 'name'}), encoding='utf-8')   # 이름순에서 시작 (D224 부터 기본은 최근 순)
 server, url, port = serve(proj, config)
 
 OPEN = "(p) => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: p }))"
@@ -147,7 +153,7 @@ try:
         start()
         print('[처음 담기]')
         side('basket')
-        expect(page, '담은 것이 없다 — 파일도 폴더도 만들지 않는다', lambda: '담은 것이 없습니다' in page.inner_text('#lec-basket-info') and not (proj / '.lectern').exists(), lambda: page.inner_text('#lec-basket-info'))
+        expect(page, '담은 것이 없다 — 새 리서치 칸이 할 일을 보이고, 파일도 폴더도 만들지 않는다 (D224)', lambda: page.is_visible('#lec-rs-start') and page.is_hidden('#lec-basket-info') and not (proj / '.lectern').exists(), lambda: page.inner_text('#lec-basket'))
         open_doc('조사/가격.md', '가격 동향')
         take('#lec-view table')
         expect(page, "근거함 '근거함' 이 저절로 하나 생기고 거기에", lambda: boxes() == ['근거함 1*'] and files() == ['근거함.md'], lambda: (boxes(), files()))
@@ -190,11 +196,11 @@ try:
         check('초점이 사이드바에 있으면 담지 않는다', len(page.evaluate(ITEMS)) == n0, page.evaluate(ITEMS))
 
         print('[근거함 여럿]')
-        page.click('#lec-basket-new')
+        new_box(page)
         check('이름을 묻는 칸에 초점', page.evaluate("() => document.activeElement.id") == 'lec-basket-name')
         page.keyboard.press('Escape')
         check('Esc 는 그만두기 — 만들지 않는다', page.locator('#lec-basket-ask').is_hidden() and files() == ['근거함.md'])
-        page.click('#lec-basket-new')
+        new_box(page)
         page.keyboard.type('구리 가격: 전망?')
         page.keyboard.press('Enter')
         expect(page, '새 근거함이 지금 근거함이 된다', lambda: sorted(boxes()) == ['구리 가격: 전망? 0*', '근거함 7'] and files() == ['구리-가격-전망.md', '근거함.md'], lambda: (boxes(), files()))
@@ -274,7 +280,7 @@ try:
         page.fill('#lec-basket-filter', '셋째')
         expect(page, '근거함의 이름으로도', lambda: boxes() == ['셋째 2'], boxes)
         page.fill('#lec-basket-filter', '없는말')
-        expect(page, '없으면 없다고', lambda: boxes() == [] and '맞는 근거함이 없습니다' in page.inner_text('#lec-basket-info'), lambda: page.inner_text('#lec-basket-info'))
+        expect(page, '없으면 없다고', lambda: boxes() == [] and '맞는 리서치·근거함이 없습니다' in page.inner_text('#lec-basket-info'), lambda: page.inner_text('#lec-basket-info'))
         page.focus('#lec-basket-filter')
         page.keyboard.press('Escape')
         expect(page, 'Esc 로 걷는다', lambda: len(boxes()) == 3 and page.input_value('#lec-basket-filter') == '', boxes)

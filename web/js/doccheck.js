@@ -83,6 +83,16 @@ const docView = (pane) => {
   return !!v && v.classList.contains('md-body') && !v.classList.contains('code-view') && !v.classList.contains('lec-marp') && !!v.dataset.docPath && !!pane.source?.lines;
 };
 
+/** 머리 설정에 `lectern: research` 가 있는지 — 리서치 지도 (D219). 글에서 본다: 막 만든 지도는 트리가 아직 모른다 */
+function isMap(lines) {
+  if ((lines[0] || '').trim() !== '---') return false;
+  for (let i = 1; i < Math.min(lines.length, 300); i += 1) {
+    if (/^(---|\.\.\.)\s*$/.test(lines[i])) return false;
+    if (/^lectern\s*:\s*["']?research["']?\s*$/i.test(lines[i])) return true;
+  }
+  return false;
+}
+
 /** 문서 속 그림 파일이 있는지 — 그릴 때마다 묻는다 (그림을 나중에 넣어도 알게). 한 문서 안의 같은 주소는 한 번 */
 async function missingImages(view) {
   const out = [];
@@ -116,7 +126,9 @@ function check(pane) {
       return;
     }
     const path = pane.view.dataset.docPath;
-    const issues = lintDoc(pane.source.lines, { slug: slugify, style: S.config?.doc_check_style === true });
+    // 리서치 지도의 빈 절은 막대의 빈 곳이 알린다 (D224 — 빈 지도로 시작한 틀). 문서 점검은 글이 없는 절을 보지 않는다
+    const emptyOk = isMap(pane.source.lines);
+    const issues = lintDoc(pane.source.lines, { slug: slugify, style: S.config?.doc_check_style === true, emptyOk });
     pane.lint = { path, issues };
     if (pane === S.pane) show();
     const images = await missingImages(pane.view);
