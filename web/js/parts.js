@@ -30,6 +30,7 @@ import { fileIcon, fileType, isCode, PICTURE_EXT } from './icons.js';
 import { readParts, goToPart, partExtent, partNodes, setToc, PARTS } from './toc.js';
 import { snippetOf, addSnippets, sendSnippets, boxMenu, clipLabel } from './basket.js';
 import { renderMarkdown } from './markdown.js';
+import { blankCellMarks } from './lineops.js';
 import { sanitizeHtml, prepareParts, imageKey, resolveRef, finishPart, settlePart } from './doc.js';
 import { linkPaths } from './pathlink.js';
 import { renderCharts } from './charts.js';
@@ -133,7 +134,7 @@ async function checkLinks(tab, items) {
 async function parseDoc(tab, path, { links = false } = {}) {
   const text = await getText(docUrl(tab, path));
   if (isHtml(path)) return { root: new DOMParser().parseFromString(text, 'text/html').body, meta: null, foreign: true };   // 스크립트는 돌지 않고 그림도 부르지 않는다
-  const { html: markup, frontMatter } = renderMarkdown(text, { math: S.config.math !== false });
+  const { html: markup, frontMatter } = renderMarkdown(blankCellMarks(text.split('\n')).join('\n'), { math: S.config.math !== false });   // 슬라이드의 칸 표시는 빈 줄로
   const marks = docMarks(text);   // 문서의 기본 도해 스타일·색 조합 — 다이어그램·차트를 문서에서처럼 그리게 (D213·D216)
   const tpl = document.createElement('template');   // template 안은 그림을 부르지 않는다 (정화가 src 도 data-src 로 뗀다)
   setHtml(tpl, raw(sanitizeHtml(markup)));

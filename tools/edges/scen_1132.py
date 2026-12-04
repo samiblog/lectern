@@ -239,7 +239,7 @@ LOOKS = """() => [...document.querySelectorAll('#lec-dpick .dpick-card')].map((c
 PASTED = '() => window.__pasted'
 MENU = "() => { const m = document.querySelector('#lec-menu'); return m && !m.hidden ? [...m.querySelectorAll('button[data-i]')].map((b) => b.textContent) : null; }"
 ROWS = "(id) => [...document.querySelectorAll(id + ' li')].map((li) => [li.querySelector('.ai-act').textContent, li.querySelector('.ai-path').textContent, li.querySelector('small')?.textContent || ''])"
-OLD_ROW = '예전 판의 요약 — 그 뒤에 더한 규칙(그림·차트의 색, 리서치 지도 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다'
+OLD_ROW = '예전 판의 요약 — 그 뒤에 더한 규칙(표의 주·자료, 그림·차트의 색 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다'
 
 
 def spans(text):

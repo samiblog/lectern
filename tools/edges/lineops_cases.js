@@ -264,6 +264,13 @@ eq(add(GLUED, 4, true, 'x'), L('| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\
 eq(add(GLUED, 4, false, 'x'), L('| a | b |\n|---|---|\n| 1 | 2 |\n\nx\n\n주: 잠정치\n자료: 한국은행\n\n글\n'), '주·자료 줄 위의 새 줄은 표와 띄운 문단');
 eq(m.deleteLines(L(GLUED), 4, 4).lines, L('| a | b |\n|---|---|\n| 1 | 2 |\n자료: 한국은행\n\n글\n'), '주 줄만 지운다');
 eq(m.moveLines(L(GLUED), 3, 3, 1).error, 'edge', '표의 끝 행은 주·자료 줄 아래로 내려가지 않는다');
-eq(m.moveLines(L(GLUED), 5, 5, 1).lines, L('글\n\n| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\n자료: 한국은행\n'), '주·자료 줄을 옮기면 표와 함께 블록째');
+eq(m.moveLines(L(GLUED), 5, 5, -1), { lines: L('| a | b |\n|---|---|\n| 1 | 2 |\n자료: 한국은행\n주: 잠정치\n\n글\n'), a: 4, b: 4 }, '주·자료 줄은 그 줄들 사이에서만 옮긴다 (표를 끌고 가지 않는다)');
+eq(m.moveLines(L(GLUED), 4, 4, -1).error, 'edge', '— 첫 주·자료 줄은 표의 행으로 올라가지 않는다');
+eq(m.moveLines(L(GLUED), 5, 5, 1).error, 'edge', '— 마지막 줄은 표를 떠나 아래 블록으로 가지 않는다');
+eq(m.moveLines(L(GLUED), 4, 5, -1).error, 'edge', '— 둘을 함께 골라도 그 자리');
+eq(m.moveLines(L(GLUED), 1, 5, 1).lines, L('글\n\n| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\n자료: 한국은행\n'), '표와 주·자료를 함께 고르면 블록째');
+const DECKCELL = '---\nmarp: true\n---\n\n::: a\n**제목**\n\n| a |\n|---|\n| 1 |\n자료: 가\n:::\n\n```\n:::\n```\n';
+eq(m.blankCellMarks(L(DECKCELL)), L('---\nmarp: true\n---\n\n\n**제목**\n\n| a |\n|---|\n| 1 |\n자료: 가\n\n\n```\n:::\n```\n'), '슬라이드의 칸 표시 줄만 빈 줄로 (코드 안은 그대로)');
+eq(m.blankCellMarks(L('# 글\n\n:::\n')), L('# 글\n\n:::\n'), '슬라이드가 아니면 그대로');
 
 return { n, fails };

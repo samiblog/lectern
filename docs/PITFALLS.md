@@ -148,6 +148,7 @@
 - pdf.js 6 의 문서에는 `destroy` 가 없다 — 불러오기 작업(`doc.loadingTask`)을 놓는다 (`release`). 'rendered' 처리기에서 던지면 뒤의 처리기가 돌지 않는다.
 - pdfview.js 는 basket·tree·docmenu 를 import 하지 않는다 — 화면의 큰 import 순환에 들어간다. 우클릭 메뉴는 docmenu.js 가 짓는다.
 - **표에 붙여 쓴 주·자료 줄 (D227)**: `markdown.js` 의 `tableNotes` 가 inline 앞에서 표의 끝 행을 문단으로 바꾼다 — 표의 `data-lines` 는 주·자료 줄 앞에서 끝난다. 표를 원문 줄로 보는 코드는 `lineops.tableIn` 의 `last`(주·자료 앞)와 `notes`(그 줄의 번호, 없으면 0)를 쓰고, 블록의 끝(`blk.b`)을 표의 끝으로 여기지 않는다. 주·자료의 낱말은 `lineops.SOURCE` 하나 (스킬의 `NOTE_LINE`·`SOURCE` 도 같게).
+- **모아 보기는 슬라이드를 보통 md 로 그린다**: `parts.js` 의 `parseDoc` 은 칸 표시 줄을 `lineops.blankCellMarks` 로 빈 줄로 바꾼 뒤 그린다 — 줄 번호는 그대로. 화면 밖에서 문서를 새로 그리는 곳을 더하면 같은 일을 한다 (안 하면 `::: a` 가 캡션과 한 문단이 되고 표 뒤의 `:::` 가 표의 행이 된다).
 - **전시물은 격자 (D228)**: `.lec-exhibit` 는 세 열의 격자이고 몸체·주·자료는 가운데 열, 캡션만 세 열에 걸친다. 상자의 폭은 문서 폭이므로 몸체의 폭은 상자가 아니라 몸체나 주·자료 줄에서 잰다. 캡션·주·자료의 `contain: inline-size` 를 빼면 긴 글이 가운데 열을 넓힌다. 슬라이드(`.lec-deck`)의 전시물은 `display: block` — 격자를 쓰지 않는다.
 
 ## 스타일·문구·예제

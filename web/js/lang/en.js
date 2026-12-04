@@ -2005,7 +2005,7 @@ export default {
   "한 값 적기": "Write one value",
   "형식 규칙은 내 개인 폴더({file})에 이미 있으니 넣지 마.": "The formatting rules are already in my personal folder ({file}), so leave them out.",
   "형식 규칙은 내 개인 폴더({file})에 있으니 넣지 마 — 다만 그 요약은 예전 판이라(맨 위에 lectern-summary 줄이 없거나 숫자가 작다) 그림·차트의 색 규칙 등이 없다. 그 파일의 요약도 안내 끝의 새 요약으로 바꿔도 되는지 물어봐.": "The formatting rules are in my personal folder ({file}), so leave them out — but that summary is an older one (no lectern-summary line at the top, or a smaller number) and lacks rules such as not setting colors in diagrams and charts. Ask me whether to replace the summary in that file with the new one at the end of the guide too.",
-  "예전 판의 요약 — 그 뒤에 더한 규칙(그림·차트의 색, 리서치 지도 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다": "An older summary — it lacks rules added since (colors in diagrams and charts, research maps and more). The request replaces it with the new summary",
+  "예전 판의 요약 — 그 뒤에 더한 규칙(표의 주·자료, 그림·차트의 색 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다": "An older summary — it lacks rules added since (notes and sources under tables, colors in diagrams and charts and more). The request replaces it with the new summary",
   "확인 중…": "Checking…",
   "확인하지 못함": "Could not check",
   "1 MB 가 넘어 보이지 않습니다 ({size})": "Over 1 MB, so not shown ({size})",

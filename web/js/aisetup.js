@@ -77,9 +77,9 @@ const skillRow = (state) => ({ missing: ['new', ''], same: ['keep', t('Lectern �
 /** 도구가 여럿이면 도구마다의 자리를 그대로 보인다 (Lectern 이 어느 도구인지 모른다) */
 const perTool = (pick) => Object.values(AI_TOOLS).map((x) => ({ act: 'tool', path: pick(x), note: x.cli }));
 
-/** 예전 판의 요약 (0.113.2 — 요약 맨 위의 판 표시가 없거나 작다): 그림·차트에 색을 적지 않는다는 규칙 등이 없다 */
+/** 예전 판의 요약 (0.113.2 — 요약 맨 위의 판 표시가 없거나 작다): 가장 최근에 더한 규칙(5판 — 표와 주·자료 사이의 빈 줄, D227)을 먼저 든다 */
 const oldSummary = (r) => !!(r?.exists && r.lectern && now?.summary_now && (r.summary || 0) < now.summary_now);
-const OLD = () => t('예전 판의 요약 — 그 뒤에 더한 규칙(그림·차트의 색, 리서치 지도 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다');
+const OLD = () => t('예전 판의 요약 — 그 뒤에 더한 규칙(표의 주·자료, 그림·차트의 색 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다');
 
 function guideRows() {
   const one = aiInfo();

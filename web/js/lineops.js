@@ -81,6 +81,16 @@ export function frontEnd(lines) {
 /** 맨 앞 설정에 marp: true 인 Lectern 슬라이드인지 — 값을 읽는 법은 slides.js 의 readYaml 과 같게 (yes·on 도, 따옴표는 글) */
 export const deckOf = (lines) => lines.slice(1, frontEnd(lines)).some((s) => /^[ \t]*marp[ \t]*:[ \t]+(?:true|yes|on)[ \t]*$/i.test(s) && s.trim().startsWith('marp'));
 
+/**
+ * Lectern 슬라이드의 칸 표시 줄(':::', '::: a')을 빈 줄로 — 화면 밖에서 슬라이드를 보통 md 로 그릴 때(모아 보기) 칸 표시가 글이나 표의 행으로
+ * 섞이지 않게 (칸 안의 굵은 캡션이 '::: a' 와 한 문단이 되고, 표 바로 뒤의 ':::' 가 표의 행이 됐다). 줄 번호는 그대로. 슬라이드가 아니면 그대로
+ */
+export function blankCellMarks(lines) {
+  if (!deckOf(lines)) return lines;
+  const fences = fencesOf(lines);
+  return lines.map((s, i) => (CELL_MARK.test(s.trim()) && !fenceAt(fences, i + 1) ? '' : s));
+}
+
 /** Lectern 슬라이드에서 장을 가르는 줄인지. 바로 위가 글이면 구분 줄이 아니라 그 글의 밑줄 제목이다 (제목\n---) */
 function slideBreak(lines, n, fences) {
   if (!RULE.test(lines[n - 1])) return false;
@@ -759,6 +769,8 @@ export function moveLines(lines, a, b, dir, { code = false } = {}) {
   if (table && a >= table.head && b <= table.last && !(a === table.head && b === table.last)) {
     return a <= table.sep ? { error: 'table-head' } : slide(lines, a, b, dir, table.first, table.last);
   }
+  // 표에 붙여 쓴 주·자료 줄 (D227): 그 줄들 사이에서만 — 표의 행으로 들어가거나 표를 끌고 가지 않는다 (블록째 옮기면 캡션과 표가 갈라졌다)
+  if (table?.notes && a >= table.notes) return slide(lines, a, b, dir, table.notes, blk.b);
   if (!fence && !table) {
     const moved = moveItems(lines, a, b, dir);
     if (moved) return moved;
