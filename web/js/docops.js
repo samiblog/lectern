@@ -5,7 +5,7 @@
 // - 제목 줄은 절의 손잡이다: 수준 바꾸기(shiftHeadings)는 하위 절까지, 옮기기(moveSection)·지우기(sectionSpan)는 본문까지 함께.
 
 import { quoteOf, itemOf, isBlank, fencesOf, fenceAt, frontEnd, blocksOf, blockAt, tableIn, deckOf, bodyEnd, notesStart, itemSpan, indentLines, indentItem, outdentItem,
-  listNear, renumberFrom, renumberAt, siblingsOf } from './lineops.js';
+  listNear, renumberFrom, renumberAt, siblingsOf, inTable } from './lineops.js';
 import { wholeOf, stripFormat, wrapWhole, nextValue, spansOf, SIMPLE } from './inlinefmt.js';
 
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
@@ -69,7 +69,7 @@ export function setKind(lines, a, b, kind, { bare = (s) => s } = {}) {
     if (BOX_HEAD.test(s)) return { error: 'box-head' };
     const blk = blockAt(blocks, n);
     if (fenceAt(fences, n) || blk?.kind === 'front' || blk?.kind === 'wall') return { error: 'kind' };
-    if (tableIn(lines, blk)) return { error: 'table-kind' };
+    if (inTable(lines, blk, n)) return { error: 'table-kind' };
     const text = bareText(s);
     if (!text) continue;
     const it = itemOf(s);
@@ -256,7 +256,7 @@ export function boldLines(lines, a, b) {
     if (isBlank(s)) continue;
     const blk = blockAt(blocks, n);
     if (fenceAt(fences, n) || blk?.kind === 'front' || blk?.kind === 'wall') return { error: 'kind' };
-    if (tableIn(lines, blk)) return { error: 'table-kind' };
+    if (inTable(lines, blk, n)) return { error: 'table-kind' };
     const p = markedParts(s);
     if (p.text.trim()) parts.push({ n, ...p });
   }
@@ -286,7 +286,7 @@ export function formatLines(lines, a, b, kind) {
     if (isBlank(s)) continue;
     const blk = blockAt(blocks, n);
     if (fenceAt(fences, n) || blk?.kind === 'front' || blk?.kind === 'wall') return { error: 'kind' };
-    if (tableIn(lines, blk)) return { error: 'table-kind' };
+    if (inTable(lines, blk, n)) return { error: 'table-kind' };
     const p = markedParts(s);
     if (p.text.trim()) parts.push({ n, ...p });
   }

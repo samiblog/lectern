@@ -313,6 +313,24 @@ def test_tex_runs(monkeypatch):
     assert {'t': '2', 'math': True, 'sup': True} in runs and {'t': 't', 'math': True, 'sub': True, 'i': True} in runs
 
 
+def test_note_rows_leave_the_table():
+    """표에 붙여 쓴 주·자료 (D227): 첫 칸에만 주·자료를 넣은 끝 행은 표 아래의 글 — 화면(markdown.js 의 tableNotes)과 같게"""
+    sys.path.insert(0, str(DOCX))
+    try:
+        lm = importlib.import_module('lectern_md')
+    finally:
+        sys.path.pop(0)
+
+    def shape(text):
+        return [(b['kind'], len(b['rows']) if b['kind'] == 'table' else lm.plain(b['runs'])) for b in lm.read_blocks(text.splitlines())]
+    table = '| 구분 | 값 |\n|---|---:|\n| 가 | 1 |\n'
+    assert shape(table + '주: 잠정치\n자료: [통계청](https://kostat.go.kr) (2024)\n') == [('table', 2), ('para', '주: 잠정치\n자료: 통계청 (2024)')]
+    assert shape(table + '| 주: 잠정치 | |\n| 자료: 통계청 | |\n') == [('table', 2), ('para', '주: 잠정치\n자료: 통계청')]
+    assert shape(table + '| 주: 값이 있는 행 | 3 |\n') == [('table', 3)]            # 값이 있으면 표의 행
+    assert shape(table + '| 주: 가운데 | |\n| 나 | 2 |\n') == [('table', 4)]        # 끝 행만
+    assert shape('| 주: 머리 | |\n|---|---|\n') == [('table', 1)]                    # 머리행은 그대로
+
+
 def test_copied_helpers_match_the_pptx_skill():
     # 두 스킬이 같은 파일을 쓴다 — 한쪽만 고치면 시험이 잡는다
     for name in ('lectern_md.py', 'figure_png.py'):

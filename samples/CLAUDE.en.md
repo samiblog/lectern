@@ -2,7 +2,7 @@
 
 People read and edit in place this project's documents with **Lectern** (an Integrated Research Work Environment for Windows, centred on Markdown, where people work together with AI). Follow these rules when writing or editing documents. The full rules are in Lectern's writing guide (`web/help/writing.en.md` — 'Teach Claude Code about Lectern' in Lectern's settings shows the path).
 
-<!-- lectern-summary: 4 -->
+<!-- lectern-summary: 5 -->
 
 ## Writing first
 
@@ -27,7 +27,7 @@ People read and edit in place this project's documents with **Lectern** (an Inte
 - When the person says 'summarize the conversation into a box right after `@path line 12`': insert exactly one box after that line. Do not transcribe the conversation — keep the conclusions, reasons and open questions, and change no other line.
 - Write code locations as `src/report.py:14` — clicking jumps to that line (not inside code blocks).
 - Link images and other documents with paths relative to the document. Section links are `doc.md#heading-text`.
-- Captions go right above a table, figure or chart as `Table 1. Title` · `Figure 1. Title`, the source right below as `Source: organization (year)`. Refer to them in the text with links like `[Table 1](#table-1)` — when people add or move a table, Lectern renumbers the captions and fixes the links.
+- Captions go right above a table, figure or chart as `Table 1. Title` · `Figure 1. Title`, the source one blank line below as `Source: organization (year)` (right against a table it becomes a table row). Refer to them in the text with links like `[Table 1](#table-1)` — when people add or move a table, Lectern renumbers the captions and fixes the links.
 - Diagrams are ```` ```mermaid ```` code blocks; charts are ```` ```vega-lite ````, ```` ```echarts ````, ```` ```plotly ```` or ```` ```dot ```` code blocks.
   - Set a diagram's look (1–10) and the color set of charts and diagrams (1–8) only when the person names a number: one `%% style: 3 Card · colors: 2 Report navy` line inside the block (the name after the number) (Graphviz and charts use `//`; for the whole document `<!-- diagram: style 3 · colors 2 -->`). With more than four boxes side by side go vertical (`TD`) — the numbers are in `diagrams.en.md` next to the writing guide.
   - Write no colors, background colors or fonts in diagrams and charts — the look and color set people pick with a right-click would not apply. Series as a data column (`"color": {"field": "group"}`), a datum per layer for bars and a line (`"color": {"datum": "name"}`), fade the rest (opacity) to make one stand out, dashed lines for forecasts, `:::key`, `:::warn`, `:::muted` for emphasis in diagrams — 'Telling things apart without colors' in section 4 of the writing guide.

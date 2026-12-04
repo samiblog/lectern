@@ -7,6 +7,7 @@ import { slideRule, cellRule } from './slides.js';
 import { marklistPlugin } from './marklist.js';
 import { tocKind, isPageBreak } from './refs.js';
 import { isTextboxOpen, isTextboxClose, textboxName } from './docops.js';
+import { noteOfRow, noteTailOf, quoteOf } from './lineops.js';
 import { t } from './i18n.js';
 
 const instances = new Map();
@@ -277,6 +278,63 @@ function textboxMarks(state) {
   }
 }
 
+/**
+ * 표에 붙여 쓴 주·자료 줄 (D227): Markdown 은 표 바로 아래에 빈 줄 없이 쓴 줄을 표의 행으로 읽어 글이 첫 칸에 들어가고 첫 열이 넓어진다.
+ * 표의 끝 행 가운데 주·자료 줄(lineops.js 의 noteTailOf — '주: …'·'자료: …' 줄과 그 이어 쓴 줄, 첫 칸에만 그 글을 넣은 행)을 표 뒤의 문단으로 꺼낸다 —
+ * 원문은 그대로, 그릴 때만. 줄마다 한 문단(이어 쓴 줄은 앞 문단에)이고 줄 범위도 그 줄이다. inline 전에 돌아 링크·서식은 보통 문단처럼 읽힌다
+ */
+function tableNotes(state) {
+  const toks = state.tokens;
+  const src = state.src.split('\n');
+  for (let i = toks.length - 1; i >= 0; i--) {
+    if (toks[i].type !== 'table_open') continue;
+    const open = toks[i];
+    const end = toks.findIndex((x, k) => k > i && x.type === 'table_close' && x.level === open.level);
+    const body = toks.findIndex((x, k) => k > i && k < end && x.type === 'tbody_open');
+    if (end < 0 || body < 0) continue;
+    const rows = [];   // 본문 행의 tr_open 자리
+    for (let k = body + 1; k < end; k++) if (toks[k].type === 'tr_open' && toks[k].map) rows.push(k);
+    const at = noteTailOf(rows.map((k) => src[toks[k].map[0]] ?? ''));
+    if (at < 0) continue;
+    const paras = [];   // [{from, to, text}]
+    for (const k of rows.slice(at)) {
+      const line = toks[k].map[0];
+      const note = noteOfRow(src[line]);
+      if (note != null || !paras.length) paras.push({ from: line, to: line + 1, text: note ?? '' });
+      else {
+        const p = paras.at(-1);
+        p.to = line + 1;
+        p.text += `\n${src[line].slice(quoteOf(src[line]).length).trim()}`;
+      }
+    }
+    const first = paras[0].from;
+    const made = paras.flatMap((p) => {
+      const po = new state.Token('paragraph_open', 'p', 1);
+      const text = new state.Token('inline', '', 0);
+      const pc = new state.Token('paragraph_close', 'p', -1);
+      po.block = true;
+      po.map = [p.from, p.to];
+      po.level = open.level;
+      text.block = true;
+      text.map = [p.from, p.to];
+      text.level = open.level + 1;
+      text.content = p.text;
+      text.children = [];
+      pc.block = true;
+      pc.level = open.level;
+      return [po, text, pc];
+    });
+    open.map = [open.map[0], first];
+    const close = toks.findIndex((x, k) => k > body && k < end && x.type === 'tbody_close');
+    toks.splice(end + 1, 0, ...made);   // 뒤에서부터 고친다 — 앞의 자리가 그대로다
+    if (at === 0) toks.splice(body, close - body + 1);   // 본문 행이 모두 주·자료 줄 — 머리행만 남는다
+    else {
+      toks[body].map = [toks[body].map[0], first];
+      toks.splice(rows[at], close - rows[at]);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 function create(math, breaks) {
@@ -289,6 +347,7 @@ function create(math, breaks) {
     .use(window.markdownItAnchor, { slugify, tabIndex: false });
   if (math) md.use(mathPlugin);
   md.use(marklistPlugin);   // 글머리 글자 목록 □ > ○ > - > · (D192 — 슬라이드에서는 하지 않는다)
+  md.core.ruler.after('block', 'lec_table_notes', tableNotes);   // 표에 붙여 쓴 주·자료 줄을 표 뒤의 문단으로 (D227) — inline 전에
   md.use(sourceLines);
   md.core.ruler.push('lec_doc_marks', docMarks);   // 문서 안 목차 줄 (D121) — source_lines 뒤에 (줄 범위는 스스로 단다)
   md.core.ruler.push('lec_textbox', textboxMarks);   // 박스글 (D126)

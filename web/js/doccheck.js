@@ -47,6 +47,7 @@ function message(it) {
     case 'caption-order': return a.a ? t('{word} 번호가 차례대로가 아닙니다 — {a} 다음 {b}', a) : t('{word} 번호가 1 로 시작하지 않습니다 ({b})', a);
     case 'caption-missing': return t('이 {kind}에는 캡션이 없습니다 — 이 문서의 다른 {kind}에는 있습니다', { kind: KIND(a.kind) });
     case 'source-missing': return t("이 {kind}에는 '자료:' 줄이 없습니다 — 이 문서의 다른 표·그림에는 있습니다", { kind: KIND(a.kind) });
+    case 'source-glued': return t('주·자료 줄이 표에 붙어 있습니다 — 다른 Markdown 보기에서는 표의 행이 됩니다');
     case 'list-loose-mixed': return t('목록의 몇 곳만 빈 줄로 띄워 목록 전체가 띄운 목록으로 보입니다');
     case 'long-para': return t('문단이 {n}자입니다 — 나눠 보세요', a);
     case 'long-sentence': return t('문장이 {n}자입니다 — 나눠 보세요', a);
@@ -71,6 +72,7 @@ function fixTip(it) {
     case 'caption-numbers': return t('캡션 번호를 차례대로 — 참조 링크도');
     case 'caption': return t('빈 캡션 줄을 넣고 번호를 차례대로 맞춥니다');
     case 'source': return t("아래에 빈 '자료:' 줄을 넣습니다");
+    case 'unglue': return t('표와 주·자료 줄 사이에 빈 줄을 넣습니다');
     case 'trim': return t('걷어 냅니다');
     case 'spaces': return t('탭을 같은 폭의 칸으로 바꿉니다');
     default: return '';

@@ -100,7 +100,7 @@ html body .md-body:not(.lec-deck) thead { display: table-header-group; }
 html body .md-body:not(.lec-deck) p:has(+ .table-wrap), html body .md-body:not(.lec-deck) p:has(+ table), html body .md-body:not(.lec-deck) .lec-caption:first-child { break-after: avoid; }
 html body .md-body:not(.lec-deck) :is(p:has(> img), pre.mermaid, pre.lec-chart) + p, html body .md-body:not(.lec-deck) .lec-exhibit > .lec-source { break-before: avoid; }
 html body .md-body:not(.lec-deck) p.lec-source { font-size: 8.5pt; color: #444; margin-top: -2mm; }
-html body .md-body:not(.lec-deck) .lec-caption { font-size: 11pt; color: #111; margin-bottom: 2mm; }
+html body .md-body:not(.lec-deck) .lec-caption { font-size: 10pt; color: #111; margin-bottom: 2mm; }   /* 본문(10.5pt)보다 조금 작게·굵게 (D228) */
 html body .md-body:not(.lec-deck) .lec-exhibit { margin: 5mm auto 4mm; }
 html body .md-body:not(.lec-deck) .lec-exhibit > .lec-source { margin-top: 1.5mm; }
 html body .md-body:not(.lec-deck) .lec-exhibit > .lec-source + .lec-source { margin-top: .3mm; }

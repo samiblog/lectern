@@ -27,6 +27,8 @@ DIRECTIVES = {'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hid
 PER_SLIDE = {'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress'}
 CHARTS = {'vega-lite', 'echarts', 'plotly'}
 DIAGRAMS = {'mermaid', 'dot'}
+# 표·그림 아래의 주·자료 줄 — 화면(web/js/lineops.js 의 SOURCE)과 같게. 표의 끝 행 가운데 첫 칸에만 이것이 든 행은 표 아래의 글로 읽는다 (D227)
+NOTE_LINE = re.compile(r'^[\s※*·•\-]*[(\[]?\s*(?:자료|출처|원자료|원문|주|source|sources|data source|note)\s*[)\]]?\s*[:：]', re.I)
 TEXT_WORDS = {'제목': 'title', '소제목': 'sub', '본문': 'body', '표': 'table', '강조글': 'box', '박스글': 'box', '코드': 'code',
               'title': 'title', 'sub': 'sub', 'body': 'body', 'table': 'table', 'box': 'box', 'callout': 'box', 'code': 'code'}
 SIZES = {'title': 30, 'sub': 20, 'body': 18, 'table': 14, 'box': 16, 'code': 14}
@@ -224,7 +226,15 @@ def read_blocks(lines):
                 if not re.match(r'^\|?[\s:|-]+\|?$', lines[i].strip()) or not rows:
                     rows.append(table_row(lines[i]))
                 i += 1
+            notes = []      # 첫 칸에만 주·자료를 적은 끝 행 — 표의 행이 아니라 표 아래의 글 (D227)
+            while len(rows) > 1 and NOTE_LINE.match(plain(rows[-1][0])) and not any(plain(c).strip() for c in rows[-1][1:]):
+                notes.insert(0, rows.pop()[0])
             out.append({'kind': 'table', 'rows': rows, 'align': aligns})
+            if notes:
+                runs = []
+                for k, cell in enumerate(notes):
+                    runs += ([{'t': '\n'}] if k else []) + cell
+                out.append({'kind': 'para', 'runs': runs})
             continue
         if text.startswith('>'):
             quote = []

@@ -244,4 +244,26 @@ eq(m.moveLines(NOTED, 5, 11, 1).error, 'edge', '표와 코드를 각주 아래�
 eq(m.moveLines(NOTED, 13, 13, -1).error, 'edge', '각주를 본문으로 올리지 않는다');
 eq(m.moveLines(NOTED, 15, 15, -1).lines.slice(12).join('\n'), '[^2]: 둘째\n\n[^1]: 주\n', '각주끼리는 바꾼다');
 
+// 표에 붙여 쓴 주·자료 줄 (D227) — Markdown 은 표의 행으로 읽지만 Lectern 은 표 아래의 글로 본다
+const GLUED = '| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\n자료: 한국은행\n\n글\n';
+eq(m.noteOfRow('자료: 한국은행 (2024)'), '자료: 한국은행 (2024)', '붙여 쓴 자료 줄');
+eq(m.noteOfRow('> ※ 주: a|b'), '※ 주: a|b', '인용 안, 글 속의 | 는 글이다');
+eq(m.noteOfRow('| 자료: 한국은행 |  |'), '자료: 한국은행', '첫 칸에만 글을 넣은 행');
+eq(m.noteOfRow('| 주: 설명 | 3 |'), null, '다른 칸에 값이 있으면 표의 행');
+eq(m.noteOfRow('| 구분 | 값 |'), null, '보통 행');
+eq(m.noteOfRow('합계는 아래와 같다'), null, '주·자료로 시작하지 않는 줄');
+eq(m.noteTailOf(['| 1 | 2 |', '주: x', '이어 쓴 줄', '자료: y']), 1, '끝의 주·자료 줄과 이어 쓴 줄');
+eq(m.noteTailOf(['| 주: x | |', '| 1 | 2 |']), -1, '뒤에 보통 행이 있으면 표의 행 그대로');
+eq(m.noteTailOf(['| 1 | 2 |', '이어 쓴 줄']), -1, '주·자료 줄이 없으면 그대로');
+eq(m.noteTailOf(['자료: y']), 0, '본문 행이 모두 주·자료 줄');
+eq(m.tableIn(L(GLUED), m.blocksOf(L(GLUED))[0]), { head: 1, sep: 2, first: 3, last: 3, notes: 4 }, '표의 끝 행은 주·자료 줄 앞');
+eq(m.tableIn(L('| a |\n|---|\n| 1 |\n'), m.blocksOf(L('| a |\n|---|\n| 1 |\n'))[0]), { head: 1, sep: 2, first: 3, last: 3, notes: 0 }, '붙여 쓴 줄이 없는 표');
+eq(add(GLUED, 3, true, 'x'), { error: 'table' }, '표의 행에서는 그대로 막는다');
+eq(add(GLUED, 5, true, 'x'), L('| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\n자료: 한국은행\n\nx\n\n글\n'), '주·자료 줄 아래의 새 줄은 그 뒤의 새 문단');
+eq(add(GLUED, 4, true, 'x'), L('| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\n자료: 한국은행\n\nx\n\n글\n'), '— 첫 주 줄에서도 블록 뒤');
+eq(add(GLUED, 4, false, 'x'), L('| a | b |\n|---|---|\n| 1 | 2 |\n\nx\n\n주: 잠정치\n자료: 한국은행\n\n글\n'), '주·자료 줄 위의 새 줄은 표와 띄운 문단');
+eq(m.deleteLines(L(GLUED), 4, 4).lines, L('| a | b |\n|---|---|\n| 1 | 2 |\n자료: 한국은행\n\n글\n'), '주 줄만 지운다');
+eq(m.moveLines(L(GLUED), 3, 3, 1).error, 'edge', '표의 끝 행은 주·자료 줄 아래로 내려가지 않는다');
+eq(m.moveLines(L(GLUED), 5, 5, 1).lines, L('글\n\n| a | b |\n|---|---|\n| 1 | 2 |\n주: 잠정치\n자료: 한국은행\n'), '주·자료 줄을 옮기면 표와 함께 블록째');
+
 return { n, fails };

@@ -7,14 +7,12 @@
 // - 문서 속 그림이 없는 것처럼 화면에서만 알 수 있는 것은 doccheck.js 가 더한다.
 // 표 점검·임의 시험은 tools/edges/lint_cases.js (rules_check).
 
-import { fencesOf, fenceAt, frontEnd, deckOf, blocksOf, tableIn, itemOf, itemSpan, quoteOf, isBlank, renumberFrom, siblingsOf } from './lineops.js';
+import { fencesOf, fenceAt, frontEnd, deckOf, blocksOf, tableIn, itemOf, itemSpan, quoteOf, isBlank, renumberFrom, siblingsOf, SOURCE, noteOfRow } from './lineops.js';
 import { marklistPlugin } from './marklist.js';
 import { captionsIn, captionAt, refTargets, captionId, CAPTION_WORDS } from './refs.js';
 
 /** 강조글의 종류 (doc.js 의 decorateAlerts 와 같게) */
 const KINDS = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'];
-/** 표·그림 아래의 출처 줄 (toc.js 의 SOURCE 와 같게) */
-const SOURCE = /^[\s※*·•\-]*[(\[]?\s*(?:자료|출처|원자료|원문|주|source|sources|data source|note)\s*[)\]]?\s*[:：]/i;   // i18n-ok (원문의 낱말)
 /** 그림 캡션이 붙는 코드 블록 (차트·다이어그램 — D56·D184) */
 const CHART_LANGS = /^(?:vega-lite|vega|echarts|plotly|mermaid|dot|graphviz)\b/i;
 const IMAGE_ONLY = /^\s*(?:\[\s*)?!\[[^\]]*\]\([^)]*\)(?:\s*\]\([^)]*\))?\s*$/;
@@ -69,6 +67,20 @@ function tokensOf(lines, md) {
   const toks = md.parse(lines.slice(start).join('\n'), {});
   for (const tk of toks) if (tk.map) tk.map = [tk.map[0] + start, tk.map[1] + start];
   return toks;
+}
+
+/**
+ * 표에 붙여 쓴 주·자료 줄(n 부터 그 블록의 끝까지 — D227)을 표와 빈 줄로 띄운다. 첫 칸에만 글을 넣은 행('| 자료: … | |')은 글 줄로 바꾼다.
+ * 그 줄이 더는 붙여 쓴 주·자료 줄이 아니면 null
+ */
+function unglued(lines, n) {
+  const blk = blocksOf(lines).find((b) => n >= b.a && n <= b.b);
+  if (tableIn(lines, blk)?.notes !== n) return null;
+  const tail = lines.slice(n - 1, blk.b).map((s) => {
+    const note = bodyOf(s).trim().startsWith('|') ? noteOfRow(s) : null;
+    return note == null ? s : `${quoteOf(s)}${leadOf(s)}${note}`;
+  });
+  return [...lines.slice(0, n - 1), quoteOf(lines[n - 1]).trimEnd(), ...tail, ...lines.slice(blk.b)];
 }
 
 /** 줄 n 이 점검할 때와 같을 때만 fn 으로 고친다 — 그사이 문서가 바뀌었으면 null */
@@ -365,7 +377,11 @@ export function lintDoc(lines, { slug = (s) => s.toLowerCase().replace(/\s+/g, '
   const exhibits = [];
   for (const blk of blocks) {
     const tb = tableIn(lines, blk);
-    if (tb) exhibits.push({ kind: 'table', a: tb.head, b: blk.b });
+    if (!tb) continue;
+    exhibits.push({ kind: 'table', a: tb.head, b: tb.last, glued: tb.notes });
+    if (!tb.notes) continue;
+    // 표에 붙여 쓴 주·자료 줄 (D227) — Lectern 은 표 아래의 글로 그리지만 다른 Markdown 보기에서는 표의 행이다. 빈 줄로 띄운다
+    add(tb.notes, 'B', 'source-glued', {}, { kind: 'unglue', apply: guarded(tb.notes, lines[tb.notes - 1], (l) => unglued(l, tb.notes)) });
   }
   lines.forEach((s, i) => {
     if (!inCode(i + 1) && i >= front && IMAGE_ONLY.test(s) && !depthOf(s) && !leadOf(s)) exhibits.push({ kind: 'figure', a: i + 1, b: i + 1 });
@@ -389,7 +405,7 @@ export function lintDoc(lines, { slug = (s) => s.toLowerCase().replace(/\s+/g, '
     // 표의 캡션은 위 (D184). 그림은 아래 캡션도 — 그 캡션 바로 아래가 다른 표·그림이면 그것의 캡션이다
     x.caption = capped(above) ? above : x.kind === 'figure' && capped(below) && !starts.has(near(below, 1)) ? below : 0;
     const after = x.caption && x.caption > x.b ? near(x.caption, 1) : below;
-    x.source = after && SOURCE.test(lines[after - 1]) ? after : 0;
+    x.source = x.glued || (after && SOURCE.test(lines[after - 1]) ? after : 0);
   }
   const most = (list, has) => list.filter(has).length * 2 > list.length;   // 절반 넘게 — 그 문서의 양식으로 본다 (문법을 보여 주는 안내 문서의 표까지 걸지 않게)
   for (const kind of ['table', 'figure']) {

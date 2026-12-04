@@ -12,6 +12,7 @@ import { chartLabel } from './charts.js';
 import { html, setHtml } from './html.js';
 import { $, $$, screenRect } from './util.js';
 import { t } from './i18n.js';
+import { SOURCE } from './lineops.js';
 
 let heads = [];   // 목차의 제목들 (지금 읽는 위치 표시는 제목만)
 let links = [];   // heads 와 같은 순서의 목차 링크
@@ -137,8 +138,8 @@ const BOXES = 'blockquote, aside, [role="note"], .callout, .admonition';
 const CANDIDATES = `table, img, .image-off, figure, ${BOXES}, .code-block, pre, .math-block, .diagram-error`;
 const MORE_CANDIDATES = 'li, a[href], p';   // 할 일·링크·출처 (모아 보기)
 const HEADS = 'h1[id], h2[id], h3[id], h4[id]';
-// 출처 단락: '자료: …', '출처: …', '※ 자료: …', 'Source: …' (표·그림 아래에 흔하다)
-export const SOURCE = /^[\s※*·•\-]*[(\[]?\s*(?:자료|출처|원자료|원문|주|source|sources|data source|note)\s*[)\]]?\s*[:：]/i;
+// 출처 단락: '자료: …', '출처: …', '※ 자료: …', 'Source: …' (표·그림 아래에 흔하다) — 줄을 읽는 쪽(lineops.js)과 같은 것
+export { SOURCE };
 const CHART_LIBS = new Set(['vega-lite', 'vega', 'echarts', 'plotly']);   // Graphviz(dot)는 다이어그램
 
 /** 모아 보기만의 종류 (할 일·링크·출처) — 아니면 null */

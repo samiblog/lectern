@@ -2206,6 +2206,8 @@ export default {
 "강조글 종류 [!{kind}] 를 몰라 일반 인용으로 보입니다": "Unknown callout type [!{kind}], so it shows as a plain quote",
 "같은 제목이 {line}행에도 있습니다 — 그 절로 가는 링크는 앞 절로 갑니다": "The same heading is on line {line} too — links to this section go to the earlier one",
 "걷어 냅니다": "Removes it",
+"주·자료 줄이 표에 붙어 있습니다 — 다른 Markdown 보기에서는 표의 행이 됩니다": "The note and source lines are attached to the table — other Markdown viewers show them as table rows",
+"표와 주·자료 줄 사이에 빈 줄을 넣습니다": "Adds a blank line between the table and its note and source lines",
 "고치기": "Fix",
 "그 밖에 {n}곳 — 터미널로 보내는 목록에는 모두": "{n} more — the list sent to the terminal has them all",
 "그림 파일이 없습니다: {src}": "The image file is missing: {src}",

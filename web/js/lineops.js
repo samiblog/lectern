@@ -15,6 +15,8 @@ const CALLOUT = /^\[![A-Za-z]+\]/;
 const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/;
 const CELL_MARK = /^:::(?:[ \t]|$)/;
 const COMMENT_LINE = /^[ \t]*<!--.*-->[ \t]*$/;
+/** 표·그림 아래의 주·자료 줄: '자료: …', '출처: …', '주: …', '※ 자료: …', 'Source: …' (toc.js·doclint.js 도 이것을 쓴다) */
+export const SOURCE = /^[\s※*·•\-]*[(\[]?\s*(?:자료|출처|원자료|원문|주|source|sources|data source|note)\s*[)\]]?\s*[:：]/i;   // i18n-ok (원문의 낱말)
 
 export const quoteOf = (s) => QUOTE.exec(s)[0];
 const depthOf = (s) => (quoteOf(s).match(/>/g) || []).length;
@@ -119,16 +121,54 @@ export function blocksOf(lines) {
   return blocks;
 }
 
-/** 블록 안의 표 {head, sep, first, last} (첫 본문 행·끝 행 — 본문이 없으면 first > last). 표가 아니면 null */
+/**
+ * 표의 행으로 읽히는 줄이 주·자료 줄이면 그 글, 아니면 null (D227). 표에 빈 줄 없이 이어 쓴 '주: …'·'자료: …' 줄과,
+ * 첫 칸에만 그 글을 넣은 행('| 자료: 한국은행 | | |')
+ */
+export function noteOfRow(line) {
+  const s = bodyOf(line).trim();
+  if (!s.startsWith('|')) return SOURCE.test(s) ? s : null;
+  const cells = s.slice(1).replace(/\|[ \t]*$/, '').split(/(?<!\\)\|/);
+  return SOURCE.test(cells[0]) && cells.slice(1).every((c) => !c.trim()) ? cells[0].trim() : null;
+}
+
+/**
+ * 표의 본문 행 줄들 가운데 끝의 주·자료 줄이 시작하는 자리 (D227) — 없으면 -1. Markdown 은 표 바로 아래에 빈 줄 없이 쓴 줄을 표의 행으로 읽어
+ * 글이 첫 칸에 들어간다 — Lectern 은 그 줄들을 표 아래의 주·자료 줄로 그리고(markdown.js 의 tableNotes) 줄 구조 편집도 표의 행으로 치지 않는다.
+ * 주·자료 줄 뒤의 | 로 시작하지 않는 줄은 이어 쓴 줄이다. | 로 시작하는 보통 행이 뒤에 있으면 그 앞의 줄은 표의 행 그대로
+ */
+export function noteTailOf(rows) {
+  let start = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (noteOfRow(rows[i]) != null) start = i;
+    else if (bodyOf(rows[i]).trim().startsWith('|')) break;
+  }
+  return start;
+}
+
+/**
+ * 블록 안의 표 {head, sep, first, last, notes} (첫 본문 행·끝 행 — 본문이 없으면 first > last). 표가 아니면 null.
+ * notes: 표에 붙여 쓴 주·자료 줄이 시작하는 줄 (없으면 0) — 그 줄부터 블록 끝까지는 표의 행이 아니다 (D227)
+ */
 export function tableIn(lines, blk) {
   if (blk?.kind !== 'text') return null;
   for (let i = blk.a + 1; i <= blk.b; i++) {
-    if (TABLE_SEP.test(bodyOf(lines[i - 1])) && bodyOf(lines[i - 2]).includes('|')) return { head: i - 1, sep: i, first: i + 1, last: blk.b };
+    if (TABLE_SEP.test(bodyOf(lines[i - 1])) && bodyOf(lines[i - 2]).includes('|')) {
+      const at = noteTailOf(lines.slice(i, blk.b));
+      const notes = at < 0 ? 0 : i + 1 + at;
+      return { head: i - 1, sep: i, first: i + 1, last: notes ? notes - 1 : blk.b, notes };
+    }
   }
   return null;
 }
 
 export const blockAt = (blocks, n) => blocks.find((x) => n >= x.a && n <= x.b) || null;
+
+/** 줄 n 이 블록 blk 의 표에 든 줄인지 — 표에 붙여 쓴 주·자료 줄은 아니다 (D227) */
+export function inTable(lines, blk, n) {
+  const table = tableIn(lines, blk);
+  return !!table && !(table.notes && n >= table.notes);
+}
 
 // ---- 목록 -------------------------------------------------------------------------
 
@@ -411,7 +451,9 @@ export function planNew(lines, n, below, { code = false, parts = null, split = f
   }
   const blocks = blocksOf(lines);
   const blk = blockAt(blocks, n);
-  if (tableIn(lines, blk)) return { error: 'table' };
+  const table = tableIn(lines, blk);
+  const noteLine = !!table?.notes && n >= table.notes;   // 표에 붙여 쓴 주·자료 줄 (D227) — 표의 행이 아니라 글 줄이다
+  if (table && !noteLine) return { error: 'table' };
   const own = ownerItem(lines, n);
   if (own) {
     const it = itemOf(lines[own - 1]);
@@ -436,7 +478,7 @@ export function planNew(lines, n, below, { code = false, parts = null, split = f
     const closing = after != null && deckOf(lines) && CELL_MARK.test(after.trim());   // 칸의 끝 — 닫는 줄 앞에 빈 줄을 두지 않는다
     return { ...para, at, pre: [sep], post: !inside && !closing && after != null && !isBlank(after) ? [sep] : [] };
   }
-  const a = blk?.a ?? n;
+  const a = noteLine ? n : blk?.a ?? n;   // 주·자료 줄의 위는 표와 그 줄 사이 — 빈 줄로 띄운 새 문단
   if (CALLOUT.test(bodyOf(lines[a - 1]).trim())) return { ...para, at: a, pre: [], post: [sep] };   // 강조글의 [!NOTE] 줄은 맨 앞에 남는다
   if (!quote && !split) {   // 위에 넣는 줄은 위 블록의 양식을 따른다 (D155) — 문단·제목 바로 위가 목록·인용이면 그 끝에 잇는다 (from: 화면에서 붙일 줄)
     let p = a - 1;

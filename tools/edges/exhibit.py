@@ -1,6 +1,7 @@
 """전시물 — 캡션과 주·자료 (2026-11-20 사용자 요청: '그림, 표, 플로우차트, 차트에 상단 제목(캡션), 하단 주/출처(자료)를 넣을 공간 —
 제목은 가운데 정렬이고 일반 글자보다 크게, 하단 주/출처는 왼쪽 정렬'):
-캡션이 있는 표·그림·다이어그램·차트는 캡션·몸체·주·자료째 한 상자(div.lec-exhibit) — 캡션은 몸체의 가운데에 본문보다 크고 굵게, 주·자료는 몸체의 왼쪽 끝에서 왼쪽 정렬.
+캡션이 있는 표·그림·다이어그램·차트는 캡션·몸체·주·자료째 한 상자(div.lec-exhibit) — 캡션은 몸체의 가운데에 본문보다 조금 작고 굵게(D228 — 몸체보다 넓어도 문서 폭까지 한 줄),
+주·자료는 몸체의 왼쪽 끝에서 왼쪽 정렬. 표에 빈 줄 없이 붙여 쓴 주·자료 줄은 표의 행이 아니라 표 아래의 글 (D227).
 캡션이 없는 표는 그대로, 그림 캡션을 아래에 쓴 예전 문서와 두 그림 사이의 캡션, 빈 줄 없이 이어 쓴 '주:'·'자료:' 두 줄, 넓은 표의 열 너비(D173)와 옆 스크롤,
 줄 편집·목차, 인쇄, Lectern 슬라이드의 칸"""
 import json
@@ -93,6 +94,34 @@ flowchart LR
 LONG = ' '.join(['전력망 투자 계획이 늘어 수요가 커진다는 전망이 이어진다'] * 3)
 wide = '| 항목 | 설명 | 비고 |\n|---|---|---|\n' + ''.join(f'| 항목{i} | {LONG} | 참고 {i} |\n' for i in range(3))
 (proj / '넓은표.md').write_text(f'# 넓은 표\n\n표 1. 캡션이 있는 넓은 표\n\n{wide}\n자료: 예시\n\n문단\n\n{wide}', encoding='utf-8')
+LONG_CAP = '표 1. 주요국 정책금리와 소비자물가 상승률 전망 (2024~2026년, 전년 대비)'
+(proj / '긴캡션.md').write_text(f'# 긴 캡션\n\n본문 문단 하나.\n\n{LONG_CAP}\n\n| 가 | 나 |\n|---|---|\n| 1 | 2 |\n\n자료: 예시\n', encoding='utf-8')
+GLUED = """# 붙여 쓴 주
+
+본문 문단 하나.
+
+표 1. 정책금리
+
+| 구분 | 2024 | 2025 |
+|---|---:|---:|
+| 미국 | 4.50 | 3.75 |
+| 한국 | 3.00 | 2.50 |
+주: 2025년은 각 기관 전망의 중간값이며 연말 기준이다
+자료: 각국 중앙은행, [IMF](https://www.imf.org) World Economic Outlook (2024.10)
+
+표 2. 칸에 넣은 주
+
+| 구분 | 값 |
+|---|---:|
+| 가 | 1 |
+| 나 | 2 |
+| 다 | 3 |
+| 주: 잠정치 | |
+| 자료: 통계청 | |
+
+끝 문단.
+"""
+(proj / '붙은주.md').write_text(GLUED, encoding='utf-8')
 (proj / '슬라이드.md').write_text(f"""---
 marp: true
 ---
@@ -128,7 +157,9 @@ BOXES = """() => [...document.querySelectorAll('#lec-view .lec-exhibit')].map((b
   const b = r(body); const c = r(cap);
   return { kind: [...box.classList].find((x) => x.startsWith('lec-ex-')).slice(7), cap: cap?.textContent.trim() ?? '', capLast: box.lastElementChild === cap,
     capMid: c ? Math.round(c.left + c.width / 2) : 0, bodyMid: b ? Math.round(b.left + b.width / 2) : 0, bodyLeft: b ? Math.round(b.left) : 0, bodyW: b ? Math.round(b.width) : 0,
-    capAlign: cs?.textAlign, capSize: cs ? parseFloat(cs.fontSize) : 0, capWeight: cs ? +cs.fontWeight : 0, boxW: Math.round(r(box).width), boxLeft: Math.round(r(box).left),
+    capAlign: cs?.textAlign, capSize: cs ? parseFloat(cs.fontSize) : 0, capWeight: cs ? +cs.fontWeight : 0, capColor: cs?.color, boxW: Math.round(r(box).width), boxLeft: Math.round(r(box).left),
+    capLines: cap ? Math.round(c.height / parseFloat(cs.lineHeight)) : 0, capTextW: cap ? (() => { const g = document.createRange(); g.selectNodeContents(cap); return Math.round(g.getBoundingClientRect().width); })() : 0,
+    colW: srcs[0] ? Math.round(r(srcs[0]).width) : 0, colLeft: srcs[0] ? Math.round(r(srcs[0]).left) : 0,
     srcs: srcs.map((s) => ({ text: s.textContent.trim(), left: Math.round(s.getBoundingClientRect().left), align: getComputedStyle(s).textAlign,
       lines: Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight || '20')) })) }; })"""
 BODY_SIZE = "() => parseFloat(getComputedStyle(document.querySelector('#lec-view > p')).fontSize)"
@@ -161,16 +192,19 @@ try:
         check('— 그 자료 줄도 작은 글 그대로 (묶지 않은 자리)', page.evaluate("() => { const s = document.querySelector('#lec-view > .table-wrap + p'); return s.classList.contains('lec-source') && !s.closest('.lec-exhibit'); }"))
         for x in boxes:
             check(f"{x['kind']} '{x['cap']}' — 캡션은 몸체의 가운데에 가운데 정렬", x['capAlign'] == 'center' and abs(x['capMid'] - x['bodyMid']) <= 2, (x['capMid'], x['bodyMid']))
-            check('— 본문보다 크고 굵게', x['capSize'] > body * 1.04 and x['capWeight'] >= 600, (x['capSize'], body, x['capWeight']))
+            check('— 본문보다 조금 작고 굵게 (D228 — 절 제목처럼 보이지 않게)', body * 0.9 < x['capSize'] < body and x['capWeight'] >= 600, (x['capSize'], body, x['capWeight']))
         t1, fig, dia, chart, bold, narrow = boxes
         check('표 — 주·자료 줄은 몸체 왼쪽 끝에서 왼쪽 정렬', [s['text'][:3] for s in t1['srcs']] == ['주: '] and all(abs(s['left'] - t1['bodyLeft']) <= 2 and s['align'] == 'left' for s in t1['srcs']), t1['srcs'])
         check("— 빈 줄 없이 이어 쓴 '주:'·'자료:' 는 두 줄로", t1['srcs'][0]['lines'] == 2 and '자료: LME' in t1['srcs'][0]['text'], t1['srcs'])
-        check('— 상자는 표의 폭, 가운데', abs(t1['boxW'] - t1['bodyW']) <= 2 and abs(t1['bodyMid'] - (page.evaluate(VIEW_LEFT) + page.evaluate("document.querySelector('#lec-view').clientWidth - parseFloat(getComputedStyle(document.querySelector('#lec-view')).paddingLeft) - parseFloat(getComputedStyle(document.querySelector('#lec-view')).paddingRight)") / 2)) <= 3, t1)
+        check('— 몸체의 열은 표의 폭, 가운데', abs(t1['colW'] - t1['bodyW']) <= 2 and abs(t1['bodyMid'] - (page.evaluate(VIEW_LEFT) + page.evaluate("document.querySelector('#lec-view').clientWidth - parseFloat(getComputedStyle(document.querySelector('#lec-view')).paddingLeft) - parseFloat(getComputedStyle(document.querySelector('#lec-view')).paddingRight)") / 2)) <= 3, t1)
         check('그림 — 자료 줄이 그림의 왼쪽 끝에서', len(fig['srcs']) == 1 and abs(fig['srcs'][0]['left'] - fig['bodyLeft']) <= 2 and fig['bodyW'] == 480, fig)
-        check('다이어그램 — 상자는 그림의 본래 폭, 출처 줄은 그림의 왼쪽 끝에서', abs(dia['boxW'] - dia['bodyW']) <= 3 and abs(dia['srcs'][0]['left'] - dia['bodyLeft']) <= 3 and dia['srcs'][0]['text'].startswith('출처'), dia)
+        check('다이어그램 — 몸체의 열은 그림의 본래 폭, 출처 줄은 그림의 왼쪽 끝에서', abs(dia['colW'] - dia['bodyW']) <= 3 and abs(dia['srcs'][0]['left'] - dia['bodyLeft']) <= 3 and dia['srcs'][0]['text'].startswith('출처'), dia)
         check('차트 — 칸 폭으로 그리고 자료 줄은 왼쪽', chart['bodyW'] > 500 and chart['srcs'] and chart['srcs'][0]['align'] == 'left', chart)
-        check('좁은 표 — 상자는 22em 까지 넓히고 표는 그 가운데, 자료는 상자의 왼쪽 끝', narrow['boxW'] > narrow['bodyW'] + 40 and abs(narrow['bodyMid'] - narrow['capMid']) <= 2
-              and abs(narrow['srcs'][0]['left'] - narrow['boxLeft']) <= 2, narrow)
+        check('좁은 표 — 몸체의 열은 22em 까지 넓히고 표는 그 가운데, 자료는 그 열의 왼쪽 끝', narrow['colW'] > narrow['bodyW'] + 40 and abs(narrow['colW'] - 22 * body) <= 3
+              and abs(narrow['bodyMid'] - narrow['capMid']) <= 2 and abs(narrow['bodyMid'] - (narrow['colLeft'] + narrow['colW'] / 2)) <= 2, narrow)
+        heading = page.evaluate("getComputedStyle(document.querySelector('#lec-view h1')).color")
+        text = page.evaluate("getComputedStyle(document.querySelector('#lec-view > p')).color")
+        check('캡션은 본문 색 — 제목 색이 아니다 (D228)', all(x['capColor'] == text for x in boxes) and text != heading, (boxes[0]['capColor'], text, heading))
         check('굵게 쓴 한 줄도 표의 캡션 (D61) — 자료 줄이 없으면 캡션과 표만', bold['srcs'] == [] and bold['cap'] == '지역별 매출', bold)
 
         print('[목차·줄 편집은 그대로]')
@@ -192,7 +226,7 @@ try:
         page.emulate_media(media='print')
         page.wait_for_timeout(300)
         pr = page.evaluate(BOXES)[0]
-        check('인쇄 — 캡션 11pt 가운데, 자료 줄은 왼쪽', abs(pr['capSize'] - 11 * 4 / 3) < 0.6 and pr['capAlign'] == 'center' and pr['srcs'][0]['align'] == 'left', pr)
+        check('인쇄 — 캡션 10pt 가운데 (본문 10.5pt 보다 조금 작게), 자료 줄은 왼쪽', abs(pr['capSize'] - 10 * 4 / 3) < 0.6 and pr['capAlign'] == 'center' and pr['srcs'][0]['align'] == 'left', pr)
         page.emulate_media(media='screen')
 
         print('[그림 캡션의 위·아래 — 문서마다]')
@@ -205,6 +239,62 @@ try:
         new = page.evaluate(BOXES)
         check('위에 쓴 문서 — 두 그림 사이의 캡션은 뒤 그림의 것', [x['cap'] for x in new] == ['그림 1. 첫째', '그림 2. 둘째'] and not any(x['capLast'] for x in new), new)
         check('— 작은 그림은 22em 상자의 가운데', new[1]['bodyW'] == 120 and abs(new[1]['bodyMid'] - new[1]['capMid']) <= 2, new[1])
+
+        print('[좁은 표의 긴 캡션 (D228)]')
+        open_doc('긴캡션.md', "() => document.querySelectorAll('#lec-view .lec-exhibit').length === 1")
+        lc = page.evaluate(BOXES)[0]
+        room = page.evaluate("() => { const v = document.querySelector('#lec-view'); const cs = getComputedStyle(v); return v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); }")
+        check('캡션은 표보다 넓어도 한 줄 — 문서 폭 안에서', lc['capLines'] == 1 and lc['capTextW'] > lc['colW'] + 40 and lc['capTextW'] <= room, (lc['capLines'], lc['capTextW'], lc['colW'], room))
+        check('— 표의 가운데에 맞는다', abs(lc['capMid'] - lc['bodyMid']) <= 2, (lc['capMid'], lc['bodyMid']))
+        check('— 자료 줄은 그대로 표의 열 안에서 왼쪽', lc['srcs'][0]['align'] == 'left' and abs(lc['colW'] - 22 * page.evaluate(BODY_SIZE)) <= 3, lc)
+        page.set_viewport_size({'width': 620, 'height': 900})
+        page.wait_for_timeout(400)
+        nc = page.evaluate(BOXES)[0]
+        check('좁은 창 — 문서 폭을 넘으면 감기고 옆으로 넘치지 않는다', nc['capLines'] >= 2 and page.evaluate("() => { const v = document.querySelector('#lec-view'); const c = v.querySelector('.lec-caption').getBoundingClientRect(); const r = v.getBoundingClientRect(); return c.left >= r.left - 1 && c.right <= r.right + 1 && v.scrollWidth <= v.clientWidth + 1; }"), nc)
+        page.set_viewport_size({'width': 1280, 'height': 900})
+        page.wait_for_timeout(300)
+
+        print('[표에 붙여 쓴 주·자료 줄 (D227)]')
+        open_doc('붙은주.md', "() => document.querySelectorAll('#lec-view .lec-exhibit').length === 2")
+        gl = page.evaluate("""() => [...document.querySelectorAll('#lec-view .lec-exhibit')].map((box) => { const t = box.querySelector('table');
+          const srcs = [...box.querySelectorAll(':scope > p.lec-source')];
+          return { rows: t.tBodies[0].rows.length, cells: [...t.tBodies[0].rows].map((r) => r.cells[0].textContent.trim()), tableW: Math.round(t.getBoundingClientRect().width),
+            tableLines: t.dataset.lines, srcs: srcs.map((p) => ({ text: p.textContent.trim(), lines: p.dataset.lines, bg: getComputedStyle(p).backgroundColor, size: parseFloat(getComputedStyle(p).fontSize) })),
+            link: !!box.querySelector(':scope > p.lec-source a[href^="https://www.imf.org"]') }; })""")
+        g1, g2 = gl
+        check('붙여 쓴 주·자료 줄은 표의 행이 아니다 — 본문 행 둘', g1['rows'] == 2 and g1['cells'] == ['미국', '한국'], g1)
+        check('— 표 아래의 주·자료 줄 둘, 줄마다 그 줄의 번호', [(x['text'][:2], x['lines']) for x in g1['srcs']] == [('주:', '11-11'), ('자료', '12-12')] and g1['tableLines'] == '7-10', g1)
+        check('— 배경색이 없다 (표의 줄무늬가 아니다), 작은 글', all(x['bg'] == 'rgba(0, 0, 0, 0)' and x['size'] < page.evaluate(BODY_SIZE) for x in g1['srcs']), g1['srcs'])
+        check('— 긴 주 때문에 첫 열이 넓어지지 않는다', g1['tableW'] < 300, g1['tableW'])
+        check('— 자료 줄의 링크는 링크로', g1['link'], g1)
+        check('첫 칸에만 주·자료를 넣은 행도 표 아래로', g2['rows'] == 3 and [x['text'] for x in g2['srcs']] == ['주: 잠정치', '자료: 통계청'] and all(x['bg'] == 'rgba(0, 0, 0, 0)' for x in g2['srcs']), g2)
+        gather = page.evaluate("() => import('/static/js/toc.js').then((m) => m.readParts(document.querySelector('#lec-view'), { more: true }).counts.source)")
+        check('— 모아 보기의 출처로 센다 (넷)', gather == 4, gather)
+        page.locator('#lec-view p.lec-source', has_text='각국 중앙은행').click()
+        page.wait_for_timeout(200)
+        page.keyboard.press('F2')
+        expect(page, '자료 줄을 누르고 F2 — 그 줄을 글 줄로 고친다 (표의 칸이 아니다)', lambda: page.evaluate("[...document.querySelectorAll('#lec-view .lec-line-edit')].length") == 1
+               and '각국 중앙은행' in page.evaluate("document.querySelector('#lec-view .lec-line-edit').textContent"))
+        page.keyboard.press('End')
+        page.keyboard.type(' 고침')
+        page.keyboard.press('Enter')
+        expect(page, '— 그 줄만 바뀐다', lambda: (proj / '붙은주.md').read_text(encoding='utf-8') == GLUED.replace('Outlook (2024.10)', 'Outlook (2024.10) 고침'),
+               lambda: (proj / '붙은주.md').read_text(encoding='utf-8')[:400])
+        page.keyboard.press('Escape')
+        page.keyboard.press('Escape')
+        expect(page, "문서 점검 — '점검 2곳' (표 둘의 붙여 쓴 주·자료)", lambda: page.evaluate("document.querySelector('#lec-st-lint')?.textContent.trim()") == '점검 2곳',
+               lambda: page.evaluate("document.querySelector('#lec-st-lint')?.textContent"))
+        page.locator('#lec-st-lint').click()
+        page.wait_for_selector('#lec-menu:not([hidden]) .menu-head', timeout=3000)
+        page.locator('#lec-menu .menu-row', has_text='표에 붙어 있습니다').first.locator('.menu-side').click()
+        expect(page, '고치기 — 표와 주·자료 줄 사이에 빈 줄', lambda: '| 한국 | 3.00 | 2.50 |\n\n주: 2025년은' in (proj / '붙은주.md').read_text(encoding='utf-8'),
+               lambda: (proj / '붙은주.md').read_text(encoding='utf-8')[:400])
+        page.locator('#lec-st-lint').click()
+        page.wait_for_selector('#lec-menu:not([hidden]) .menu-head', timeout=3000)
+        page.locator('#lec-menu .menu-row', has_text='표에 붙어 있습니다').first.locator('.menu-side').click()
+        expect(page, '— 칸에 넣은 행은 글 줄로', lambda: (proj / '붙은주.md').read_text(encoding='utf-8').endswith('| 다 | 3 |\n\n주: 잠정치\n자료: 통계청\n\n끝 문단.\n'),
+               lambda: (proj / '붙은주.md').read_text(encoding='utf-8')[-200:])
+        expect(page, '— 고친 뒤에도 같은 모양 (본문 행 둘·셋, 표 아래에 주와 자료)', lambda: page.evaluate("[...document.querySelectorAll('#lec-view .lec-exhibit')].map((b) => [b.querySelector('table').tBodies[0].rows.length, [...b.querySelectorAll(':scope > p.lec-source')].map((p) => p.textContent).join(' ').replace(/\s+/g, ' ').slice(0, 2), /자료: /.test(b.textContent)])") == [[2, '주:', True], [3, '주:', True]])
 
         print('[넓은 표 — 열 너비(D173)는 캡션이 있어도 같다]')
         open_doc('넓은표.md', "() => document.querySelectorAll('#lec-view table').length === 2 && document.querySelectorAll('#lec-view .lec-exhibit').length === 1")
