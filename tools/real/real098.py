@@ -1,4 +1,4 @@
-"""0.98.0 — 실제 창(WebView2)에서: 전시물(D184 — 캡션은 몸체의 가운데에 본문보다 크게, 주·자료는 몸체의 왼쪽 끝에서, 슬라이드 칸도),
+"""0.98.0 — 실제 창(WebView2)에서: 전시물(D184 — 캡션은 몸체의 가운데에 (D228 부터 본문보다 조금 작게), 주·자료는 몸체의 왼쪽 끝에서, 슬라이드 칸도),
 사용설명서 창의 Ctrl+B 는 설명서의 차례(D186 — 메인 창의 사이드바 설정은 그대로), 강조글 ↔ 박스글 바꾸기(D185 — 우클릭).
   python tools/real/real098.py [--exe <Lectern.exe>]   (없으면 소스의 app.py)"""
 import json
@@ -116,7 +116,7 @@ try:
         body = page.evaluate("parseFloat(getComputedStyle(document.querySelector('#lec-view > p')).fontSize)")
         R.check('표·다이어그램이 캡션째 묶인다', [x['cap'] for x in boxes] == ['표 1. 분기별 금속 가격과 재고', '그림 1. 흐름'], boxes)
         for x in boxes:
-            R.check(f"— '{x['cap']}': 캡션은 몸체의 가운데에 본문보다 크게", x['align'][0] == 'center' and abs(x['capMid'] - x['bodyMid']) <= 2 and x['capPx'] > body * 1.04, (x, body))
+            R.check(f"— '{x['cap']}': 캡션은 몸체의 가운데에 본문보다 조금 작게 (D228)", x['align'][0] == 'center' and abs(x['capMid'] - x['bodyMid']) <= 2 and body * 0.9 < x['capPx'] < body, (x, body))
             R.check('— 주·자료 줄은 몸체의 왼쪽 끝에서 왼쪽 정렬', x['align'][1] == 'left' and abs(x['srcLeft'] - x['bodyLeft']) <= 3, x)
         R.check("— 이어 쓴 '주:'·'자료:' 는 두 줄", boxes[0]['srcLines'] == 2, boxes[0])
 
