@@ -640,14 +640,14 @@ export function fileMenuItems(n) {
   if (isViewFile(n)) {
     views.push({ label: t('새 문서 탭에서 열기'), hint: t('누르기'), action: () => emit('open', { type: 'code', path: n.path, newTab: true, force: true }) },
       { label: t('지금 탭에서 열기'), hint: t('Alt+누르기'), action: () => emit('open', { type: 'code', path: n.path }) });
-    opens.push(isCode(n.name) ? { label: t('외부 편집기로 열기'), hint: t('두 번 누르기'), action: () => openExternal(n.path) }
+    opens.push(isCode(n.name) ? { label: t('외부 편집기로 열기'), hint: t('두 번 누르기'), pc: true, action: () => openExternal(n.path) }
       : { label: t('열기'), hint: t('두 번 누르기'), tip: OPEN_HINT[n.open] || '', action: () => openExternal(n.path) });
   } else {
     opens.push({ label: t('열기'), hint: t('두 번 누르기'), tip: OPEN_HINT[n.open] || '', action: () => openExternal(n.path) });
   }
   // 기본 앱으로 여는 형식(csv·txt 등)은 편집기로도. 읽을 수 없는 형식(실행 파일·압축 등)은 편집기로 열지 않는다
-  if (n.open === 'default') opens.push({ label: t('외부 편집기로 열기'), action: () => openExternal(n.path, undefined, 'editor') });
-  opens.push({ label: t('탐색기에서 보기'), action: () => revealInExplorer(n.path) });
+  if (n.open === 'default') opens.push({ label: t('외부 편집기로 열기'), pc: true, action: () => openExternal(n.path, undefined, 'editor') });
+  opens.push({ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(n.path) });
   // 이름 바꾸기 (D66 — 제외 폴더 안은 하지 않는다)
   return menuGroups([{ header: `${n.name} · ${formatSize(n.size)} · ${formatDateTime(n.mtime)}` }], views, copyItems(n), opens, n.excluded ? [] : [renameItem(n.path)]);
 }
@@ -657,8 +657,8 @@ function clipItems(k, n) {
   if (k !== 'folder') return [];
   const n2 = state()?.picked.size > 1 && state().picked.has(n.path) ? state().picked.size : 1;
   /** @type {MenuItem[]} */
-  const items = [{ label: n2 > 1 ? t('{n}개 복사', { n: n2 }) : t('복사'), hint: 'Ctrl+C', tip: t('탐색기에서도 붙여 넣을 수 있습니다'), action: () => copyFiles(n.path) }];
-  if (S.tab && !S.tab.readonly) items.push({ label: t('붙여 넣기'), hint: 'Ctrl+V', tip: n.type === 'dir' ? t('이 폴더 안에 — 탐색기에서 복사한 것도') : t('이 파일의 폴더에 — 탐색기에서 복사한 것도'), action: () => pasteFiles(n.type === 'dir' ? n.path : dirname(n.path)) });
+  const items = [{ label: n2 > 1 ? t('{n}개 복사', { n: n2 }) : t('복사'), hint: 'Ctrl+C', tip: t('탐색기에서도 붙여 넣을 수 있습니다'), pc: true, action: () => copyFiles(n.path) }];
+  if (S.tab && !S.tab.readonly) items.push({ label: t('붙여 넣기'), hint: 'Ctrl+V', pc: true, tip: n.type === 'dir' ? t('이 폴더 안에 — 탐색기에서 복사한 것도') : t('이 파일의 폴더에 — 탐색기에서 복사한 것도'), action: () => pasteFiles(n.type === 'dir' ? n.path : dirname(n.path)) });
   return items;
 }
 
@@ -667,7 +667,7 @@ const newAnyItem = (dir) => ({ label: t('새로 만들기…'), tip: t('문서·
 
 function menuItems(k, n) {
   if (n.doc) return k === 'folder' ? menuGroups(docMenuItems(n.path), clipItems(k, n)) : docMenuItems(n.path);   // 문서 트리와 같은 메뉴
-  if (n.link) return menuGroups([{ header: `${n.path} · ${t('바로가기 폴더 — 따라가지 않습니다')}` }], copyItems(n), [{ label: t('탐색기에서 보기'), action: () => revealInExplorer(dirname(n.path)) }]);
+  if (n.link) return menuGroups([{ header: `${n.path} · ${t('바로가기 폴더 — 따라가지 않습니다')}` }], copyItems(n), [{ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(dirname(n.path)) }]);
   if (n.type !== 'dir') return k === 'folder' ? menuGroups(fileMenuItems(n), clipItems(k, n)) : fileMenuItems(n);
   const top = n.excluded && !view(state(), k).index.get(n.parent)?.excluded;   // 제외 폴더 자체 (그 안의 폴더가 아니라)
   /** @type {MenuItem[]} */
@@ -979,7 +979,7 @@ function bindList(k) {
     if (!row) {
       if (k === 'folder' && S.tab && !S.tab.readonly) {   // 목록의 빈 곳 — 프로젝트 맨 위에 (D203)
         e.preventDefault();
-        showMenu(e.clientX, e.clientY, menuGroups([{ label: t('붙여 넣기'), hint: 'Ctrl+V', tip: t('프로젝트 맨 위에 — 탐색기에서 복사한 것도'), action: () => pasteFiles('') }], [newAnyItem(''), newFolderItem('')]));
+        showMenu(e.clientX, e.clientY, menuGroups([{ label: t('붙여 넣기'), hint: 'Ctrl+V', pc: true, tip: t('프로젝트 맨 위에 — 탐색기에서 복사한 것도'), action: () => pasteFiles('') }], [newAnyItem(''), newFolderItem('')]));
       }
       return;
     }

@@ -51,6 +51,7 @@
     { "file": "10.1-shortcuts.en.md", "title": "Shortcuts" },
     { "file": "10.2-when-files-change.en.md", "title": "When files change" },
     { "file": "10.3-troubleshooting.en.md", "title": "Troubleshooting" },
-    { "file": "10.4-terms.en.md", "title": "Terms" }
+    { "file": "10.4-terms.en.md", "title": "Terms" },
+    { "file": "10.5-remote-use.en.md", "title": "Using it remotely" }
   ]
 }

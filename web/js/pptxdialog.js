@@ -4,7 +4,7 @@
 // Claude 가 할 일(pptx 로 스타일과 템플릿 만들기)은 요청 글을 터미널에 넣는 데까지다 (Enter 는 사용자가 — D51).
 
 import { S, emit } from './store.js';
-import { getJSON, postJSON, saveConfig } from './api.js';
+import { getJSON, postJSON, saveConfig, remoteMode, openInBrowser } from './api.js';
 import { $, $$, toast, dirname, blockedReadOnly } from './util.js';
 import { html, setHtml } from './html.js';
 import { t } from './i18n.js';
@@ -139,7 +139,14 @@ export function initPptx() {
   $('#lec-pptx-cancel').addEventListener('click', closePptx);
   $('#lec-pptx-close').addEventListener('click', closePptx);
   $('#lec-pptx-show').addEventListener('click', () => send('/api/reveal'));
-  $('#lec-pptx-open').addEventListener('click', () => send('/api/open-external'));
+  $('#lec-pptx-open').addEventListener('click', () => {
+    if (!remoteMode()) {
+      send('/api/open-external');
+      return;
+    }
+    openInBrowser(asked.tab, asked.result);   // 원격 모드 (D229) — 이 브라우저로 내려받는다
+    closePptx();
+  });
   $('#lec-pptx-ask').addEventListener('click', () => {
     const text = t('pptx-to-lectern 스킬로 이 pptx 를 pptx 스타일과 같은 이름의 템플릿 묶음으로 등록해 줘. 스킬이 없으면 {dir} 의 README.md 를 읽고 나에게 물어봐. 스타일 이름과 pptx 경로: ', { dir: S.skillsDir });
     closePptx();

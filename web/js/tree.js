@@ -508,8 +508,8 @@ export function pathMenuItems(path, isDoc) {
   copies.push({ label: t('전체 경로 복사'), action: () => copy(fullPath(path)), term: shellWord(fullPath(path)) });
   /** @type {MenuItem[]} */
   const opens = [];
-  if (isDoc) opens.push(isPdf(path) ? { label: t('기본 앱으로 열기'), hint: t('두 번 누르기'), action: () => openExternal(path) } : { label: t('외부 편집기로 열기'), action: () => openExternal(path) });
-  opens.push({ label: t('탐색기에서 보기'), action: () => revealInExplorer(path) });
+  if (isDoc) opens.push(isPdf(path) ? { label: t('기본 앱으로 열기'), hint: t('두 번 누르기'), action: () => openExternal(path) } : { label: t('외부 편집기로 열기'), pc: true, action: () => openExternal(path) });
+  opens.push({ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(path) });
   /** @type {MenuItem[]} */
   const views = [];
   if (!isDoc && S.dirs.has(path)) {   // 문서가 있는 폴더 — 모아 보기 (parts.js)

@@ -179,6 +179,50 @@ def serve(proj, config, env=None):
     sys.exit(1)
 
 
+def access_jwt(email):
+    """원격 모드(D229) 점검의 Cloudflare Access 토큰 머리 — Lectern 은 서명을 보지 않고(cloudflared 가 본다) email 만 읽는다"""
+    import base64
+    import json
+
+    def enc(d):
+        return base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b'=').decode()
+    return f"{enc({'alg': 'RS256'})}.{enc({'email': email})}.sig"
+
+
+def serve_remote(proj, config, settings=None, port=None, env=None):
+    """원격 모드(D229 — --remote)로 proj 를 여는 서버. settings 를 주면 설정 폴더의 remote\\config.json 에 쓴다 (remote_users 의
+    첫 이메일로 뜬 것을 확인한다). port 를 주면 그 포트로 — 서버를 다시 띄우는 시험. (서버, 주소, 포트)"""
+    import json
+    global _server_log
+    remote_conf = Path(config) / 'remote' / 'config.json'
+    if settings is not None:
+        remote_conf.parent.mkdir(parents=True, exist_ok=True)
+        remote_conf.write_text(json.dumps(settings, ensure_ascii=False), encoding='utf-8')
+    user = json.loads(remote_conf.read_text(encoding='utf-8'))['remote_users'][0]
+    if port is None:
+        with socket.socket() as s:
+            s.bind(('127.0.0.1', 0))
+            port = s.getsockname()[1]
+    _server_log = Path(config) / 'server.log'
+    log = _server_log.open('a', encoding='utf-8', errors='replace')
+    server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--remote', '--port', str(port), str(proj)], cwd=ROOT,
+                              env=os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8', 'LECTERN_HOME': str(Path(config) / 'home')} | (env or {}),
+                              stdout=log, stderr=subprocess.STDOUT)
+    log.close()
+    url = f'http://127.0.0.1:{port}/'
+    end = time.monotonic() + 30 * SLOW
+    while time.monotonic() < end and server.poll() is None:
+        try:
+            urllib.request.urlopen(urllib.request.Request(url, headers={'Cf-Access-Jwt-Assertion': access_jwt(user)}), timeout=1)
+            return server, url, port
+        except Exception:
+            time.sleep(0.3)
+    server.kill()
+    print(f'원격 모드 점검 서버가 뜨지 않았습니다 (포트 {port}, 종료 코드 {server.poll()})', flush=True)
+    _show_server_log()
+    sys.exit(1)
+
+
 def _show_server_log() -> None:
     """점검 서버가 남긴 글의 끝 — 서버 쪽 예외(500)의 까닭이 여기 있다"""
     try:

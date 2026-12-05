@@ -3,7 +3,7 @@
 import { S, on, emit } from './store.js';
 import { saveConfig, native, loadConfig } from './api.js';
 import { initTheme, loadUserStyles } from './theme.js';
-import { initUi, hideMenu, closeLightbox } from './ui.js';
+import { initUi, hideMenu, closeLightbox, showMenu } from './ui.js';
 import { initToc, updateTocVisibility, narrowWindow } from './toc.js';
 import { initFind, openFind, openReplace, closeFind } from './find.js';
 import { initFold, foldHere, foldAllHere } from './fold.js';
@@ -539,7 +539,22 @@ async function waitForBridge() {
   clearTimeout(slow);
 }
 
+/** 원격 모드 (D229): 툴바의 '원격' 표시 — 누르면 Cloudflare Access 로그아웃 (공용 PC 에서 끝낼 때) */
+function initRemoteBadge() {
+  const btn = $('#lec-btn-remote');
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    const r = btn.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, [
+      { header: S.remote?.host ? t('원격 모드 — {host}', { host: S.remote.host }) : t('원격 모드') },
+      { label: t('로그아웃'), tip: t('Cloudflare Access 에서 나갑니다 — 공용 PC 에서는 끝낼 때 누르세요'), action: () => { location.href = '/cdn-cgi/access/logout'; } },
+    ]);
+  });
+}
+
 async function boot() {
+  document.documentElement.dataset.mode = S.mode;   // 원격 모드(D229)에서 집 PC 에 닿는 단추를 감춘다 (app.css 의 pc-only)
+  if (S.mode === 'remote') initRemoteBadge();
   translatePage();   // index.html 의 화면 글자를 설정 언어로 (D46)
   initPanes();   // 시작 화면 칸 — 연결을 기다리는 안내도 여기에
   await waitForBridge();

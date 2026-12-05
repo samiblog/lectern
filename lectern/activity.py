@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from . import paths, remote
 from .aistatus import home_dir
 from .scanner import DEFAULT_EXCLUDE_DIRS, _is_link, doc_kind, has_hidden_attr
 from .titlecache import TitleCache
@@ -98,6 +98,8 @@ def known_roots(state: Any) -> list[tuple[Path, str | None]]:
             return
         seen.add(key)
         path = Path(folder)
+        if getattr(state, 'mode', 'app') == 'remote' and not remote.listed(folder, state.remote_roots()):   # 원격 모드는 열 수 있는 폴더만 (D229)
+            return
         if path.is_absolute() and not paths.is_protected(path):
             out.append((path, pid))
 
@@ -423,7 +425,7 @@ def collect(state: Any, since: int, until: int, pid: str | None = None) -> dict[
     """한 일의 재료. pid 가 있으면 그 탭의 프로젝트만, 없으면 Lectern 에서 연 프로젝트 모두.
     {claude(Claude 기록을 읽는지), projects: [{root, name, tab, files, sessions, more} | {root, name, tab, error: missing|slow}]}"""
     config = state.config
-    with_claude = config.get('activity_claude') is not False
+    with_claude = config.get('activity_claude') is not False and getattr(state, 'mode', 'app') != 'remote'   # 원격 모드는 개인 폴더(홈)를 읽지 않는다 (D229)
     if pid is not None:
         project = state.get(pid)
         targets = [(project.root, project.id)] if project is not None and not project.readonly else []

@@ -171,6 +171,8 @@ declare global {
     pane: Pane | null;
     view: PaneView | null;
     samples: string | null;
+    /** 원격 모드의 공개 이름·열 수 있는 폴더·터미널 (D229). 다른 모드는 null */
+    remote: { host: string; roots: string[]; terminal: boolean } | null;
     writingGuide: string;
   slidesGuide: string;
   skillsDir: string;
@@ -209,6 +211,8 @@ declare global {
     current?: boolean;
     /** 항목 오른쪽의 곁단추 (문서 점검의 '고치기' — D190) */
     side?: { label: string; tip?: string; action: () => any };
+    /** 집 PC 의 화면·클립보드에 닿는 항목 — 원격 모드에서는 뺀다 (D229) */
+    pc?: boolean;
   };
 
   /** md 문서 점검의 한 곳 (doclint.js — D190). 문구는 화면(doccheck.js)이 code 로 옮긴다 */

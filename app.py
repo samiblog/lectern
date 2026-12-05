@@ -3,24 +3,26 @@
     python app.py [폴더]              pywebview 창으로 실행 (기본)
     python app.py --browser [폴더]    개발용: 서버만 띄우고 일반 브라우저로 확인
     python app.py --debug [폴더]      창 + 개발자 도구
+    python app.py --remote [폴더]     원격 모드: 창 없이 서버만 (127.0.0.1:8770), Cloudflare Tunnel·Access 너머에서 쓴다 (D229)
 
 지난 실행에 열어 둔 프로젝트 탭들을 되살리고, 폴더를 주면 그 폴더를 탭으로 더해 고른다.
 창 모드에서 Lectern 창이 이미 떠 있으면 새 창을 띄우지 않고 그 창에 폴더를 탭으로 넘긴다 (lectern/instance.py).
---browser·--debug 실행은 따로 뜬다 (개발용).
+--browser·--debug·--remote 실행은 따로 뜬다. 원격 모드는 설정 폴더 안의 remote 폴더에 config.json 을 따로 쓴다.
 """
 from __future__ import annotations
 
 import argparse
 import logging
 import os
+import secrets
 import sys
 import threading
 from typing import Any
 
-from lectern import __version__, instance
+from lectern import __version__, instance, remote
 from lectern.config import DEFAULTS, Config
 from lectern.i18n import t
-from lectern.paths import resource_dir
+from lectern.paths import config_dir, resource_dir
 from lectern.server import create_app
 from lectern.state import AppState, TooManyTabs
 
@@ -29,7 +31,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog='Lectern', description='Lectern: 프로젝트 문서(Markdown·HTML)를 한눈에 보는 로컬 뷰어')   # i18n-ok (개발용 명령줄)
     parser.add_argument('folder', nargs='?', help='열 프로젝트 폴더')   # i18n-ok
     parser.add_argument('--browser', action='store_true', help='창 없이 서버만 실행 (개발용)')   # i18n-ok
-    parser.add_argument('--port', type=int, default=0, help='서버 포트 (기본: 자동, --browser 기본 8765)')   # i18n-ok
+    parser.add_argument('--remote', action='store_true', help='원격 모드: 창 없이 서버만, Cloudflare Tunnel·Access 너머에서 (D229)')   # i18n-ok
+    parser.add_argument('--port', type=int, default=0, help='서버 포트 (기본: 자동, --browser 기본 8765, --remote 기본 8770)')   # i18n-ok
     parser.add_argument('--debug', action='store_true', help='개발자 도구 사용')   # i18n-ok
     parser.add_argument('--version', action='version', version=__version__)
     return parser.parse_args(argv)
@@ -97,6 +100,20 @@ def run_browser(state: AppState, port: int) -> None:
     server = make_http_server(state, port or 8765)
     # 출력을 파일·NUL로 돌리면 stdout 은 cp949 라 '—' 같은 글자에서 죽는다 (tools/ui_smoke.py 가 그렇게 띄운다)
     print(f'Lectern (브라우저 모드): http://127.0.0.1:{server.server_port}/  (종료: Ctrl+C)')   # i18n-ok
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+def run_remote(state: AppState, port: int) -> None:
+    """원격 모드 (D229): 창 없이 서버만 127.0.0.1 에. 바깥과 잇는 것은 사용자가 설치한 cloudflared 다 (Lectern 은 바깥에 요청하지 않는다).
+    설정이 비어 있어도 뜬다 — 요청마다 무엇을 적으라는 403 이 나가고, 그것이 사용자가 보는 안내다 (창이 없어 콘솔을 볼 수 없다)"""
+    server = make_http_server(state, port or remote.DEFAULT_PORT)
+    print(f'Lectern (원격 모드): http://127.0.0.1:{server.server_port}/  설정: {state.config.path}')   # i18n-ok
+    for key in ('remote_host', 'remote_users', 'remote_roots'):
+        if not state.config.get(key):
+            print(f'  {key} 가 비었습니다 — 설정 파일에 적으세요', file=sys.stderr)   # i18n-ok
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -224,24 +241,31 @@ def run_window(state: AppState, port: int, debug: bool, receiver: instance.Recei
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     setup_logging(quiet=not (args.browser or args.debug))
-    config = Config()
+    # 원격 모드 (D229)는 설정 파일을 따로 — 창으로 쓰는 Lectern 의 탭·위치와 섞이지 않게. 내 스타일 등 설정 폴더의 다른 것은 같이 쓴다
+    config = Config(config_dir() / 'remote' / 'config.json') if args.remote else Config()
     # 창은 하나, 프로젝트는 탭 (D34): Lectern 창이 이미 떠 있으면 폴더를 그 창에 넘기고 끝낸다.
     # 폴더는 이 실행의 현재 폴더 기준이라(run.bat .) 넘기기 전에 절대경로로 바꾼다
     receiver = None
-    if not (args.browser or args.debug):
+    if not (args.browser or args.debug or args.remote):
         pipe = instance.pipe_name(config.path.parent)
         if instance.forward(pipe, os.path.abspath(os.path.expanduser(args.folder)) if args.folder else None):
             return
         receiver = instance.listen(pipe)
     if config.load_error:
         print(config.load_error, file=sys.stderr)
-    state = AppState(config, mode='browser' if args.browser else 'app')
+    state = AppState(config, mode='remote' if args.remote else 'browser' if args.browser else 'app')
+    if args.remote:
+        state.token = secrets.token_urlsafe(24)   # /api 토큰 — 페이지에 실어 준다 (Access 를 거친 페이지만 받는다)
+        if args.folder:
+            state.remote_extra = [os.path.abspath(os.path.expanduser(args.folder))]   # 실행할 때 준 폴더는 remote_roots 밖이어도
     open_initial(state, args.folder)
     # 폴더 인자(run.bat . 등 현재 폴더 기준)를 푼 뒤에는 앱 폴더로 옮긴다. 현재 폴더가 열린 프로젝트면
     # Windows 가 프로그램을 찾을 때 그 안의 파일(code.cmd 등)을 먼저 잡을 수 있다 (osutil.find_editor 참고)
     os.chdir(resource_dir())
     try:
-        if args.browser:
+        if args.remote:
+            run_remote(state, args.port)
+        elif args.browser:
             run_browser(state, args.port)
         else:
             run_window(state, args.port, args.debug, receiver)

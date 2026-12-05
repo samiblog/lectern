@@ -1919,3 +1919,12 @@ iframe.lec-html.lec-loading { position: absolute; top: 0; left: 0; visibility: h
 .note-purple { --note: color-mix(in srgb, var(--ui-panel) var(--note-mix), #b49be6); }
 .note-pink { --note: color-mix(in srgb, var(--ui-panel) var(--note-mix), #ec9ab8); }
 .note-gray { --note: color-mix(in srgb, var(--ui-panel) var(--note-mix), #9aa5b1); }
+
+/* 원격 모드 (D229): 집 PC 의 화면·클립보드·개인 폴더에 닿는 단추는 감춘다 (메뉴 항목은 ui.js 의 pc) */
+html[data-mode="remote"] .pc-only { display: none !important; }
+.remote-badge {
+  height: 24px; padding: 0 10px; margin-left: 6px; border: 1px solid var(--ui-accent); border-radius: 12px;
+  background: transparent; color: var(--ui-accent); font-size: 12px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; flex: none;   /* 좁은 화면(휴대폰)에서 두 줄로 꺾이지 않게 */
+}
+.remote-badge:hover { background: var(--ui-hover); }

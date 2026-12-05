@@ -1,6 +1,6 @@
 // 팝업 메뉴, 확대 보기(라이트박스)
 
-import { emit } from './store.js';
+import { S, emit } from './store.js';
 import { html, setHtml } from './html.js';
 import { $ } from './util.js';
 import { t } from './i18n.js';
@@ -41,10 +41,13 @@ function menuItemHtml(it, i) {
  * @param {(() => void) | null} [onClose]
  *
  * term: 그 항목 옆에 '터미널에 붙여 넣기' 버튼을 달고 누르면 이 글을 터미널에 넣는다 (복사하는 글과 같은 것 — 경로는 끝에 공백).
- * side: {label, tip?, action} — 그 항목 옆의 곁단추 (문서 점검의 '고치기' — D190) */
+ * side: {label, tip?, action} — 그 항목 옆의 곁단추 (문서 점검의 '고치기' — D190)
+ * pc: 집 PC 의 화면·클립보드에 닿는 항목 (탐색기·외부 편집기·파일 복사) — 원격 모드(D229)에서는 뺀다. 원격에서 터미널이 꺼져 있으면 term 단추도 */
 export function showMenu(x, y, items, onClose = null) {
   const menu = $('#lec-menu');
   hideMenu();
+  items = forHere(items);
+  if (S.mode === 'remote' && !items.some((it) => typeof it === 'object' && 'label' in it)) return;   // 원격에서 다 빠졌으면 띄우지 않는다
   menuItems = items;
   onMenuClose = onClose;
   setHtml(menu, items.map(menuItemHtml));
@@ -54,6 +57,22 @@ export function showMenu(x, y, items, onClose = null) {
   menu.style.left = `${Math.min(x, w - r.width - 8)}px`;
   menu.style.top = `${Math.min(y, h - r.height - 8)}px`;
   menu.querySelector('button')?.focus();
+}
+
+/** 원격 모드(D229)면 pc 항목을 빼고, 남은 구분선을 정리한다 (앞·뒤·겹친 것). 터미널이 꺼져 있으면(remote_terminal) 항목 옆의 터미널 단추도 뺀다 */
+function forHere(items) {
+  if (S.mode !== 'remote') return items;
+  const term = !!S.remote?.terminal;
+  /** @type {MenuItem[]} */
+  const out = [];
+  for (let it of items) {
+    if (typeof it === 'object' && 'label' in it && it.pc) continue;
+    if (!term && typeof it === 'object' && 'label' in it && it.term) it = { ...it, term: undefined };
+    if (it === '-' && (!out.length || out[out.length - 1] === '-')) continue;
+    out.push(it);
+  }
+  while (out[out.length - 1] === '-') out.pop();
+  return out;
 }
 
 export function hideMenu() {

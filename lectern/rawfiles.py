@@ -36,6 +36,7 @@ W_SLIDE = N_('슬라이드 창의 툴바')
 W_PPTX = N_("'pptx 로 전환' 창")
 W_RECORD = N_('Lectern 이 기록 — 고칠 일 없음')
 W_FILE = N_("이 파일에서만 — 설정 창 '고급'의 '설정 파일 열기'")
+W_REMOTE = N_('원격 모드의 설정 파일에서만 — 설정 폴더 안 remote 폴더의 config.json (D229)')
 
 # Lectern 설정의 열쇠마다 (뜻, 바꾸는 곳) — config.DEFAULTS 와 같은 열쇠 (시험이 견준다)
 CONFIG_DOCS: dict[str, tuple[str, str]] = {
@@ -114,6 +115,10 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'ai_scope_skills': (N_('PowerPoint·Word 스킬을 넣을 곳 — all(개인 스킬 폴더)·folder(그 폴더)'), W_AI),
     'ai_style_where': (N_('글쓰기 스타일을 켤 곳 — folder(그 폴더)·all(모든 폴더의 기본)·off(그 폴더에서 끄기)'), W_AI),
     'ai_style': (N_('고른 글쓰기 스타일 — research(리서치 글쓰기)·brief(업무 보고)·academic(학술 글)·plain(쉬운 설명), mine:파일 이름(내 스타일)'), W_AI),
+    'remote_host': (N_('원격 모드의 공개 주소 이름 (예: lectern.example.com) — 이 이름으로 온 요청만 받는다'), W_REMOTE),
+    'remote_users': (N_('원격 모드에 들어올 수 있는 이메일 — Cloudflare Access 로그인의 이메일'), W_REMOTE),
+    'remote_roots': (N_('원격 모드에서 열 수 있는 폴더 (그 안의 폴더도)'), W_REMOTE),
+    'remote_terminal': (N_('원격 모드에서 터미널을 쓰는지 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)'), W_REMOTE),
 }
 
 # Claude Code 설정 파일(settings.json)의 열쇠 — 자주 쓰는 것만. 그 밖은 GENERIC (뜻을 지어내지 않는다)

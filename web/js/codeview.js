@@ -21,7 +21,7 @@ import { DATA_VIEW_EXT, WINDOWS_TEXT_EXT, isSheet, isCode, isImage } from './ico
 import { paneShown } from './panes.js';
 import { addHtml, esc, html, raw, setHtml } from './html.js';
 import { $, docUrl, basename, dirname, formatSize, formatDateTime, copyText, toast } from './util.js';
-import { hiddenFile } from './api.js';
+import { hiddenFile, apiToken, remoteMode } from './api.js';
 import { t } from './i18n.js';
 
 const MAX_BYTES = 4 * 1024 * 1024;        // 이보다 크면 보이지 않고 편집기로
@@ -76,13 +76,13 @@ function notice(view, path, message) {
   delete view.dataset.sheet;
   delete view.dataset.encoding;
   view.dataset.codePath = path;
-  const label = isSheet(path) ? t('기본 앱으로 열기') : t('외부 편집기로 열기');
+  const label = remoteMode() ? t('브라우저의 새 탭에서 열기') : isSheet(path) ? t('기본 앱으로 열기') : t('외부 편집기로 열기');   // 원격 모드 (D229) — 보이거나 내려받는다
   setHtml(view, html`<div class="doc-missing"><h1>${path}</h1><p>${message}</p>
     <p><button type="button" class="primary cv-editor">${label}</button></p></div>`);
 }
 
 /** 파일 주소 — '폴더' 묶음의 숨긴 파일은 앱의 토큰을 붙여서만 받는다 (D203 — 문서 속 그림·링크는 토큰을 모른다) */
-const fileUrl = (tab, path) => (hiddenFile(tab, path) ? `${docUrl(tab, path)}?hidden=${encodeURIComponent(window.pywebview?.token || '1')}` : docUrl(tab, path));
+const fileUrl = (tab, path) => (hiddenFile(tab, path) ? `${docUrl(tab, path)}?hidden=${encodeURIComponent(apiToken() || '1')}` : docUrl(tab, path));
 
 /**
  * 코드 파일을 칸(pane)에 그린다. 프로젝트는 칸의 탭(pane.tab). line: 그 줄로 가서 잠깐 표시. scrollTop: 이 위치로 (함수면 바꿔 끼우기 직전에 읽는다).
@@ -280,6 +280,7 @@ async function showImage(pane, path, { scrollTop } = {}) {
 }
 
 function openButton(path) {
+  if (remoteMode()) return html`<button type="button" class="text-btn cv-editor" title="${t('보이거나 내려받습니다 — 집 PC 의 앱은 쓰지 않습니다 (원격 모드)')}">${t('브라우저의 새 탭에서 열기')}</button>`;
   return isDataFile(path) || isSheet(path) || isImage(path)
     ? html`<button type="button" class="text-btn cv-editor" title="${t('기본 앱으로 열기 (자료 목록에서 두 번 누르기)')}">${t('기본 앱으로 열기')}</button>`
     : html`<button type="button" class="text-btn cv-editor" title="${t('외부 편집기로 열기 (코드 목록에서 두 번 누르기)')}">${t('외부 편집기로 열기')}</button>`;

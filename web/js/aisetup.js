@@ -322,6 +322,11 @@ export async function refreshAiSetup() {
   const me = ++asking;
   now = undefined;
   renderAll();
+  if (S.mode === 'remote') {   // 원격 모드 (D229) — 집 PC 의 개인 폴더는 읽지 않는다 ('확인하지 못함')
+    now = null;
+    renderAll();
+    return;
+  }
   try {
     const got = await getJSON(`/api/ai-status${S.tab ? `?p=${encodeURIComponent(S.tab.id)}` : ''}`);
     if (me === asking) now = got;
@@ -442,7 +447,7 @@ const version = () => document.querySelector('meta[name="lec-version"]')?.conten
  */
 export async function checkAiNotice() {
   const ver = version();
-  if (!ver || S.config?.ai_seen === ver) return;
+  if (!ver || S.config?.ai_seen === ver || S.mode === 'remote') return;   // 원격 모드는 집 PC 에서 볼 일 (D229)
   let st;
   try {
     st = await getJSON(`/api/ai-status${S.tab ? `?p=${encodeURIComponent(S.tab.id)}` : ''}`);

@@ -106,7 +106,14 @@ DEFAULTS: dict[str, Any] = {
     'ai_scope_skills': 'all',  # PowerPoint·Word 스킬: all(개인 스킬 폴더) | folder(그 폴더의 스킬 폴더)
     'ai_style_where': 'folder',  # 글쓰기 스타일을 켤 곳: folder(그 폴더에서) | all(모든 폴더의 기본) | off(그 폴더에서 끄기). 파일은 늘 개인 폴더에
     'ai_style': 'research',   # 고른 글쓰기 스타일 (D161 — 고르기 창): research·brief·academic·plain(Lectern 에 든 것, web/help/writing-styles.json) | mine:<파일 이름>(개인 폴더의 내 스타일)
+    # 원격 모드 (D229 — app.py --remote, lectern/remote.py). 파일에서만 바꾼다 (화면에서 바꾸지 못한다 — CLIENT_KEYS 에 없다).
+    # 원격 모드는 설정 폴더 안의 remote\config.json 을 따로 쓴다 — 창으로 쓰는 Lectern 의 탭·위치와 섞이지 않게
+    'remote_host': '',        # 공개 주소의 이름 (예: lectern.example.com) — 이 Host 로 온 요청만 받고, POST 의 Origin 은 https://이 이름
+    'remote_users': [],       # 들어올 수 있는 이메일 (Cloudflare Access 토큰의 email)
+    'remote_roots': [],       # 원격에서 열 수 있는 폴더 (그 안의 폴더도). Lectern 설정 폴더를 품는 폴더는 열지 않는다
+    'remote_terminal': False,  # 원격에서 터미널을 쓴다 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)
 }
+REMOTE_KEYS = ('remote_host', 'remote_users', 'remote_roots', 'remote_terminal')
 
 AI_TOOLS = ('claude', 'codex', 'antigravity', 'opencode', 'any')
 AI_STYLES = ('research', 'brief', 'academic', 'plain')   # 설정 ai_style (D161 — web/help/writing-styles.json 의 id 와 같게, 시험이 견준다)
@@ -309,7 +316,10 @@ class Config:
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = self.path.with_suffix('.tmp')
-                tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=2), encoding='utf-8')
+                data = self.data
+                if self.path.parent.name != 'remote':   # 창의 config.json 에는 기본값인 원격 열쇠를 적지 않는다 (D229 — 원격 설정은 remote\config.json 에, 잘못 적지 않게)
+                    data = {k: v for k, v in data.items() if k not in REMOTE_KEYS or v != DEFAULTS[k]}
+                tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
                 # Windows 는 누가 그 파일을 열고 있으면(백신 검사·편집기·다른 프로그램이 읽는 순간) 바꿔 끼우지 못한다 — 잠깐씩 다시.
                 # 그냥 넘기면 메모리에만 남고 파일에는 다음 저장까지 빠진다 (0.112 시나리오 시험이 찾음)
                 for wait in (0.02, 0.05, 0.1, 0.2, 0.4, 0):
@@ -436,6 +446,7 @@ class Config:
         return {'doc': doc, 'scroll': {k: v for k, v in scrolls.items() if is_number(v)}, 'docs': docs}
 
     def public(self) -> dict[str, Any]:
+        """화면에 주는 설정 — 원격 열쇠(이메일·폴더)는 뺀다 (D229 — 화면은 /api/state 의 remote 만 본다)"""
         with self._lock:
             self._refresh()
-            return copy.deepcopy(self.data)
+            return {k: copy.deepcopy(v) for k, v in self.data.items() if k not in REMOTE_KEYS}

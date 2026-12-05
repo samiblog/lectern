@@ -69,7 +69,7 @@ function renderMyDiagrams() {
   setHtml(box, [
     html`<span>${m.styles.length || m.colors.length ? t('내 도해 스타일 {s}개 · 내 색 조합 {c}개', { s: m.styles.length, c: m.colors.length })
       : t("내 것은 아직 없습니다 — 그림을 우클릭해 '이 모양으로 내 도해 스타일 만들기…'")}</span>`,
-    html`<button type="button" class="text-btn" id="lec-mydiag-folder" title="${t('설정 폴더의 diagram-styles — 파일 하나가 스타일 하나')}">${t('내 도해 스타일 폴더 열기')}</button>`,
+    html`<button type="button" class="text-btn pc-only" id="lec-mydiag-folder" title="${t('설정 폴더의 diagram-styles — 파일 하나가 스타일 하나')}">${t('내 도해 스타일 폴더 열기')}</button>`,
     m.problems.length ? html`<ul class="mydiag-problems">${m.problems.slice(0, 8).map((x) => html`<li>${x.file ? html`<b>${x.file}</b> ` : ''}${x.why}</li>`)}</ul>` : '',
   ]);
 }

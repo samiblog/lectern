@@ -29,7 +29,7 @@ let wordMenu = () => null;
 export function useWordMenu(fn) {
   wordMenu = fn;
 }
-import { openExternal } from './api.js';
+import { openExternal, remoteMode } from './api.js';
 import { isCode, isViewable } from './icons.js';
 import { colName, columnMenu, chartRange, markRange } from './csvview.js';
 import { openChart, domTable } from './quickchart.js';
@@ -197,7 +197,7 @@ function frontMatterRange() {
 }
 
 const texItem = (node) => ({ label: t('LaTeX 복사'), tip: describe(node.dataset.tex), action: () => copyPlain(node.dataset.tex) });
-const editorItem = (line) => ({ label: t('외부 편집기로 이 줄 열기'), tip: `${doc.path}:${line}`, action: () => openExternal(doc.path, line) });
+const editorItem = (line) => ({ label: t('외부 편집기로 이 줄 열기'), tip: `${doc.path}:${line}`, pc: true, action: () => openExternal(doc.path, line) });
 
 /** 원문 줄 범위의 복사 항목: 원문 복사, 위치 복사 (Claude 에 붙이는 @경로 a~b행) */
 function sourceCopies(range, label = t('원문 복사'), note = '') {
@@ -533,7 +533,11 @@ function printItems() {
   // 'Word로 저장…' (D146): 같은 창을 Word 형식으로 — 고쳐 쓸 docx, 회사 Word 양식을 빌린다
   const html = canExportHtml(doc?.path) ? [{ label: t('html로 저장…'), tip: t('지금 화면 스타일 그대로 html 파일 하나로 — 그림·차트·수식이 파일 안에 들어갑니다'), action: () => openPrint('html') },
     { label: t('Word로 저장…'), tip: t('Word 에서 고쳐 쓸 docx 로 — 회사 Word 양식을 고를 수 있습니다'), action: () => openPrint('docx') }] : [];
-  if (!canSavePdf(doc?.path)) return [{ label: t('인쇄 / PDF로 저장…'), tip: t("프린터에서 'Microsoft Print to PDF'를 고르면 PDF로 저장"), action: printDoc }, ...html];
+  if (!canSavePdf(doc?.path)) {
+    const tip = remoteMode() ? t("이 브라우저의 인쇄 창에서 대상을 'PDF로 저장'으로 고르면 이 기기에 PDF 로 저장합니다 (원격 모드)")   // D229 — 집 PC 가 아니라 이 기기
+      : t("프린터에서 'Microsoft Print to PDF'를 고르면 PDF로 저장");
+    return [{ label: t('인쇄 / PDF로 저장…'), tip, action: printDoc }, ...html];
+  }
   // 둘 다 내보내기 창을 연다 (D134 — 옵션과 미리보기). 처음 누를 단추만 다르다
   if (S.pane.view.classList.contains('lec-deck')) {   // Lectern 슬라이드: 한 장이 한 쪽 (base.css 의 @page lec-slide)
     return [{ label: t('PDF로 저장…'), tip: t('미리 보고 저장합니다 — 슬라이드 한 장이 한 쪽, 브라우저가 붙이는 날짜·주소는 없습니다'), action: () => openPrint('pdf') },
@@ -598,7 +602,7 @@ function codeLineMenu(e, view, x, y) {
     items.push({ label: t('위치 복사'), tip: ref, action: () => copyPlain(ref), term: `${ref} ` });
     if (!sheet) {
       edits.push({ label: t('여기서 편집'), hint: 'Ctrl+E', tip: t('{a}행', { a: range[0] }), action: () => emit('edit', { line: range[0] }) },
-        { label: t('외부 편집기로 이 줄 열기'), tip: t('{a}행', { a: range[0] }), action: () => openExternal(path, range[0]) });
+        { label: t('외부 편집기로 이 줄 열기'), tip: t('{a}행', { a: range[0] }), pc: true, action: () => openExternal(path, range[0]) });
     }
   }
   items.push({ label: isCode(path) ? t('코드 전체 복사') : t('전체 복사'), action: () => copyPlain(view.codeText || '', t('{name} 전체', { name: path })) });

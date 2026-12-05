@@ -12,11 +12,11 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from . import __version__, aistatus, i18n
+from . import __version__, aistatus, i18n, remote
 from .changes import ChangeLog, Watcher
 from .config import MAX_TABS, Config
 from .i18n import t
-from .paths import is_protected, samples_dir, skills_dir, web_dir
+from .paths import config_dir, is_protected, samples_dir, skills_dir, web_dir
 from .scanner import DEFAULT_EXCLUDE_DIRS, DEFAULT_HTML_EXCLUDE_DIRS, Node, Titles, is_code, iter_files, scan, scan_others
 from .titlecache import TitleCache
 from .search import TextCache
@@ -162,8 +162,9 @@ class AppState:
     def __init__(self, config: Config, mode: str = 'app'):
         self.config = config
         i18n.use_setting(lambda: self.config.get('language'))   # 서버 문구의 언어 (D46)
-        self.mode = mode                 # 'app' (pywebview 창) | 'browser' (개발용)
-        self.token: str | None = None    # pywebview 세션 토큰. None 이면 검사 안 함
+        self.mode = mode                 # 'app' (pywebview 창) | 'browser' (개발용) | 'remote' (원격 모드 — D229)
+        self.token: str | None = None    # pywebview 세션 토큰 (원격 모드는 실행마다 만들어 페이지에 싣는다). None 이면 검사 안 함
+        self.remote_extra: list[str] = []   # 원격 모드에서 remote_roots 말고도 열 수 있는 폴더 — 실행할 때 준 폴더 (app.py)
         self.base_url = ''               # 창 모드의 서버 주소 'http://127.0.0.1:포트/' — 지면 틀의 PDF 를 찍는 숨은 창이 쓴다 (D145)
         self.projects: dict[str, Project] = {}   # 열린 순서 = 탭 순서
         self.active: str | None = None           # 선택된 탭 (다음 실행에 되살리고, 폴더 대화상자가 여기서 시작)
@@ -213,8 +214,16 @@ class AppState:
         """폴더를 탭으로 연다 (이미 열려 있으면 그 탭). 연 탭이 선택된 탭이 된다.
 
         remember: 최근 폴더와 열린 탭 목록을 설정에 기록한다 (시작할 때 되살리는 중에는 끈다).
+        원격 모드(D229)는 remote_roots 안만 연다 — 글자로 먼저 본 뒤에 resolve 한다 (remote.allowed).
         """
-        path = Path(folder).expanduser().resolve()
+        if self.mode == 'remote':
+            found = remote.allowed(os.fspath(folder), self.remote_roots() + [str(samples_dir())], config_dir())
+            if found is None:
+                raise PermissionError(t('원격에서 열 수 있는 폴더가 아닙니다: {path} — 집 PC 의 원격 설정 파일에서 remote_roots 에 그 폴더나 상위 폴더를 적으세요',
+                                        path=folder))
+            path = found
+        else:
+            path = Path(folder).expanduser().resolve()
         if not path.is_dir():
             raise NotADirectoryError(t('폴더가 아닙니다: {path}', path=path))
         with self._lock:
@@ -306,6 +315,11 @@ class AppState:
             self.config.add_recent(str(project.root))
         return True
 
+    def remote_roots(self) -> list[str]:
+        """원격 모드에서 열 수 있는 폴더 (D229): 설정 remote_roots 와 실행할 때 준 폴더. 예제(보기만)는 open 이 더한다"""
+        roots = self.config.get('remote_roots')
+        return [r for r in roots if isinstance(r, str)] + self.remote_extra if isinstance(roots, list) else list(self.remote_extra)
+
     def notify(self, text: str) -> None:
         """화면에 알린다 (실행 인자나 다른 실행이 넘긴 폴더를 열지 못했을 때 등). 화면은 tabs_seq 가 바뀐 것을 보고 /api/state 를 다시 읽는다."""
         with self._lock:
@@ -357,4 +371,7 @@ class AppState:
             # 다듬기 점검·내 문체 안내 (D148 — 문서 우클릭과 설정 창의 요청 글이 이 경로를 준다. 고치는 것은 사람이 고를 때 AI 도구가)
             'review_guide': str(web_dir() / 'help' / ('review.en.md' if i18n.language() == 'en' else 'review.md')),
             'voice_guide': str(web_dir() / 'help' / ('voice.en.md' if i18n.language() == 'en' else 'voice.md')),
+            # 원격 모드 (D229): 화면이 '원격' 표시·폴더 열기 안내·터미널 안내에 쓴다. 다른 모드면 None
+            'remote': {'host': self.config.get('remote_host') or '', 'roots': self.remote_roots(),
+                       'terminal': self.config.get('remote_terminal') is True} if self.mode == 'remote' else None,
         }

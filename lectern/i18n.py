@@ -171,6 +171,25 @@ EN: dict[str, str] = {
     '이름을 바꾸지 못했습니다: {error}': 'Could not rename the file: {error}',
     # state.py
     '폴더가 아닙니다: {path}': 'Not a folder: {path}',
+    # 원격 모드 (D229)
+    '원격에서 열 수 있는 폴더가 아닙니다: {path} — 집 PC 의 원격 설정 파일에서 remote_roots 에 그 폴더나 상위 폴더를 적으세요':
+        'This folder cannot be opened remotely: {path} — add it or a parent folder to remote_roots in the remote settings file on the home PC',
+    '이 주소로는 받지 않습니다 — 집 PC 의 원격 설정 파일에서 remote_host 를 확인하세요':
+        'Requests to this address are not accepted — check remote_host in the remote settings file on the home PC',
+    'Cloudflare Access 로그인을 거친 요청만 받습니다 (원격 모드)': 'Only requests that passed the Cloudflare Access login are accepted (remote mode)',
+    '이 이메일로는 들어올 수 없습니다 — 집 PC 의 원격 설정 파일 remote_users 에 적은 이메일만 들어옵니다':
+        'This email cannot sign in — only the emails listed in remote_users in the remote settings file on the home PC can',
+    'Lectern 화면에서 보낸 요청만 받습니다': 'Only requests sent from the Lectern page are accepted',
+    '집 PC 의 Lectern 이 다시 시작됐습니다 — F5 를 누르면 다시 불러옵니다': 'Lectern on the home PC was restarted — press F5 to reload',
+    '원격 모드의 설정 파일에서만 — 설정 폴더 안 remote 폴더의 config.json (D229)': 'Only in the remote-mode settings file — config.json in the remote folder of the settings folder (D229)',
+    '원격 모드의 공개 주소 이름 (예: lectern.example.com) — 이 이름으로 온 요청만 받는다': 'Public host name for remote mode (e.g. lectern.example.com) — only requests to this name are accepted',
+    '원격 모드에 들어올 수 있는 이메일 — Cloudflare Access 로그인의 이메일': 'Emails that may use remote mode — the email of the Cloudflare Access login',
+    '원격 모드에서 열 수 있는 폴더 (그 안의 폴더도)': 'Folders that can be opened in remote mode (and the folders inside them)',
+    '원격 모드에서 터미널을 쓰는지 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)': 'Whether the terminal works in remote mode — tighten Cloudflare Access first (short sessions, MFA)',
+    '원격 모드에서는 하지 않는 일입니다 — 집 PC 의 화면·클립보드·개인 폴더에 닿습니다':
+        'Not available in remote mode — it would reach the home PC\'s screen, clipboard or personal folder',
+    '원격 모드에서는 터미널이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 씁니다 (먼저 Cloudflare Access 를 세게 하세요)':
+        'The terminal is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it (tighten Cloudflare Access first)',
     '탭은 {n}개까지 열 수 있습니다. 안 쓰는 탭을 닫고 다시 여세요': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
     # terminal.py, conpty.py
     '명령 프롬프트': 'Command Prompt',

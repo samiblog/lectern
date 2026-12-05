@@ -19,7 +19,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import MARKS_READ, marks_of
@@ -125,13 +125,44 @@ def create_app(state: AppState) -> Flask:
             abort(404)
         return target
 
+    def public_host() -> str:
+        """원격 모드의 공개 주소 이름 (설정 remote_host — D229). 다른 모드면 빈 글"""
+        name = state.config.get('remote_host') if state.mode == 'remote' else ''
+        return name.strip().lower() if isinstance(name, str) else ''
+
+    def origin_ok(origin: str) -> bool:
+        """요청을 보낸 페이지가 Lectern 자신인지 — 같은 주소, 원격 모드면 https://공개 이름도 (터널은 http 로 넘긴다)"""
+        return origin == f'{request.scheme}://{request.host}' or (bool(public_host()) and origin == f'https://{public_host()}')
+
+    def remote_check(host: str) -> None:
+        """원격 모드 (D229 — lectern/remote.py): Cloudflare Access 를 거친 요청, 허락한 이메일, POST 는 Lectern 페이지에서 보낸 것만.
+        토큰의 서명은 cloudflared 가 본다 — 여기는 Access 를 빼먹은 설정을 막는 두 번째 띠다"""
+        if host not in ALLOWED_HOSTS and host != public_host():
+            abort(403, description=t('이 주소로는 받지 않습니다 — 집 PC 의 원격 설정 파일에서 remote_host 를 확인하세요'))
+        email = remote.email_of(request.headers.get(remote.HEADER))
+        if email is None:
+            abort(403, description=t('Cloudflare Access 로그인을 거친 요청만 받습니다 (원격 모드)'))
+        if email not in remote.users(state.config.get('remote_users')):
+            abort(403, description=t('이 이메일로는 들어올 수 없습니다 — 집 PC 의 원격 설정 파일 remote_users 에 적은 이메일만 들어옵니다'))
+        if request.method == 'POST' and not origin_ok(request.headers.get('Origin') or ''):
+            abort(403, description=t('Lectern 화면에서 보낸 요청만 받습니다'))
+
+    def pc_only() -> None:
+        """집 PC 의 화면·클립보드·개인 폴더(홈)에 닿는 일 — 원격 모드에서는 하지 않는다 (D229)"""
+        if state.mode == 'remote':
+            abort(403, description=t('원격 모드에서는 하지 않는 일입니다 — 집 PC 의 화면·클립보드·개인 폴더에 닿습니다'))
+
     @app.before_request
-    def check_request() -> None:
-        # DNS 리바인딩 방지: 다른 도메인 이름으로 들어온 요청은 거부
-        if request.host.rsplit(':', 1)[0] not in ALLOWED_HOSTS:
+    def check_request() -> Any:
+        host = request.host.rsplit(':', 1)[0].lower()
+        if state.mode == 'remote':
+            remote_check(host)
+        elif host not in ALLOWED_HOSTS:   # DNS 리바인딩 방지: 다른 도메인 이름으로 들어온 요청은 거부
             abort(403)
         if state.token and request.path.startswith('/api/'):
             if request.headers.get('X-Token') != state.token:
+                if state.mode == 'remote' and request.headers.get('X-Token'):   # 원격 모드 (D229): 집 PC 의 Lectern 이 다시 떠서 페이지의 토큰이 지난 것 — 화면이 F5 를 알린다
+                    return jsonify(error=t('집 PC 의 Lectern 이 다시 시작됐습니다 — F5 를 누르면 다시 불러옵니다'), code='restarted'), 403
                 abort(403)
         # POST 는 JSON 본문만: 다른 사이트의 폼·단순 요청은 사전 확인(preflight) 없이 올 수 있다 (토큰이 없는 브라우저 모드)
         if request.method == 'POST' and request.path.startswith('/api/') and not request.is_json:
@@ -239,6 +270,7 @@ def create_app(state: AppState) -> Flask:
     def index() -> Response:
         html = (web / 'index.html').read_text(encoding='utf-8')
         html = html.replace('{{MODE}}', state.mode).replace('{{VERSION}}', __version__).replace('{{TERM}}', state.term_secret)
+        html = html.replace('{{TOKEN}}', state.token if state.mode == 'remote' and state.token else '')   # 원격 모드의 /api 토큰 (D229 — Access 를 거친 페이지만 받는다)
         html = html.replace('{{LANG}}', i18n.language())   # 화면 언어 (설정 language, D46) — web/js/i18n.js 가 읽는다
         state.set_unsaved(request.args.get('w', ''), [])   # 화면을 다시 불러왔다 — 편집 상자도 없다 (D54, 창을 닫을 때 묻는 목록)
         resp = Response(html, content_type='text/html; charset=utf-8')
@@ -294,7 +326,9 @@ def create_app(state: AppState) -> Flask:
     @app.get('/api/recent')
     def api_recent() -> Any:
         """최근에 쓴 프로젝트 폴더 (D223 — 최신순, 탭 막대의 ∨·시작 화면). 이 PC 의 드라이브에서 없어진 폴더는 뺀다 (설정에는 남는다)"""
-        return jsonify(recent=[f for f in state.config.get('recent') or [] if isinstance(f, str) and not gone_local(f)])
+        roots = state.remote_roots() if state.mode == 'remote' else None   # 원격 모드 (D229) — 열 수 있는 것만
+        return jsonify(recent=[f for f in state.config.get('recent') or [] if isinstance(f, str) and not gone_local(f)
+                               and (roots is None or remote.listed(f, roots))])
 
     @app.get('/api/tree')
     def api_tree() -> Any:
@@ -474,13 +508,15 @@ def create_app(state: AppState) -> Flask:
     def api_ai_status() -> Any:
         """?p=<탭 id> — AI 도구에 건네는 것의 지금 상태 (D159, aistatus.py). 개인 폴더와 그 프로젝트의 정해진 파일만 읽기만 한다.
         p 가 없거나 닫힌 탭이면 프로젝트 쪽은 빈다"""
+        pc_only()
         project = state.get(request.args.get('p'))
         en = i18n.language() == 'en'
         return jsonify(aistatus.status(aistatus.home_dir(), state.config.get('ai_tool'), skills_dir(), aistatus.lectern_styles(web_dir() / 'help', en),
                                        project.root if project is not None else None, en))
 
     def raw_catalog() -> tuple[list[dict[str, Any]], str]:
-        """설정 원문 보기의 목록 (D160 — rawfiles.py). 경로는 여기서만 정한다"""
+        """설정 원문 보기의 목록 (D160 — rawfiles.py). 경로는 여기서만 정한다. 원격 모드는 보이지 않는다 (개인 폴더의 설정 파일 — D229)"""
+        pc_only()
         project = state.get(request.args.get('p'))
         en = i18n.language() == 'en'
         tool = state.config.get('ai_tool')
@@ -546,12 +582,14 @@ def create_app(state: AppState) -> Flask:
     # 요청을 보낸 페이지(Origin)를 확인한다 — 다른 사이트나 다른 프로그램이 셸에 명령을 넣지 못하게.
 
     def term_guard() -> None:
+        if state.mode == 'remote' and state.config.get('remote_terminal') is not True:   # D229 — 켜기 전에 Access 를 세게
+            abort(403, description=t('원격 모드에서는 터미널이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 씁니다 (먼저 Cloudflare Access 를 세게 하세요)'))
         if not state.terminals.available:
             abort(501, description=t('터미널은 Windows 10(1809) 이상에서만 쓸 수 있습니다'))
         if request.headers.get('X-Term') != state.term_secret:
             abort(403)
         origin = request.headers.get('Origin')
-        if origin and origin != f'{request.scheme}://{request.host}':
+        if origin and not origin_ok(origin):
             abort(403)
 
     def session_of(sid: Any) -> terminal.Session:
@@ -662,6 +700,7 @@ def create_app(state: AppState) -> Flask:
     @app.post('/api/open-config')
     def api_open_config() -> Any:
         """설정 파일을 편집기로 연다 (API로 못 바꾸는 editor·exclude_dirs 를 고치도록). 파일이 없으면 기본값으로 만든다."""
+        pc_only()
         if not state.config.path.exists():
             state.config.save()
         try:
@@ -864,6 +903,7 @@ def create_app(state: AppState) -> Flask:
     @app.post('/api/files/copy')
     def api_files_copy() -> Any:
         """{p, paths} — '폴더' 묶음에서 고른 파일·폴더를 Windows 클립보드에 '복사' 로 (D203 — 탐색기에서 붙여 넣는다). 숨긴 것도, 링크는 빼고"""
+        pc_only()
         data = body()
         rels = data.get('paths')
         if not isinstance(rels, list) or not rels or len(rels) > 1000 or not all(isinstance(r, str) and r for r in rels):
@@ -888,6 +928,7 @@ def create_app(state: AppState) -> Flask:
     def api_files_paste() -> Any:
         """{p, dir} — Windows 클립보드의 파일·폴더를 그 폴더에 복사한다 (D203 — '폴더' 묶음에서만, 덮어쓰지 않고 '- 복사본').
         {copied, cut(탐색기의 잘라내기 — 원본은 그대로), skipped}"""
+        pc_only()
         data = body()
         rel = data.get('dir', '')
         if not isinstance(rel, str):
@@ -969,6 +1010,7 @@ def create_app(state: AppState) -> Flask:
 
     def open_folder(folder: Path) -> Any:
         """설정 폴더 안의 폴더를 탐색기로 연다 (없으면 빈 폴더 하나를 만든다)"""
+        pc_only()
         try:
             folder.mkdir(parents=True, exist_ok=True)
             osutil.open_default(folder)
@@ -1168,6 +1210,7 @@ def create_app(state: AppState) -> Flask:
     @app.post('/api/html-export/open')
     def api_html_export_open() -> Any:
         """{p, path} — 이번 실행에 만든 html 만 기본 브라우저로 (원칙 5)"""
+        pc_only()
         target = path_from_body()
         try:
             htmlexport.open_made(target)
@@ -1179,6 +1222,7 @@ def create_app(state: AppState) -> Flask:
 
     @app.post('/api/open-external')
     def api_open_external() -> Any:
+        pc_only()   # 원격 모드의 화면은 브라우저 새 탭·코드 화면으로 연다 (api.js 의 openExternal)
         target = path_from_body(hidden_ok=body().get('hidden') is True)   # 숨긴 파일은 '폴더' 묶음에서만 (D203)
         line = body().get('line')
         line = int(line) if isinstance(line, int) or (isinstance(line, str) and line.isdigit()) else None
@@ -1219,6 +1263,7 @@ def create_app(state: AppState) -> Flask:
 
     @app.post('/api/reveal')
     def api_reveal() -> Any:
+        pc_only()
         target = path_from_body(hidden_ok=body().get('hidden') is True)   # 숨긴 것은 '폴더' 묶음에서만 (D203)
         try:
             osutil.reveal(target)

@@ -2,18 +2,49 @@
 
 import { S, emit } from './store.js';
 import { solo } from './solo.js';
-import { toast } from './util.js';
+import { toast, docUrl } from './util.js';
 import { t } from './i18n.js';
+
+/** 원격 모드 (D229 — app.py --remote): Cloudflare Access 너머의 브라우저. 집 PC 의 화면·클립보드·개인 폴더에 닿는 일은 하지 않는다 */
+export const remoteMode = () => S.mode === 'remote';
+
+const pageToken = (() => {   // 원격 모드의 /api 토큰 — 서버가 페이지에 싣는다 (창 모드는 pywebview 가 준다)
+  const v = document.querySelector('meta[name="lec-token"]')?.content || '';
+  return v && !v.includes('{') ? v : '';
+})();
+
+/** /api 토큰 — 창 모드는 pywebview 의 것, 원격 모드는 페이지에 실린 것. 브라우저 개발 모드는 없다 */
+export const apiToken = () => window.pywebview?.token || pageToken;
 
 function headers(extra = {}) {
   const h = { ...extra };
-  const token = window.pywebview?.token;
+  const token = apiToken();
   if (token) h['X-Token'] = token;
   return h;
 }
 
+/** @type {Record<string, number>} */
+const lostAt = {};
+/** 원격 모드에서 집 PC 에 닿지 못했을 때 (D229) — 무엇을 하면 되는지 한 번 알린다 (까닭마다 1분에 한 번까지 —
+ * 다시 띄우는 사이에 '응답하지 않습니다' 가 먼저 떠도 뒤의 '다시 시작됐습니다' 가 막히지 않게).
+ * lost: 로그인 시간이 지나 Cloudflare 가 로그인 쪽으로 돌려 fetch 가 실패했다, down: PC 의 Lectern 이 꺼져 Cloudflare 가 5xx 를 줬다,
+ * restarted: 집 PC 의 Lectern 이 다시 떠서 이 페이지의 토큰이 지난 것이 됐다 (서버가 code 'restarted' 로 알린다)
+ * @param {'lost' | 'down' | 'restarted'} kind */
+function remoteLost(kind) {
+  if (!remoteMode() || Date.now() - (lostAt[kind] || 0) < 60000) return;
+  lostAt[kind] = Date.now();
+  const text = {
+    lost: t('집 PC 의 Lectern 에 닿지 못했습니다 — 로그인 시간이 지났을 수 있습니다. F5 를 누르면 다시 로그인합니다'),
+    down: t('집 PC 의 Lectern 이 응답하지 않습니다 — 꺼졌거나 잠들었을 수 있습니다. 켠 뒤 F5 를 누르면 다시 불러옵니다'),
+    restarted: t('집 PC 의 Lectern 이 다시 시작됐습니다 — F5 를 누르면 다시 불러옵니다'),
+  }[kind];
+  toast(text, 'error', 10000);
+}
+const DOWN = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530]);   // Cloudflare 가 PC 에 닿지 못할 때의 답
+
 async function check(res) {
   if (res.ok) return res;
+  if (DOWN.has(res.status)) remoteLost('down');
   let message = `HTTP ${res.status}`;
   let code = '';
   try {
@@ -21,6 +52,7 @@ async function check(res) {
     if (body?.error) message = body.error;
     if (body?.code) code = body.code;
   } catch { /* 본문이 JSON이 아님 */ }
+  if (code === 'restarted') remoteLost('restarted');
   const err = /** @type {any} */ (new Error(message));
   err.status = res.status;
   if (code) err.code = code;   // 서버가 붙인 까닭의 이름 (응답의 code)
@@ -33,7 +65,7 @@ async function fetchRetry(path, options) {
     return await fetch(path, options);
   } catch {
     await new Promise((r) => setTimeout(r, 200));
-    return fetch(path, options);
+    return fetch(path, options).catch((e) => { remoteLost('lost'); throw e; });
   }
 }
 
@@ -56,7 +88,7 @@ export async function postJSON(path, body, extra = {}, { signal } = {}) {
     headers: headers({ ...extra, 'Content-Type': 'application/json' }),
     body: JSON.stringify(body ?? {}),
     signal,
-  });
+  }).catch((e) => { if (e?.name !== 'AbortError') remoteLost('lost'); throw e; });
   return (await check(res)).json();
 }
 
@@ -127,6 +159,7 @@ const OPEN_RESULT = {
 export const hiddenFile = (tab, path) => !!tab?.others?.hiddenSet?.has(path);
 
 export async function openExternal(path, line, how) {
+  if (remoteMode()) return openInBrowser(S.tab, path);   // 원격 모드 (D229) — 집 PC 의 앱 대신 이 브라우저의 새 탭에서
   try {
     const r = await postJSON('/api/open-external', { p: S.tab?.id, path, line, how, ...(hiddenFile(S.tab, path) ? { hidden: true } : {}) });
     toast(OPEN_RESULT[r.action] || t('열었습니다'));
@@ -137,6 +170,11 @@ export async function openExternal(path, line, how) {
 
 /** 탐색기에서 보기. path 가 '' 면 프로젝트 폴더 (탭 우클릭) */
 export async function revealInExplorer(path, tab = S.tab) {
+  if (remoteMode()) {   // 원격 모드 (D229) — 탐색기 대신 파일이면 이 브라우저의 새 탭에서 (보이거나 내려받는다)
+    if (path) openInBrowser(tab, path);
+    else toast(t('원격 모드에서는 탐색기를 열지 않습니다'), 'error');
+    return;
+  }
   try {
     await postJSON('/api/reveal', { p: tab?.id, path, ...(hiddenFile(tab, path) ? { hidden: true } : {}) });
   } catch (e) {
@@ -144,17 +182,34 @@ export async function revealInExplorer(path, tab = S.tab) {
   }
 }
 
+/** 원격 모드 (D229): 프로젝트 안 파일을 이 브라우저의 새 탭에서 연다 — 브라우저가 보이거나(PDF·그림·글) 내려받는다(Word·엑셀 등) */
+export function openInBrowser(tab, path) {
+  if (!tab || !path) return;
+  const hidden = hiddenFile(tab, path) ? `?hidden=${encodeURIComponent(apiToken() || '1')}` : '';
+  window.open(`${docUrl(tab, path)}${hidden}`, '_blank', 'noopener');
+  toast(t('브라우저의 새 탭에서 엽니다 — 집 PC 의 앱은 쓰지 않습니다 (원격 모드)'));
+}
+
 export const native = {
   has: (name) => typeof window.pywebview?.api?.[name] === 'function',
 
   async chooseFolder() {
     if (native.has('choose_folder')) return window.pywebview.api.choose_folder();
+    if (remoteMode()) {   // 원격 모드 (D229) — 열 수 있는 곳을 함께 보인다
+      const roots = S.remote?.roots || [];
+      if (!roots.length) {
+        toast(t('원격에서 열 수 있는 폴더가 없습니다 — 집 PC 의 원격 설정 파일에서 remote_roots 에 폴더를 적으세요'), 'error', 8000);
+        return null;
+      }
+      const r = window.prompt(t('집 PC 에서 열 폴더의 전체 경로를 입력하세요. 열 수 있는 곳: {roots}', { roots: roots.join(' · ') }), roots[0]);
+      return r ? r.trim() : null;
+    }
     const p = window.prompt(t('열 폴더의 전체 경로를 입력하세요 (브라우저 개발 모드)'));
     return p ? p.trim() : null;
   },
 
   setTitle(title) {
-    document.title = title;
+    document.title = remoteMode() ? t('{title} (원격)', { title }) : title;   // 원격 모드 (D229) — 브라우저 탭에서 집 PC 의 것임을 알게
     if (native.has('set_title')) window.pywebview.api.set_title(title)?.catch?.(() => {});
   },
 

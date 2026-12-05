@@ -60,7 +60,7 @@
 const metaMode = document.querySelector('meta[name="lec-mode"]')?.content;
 
 export const S = /** @type {AppState} */ ({
-  mode: metaMode && !metaMode.includes('{') ? metaMode : 'browser', // 'app' | 'browser'
+  mode: metaMode && !metaMode.includes('{') ? metaMode : 'browser', // 'app' | 'browser' | 'remote' (원격 모드 — D229)
   sep: '\\',           // 서버 OS의 경로 구분자
   config: {},          // /api/config
   tabs: [],            // 열린 프로젝트 탭, 왼쪽부터 (tabs.js — 탭마다 폴더·트리·사이드바 상태·문서 칸)
@@ -69,6 +69,7 @@ export const S = /** @type {AppState} */ ({
   pane: null,          // 선택된 칸 (선택된 탭의 칸, 탭이 없으면 시작 화면)
   view: null,          // 선택된 칸의 화면 {type, path}
   samples: null,       // 예제 프로젝트 폴더 (/api/state — 없으면 null, D57)
+  remote: null,        // 원격 모드의 {host, roots, terminal} (/api/state — 다른 모드는 null, D229)
   writingGuide: '',    // AI 용 작성 안내 파일 (web/help/writing.md, 화면 언어에 맞춘 것)
   slidesGuide: '',     // AI 용 Lectern 슬라이드 작성 안내 (web/help/slides.md — D96)
   skillsDir: '',       // Claude Code 스킬이 든 폴더 (skills/ — D98)

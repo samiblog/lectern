@@ -28,7 +28,7 @@
 //   Ctrl+V 는 붙여 넣기. 우클릭은 Windows 콘솔처럼 고른 글이 있으면 복사, 없으면 붙여 넣기.
 
 import { S, on, emit } from './store.js';
-import { getJSON, postJSON, saveConfig, revealInExplorer } from './api.js';
+import { getJSON, postJSON, saveConfig, revealInExplorer, remoteMode } from './api.js';
 import { solo } from './solo.js';
 import { updateTocVisibility } from './toc.js';
 import { html, setHtml } from './html.js';
@@ -945,6 +945,11 @@ export async function pasteToTerminal(text, { stay = false, n = null, back = nul
   text = String(text ?? '').replace(/[\r\n]+$/, '');
   if (n == null) n = takeTarget();
   if (!tab || !text || blockedReadOnly(tab)) return;
+  if (remoteMode() && !S.remote?.terminal) {   // 원격 모드에서 터미널이 꺼져 있다 (D229 — remote_terminal) — 글이 사라지지 않게 이 기기의 클립보드로
+    toast(await copyText(text) ? t('원격 모드에서는 터미널이 꺼져 있어 클립보드에 복사했습니다 — 이 기기의 AI 도구에 붙여 넣으세요')
+      : t('원격 모드에서는 터미널이 꺼져 있습니다 — 클립보드에도 복사하지 못했습니다'), '', 6000);
+    return;
+  }
   if (solo) {   // 터미널은 메인 창에 있다 — 메인 창이 같은 길로 넣는다 (D95)
     try {
       await postJSON('/api/term/relay', { p: tab.id, text, stay, ...(n != null ? { n } : {}) }, TERM_HEADER);
