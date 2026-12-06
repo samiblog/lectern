@@ -118,6 +118,7 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'remote_host': (N_('원격 모드의 공개 주소 이름 (예: lectern.example.com) — 이 이름으로 온 요청만 받는다'), W_REMOTE),
     'remote_users': (N_('원격 모드에 들어올 수 있는 이메일 — Cloudflare Access 로그인의 이메일'), W_REMOTE),
     'remote_roots': (N_('원격 모드에서 열 수 있는 폴더 (그 안의 폴더도)'), W_REMOTE),
+    'remote_home': (N_('원격 모드의 메인 폴더 — 시작할 때 이 폴더를 열어 고른다 (remote_roots 밖이어도, 그 안의 폴더도)'), W_REMOTE),
     'remote_terminal': (N_('원격 모드에서 터미널을 쓰는지 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)'), W_REMOTE),
 }
 

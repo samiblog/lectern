@@ -42,7 +42,7 @@ flowchart LR
 | 창 (기본) | `python app.py [폴더]` | pywebview 창, `/api/*` 토큰 검사, 요청 로그 숨김. 프런트는 pywebview가 토큰을 넣고 `pywebviewready` 를 보낼 때까지 기다린다 (4초가 넘으면 '창과 연결하는 중' 안내). Lectern 창이 이미 떠 있으면 폴더를 그 창에 탭으로 넘기고 끝난다 |
 | 디버그 | `python app.py --debug [폴더]` | 창 + 개발자 도구. WebView2 기본 단축키·우클릭 메뉴도 켜짐. 떠 있는 창에 넘기지 않고 따로 뜬다 |
 | 브라우저 | `python app.py --browser [폴더]` | 창 없이 서버만 (기본 포트 8765). 토큰 검사 없음. 폴더 선택은 경로 입력창. 따로 뜬다 |
-| 원격 | `python app.py --remote [폴더]` | 창 없이 서버만 (기본 포트 8770) — Cloudflare Tunnel·Access 너머의 브라우저에서 (D229, `lectern/remote.py`). 설정은 설정 폴더 안 `remote\config.json` 을 따로. 요청마다 Host·Access 토큰 머리의 email·POST 의 Origin, `/api/*` 는 페이지에 실은 토큰. 폴더는 `remote_roots` 안만. 집 PC 의 화면·클립보드·개인 폴더에 닿는 API 는 403, 터미널은 `remote_terminal` 일 때만. 따로 뜬다 |
+| 원격 | `python app.py --remote [폴더]` | 창 없이 서버만 (기본 포트 8770) — Cloudflare Tunnel·Access 너머의 브라우저에서 (D229, `lectern/remote.py`). 설정은 설정 폴더 안 `remote\config.json` 을 따로 — 메인 폴더 `remote_home` 이 있으면 시작할 때 열어 고른다 (폴더 인자가 먼저). 요청마다 Host·Access 토큰 머리의 email·POST 의 Origin, `/api/*` 는 페이지에 실은 토큰. 폴더는 `remote_roots` 안만. 집 PC 의 화면·클립보드·개인 폴더에 닿는 API 는 403, 터미널은 `remote_terminal` 일 때만. 따로 뜬다 |
 
 시작하면 지난 실행에 열어 둔 탭들(`tabs`·`active_tab`)을 되살린다 (없어진 폴더는 건너뜀. `tabs` 가 없는 옛 설정이면 `last_folder`). 폴더 인자가 있으면 그 폴더를 탭으로 더해 고른다 (이미 열린 폴더면 그 탭). 탭이 하나도 없으면 시작 화면(폴더 열기 + 최근 폴더)이 나온다.
 

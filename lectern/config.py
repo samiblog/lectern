@@ -111,9 +111,10 @@ DEFAULTS: dict[str, Any] = {
     'remote_host': '',        # 공개 주소의 이름 (예: lectern.example.com) — 이 Host 로 온 요청만 받고, POST 의 Origin 은 https://이 이름
     'remote_users': [],       # 들어올 수 있는 이메일 (Cloudflare Access 토큰의 email)
     'remote_roots': [],       # 원격에서 열 수 있는 폴더 (그 안의 폴더도). Lectern 설정 폴더를 품는 폴더는 열지 않는다
+    'remote_home': '',        # 메인 폴더 — 원격 모드가 시작할 때 이 폴더를 열어 고른다. remote_roots 밖이어도 연다 (그 안의 폴더도). 실행할 때 준 폴더가 먼저
     'remote_terminal': False,  # 원격에서 터미널을 쓴다 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)
 }
-REMOTE_KEYS = ('remote_host', 'remote_users', 'remote_roots', 'remote_terminal')
+REMOTE_KEYS = ('remote_host', 'remote_users', 'remote_roots', 'remote_home', 'remote_terminal')
 
 AI_TOOLS = ('claude', 'codex', 'antigravity', 'opencode', 'any')
 AI_STYLES = ('research', 'brief', 'academic', 'plain')   # 설정 ai_style (D161 — web/help/writing-styles.json 의 id 와 같게, 시험이 견준다)

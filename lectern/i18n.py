@@ -185,6 +185,8 @@ EN: dict[str, str] = {
     '원격 모드의 공개 주소 이름 (예: lectern.example.com) — 이 이름으로 온 요청만 받는다': 'Public host name for remote mode (e.g. lectern.example.com) — only requests to this name are accepted',
     '원격 모드에 들어올 수 있는 이메일 — Cloudflare Access 로그인의 이메일': 'Emails that may use remote mode — the email of the Cloudflare Access login',
     '원격 모드에서 열 수 있는 폴더 (그 안의 폴더도)': 'Folders that can be opened in remote mode (and the folders inside them)',
+    '원격 모드의 메인 폴더 — 시작할 때 이 폴더를 열어 고른다 (remote_roots 밖이어도, 그 안의 폴더도)':
+        'Main folder of remote mode — opened and selected at start (even outside remote_roots, and the folders inside it)',
     '원격 모드에서 터미널을 쓰는지 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)': 'Whether the terminal works in remote mode — tighten Cloudflare Access first (short sessions, MFA)',
     '원격 모드에서는 하지 않는 일입니다 — 집 PC 의 화면·클립보드·개인 폴더에 닿습니다':
         'Not available in remote mode — it would reach the home PC\'s screen, clipboard or personal folder',

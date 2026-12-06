@@ -238,6 +238,60 @@ def test_other_modes_unchanged(client):
     assert client.get('/api/state').get_json()['remote'] is None
 
 
+def test_remote_home_opens_at_start(tmp_path: Path, roots: Path):
+    """메인 폴더 remote_home (D229): 시작할 때 열어 고른다 — remote_roots 밖이어도, 그 안의 폴더도. 지난 탭은 그대로 되살린다.
+    폴더 열기 입력의 처음 값(roots 의 맨 앞)도 메인 폴더. 그 밖은 여전히 막는다"""
+    home = tmp_path / 'Lectern'
+    write(home / '첫.md', '# 첫\n')
+    write(home / '하위' / 'README.md', '# 하위\n')
+    st = AppState(remote_config(remote_host=HOST, remote_users=[USER], remote_roots=[str(roots)], remote_home=str(home),
+                                tabs=[str(roots / 'one')]), mode='remote')
+    try:
+        start = lectern_app.remote_start(st, None)
+        assert start == str(home)
+        lectern_app.open_initial(st, start)
+        assert [p.root for p in st.projects.values()] == [(roots / 'one').resolve(), home.resolve()]
+        assert st.active_project.root == home.resolve()
+        assert st.remote_roots() == [str(home), str(roots)]
+        st.open(home / '하위')
+        with pytest.raises(PermissionError):
+            st.open(tmp_path / 'outside')
+    finally:
+        st.close()
+
+
+def test_remote_start_folder_wins_over_home(tmp_path: Path, roots: Path):
+    """실행할 때 준 폴더가 메인 폴더보다 먼저 — 둘 다 열 수 있다. 메인 폴더가 비었으면 시작 폴더 없음 (지난 탭만)"""
+    home = tmp_path / 'Lectern'
+    given = tmp_path / '준 폴더'
+    write(home / '첫.md', '# 첫\n')
+    write(given / '첫.md', '# 준\n')
+    st = AppState(remote_config(remote_users=[USER], remote_roots=[str(roots)], remote_home=str(home)), mode='remote')
+    try:
+        assert lectern_app.remote_start(st, str(given)) == str(given)
+        assert st.remote_roots()[:2] == [str(given), str(home)]
+        st.open(given)
+        st.open(home)
+    finally:
+        st.close()
+    empty = AppState(remote_config(remote_users=[USER], remote_roots=[str(roots)], remote_home='  '), mode='remote')
+    try:
+        assert lectern_app.remote_start(empty, None) is None and empty.remote_roots() == [str(roots)]
+    finally:
+        empty.close()
+
+
+def test_remote_home_cannot_hold_settings(tmp_path: Path, roots: Path):
+    """메인 폴더라도 Lectern 설정 폴더를 품으면 열지 않는다 — 원격에서 remote_* 를 고치지 못하게"""
+    st = AppState(remote_config(remote_users=[USER], remote_roots=[str(roots)], remote_home=str(config_dir().parent)), mode='remote')
+    try:
+        lectern_app.remote_start(st, None)
+        with pytest.raises(PermissionError):
+            st.open(config_dir().parent)
+    finally:
+        st.close()
+
+
 def test_parse_remote_args():
     args = lectern_app.parse_args(['--remote', 'C:\\x'])
     assert args.remote and args.port == 0 and args.folder == 'C:\\x'

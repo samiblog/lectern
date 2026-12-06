@@ -53,6 +53,15 @@ def open_initial(state: AppState, folder: str | None) -> None:
         open_folder(state, folder)
 
 
+def remote_start(state: AppState, folder: str | None) -> str | None:
+    """원격 모드의 시작 폴더 (D229): 실행할 때 준 폴더, 없으면 설정 remote_home(메인 폴더). 둘 다 remote_roots 밖이어도
+    열 수 있게 한다 (그 안의 폴더도 — state.remote_extra). 없는 폴더면 open_folder 가 화면에 알린다 (만들지 않는다 — 원칙 1)"""
+    home = state.config.get('remote_home')
+    given = [f for f in (folder, home if isinstance(home, str) else None) if f and f.strip()]
+    state.remote_extra = list(dict.fromkeys(os.path.abspath(os.path.expanduser(f.strip())) for f in given))
+    return state.remote_extra[0] if state.remote_extra else None
+
+
 def open_folder(state: AppState, folder: str) -> None:
     """실행 인자로 받은 폴더를 탭으로 연다. 열지 못하면 창에 알린다 (창 모드에서는 콘솔이 보이지 않는다)."""
     try:
@@ -256,9 +265,7 @@ def main(argv: list[str] | None = None) -> None:
     state = AppState(config, mode='remote' if args.remote else 'browser' if args.browser else 'app')
     if args.remote:
         state.token = secrets.token_urlsafe(24)   # /api 토큰 — 페이지에 실어 준다 (Access 를 거친 페이지만 받는다)
-        if args.folder:
-            state.remote_extra = [os.path.abspath(os.path.expanduser(args.folder))]   # 실행할 때 준 폴더는 remote_roots 밖이어도
-    open_initial(state, args.folder)
+    open_initial(state, remote_start(state, args.folder) if args.remote else args.folder)
     # 폴더 인자(run.bat . 등 현재 폴더 기준)를 푼 뒤에는 앱 폴더로 옮긴다. 현재 폴더가 열린 프로젝트면
     # Windows 가 프로그램을 찾을 때 그 안의 파일(code.cmd 등)을 먼저 잡을 수 있다 (osutil.find_editor 참고)
     os.chdir(resource_dir())

@@ -156,7 +156,8 @@ try:
         # 폴더 열기: 열 수 있는 곳을 보이고, 밖은 막는다
         page.evaluate(f"() => {API}.then((m) => m.native.chooseFolder())")
         until(page, lambda: dialogs, 3000)
-        check('폴더 열기 창이 열 수 있는 곳을 보인다', bool(dialogs) and str(roots) in dialogs[-1][0] and dialogs[-1][1] == str(roots), dialogs)
+        # 처음 값은 시작 폴더 (실행할 때 준 폴더·메인 폴더 remote_home — 그다음이 remote_roots)
+        check('폴더 열기 창이 열 수 있는 곳을 보이고 처음 값은 시작 폴더', bool(dialogs) and str(roots) in dialogs[-1][0] and dialogs[-1][1] == str(proj), dialogs)
         r = page.evaluate(f"(p) => {API}.then((m) => m.postJSON('/api/open', {{ path: p }})).then(() => 'ok', (e) => e.message)", str(base / 'outside'))
         check('remote_roots 밖은 열지 않는다', 'remote_roots' in r, r)
 

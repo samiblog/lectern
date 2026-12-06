@@ -164,7 +164,7 @@ class AppState:
         i18n.use_setting(lambda: self.config.get('language'))   # 서버 문구의 언어 (D46)
         self.mode = mode                 # 'app' (pywebview 창) | 'browser' (개발용) | 'remote' (원격 모드 — D229)
         self.token: str | None = None    # pywebview 세션 토큰 (원격 모드는 실행마다 만들어 페이지에 싣는다). None 이면 검사 안 함
-        self.remote_extra: list[str] = []   # 원격 모드에서 remote_roots 말고도 열 수 있는 폴더 — 실행할 때 준 폴더 (app.py)
+        self.remote_extra: list[str] = []   # 원격 모드에서 remote_roots 말고도 열 수 있는 폴더 — 실행할 때 준 폴더·메인 폴더 remote_home (app.py)
         self.base_url = ''               # 창 모드의 서버 주소 'http://127.0.0.1:포트/' — 지면 틀의 PDF 를 찍는 숨은 창이 쓴다 (D145)
         self.projects: dict[str, Project] = {}   # 열린 순서 = 탭 순서
         self.active: str | None = None           # 선택된 탭 (다음 실행에 되살리고, 폴더 대화상자가 여기서 시작)
@@ -316,9 +316,10 @@ class AppState:
         return True
 
     def remote_roots(self) -> list[str]:
-        """원격 모드에서 열 수 있는 폴더 (D229): 설정 remote_roots 와 실행할 때 준 폴더. 예제(보기만)는 open 이 더한다"""
+        """원격 모드에서 열 수 있는 폴더 (D229): 시작 폴더(실행할 때 준 폴더·메인 폴더)를 앞에 — 폴더 열기 입력의 처음 값 — 그리고 설정 remote_roots.
+        예제(보기만)는 open 이 더한다"""
         roots = self.config.get('remote_roots')
-        return [r for r in roots if isinstance(r, str)] + self.remote_extra if isinstance(roots, list) else list(self.remote_extra)
+        return self.remote_extra + [r for r in roots if isinstance(r, str) and r not in self.remote_extra] if isinstance(roots, list) else list(self.remote_extra)
 
     def notify(self, text: str) -> None:
         """화면에 알린다 (실행 인자나 다른 실행이 넘긴 폴더를 열지 못했을 때 등). 화면은 tabs_seq 가 바뀐 것을 보고 /api/state 를 다시 읽는다."""
