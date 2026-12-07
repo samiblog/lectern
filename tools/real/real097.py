@@ -96,7 +96,7 @@ try:
         if win:
             win.on('pageerror', lambda e: errors.append('설명서 창: ' + str(e)[:300]))
             tree = win.evaluate(TREE)
-            R.check('— 차례가 1 시작하기부터 10.4 용어까지', tree[0] == '1 시작하기' and tree[-1] == '10.4 용어' and '5.1 슬라이드 쓰기' in tree, (tree[:2], tree[-2:]))
+            R.check('— 차례가 1 시작하기부터 10.5 원격에서 쓰기까지', tree[0] == '1 시작하기' and tree[-1] == '10.5 원격에서 쓰기' and '5.1 슬라이드 쓰기' in tree, (tree[:2], tree[-2:]))
             R.check('— 처음은 시작하기, 경로가 보인다', win.evaluate(CUR) == '1 시작하기' and win.locator('#lec-help-view .help-path').count() == 1)
             mer = win.evaluate(MER)
             R.check('— 시작하기의 흐름도를 그린다 (WebView2)', mer[0] >= 1 and mer[1] == mer[0] and mer[2] == 0, mer)
@@ -143,7 +143,7 @@ try:
         R.check('F1 — 영어 사용설명서 창에 문서 50개', win is not None and win.evaluate(OPEN))
         if win:
             tree = win.evaluate(TREE)
-            R.check('— 영어 차례', tree[0] == '1 Getting started' and tree[-1] == '10.4 Terms' and '6.2 One html file' in tree, (tree[:2], tree[-2:]))
+            R.check('— 영어 차례', tree[0] == '1 Getting started' and tree[-1] == '10.5 Using it remotely' and '6.2 One html file' in tree, (tree[:2], tree[-2:]))
             for num in ('1', '4.1', '10.1'):
                 click_doc(win, num)
                 left = win.evaluate(HANGUL)
