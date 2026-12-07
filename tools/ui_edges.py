@@ -42,6 +42,7 @@ AREAS = [
     (r'web/js/(clip\w+|boxpick|basket|snippet|docmenu|doctabs|nav|doc|toc|rename|watch|parts)\.js|lectern/(clips|notes|editing)\.py|web/css/app\.css', ['clipboxes', 'scen_104', 'scen_104b', 'scen_104c']),   # 근거함 (D197)
     (r'web/js/(tree|others|terminal|spotlight|help)\.js', ['sidesend']),   # 사이드바 목록의 행에서 터미널로 (D195)
     (r'web/css/app\.css|web/index\.html|web/js/lang/en\.js|web/js/(textsize|docwidth|theme|spotlight)\.js', ['toolbar_fit']),
+    (r'web/js/toolbarfit\.js|web/manifest\.json', ['toolbar_fit', 'remote']),   # 툴바 맞추기·앱 설치 (D230)
     (r'web/js/(newdialog|newdoc|others|tree|commands)\.js|lectern/editing\.py|lectern/server\.py', ['newfiles']),
     (r'web/js/(terminal|commands)\.js', ['termreattach']),
     (r'web/js/(tree|others|palette|search|recent|parts|doctabs)\.js', ['labels']),

@@ -31,21 +31,23 @@ MEASURE = """() => { const out = {};
       if (a.right - 1 > b.left && b.right - 1 > a.left && a.bottom - 1 > b.top && b.bottom - 1 > a.top)
         hits.push((items[i].id || items[i].className) + ' × ' + (items[j].id || items[j].className));
     }
-    out[sel] = { over: bar.scrollWidth - bar.clientWidth, hits: hits.slice(0, 3) };
+    out[sel] = { over: bar.scrollWidth - bar.clientWidth, scroll: getComputedStyle(bar).overflowX !== 'visible', hits: hits.slice(0, 3),
+                 fit: [...bar.classList].filter((c) => c.startsWith('fit-')).join(' ') };
   }
   return out; }"""
 
 
-def sweep(page, lang):
+def sweep(page, lang, scroll_ok=False):
+    """scroll_ok: 넘쳐도 옆으로 넘겨 볼 수 있으면 (툴바 맞추기의 마지막 단계 fit-3 — D230) 잘린 것이 아니다"""
     bad = {}
     for w in range(1440, 700, -20):
         page.set_viewport_size({'width': w, 'height': 760})
-        page.wait_for_timeout(60)
+        page.wait_for_timeout(80)
         got = page.evaluate(MEASURE)
-        worse = {k: v for k, v in got.items() if v['over'] > 0 or v['hits']}
+        worse = {k: v for k, v in got.items() if (v['over'] > 0 and not (scroll_ok and v['scroll'])) or v['hits']}
         if worse:
             bad[w] = worse
-    check(f'{lang}: 720~1440px 의 어느 폭에서도 툴바·탭 막대의 단추가 겹치지 않고 넘치지 않는다', not bad, dict(list(bad.items())[:4]))
+    check(f'{lang}: 720~1440px 의 어느 폭에서도 툴바·탭 막대의 단추가 겹치지 않고 {"잘리지" if scroll_ok else "넘치지"} 않는다', not bad, dict(list(bad.items())[:4]))
 
 
 try:
@@ -70,6 +72,21 @@ try:
         page.locator('#lec-tree .row.file[data-doc="문서.md"]').click()
         page.wait_for_selector('#lec-view h1')
         sweep(page, '영어')
+
+        # 더 넓은 글꼴 (D230 — 삼성 덱스의 크롬에서 툴바 끝이 잘렸다): 폭 기준(@media)이 맞춘 Windows 글꼴보다 넓어도
+        # toolbarfit.js 가 넘치는 만큼 줄인다 — 이름을 빼고, 묶음 사이를 좁히고, 마지막에는 옆으로 넘겨 본다
+        page.add_style_tag(content='#lec-toolbar, #lec-toolbar button, #lec-toolbar select { letter-spacing: .12em; }')
+        sweep(page, '넓은 글꼴', scroll_ok=True)
+        page.set_viewport_size({'width': 1440, 'height': 760})
+        page.wait_for_timeout(150)
+        got = page.evaluate(MEASURE)['#lec-toolbar']
+        check('넓은 글꼴: 1440px 에서는 옆으로 넘기지 않고 줄여서 들어간다', got['over'] <= 0 and 'fit-3' not in got['fit'], got)
+        page.set_viewport_size({'width': 720, 'height': 760})
+        page.wait_for_timeout(150)
+        page.set_viewport_size({'width': 1440, 'height': 760})
+        page.wait_for_timeout(150)
+        check('넓어지면 줄인 것이 그만큼 돌아온다 (좁혔다가 다시 넓혀도 1440px 의 단계)', page.evaluate(MEASURE)['#lec-toolbar']['fit'] == got['fit'],
+              page.evaluate(MEASURE)['#lec-toolbar'])
         check('화면 스크립트 오류 없음', not errors, errors[:3])
         b.close()
 except Exception:

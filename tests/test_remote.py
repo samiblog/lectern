@@ -121,6 +121,29 @@ def test_index_carries_token_only_in_remote(rc, client):
     assert '<meta name="lec-token" content="">' in client.get('/').get_data(as_text=True)   # 브라우저 개발 모드는 비어 있다
 
 
+def test_manifest_only_in_remote(rc, client):
+    """앱 설치 (D230): 원격 모드의 페이지만 웹 앱 매니페스트를 건넨다 — Access 의 로그인 쿠키와 함께 받게 use-credentials"""
+    page = rc.get('/', headers=hdr(token=None)).get_data(as_text=True)
+    assert '<link rel="manifest" href="/static/manifest.json" crossorigin="use-credentials">' in page
+    other = client.get('/').get_data(as_text=True)
+    assert 'rel="manifest"' not in other and '{{MANIFEST}}' not in other
+    r = rc.get('/static/manifest.json', headers=hdr(token=None))
+    assert r.status_code == 200
+    man = r.get_json()
+    assert man['start_url'] == '/' and man['scope'] == '/' and man['display'] == 'standalone' and man['name'] == 'Lectern'
+    sizes = {i['sizes'] for i in man['icons'] if i.get('purpose', 'any') == 'any'}
+    assert {'192x192', '512x512'} <= sizes and any(i.get('purpose') == 'maskable' for i in man['icons'])
+    for icon in man['icons']:   # 아이콘도 같은 길로 — 바깥 주소는 쓰지 않는다 (원칙 2)
+        assert icon['src'].startswith('/static/icons/')
+        got = rc.get(icon['src'], headers=hdr(token=None))
+        assert got.status_code == 200 and got.data[:8] == b'\x89PNG\r\n\x1a\n'
+        w, h = int.from_bytes(got.data[16:20], 'big'), int.from_bytes(got.data[20:24], 'big')
+        assert f'{w}x{h}' == icon['sizes']
+    h = hdr(token=None)
+    del h[remote.HEADER]
+    assert rc.get('/static/manifest.json', headers=h).status_code == 403   # Access 를 거치지 않으면 매니페스트도 없다
+
+
 def test_access_header_required(rc):
     h = hdr()
     del h[remote.HEADER]

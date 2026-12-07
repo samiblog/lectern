@@ -104,6 +104,27 @@ try:
         check('원격 표시를 누르면 로그아웃', any('로그아웃' in i for i in items), items)
         page.keyboard.press('Escape')
 
+        # 툴바 (D230 — 삼성 덱스에서 '원격' 표시만큼 툴바 끝 '터미널 모음' 이 잘렸다): 어느 폭에서도 넘치지 않고 겹치지 않는다
+        bad = {}
+        for w in range(1920, 700, -20):
+            page.set_viewport_size({'width': w, 'height': 900})
+            page.wait_for_timeout(80)
+            got = page.evaluate("""() => { const bar = document.querySelector('#lec-toolbar');
+              const items = [...bar.querySelectorAll(':scope > *, :scope > * > button, :scope > * > select')].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0);
+              let hit = '';
+              for (let i = 0; i < items.length && !hit; i++) for (let j = i + 1; j < items.length; j++) {
+                if (items[i].contains(items[j]) || items[j].contains(items[i])) continue;
+                const a = items[i].getBoundingClientRect(), b = items[j].getBoundingClientRect();
+                if (a.right - 1 > b.left && b.right - 1 > a.left && a.bottom - 1 > b.top && b.bottom - 1 > a.top) { hit = (items[i].id || items[i].className) + ' × ' + (items[j].id || items[j].className); break; }
+              }
+              return { over: bar.scrollWidth - bar.clientWidth, hit, page: document.documentElement.scrollWidth - innerWidth }; }""")
+            if got['over'] > 0 or got['hit'] or got['page'] > 0:
+                bad[w] = got
+        check('원격 모드의 툴바가 720~1920px 의 어느 폭에서도 넘치지 않고 겹치지 않는다', not bad, dict(list(bad.items())[:4]))
+        page.set_viewport_size({'width': 1400, 'height': 900})
+        check('앱 설치 (D230): 매니페스트를 Access 의 로그인 쿠키와 함께 받는다',
+              page.evaluate("() => document.querySelector('link[rel=manifest]')?.crossOrigin") == 'use-credentials')
+
         # 설정 창: 집 PC 의 파일·폴더를 여는 단추는 감춘다
         page.click('#lec-btn-settings')
         page.wait_for_selector('#lec-settings:not([hidden])', timeout=5000)
@@ -165,6 +186,23 @@ try:
         page.click('#lec-btn-term')
         expect(page, '터미널이 꺼져 있다는 안내 (remote_terminal)', lambda: 'remote_terminal' in page.evaluate("() => document.querySelector('#lec-term')?.innerText || ''"),
                lambda: page.evaluate("() => document.querySelector('#lec-term')?.innerText || ''")[:200], ms=8000)
+
+        # 모바일 크롬 (D230 — 삼성 덱스, 1600×772·배율 1.2): 페이지가 창보다 넓어지면 크롬이 화면 전체를 같은 비율로 크게 잡아
+        # 오른쪽·아래가 잘렸다. 무엇이 넘쳐도 화면 틀(#lec-app)이 잘라 창 크기 그대로인지 — 탭 막대를 일부러 넓혀 본다
+        mctx = b.new_context(viewport={'width': 1600, 'height': 772}, device_scale_factor=1.2, is_mobile=True, has_touch=True,
+                             user_agent='Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36',
+                             extra_http_headers={'Cf-Access-Jwt-Assertion': jwt(USER)})
+        mp = mctx.new_page()
+        mp.goto(url)
+        mp.wait_for_selector('#lec-tree .row', timeout=20000)
+        size = "() => ({ w: innerWidth, h: innerHeight, app: Math.round(document.querySelector('#lec-app').getBoundingClientRect().right), bar: document.querySelector('#lec-status, #lec-app > :last-child').getBoundingClientRect().bottom <= innerHeight })"
+        got = mp.evaluate(size)
+        check('모바일 크롬: 원격 화면이 창 크기 그대로 (1600×772)', got['w'] == 1600 and got['h'] == 772 and got['app'] == 1600 and got['bar'], got)
+        mp.add_style_tag(content='#lec-tabbar { min-width: 2200px; }')
+        mp.wait_for_timeout(300)
+        got = mp.evaluate(size)
+        check('모바일 크롬: 무엇이 창보다 넓어져도 화면 전체가 커지지 않는다 (틀에서 자른다)', got['w'] == 1600 and got['h'] == 772 and got['app'] == 1600 and got['bar'], got)
+        mctx.close()
 
         # 서버가 멈추면: 끊긴 안내
         server.terminate()

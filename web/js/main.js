@@ -17,6 +17,7 @@ import { initTableCopy } from './tablecopy.js';
 import { initChartData } from './chartdata.js';
 import { initTextSize, step as stepText, resetText } from './textsize.js';
 import { initDocWidth } from './docwidth.js';
+import { initToolbarFit } from './toolbarfit.js';
 import { initTableFit } from './tablefit.js';
 import { clipHere, clipHereTo, initDocMenu, useWordMenu } from './docmenu.js';
 import { initChangeMarks, stepChange } from './diffmark.js';
@@ -556,6 +557,7 @@ async function boot() {
   document.documentElement.dataset.mode = S.mode;   // 원격 모드(D229)에서 집 PC 에 닿는 단추를 감춘다 (app.css 의 pc-only)
   if (S.mode === 'remote') initRemoteBadge();
   translatePage();   // index.html 의 화면 글자를 설정 언어로 (D46)
+  initToolbarFit();   // 그래도 넘치는 툴바는 넘치는 만큼만 줄인다 (D230 — 원격 모드의 '원격' 표시·다른 글꼴)
   initPanes();   // 시작 화면 칸 — 연결을 기다리는 안내도 여기에
   await waitForBridge();
   try {

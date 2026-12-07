@@ -55,6 +55,7 @@
 | linefind.js | 밀린 줄 찾기 (D76, DOM 없음) — `locateLines`: 그 자리, 아니면 앞뒤 300줄 안에서 같은 줄들이 하나뿐일 때 그 자리 |
 | linenums.js | 줄 번호 (D80) — 툴바 `#lec-btn-lines`·Alt+L(설정 line_numbers), 칸마다 스크롤 상자에 덮개 `.lec-gutter`, `collectUnits` 의 단위마다 원문 줄 번호, md 문서만 |
 | docwidth.js | 툴바의 문서 폭 [좁게][폭 100%][넓게] (D68 — 설정 doc_width, CSS 변수 --md-wide 를 md 본문 max-width 에 곱함, '가득' = 칸 폭) |
+| toolbarfit.js | 툴바를 한 줄에 (D230) — 폭 기준(@media)으로도 넘치면(원격 모드의 '원격' 표시·다른 글꼴) 넘치는 만큼만 fit-1 이름 빼기 → fit-2 좁히기 → fit-3 옆으로 넘기기, 폭이 바뀔 때마다 다시 잰다 (ResizeObserver) |
 | tablefit.js | 표 열 너비 — 모든 열 맞추기(D173 — 열마다 가장 긴 낱말 폭부터, 후보 다섯: 표가 가장 낮아지게·열 평균 비례·그 제곱근·두 낱말 폭, table-layout: fixed)와 첫 열 넓히기(D68)를 그려 보고 나은 것 (10% 넘게 높은 것은 빼고, 옆 스크롤은 마지막 수단) (`fitTables(view)` — doc.js 가 바꿔 끼운 뒤, 표 상자의 ResizeObserver·text-size 로 다시, 단계마다 모든 표를 한꺼번에) |
 | tablefitplan.js | 표 열 너비의 계산 (D173, DOM 없음) — 잰 값으로 열 폭 후보를 짓고(`plan`·`planAvg`·`planPair`·`scrollPlan`) 그려 잰 나쁨으로 고른다(`choose`). 규칙 시험 `tools/edges/tablefit_cases.js` 가 node 에서 임의의 표로 본다 |
 | diffmark.js | 자동 새로고침 때 바뀐 블록 강조, 상태줄 '바뀐 곳' 버튼과 F7·Shift+F7 (D170) |

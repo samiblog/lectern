@@ -47,6 +47,10 @@ FIXED_TYPES = {
     '.pfb': 'application/octet-stream',
 }
 
+# 원격 모드의 웹 앱 매니페스트 (D230): 브라우저의 '앱 설치'·'홈 화면에 추가' 가 이름·아이콘·창 모양을 읽는다.
+# Cloudflare Access 뒤에서는 로그인 쿠키와 함께 받아야 한다 (use-credentials — 없으면 Access 가 로그인 쪽으로 돌린다)
+MANIFEST_LINK = '<link rel="manifest" href="/static/manifest.json" crossorigin="use-credentials">'
+
 
 def content_security_policy(external_images: bool) -> str:
     """앱 페이지(/)의 CSP. 문서 HTML은 앱과 같은 출처에서 그려지므로, 정화(doc.js)를 빠져나간 경로의 요청도 브라우저가 막게 한다.
@@ -272,6 +276,7 @@ def create_app(state: AppState) -> Flask:
         html = html.replace('{{MODE}}', state.mode).replace('{{VERSION}}', __version__).replace('{{TERM}}', state.term_secret)
         html = html.replace('{{TOKEN}}', state.token if state.mode == 'remote' and state.token else '')   # 원격 모드의 /api 토큰 (D229 — Access 를 거친 페이지만 받는다)
         html = html.replace('{{LANG}}', i18n.language())   # 화면 언어 (설정 language, D46) — web/js/i18n.js 가 읽는다
+        html = html.replace('{{MANIFEST}}', MANIFEST_LINK if state.mode == 'remote' else '')   # 앱 설치는 원격 모드만 (D230)
         state.set_unsaved(request.args.get('w', ''), [])   # 화면을 다시 불러왔다 — 편집 상자도 없다 (D54, 창을 닫을 때 묻는 목록)
         resp = Response(html, content_type='text/html; charset=utf-8')
         resp.headers['Content-Security-Policy'] = content_security_policy(state.config.get('external_images') is not False)

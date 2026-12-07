@@ -62,6 +62,7 @@
 
 ## 화면 구조·칸·탭
 
+- 모바일 Chrome(삼성 덱스·태블릿의 원격 모드)은 페이지의 무엇이든 창보다 넓어지면 뷰포트를 그 폭에 맞춰 가로·세로 같은 비율로 키운다 — `body { overflow: hidden }` 으로는 막히지 않고, `100vh`·격자 열이 따라 커져 화면 전체가 잘린다 (D230 — 툴바가 1600px 창을 넘자 약 9%). PC 의 Chrome·WebView2 에서는 넘친 것만 잘려 보여 시험에서 놓친다. `#lec-app` 의 `grid-template-columns: minmax(0, 1fr)`·`overflow: clip` 을 빼지 않는다 (`hidden` 으로 바꾸면 스크롤 상자가 되어 `scrollIntoView` 가 틀째 민다). 툴바에 단추를 더하면 `toolbarfit.js` 가 넘치는 만큼 줄이지만, 폭 기준(`@media`)도 맞춰 둔다 — `tools/edges/toolbar_fit.py`·`remote.py` 가 잰다.
 - `'rendered'` 는 렌더러(doc.js·overview.js)가 다 그린 직후에 오고, `nav.js` 가 `pane.current` 를 새 화면으로 바꾸는 것은 그 뒤다 — 같은 칸에서 문서를 바꿔 열면 듣는 쪽이 본 `pane.current` 는 앞 화면이다. 그린 화면의 경로가 필요하면 한 박자 뒤(`setTimeout`)에 보거나 `view.dataset.docPath`(md 문서만)를 본다 (D149 — 업무 나무의 '하위 업무' 칸이 이것으로 앞 문서를 보고 그리지 않았다).
 
 - 문서를 여는 길마다 어디에 열지가 다르다 (D91): 사이드바 목록·빠른 열기는 `util.openHow`(누르기 = 새 문서 탭), 본문의 링크는 `util.linkHow`(누르기 = 지금 탭). 새 여는 길을 만들면 둘 중 하나를 고르고 두 번 누르기의 둘째를 `repeatClick` 으로 거른다. Enter 로 여는 곳은 `clickFromKey` 로 Ctrl·Alt 를 넘긴다. `behind` 로 연 탭은 고르지 않으므로 이어서 그 문서 안으로 가는 코드(찾기·줄로 가기)는 돌리지 않는다. 화면 점검에서 옛 흐름(지금 탭)을 쓰려면 `click(modifiers=['Alt'])`.

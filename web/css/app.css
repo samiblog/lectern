@@ -53,6 +53,9 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
 [hidden] { display: none !important; }
 
 #lec-app { display: grid; grid-template-rows: 44px 40px minmax(0, 1fr) 26px; height: 100vh; }
+/* 화면 틀 밖으로는 아무것도 넘치지 않게 (D230): 모바일 크롬(삼성 덱스)은 페이지가 창보다 넓어지면 화면 전체를 가로·세로 같은 비율로 크게 잡아
+   오른쪽·아래가 잘렸다 (툴바가 1600px 창을 넘자 약 9%). 열은 창 폭을 넘지 않고, 넘친 것은 틀에서 자른다 — clip 은 스크롤 상자를 만들지 않는다 */
+#lec-app { grid-template-columns: minmax(0, 1fr); overflow: clip; }
 
 /* ---- 툴바 ---------------------------------------------------------------- */
 #lec-toolbar {
@@ -343,6 +346,20 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
   .theme-pick select { max-width: 120px; }
 }
 @media (max-width: 760px) { #lec-sidebar { width: 240px; } .search-btn span, .search-btn kbd { display: none; } .search-btn { min-width: 0; } }
+/* 그래도 넘치면 (toolbarfit.js, D230): 위의 폭 기준은 Windows 글꼴과 PC 의 툴바에 맞췄다 — 원격 모드의 '원격' 표시, 다른 글꼴(안드로이드·삼성 덱스),
+   터미널 모음의 수로 넘치면 넘치는 만큼만 한 단계씩: 이름을 빼고 → 묶음 사이를 좁히고 스타일 위·아래를 감추고 → 옆으로 넘겨 본다 (잘리지는 않게) */
+#lec-toolbar.fit-1 .search-btn { min-width: 0; }
+#lec-toolbar.fit-1 .search-btn kbd, #lec-toolbar.fit-1 .pick-label, #lec-toolbar.fit-1 #lec-btn-spot span,
+#lec-toolbar.fit-1 .size-label, #lec-toolbar.fit-1 .icon-btn.labeled .lb { display: none; }
+#lec-toolbar.fit-1 .theme-pick select { border-radius: 6px 0 0 6px; }
+#lec-toolbar.fit-1 .spot-pick .icon-btn:first-child { width: 32px; padding: 0; justify-content: center; }
+#lec-toolbar.fit-1 .text-size .step:first-child { border-radius: 6px 0 0 6px; }
+#lec-toolbar.fit-1 .text-size .step:last-child { border-left: 0; }
+#lec-toolbar.fit-2 { gap: 4px; padding: 0 6px; }
+#lec-toolbar.fit-2 .search-btn { padding: 0 8px; }
+#lec-toolbar.fit-2 .search-btn span, #lec-toolbar.fit-2 #lec-theme-prev, #lec-toolbar.fit-2 #lec-theme-next { display: none; }
+#lec-toolbar.fit-2 .theme-pick select { max-width: 110px; border-radius: 6px; }
+#lec-toolbar.fit-3 { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 
 /* ---- 오른쪽 터미널 (terminal.js) -------------------------------------------------- */
 /* 터미널 바탕은 terminal.js 가 지금 스타일의 코드 블록 바탕(설정에서 끄면 늘 어둡게)으로 --term-bg 에 준다. 머리줄은 앱 UI 색 */
