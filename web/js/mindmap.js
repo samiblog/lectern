@@ -28,8 +28,8 @@ function script(src) {
   });
 }
 
-/** Markmap 을 불러온다 (한 번만 — 실패하면 다음에 다시) */
-function markmap() {
+/** Markmap 을 불러온다 (한 번만 — 실패하면 다음에 다시). 폴더 개요의 마인드맵(foldermap.js)도 */
+export function markmap() {
   lib ??= (async () => {
     await script(`${LIB}/d3.min.js`);
     await script(`${LIB}/markmap-view.js`);
@@ -144,6 +144,8 @@ export async function drawMindmap(pane, map, on) {
   box.mm ??= Markmap.create(box.querySelector('svg.rs-mm-svg'), { autoFit: false, duration: 250, zoom: true, pan: false, maxWidth: 280, spacingVertical: 8,
     spacingHorizontal: 64, paddingX: 8, initialExpandLevel: -1, color: branchColor });
   if (first) {
+    const svg = box.querySelector('svg.rs-mm-svg');
+    box.mm.zoom.extent(() => [[0, 0], [svg.clientWidth || 1, svg.clientHeight || 1]]);   // d3 의 기본은 SVGLength 를 읽어, 맞추기 전환이 시작될 때 마인드맵이 걷혀 있으면 오류 (D231 의 scen_103b 가 폴더 개요에서 찾음)
     box.mm.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey : !e.button && !e.ctrlKey));   // 휠만이면 문서를 스크롤
     box.mm.zoom.on('zoom.lec', (e) => { if (e.sourceEvent) box.touched = true; });   // 사람이 확대하거나 옮겼다 — 그 뒤로는 저절로 맞추지 않는다
     let timer = 0;

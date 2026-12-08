@@ -57,6 +57,7 @@ DEFAULTS: dict[str, Any] = {
     'side_sort': 'name',     # 사이드바 목록의 차례: name | time | type (D97 — 폴더가 먼저)
     'clip_sort': 'time',     # 사이드바 '리서치' 탭의 리서치·근거함 차례: time (마지막에 고친 것부터 — D198·D224) | name
     'research_mindmap': False,   # 리서치 지도의 마인드맵을 막대 아래에 펼침 (D225 — 모든 지도에)
+    'overview_mindmap': True,    # 폴더 개요 맨 아래에 하위 폴더와 문서의 마인드맵 (D231 — 모든 폴더에, 하위 폴더가 있을 때)
     'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
     'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
     'doc_kinds': [],         # '문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp (D206 — 기본은 없음: '문서' 에는 md·html 만, 나머지는 '자료'. D202·D204)
@@ -128,7 +129,7 @@ DOCS_KINDS = ('all', 'md', 'deck', 'html', 'pdf', 'marks', 'tasks', 'word', 'ppt
 # 프런트엔드(POST /api/config)에서 바꿀 수 있는 키. 나머지는 config.json 직접 편집.
 # recent·last_folder·tabs·active_tab·projects 는 서버가 기록한다 (add_recent, set_tabs, remember_position).
 CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'recent_templates', 'recent_puts', 'recent_chars', 'settings_section', 'recent_md_styles', 'theme_groups', 'diagram_style', 'diagram_colors', 'font_scale', 'doc_width', 'line_numbers', 'show_titles', 'sidebar_visible', 'sidebar_width', 'toc_width', 'toc_visible', 'math',
-                         'external_images', 'restore_last', 'expand_first_level', 'side_sort', 'clip_sort', 'research_mindmap', 'files_open', 'docs_kind', 'doc_kinds', 'work_kind', 'others_kind',
+                         'external_images', 'restore_last', 'expand_first_level', 'side_sort', 'clip_sort', 'research_mindmap', 'overview_mindmap', 'files_open', 'docs_kind', 'doc_kinds', 'work_kind', 'others_kind',
                          'terminal_width', 'terminal_height', 'terminal_position',
                          'terminal_follow_style', 'terminal_font_size', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
                          'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',

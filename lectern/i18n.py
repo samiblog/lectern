@@ -109,6 +109,8 @@ EN: dict[str, str] = {
     '리서치 탭의 리서치·근거함 차례 — time(마지막에 고친 것부터)·name(이름)': 'Order of research and evidence boxes in the Research tab — time (last edited first) or name',
     '리서치 지도의 마인드맵을 막대 아래에 펼침 — 막대의 마인드맵 단추': 'Show the research map as a mind map under its bar — the Mind map button on the bar',
     '리서치 지도 막대': 'Research map bar',
+    "폴더 개요 맨 아래에 하위 폴더와 문서의 마인드맵 — 그 마인드맵의 ✕ 로 끄고, 개요 맨 아래의 '마인드맵으로 보기' 로 켠다": "A mind map of the subfolders and documents at the bottom of a folder overview — turn it off with the map's ✕, on with 'Show as a mind map' at the bottom of an overview",
+    '폴더 개요': 'Folder overview',
     '근거함 폴더를 만들지 못했습니다: {error}': 'Could not create the evidence box folder: {error}',
     '근거함 폴더가 링크라 쓰지 않았습니다 — .lectern 과 clips 를 보통 폴더로 바꾸세요': 'The evidence box folder is a link, so nothing was written — make .lectern and clips ordinary folders',
     'Lectern 프로그램 폴더 안에서는 근거함을 쓰지 않습니다 — 고쳐 보려면 그 폴더를 복사해 여세요': 'Evidence boxes are not written inside the Lectern program folder — copy that folder and open the copy to try it',

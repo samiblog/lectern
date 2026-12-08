@@ -1677,7 +1677,7 @@ button.primary:hover { filter: brightness(1.08); }
   max-width: 900px; margin: 0 auto; padding: 34px 48px 96px;
   color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font);
 }
-.overview button { border: 0; background: none; text-align: left; padding: 0; }
+.overview button:not(:where(.text-btn, .icon-btn)) { border: 0; background: none; text-align: left; padding: 0; }   /* 마인드맵의 단추(D231)는 제 모양 — :where 라 아래 .ov-dirs button 등을 이기지 않는다 */
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--ui-muted); font-size: 12.5px; margin-bottom: 6px; }
 .crumbs button { color: var(--ui-muted); padding: 1px 4px; border-radius: 4px; }
 .crumbs button:hover { color: var(--ui-fg); background: var(--ui-hover); }
@@ -1740,6 +1740,23 @@ button.primary:hover { filter: brightness(1.08); }
 }
 .fresh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-fresh); flex: none; }
 
+/* 폴더 개요의 마인드맵 (foldermap.js, D231): 맨 아래 절 — svg 의 높이는 foldermap 이 그린 나무에 맞춘다. 글자·동그라미 색은 리서치 지도의 마인드맵(.rs-mm)과 같게 */
+.ov-mm { border: 1px solid var(--ui-border); border-radius: 8px; background: var(--md-bg, var(--ui-bg)); overflow: hidden; }
+.ov-mm-svg { width: 100%; height: 160px; display: block; cursor: grab; }
+.ov-mm-svg:active { cursor: grabbing; }
+.ov-mm .mm-root { font-weight: 700; font-size: 15px; }
+/* 폴더 이름(가운데 폴더도)은 네 구석이 살짝 둥근 테두리 — 선과 같은 회색 (사용자 요청) */
+.ov-mm .mm-dir, .ov-mm .mm-root { display: inline-block; padding: 0 6px; margin-bottom: 3px; border: 1px solid #9a9a9a; border-radius: 4px; }   /* 아래 여백: 마인드맵의 밑줄과 겹치지 않게 */
+.ov-mm .mm-dir { font-weight: 650; cursor: pointer; }
+.ov-mm .mm-doc { cursor: pointer; }
+.ov-mm .mm-dir:hover { color: var(--md-link, var(--ui-accent)); border-color: currentColor; }
+.ov-mm .mm-doc:hover { color: var(--md-link, var(--ui-accent)); text-decoration: underline; text-underline-offset: 2px; }
+.ov-mm .mm-fresh { color: var(--ui-fresh); }
+.ov-mm .mm-count, .ov-mm .mm-kind { font-style: normal; font-size: 11px; color: var(--ui-faint); }
+.ov-mm-off { margin: 34px 0 0; }
+.ov-mm-off .text-btn { height: 26px; font-size: 12.5px; color: var(--ui-muted); }
+@media print { .ov-mm, .ov-mm-off { display: none !important; } }
+
 /* 리서치 지도 (research.js, D219): 지도 문서의 글 위 막대 — 본문 밖이라 인쇄·편집에 들지 않는다. 폭은 본문과 같게 */
 .rs-bar { max-width: calc(var(--md-width, 860px) * var(--md-scale, 1) * var(--md-wide, 1)); margin: 14px auto 0; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 8px;
   background: color-mix(in srgb, var(--ui-hover) 40%, var(--md-bg, var(--ui-bg))); color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); font-size: 13px; box-sizing: border-box; }
@@ -1766,7 +1783,7 @@ button.rs-gap:hover { color: var(--ui-fg); text-decoration: underline; }
 .rs-mm-bad { color: var(--ui-danger); }
 .rs-mm-svg { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; }
 .rs-mm-svg:active { cursor: grabbing; }
-.rs-mm svg.markmap { --markmap-text-color: var(--md-fg, var(--ui-fg)); --markmap-a-color: var(--md-link, var(--ui-accent)); --markmap-a-hover-color: var(--md-link, var(--ui-accent));
+.rs-mm svg.markmap, .ov-mm svg.markmap { --markmap-text-color: var(--md-fg, var(--ui-fg)); --markmap-a-color: var(--md-link, var(--ui-accent)); --markmap-a-hover-color: var(--md-link, var(--ui-accent));
   --markmap-circle-open-bg: var(--md-bg, var(--ui-bg)); --markmap-font: 400 13.5px/19px var(--ui-font); --markmap-highlight-node-bg: color-mix(in srgb, var(--ui-accent) 18%, transparent); }
 .rs-mm .mm-root { font-weight: 700; font-size: 15px; }
 .rs-mm .mm-head { font-weight: 650; }

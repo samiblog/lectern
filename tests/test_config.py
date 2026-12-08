@@ -312,3 +312,14 @@ def test_research_tab_recent_first_from_version_5(tmp_path):
     cfg.update_client({'clip_sort': 'name', 'research_mindmap': True})
     again = Config(path)
     assert again.get('clip_sort') == 'name' and again.get('research_mindmap') is True and again.get('version') == 5
+
+
+def test_overview_mindmap_on_by_default(tmp_path):
+    """D231: 폴더 개요의 마인드맵은 기본 켜짐 — 화면(✕·'마인드맵으로 보기')이 끄고 켠다, 형식이 다르면 기본값"""
+    path = tmp_path / 'config.json'
+    cfg = Config(path)
+    assert cfg.get('overview_mindmap') is True
+    cfg.update_client({'overview_mindmap': False})
+    assert Config(path).get('overview_mindmap') is False
+    path.write_text(json.dumps({'overview_mindmap': 'no'}), encoding='utf-8')
+    assert Config(path).get('overview_mindmap') is True

@@ -1,4 +1,4 @@
-// 폴더 개요 화면: 최근 변경, 하위 폴더, 문서 목록(제목·요약·수정 시각)
+// 폴더 개요 화면: 최근 변경, 하위 폴더, 문서 목록(제목·요약·수정 시각), 맨 아래에 하위 폴더와 문서의 마인드맵 (D231 — foldermap.js)
 
 import { S, emit } from './store.js';
 import { getJSON } from './api.js';
@@ -10,6 +10,7 @@ import { kindBadge, labelOf } from './tree.js';
 import { html, setHtml } from './html.js';
 import { $, timeAgo, formatDateTime, openHow } from './util.js';
 import { t } from './i18n.js';
+import { hasFolderMap, folderMapHtml, placeFolderMap } from './foldermap.js';
 
 function crumbs(path, tab) {
   const parts = path ? path.split('/') : [];
@@ -66,6 +67,8 @@ function render(d, tab) {
     })}</ul></section>`);
   }
 
+  if (d.total && hasFolderMap(tab, d.path)) parts.push(folderMapHtml());   // 하위 폴더가 없으면 위의 문서 목록과 같다
+
   if (!d.total) {
     parts.push(html`<p class="ov-empty">${t('이 폴더에는 문서(Markdown·HTML)가 없습니다. 숨김 폴더와 node_modules 같은 제외 폴더는 보이지 않습니다.')}</p>`);
   }
@@ -96,7 +99,9 @@ export async function showOverview(pane, path, { scrollTop } = {}) {
 
   const top = typeof scrollTop === 'function' ? scrollTop() : scrollTop;   // 함수면 바꿔 끼우기 직전의 위치 (refreshView)
   view.className = 'overview';
+  const map = view.querySelector('.ov-mm');   // 같은 폴더면 마인드맵은 옮겨 놓는다 — 접고 펼친 것·확대한 자리도 그대로
   setHtml(view, render(data, tab));
+  placeFolderMap(pane, data.path, map);
   setToc(pane, null);
   clearChanges(pane);
   pane.scroller.scrollTop = top ?? 0;

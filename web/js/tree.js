@@ -736,7 +736,11 @@ export function initTree() {
     box.addEventListener('click', (e) => {
       const L = listOf(box);
       const id = e.target.closest('.kind-head')?.dataset.kind;
-      if (!id || !S.tab || currentKind(L).id === id) return;
+      if (!id || !S.tab) return;
+      // '문서' 의 '전체' 는 가운데에도 프로젝트 전체 개요 (D232 — 이미 펼쳐 있어도. 하위 폴더를 고른 뒤 처음 화면으로 돌아가는 길).
+      // 다른 하위 묶음은 사이드바 목록만 거른다 — 문서를 읽다가 목록을 거를 때 화면이 바뀌지 않게
+      if (L === LISTS.docs && id === 'all' && (S.view?.type !== 'overview' || S.view.path)) emit('open', { type: 'overview', path: '' });
+      if (currentKind(L).id === id) return;
       S.tab.side[L.side] = id;
       saveConfig({ [L.conf]: id });
       $(L.box).scrollTop = 0;

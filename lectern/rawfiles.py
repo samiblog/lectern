@@ -68,6 +68,7 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'side_sort': (N_('사이드바 목록의 차례 — name(이름)·time(시간)·type(형식). 폴더가 먼저'), W_SIDEBAR),
     'clip_sort': (N_('리서치 탭의 리서치·근거함 차례 — time(마지막에 고친 것부터)·name(이름)'), W_SIDEBAR),
     'research_mindmap': (N_('리서치 지도의 마인드맵을 막대 아래에 펼침 — 막대의 마인드맵 단추'), N_('리서치 지도 막대')),
+    'overview_mindmap': (N_("폴더 개요 맨 아래에 하위 폴더와 문서의 마인드맵 — 그 마인드맵의 ✕ 로 끄고, 개요 맨 아래의 '마인드맵으로 보기' 로 켠다"), N_('폴더 개요')),
     'files_open': (N_("사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder(폴더 구조 그대로)"), W_SIDEBAR),
     'docs_kind': (N_("'문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·word·ppt·excel·hwp·marks·tasks"), W_SIDEBAR),
     'doc_kinds': (N_("'문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp 가운데 (기본은 없음 — '자료' 에. 설정 창 '일반')"), W_SIDEBAR),

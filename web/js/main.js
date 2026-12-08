@@ -26,6 +26,7 @@ import { showPdf, initPdf } from './pdfview.js';
 import { initParts, showParts, focusPartsFilter, clipChunk } from './parts.js';
 import { initStatus } from './status.js';
 import { initOverview } from './overview.js';
+import { initFolderMap } from './foldermap.js';
 import { initTree, focusFilter } from './tree.js';
 import { initRecent, refreshRecent } from './recent.js';
 import { initOthers, refreshOthers, focusFiles } from './others.js';
@@ -607,6 +608,7 @@ async function boot() {
   initPathLinks();
   initStatus();
   initOverview();
+  initFolderMap();
   initCodeView();
   initTree();
   initOthers();   // initTree 다음에 — 탭을 바꿀 때 트리가 그 탭의 거르기 글자를 먼저 되살린다

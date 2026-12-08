@@ -19,12 +19,25 @@ This is the first screen when you open a folder.
 
 | What | How |
 |---|---|
-| What it shows | Recently changed documents · subfolders · each document's title · summary · modified time |
+| What it shows | Recently changed documents · subfolders · each document's title · summary · modified time, and a mind map at the bottom |
 | That folder's overview | Click the folder name in the sidebar tree (or **Enter** on a folder in the 'Documents' list) |
-| The project's overview | Click the project tab that is already selected once more |
+| The project's overview | Click the project tab that is already selected once more, **Overview** on the tab bar, or **All** under 'Documents' in the sidebar |
 | Elements of just that folder | **Elements** in the overview — [Elements](3.7-elements.en.md) |
 | Filtering the tree | **Ctrl+F** in the overview |
 | Activity | In one document tab, by date — [Activity](8-activity.en.md) |
+
+### Mind map
+
+When a folder has subfolders, the bottom of its overview draws it as a mind map — the folder in the middle, subfolders as branches, documents as leaves. It is the sidebar's 'Documents' tree at a glance.
+
+| What | How |
+|---|---|
+| Open a document | Click its name — **Ctrl+click** opens a new document tab |
+| A subfolder's overview | Click the folder name |
+| Fold and unfold | Click a circle — folders with many documents start folded (the number next to a folder is how many documents it holds) |
+| Zoom · move | **Ctrl+wheel** · drag. **Fit** returns to the first size — the wheel alone scrolls the overview |
+| Amber names | Documents that changed before you opened them |
+| Turn it off or on | The **✕** at the top of the map — off in every folder. To turn it back on, **Show as a mind map** at the bottom of an overview |
 
 ## What the body shows
 
