@@ -64,7 +64,7 @@ VIEW = "() => import('/static/js/store.js').then((m) => [m.S.view?.type || '', m
 MM = """() => { const m = document.querySelector('#lec-view .ov-mm'); if (!m) return null; const svg = m.querySelector('svg.ov-mm-svg');
   return { nodes: m.querySelectorAll('g.markmap-node').length, root: m.querySelector('.mm-root')?.textContent, dirs: [...m.querySelectorAll('.mm-dir')].map((x) => x.dataset.dir),
     docs: [...m.querySelectorAll('.mm-doc')].map((x) => x.dataset.doc), folded: m.querySelectorAll('g.markmap-fold').length, h: Math.round(svg.getBoundingClientRect().height),
-    stroke: [...new Set([...m.querySelectorAll('path.markmap-link')].map((e) => getComputedStyle(e).stroke))], radius: getComputedStyle(m.querySelector('.mm-dir')).borderTopLeftRadius }; }"""
+    stroke: [...new Set([...m.querySelectorAll('path.markmap-link')].map((e) => getComputedStyle(e).stroke))], radius: ((d) => d && getComputedStyle(d).borderTopLeftRadius)(m.querySelector('.mm-dir')) }; }"""
 
 win = remote = None
 try:
