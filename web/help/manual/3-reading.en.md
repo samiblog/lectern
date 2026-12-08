@@ -4,6 +4,7 @@
 
 | What you want to do | Document in this chapter |
 |---|---|
+| See a folder's documents · other files · code · tasks at a glance and pick one | [Folder overview](3.9-folder-overview.en.md) |
 | Moving the reading position, picking lines and copying | [Current line and picking](3.1-current-line-and-picking.en.md) |
 | Finding in a document · across the project · changes | [Find and search](3.2-find-and-search.en.md) |
 | Folding sections and seeing one section clearly | [Folding and focus](3.3-folding-and-focus.en.md) |
@@ -12,32 +13,6 @@
 | Viewing code · CSV · Excel, tables as charts | [Code and data files](3.6-code-and-data-files.en.md) |
 | The project's tables · images · to-dos · links in one place | [Elements](3.7-elements.en.md) |
 | View PDFs page by page, find in them and clip | [Viewing PDFs](3.8-pdf.en.md) |
-
-## Folder overview
-
-This is the first screen when you open a folder.
-
-| What | How |
-|---|---|
-| What it shows | Recently changed documents · subfolders · each document's title · summary · modified time, and a mind map at the bottom |
-| That folder's overview | Click the folder name in the sidebar tree (or **Enter** on a folder in the 'Documents' list) |
-| The project's overview | Click the project tab that is already selected once more, **Overview** on the tab bar, or **All** under 'Documents' in the sidebar |
-| Elements of just that folder | **Elements** in the overview — [Elements](3.7-elements.en.md) |
-| Filtering the tree | **Ctrl+F** in the overview |
-| Activity | In one document tab, by date — [Activity](8-activity.en.md) |
-
-### Mind map
-
-When a folder has subfolders, the bottom of its overview draws it as a mind map — the folder in the middle, subfolders as branches, documents as leaves. It is the sidebar's 'Documents' tree at a glance.
-
-| What | How |
-|---|---|
-| Open a document | Click its name — **Ctrl+click** opens a new document tab |
-| A subfolder's overview | Click the folder name |
-| Fold and unfold | Click a circle — folders with many documents start folded (the number next to a folder is how many documents it holds) |
-| Zoom · move | **Ctrl+wheel** · drag. **Fit** returns to the first size — the wheel alone scrolls the overview |
-| Amber names | Documents that changed before you opened them |
-| Turn it off or on | The **✕** at the top of the map — off in every folder. To turn it back on, **Show as a mind map** at the bottom of an overview |
 
 ## What the body shows
 

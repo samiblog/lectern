@@ -15,6 +15,8 @@
 //   ↑·↓·←·→·Home·End 와 글자 입력(그 글자로 시작하는 행)으로 옮겨 다니고, 우클릭·메뉴 키·Shift+F10 에 열기·편집기로 열기·
 //   탐색기에서 보기·경로 복사. 보기 전용이라 이름 바꾸기·지우기·옮기기는 없다.
 // - 코드(목록의 코드, 폴더 보기의 코드 파일)는 한 번 누르거나 Enter 면 본문에 읽기 전용으로 (codeview.js, D43), 두 번 누르면 편집기로.
+// - 폴더를 한 번 누르면 가운데에 그 종류의 폴더 개요 ('자료' 는 자료, '코드' 는 코드, '폴더' 는 모두 — D233, ovkinds.js). 펼치고 접기는 두 번 누르기·화살표·Enter.
+//   숨긴 폴더·바로가기·제외 폴더(와 그 안)는 개요가 없다 — 서버가 열지 않는다.
 //   보고 있는 코드는 목록에서 상위 폴더를 펴고 강조한다.
 // - 사이드바 거르기(#lec-filter)는 이 목록들에도 적용된다: 거른 파일('폴더'는 문서도)을 평평하게 보인다.
 // - 다른 사이드바 탭(최근 변경·검색의 이름·모아 보기의 파일 종류, D50)에 나온 파일 행도 여기 규칙을 따른다 (bindFileRows):
@@ -550,9 +552,39 @@ export const otherFiles = (tab) => [...filesIn(tab?.others.data?.tree || [])];
 export function loadOthers(tab) {
   const o = tab?.others;
   if (!o) return Promise.resolve(null);
+  if (o.loading) return o.loading.then(() => o);   // 읽는 중이면 그것을 기다린다 — 읽기를 시작하며 stale 을 내려 두므로 옛 목록을 주지 않게 (D233)
   if (o.data && !o.stale) return Promise.resolve(o);
   return (o.loading || load(tab)).then(() => o);
 }
+
+/** 폴더 개요의 종류 (D233 — ovkinds.js)의 나무: 'files' 자료, 'code' 코드, 'all' 문서와 파일 모두. 제외 폴더는 뺀다 (안을 훑지 않았다).
+ * loadOthers 뒤에 — 받지 않았으면 null */
+export function overviewTree(tab, kind) {
+  const o = tab?.others;
+  if (!o?.data || !tab.treeLoaded) return null;
+  if (kind === 'code') return pick(o.data.tree, (f) => isCode(f.name));
+  if (kind === 'all') return merge(tab.tree, pick(o.data.tree, () => true));
+  // 사이드바 '자료' 와 같게 (build) — 켜지 않은 PDF 는 여기(문서 노드로), '문서' 에 켠 오피스는 빼고 (D206)
+  const inDocs = (f) => OFFICE_KINDS.some((k) => docKindOn(k) && isOffice(k, f.name));
+  const pdfs = pdfsOut(tab.tree);
+  return pick(pdfs.length ? merge(pdfs, o.data.tree) : o.data.tree, (f) => !isCode(f.name) && !inDocs(f));
+}
+
+/** 폴더 개요·그 마인드맵의 파일을 연다 (D233): 문서는 뷰어, 코드·csv·그림 등은 읽기 화면, 그 밖은 기본 앱·편집기·탐색기 (실행하지 않는다 — osutil.open_path) */
+export function openFile(n, how = {}) {
+  if (n.doc || n.kind) emit('open', { type: 'doc', path: n.path, ...how });
+  else if (isViewFile(n)) emit('open', { type: 'code', path: n.path, ...how });
+  else openExternal(n.path);
+}
+
+/** 목록에서 고른 폴더의 개요를 열 수 있는지 — 숨긴 폴더·바로가기·제외 폴더와 그 안은 아니다 (서버가 열지 않는다) */
+function overviewable(v, path) {
+  for (let n = v.index.get(path); n; n = n.parent == null ? null : v.index.get(n.parent)) {
+    if (n.hidden || n.link || n.excluded) return false;
+  }
+  return v.index.get(path)?.type === 'dir';
+}
+const OVERVIEW_KIND = { files: 'files', code: 'code', folder: 'all' };   // 목록 → 개요의 종류 (D233)
 
 /** F5: 서버에서 새로 훑는다 (감시가 놓친 변경까지) */
 export function refreshOthers() {
@@ -672,7 +704,7 @@ function menuItems(k, n) {
   const top = n.excluded && !view(state(), k).index.get(n.parent)?.excluded;   // 제외 폴더 자체 (그 안의 폴더가 아니라)
   /** @type {MenuItem[]} */
   const items = [{ label: view(state(), k).open.has(n.path) ? t('접기') : t('펼치기'), hint: 'Enter', action: () => toggle(k, n.path) }];
-  if (k === 'folder' && S.dirs.has(n.path)) items.push({ label: t('폴더 개요 보기'), action: () => emit('open', { type: 'overview', path: n.path }) });
+  if (overviewable(view(state(), k), n.path)) items.push({ label: t('폴더 개요 보기'), action: () => emit('open', { type: 'overview', path: n.path, kind: OVERVIEW_KIND[k] }) });   // D233
   // 새로 만들기 (D65·D177) — 그 묶음의 것만, 폴더는 '폴더' 묶음에서만 (D203). 제외 폴더·숨긴 폴더 안은 트리에 보이지 않아 만들지 않는다
   if (!n.excluded && !n.hidden) items.push(...(k === 'code' ? [newFileItem(n.path, 'code')] : k === 'files' ? [newFileItem(n.path, 'data')]
     : [newAnyItem(n.path), newFolderItem(n.path)]));   // 새로 만들기 (D65 — 제외 폴더 안은 트리에 보이지 않아 만들지 않는다)
@@ -959,6 +991,10 @@ function bindList(k) {
     // '폴더' 묶음의 문서는 문서 트리처럼 한 번 누르면 연다. 코드는 한 번 누르면 읽기 화면 (두 번 누르면 편집기)
     const n = view(state(), k).index.get(path);
     if (repeatClick(e)) return;
+    if (n?.type === 'dir') {   // 폴더: 가운데에 그 종류의 개요 (D233 — 펼치고 접기는 두 번 누르기·화살표)
+      if (overviewable(view(state(), k), path)) emit('open', { type: 'overview', path, kind: OVERVIEW_KIND[k] });
+      return;
+    }
     if ((k === 'folder' || k === 'files') && n?.doc) activate(k, path, openHow(e));   // D91 — '자료' 의 PDF 도 (D206)
     else if (isViewFile(n)) emit('open', { type: 'code', path, ...openHow(e) });
   });

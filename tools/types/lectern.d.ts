@@ -45,6 +45,8 @@ declare global {
   interface PaneView {
     type: string;
     path: string;
+    /** 폴더 개요의 종류 — docs·files·code·work·all (D233) */
+    kind?: string;
     hash?: string;
     line?: number;
     sheet?: number;
@@ -60,6 +62,10 @@ declare global {
 
   /** 문서 칸 (panes.js 의 makePane). 뒤쪽은 다른 모듈이 나중에 붙이는 것 */
   interface Pane {
+    /** 폴더 개요가 지금 보이는 종류 (D233 — overview.js) */
+    ovKind?: string;
+    /** 자료·코드·모두 개요의 파일 노드 — 경로 → 노드 (누를 때 연다) */
+    ovFiles?: Map<string, any> | null;
     /** 펼친 블록 (lineblock.js, D112) */
     unfold?: { path: string; line?: number; a?: number; b?: number; front?: boolean; raw?: boolean; values?: boolean; focus?: { r: number; c: number }; panel?: HTMLElement | null; refocus?: () => void } | null;
     el: HTMLElement;

@@ -23,7 +23,7 @@ export function addRenderer(type, show) {
 function render(pane, target, opts) {
   if (target.type !== 'pdf' && renderers[target.type]) return renderers[target.type](pane, target.path, opts);
   if (target.type === 'code') return showCode(pane, target.path, opts);
-  if (target.type === 'overview') return showOverview(pane, target.path, opts);
+  if (target.type === 'overview') return showOverview(pane, target.path, { ...opts, kind: target.kind });   // 종류 — 문서·자료·코드·작업·모두 (D233)
   if (isPdf(target.path)) return renderers.pdf(pane, target.path, opts);   // PDF (D201 — main.js 가 pdfview 를 등록한다)
   return isHtml(target.path) ? showHtml(pane, target.path, opts) : showDoc(pane, target.path, opts);
 }
@@ -92,6 +92,7 @@ export async function navigate(target, { pane = S.pane, push = true, restoreScro
   if (pane.current) pane.scrollPos.set(keyOf(pane.current), pane.scroller.scrollTop);
   if (index == null) pane.wanted = null;
   const next = { type: target.type, path: target.path || '' };
+  if (target.type === 'overview' && target.kind) next.kind = target.kind;   // 폴더 개요의 종류 (D233) — 뒤로 가면 그 종류로
   if (index == null) {   // 뒤로·앞으로(go)는 이미 적었다
     if (push && pane.current && keyOf(pane.current) === keyOf(next) && (target.hash || target.line)) noteJump(pane);   // 보던 문서의 앵커·줄로
     else keepPlace(pane);
@@ -113,6 +114,7 @@ export async function navigate(target, { pane = S.pane, push = true, restoreScro
     }
   }
   if (!done) return false;   // 더 나중의 이동이 이겼음 (또는 오류, 닫힌 탭)
+  if (next.type === 'overview' && !next.kind) next.kind = pane.ovKind;   // 종류를 주지 않고 열면 개요가 고른 것 (사이드바에서 펼친 묶음)
   pane.current = next;
   if (index != null) {
     pane.hIndex = index;
@@ -122,7 +124,7 @@ export async function navigate(target, { pane = S.pane, push = true, restoreScro
       pane.history.splice(pane.hIndex + 1);
       pane.history.push(next);
       pane.hIndex = pane.history.length - 1;
-    }
+    } else if (next.kind) cur.kind = next.kind;   // 같은 폴더의 종류만 바꿈 — 기록은 한 칸 (거르기처럼)
   }
   if (pane === S.pane) {
     S.view = next;

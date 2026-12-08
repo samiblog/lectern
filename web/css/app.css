@@ -1740,6 +1740,33 @@ button.primary:hover { filter: brightness(1.08); }
 }
 .fresh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-fresh); flex: none; }
 
+/* 폴더 개요의 종류 (D233 — ovkinds.js): 머리의 단추 다섯 — 고른 것은 채운다 */
+.ov-kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 0; }
+.overview .ov-kinds button {
+  padding: 3px 12px; border: 1px solid var(--ui-border); border-radius: 6px; color: var(--ui-muted);
+  font: inherit; font-size: 12.5px; cursor: pointer; text-align: center;
+}
+.overview .ov-kinds button:hover { background: var(--ui-hover); color: var(--ui-fg); }
+.overview .ov-kinds button[aria-pressed="true"] { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; font-weight: 600; }
+.ov-plain .t { font-size: 14px; font-weight: 600; min-width: 0; }
+.ov-plain .t .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-plain button { padding: 9px 10px; }
+.overview .ficon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ui-muted); }
+.overview .ficon.doc { color: var(--ui-accent); }
+.ov-note { color: var(--ui-faint); font-size: 12.5px; margin: 10px 0 0; }
+/* 작업: 문서마다 형광펜·할 일 줄 */
+.ov-work { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ov-wtitle { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 4px 6px !important; border-radius: 6px; }
+.ov-wtitle:hover { background: var(--ui-hover); }
+.ov-wtitle .t { font-weight: 650; font-size: 15px; }
+.ov-wtitle .where { color: var(--ui-faint); font-size: 12px; }
+.ov-wtitle .n { margin-left: auto; color: var(--ui-faint); font-size: 12px; }
+.ov-witems { list-style: none; margin: 2px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--md-border, var(--ui-border)); }
+.ov-witems button { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 4px 8px !important; border-radius: 5px; }
+.ov-witems button:hover { background: var(--ui-hover); }
+.ov-witems .swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; transform: translateY(1px); }
+.ov-witems .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+
 /* 폴더 개요의 마인드맵 (foldermap.js, D231): 맨 아래 절 — svg 의 높이는 foldermap 이 그린 나무에 맞춘다. 글자·동그라미 색은 리서치 지도의 마인드맵(.rs-mm)과 같게 */
 .ov-mm { border: 1px solid var(--ui-border); border-radius: 8px; background: var(--md-bg, var(--ui-bg)); overflow: hidden; }
 .ov-mm-svg { width: 100%; height: 160px; display: block; cursor: grab; }
@@ -1748,7 +1775,8 @@ button.primary:hover { filter: brightness(1.08); }
 /* 폴더 이름(가운데 폴더도)은 네 구석이 살짝 둥근 테두리 — 선과 같은 회색 (사용자 요청) */
 .ov-mm .mm-dir, .ov-mm .mm-root { display: inline-block; padding: 0 6px; margin-bottom: 3px; border: 1px solid #9a9a9a; border-radius: 4px; }   /* 아래 여백: 마인드맵의 밑줄과 겹치지 않게 */
 .ov-mm .mm-dir { font-weight: 650; cursor: pointer; }
-.ov-mm .mm-doc { cursor: pointer; }
+.ov-mm .mm-doc, .ov-mm .mm-file { cursor: pointer; }
+.ov-mm .mm-file:hover { color: var(--md-link, var(--ui-accent)); text-decoration: underline; text-underline-offset: 2px; }
 .ov-mm .mm-dir:hover { color: var(--md-link, var(--ui-accent)); border-color: currentColor; }
 .ov-mm .mm-doc:hover { color: var(--md-link, var(--ui-accent)); text-decoration: underline; text-underline-offset: 2px; }
 .ov-mm .mm-fresh { color: var(--ui-fresh); }

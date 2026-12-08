@@ -15,7 +15,7 @@
 | nav.js | 화면 이동, 뒤로/앞으로 (D78 — 같은 문서 안에서 뛴 자리도: `noteJump`·`keepPlace`·`showPlace`), 다시 그리기 (칸마다), 탭을 처음 열 때 마지막 문서·위치 |
 | doc.js | 문서 렌더링 후처리 (링크·이미지·표·코드·콜아웃·frontmatter) |
 | markdown.js | markdown-it 설정, 수식 규칙, mermaid 코드 블록 |
-| overview.js | 폴더 개요 화면 |
+| overview.js | 폴더 개요 화면 — 종류(문서·자료·코드·작업·모두, D233 — ovkinds.js)를 고르고, 맨 아래 마인드맵(foldermap.js) |
 | tree.js | 사이드바 탭 바꾸기·트리·필터·우클릭 메뉴, 트리의 키(↑↓·→←·글자 — 코드·자료 목록과 같게, D169) |
 | recent.js | 사이드바 '최근 변경' 탭 — '문서'·'코드'·'자료' 버튼, 문서(트리)와 코드·자료(GET /api/others/recent)를 섞어 최근 것부터 (D50) |
 | others.js | 사이드바 파일 탭의 네 묶음 — 위에서부터 '문서'(트리)·'코드'·'자료'·'폴더'(한 번에 하나만 펼침)와 코드·자료·폴더의 탐색기 같은 목록 (GET /api/others 를 화면이 나눔, '폴더'는 문서·파일·코드를 합친 한 트리 — D169). Ctrl+Shift+E 의 `focusFiles`, 다른 탭의 파일 행 동작(`bindFileRows`)·파일 메뉴도 여기 |
@@ -36,7 +36,8 @@
 | research.js | 리서치 지도 (D219) — 머리 설정 `lectern: research` 인 문서가 리서치 하나. GET /api/research 를 탭마다(`tab.research`) 받아, 지도 문서를 보는 칸의 글 위에 지도 막대(`.rs-bar` — 질문·연결 n·빈 곳·[요청 ▾])를, 상태줄에 '리서치 n'(지금 문서를 가리키는 지도 — 거꾸로 연결)을. 요청 글은 단계마다(좁게·쌓기·깎기·결과물) `aitool.researchPrompt` 를 'term-paste' 로 — 탭 막대 AI 요청 메뉴도 `researchMenuItems`·`newResearchItem` 을 쓴다. 연결을 누르면 그 문서·근거함·폴더 개요로. 근거 (D220 — 담기가 리서치의 일부): 막대의 '근거 n'(그 리서치의 근거함 — `clipstore.boxesOf`, 하나면 펼치고 여럿이면 고르고 없으면 '여기에 담기' 로 근거함을 만들어 지금 리서치로), 요청 글에 근거함의 `@.lectern/clips/…` 도, 'clips' 를 듣고 근거 수를 다시. 지도는 읽기만 한다 |
 | researchdata.js | 리서치 지도의 계산 (D219, DOM 없음 — rules_check 가 Node 에서) — 연결(`linksOf` — 경로마다 한 번, 밖은 빼고), 거꾸로 연결(`backlinksOf` — 한 문서를 여러 지도가), 요청 글의 `@경로`(`atPaths`), 빈 곳의 차례(`gapsOf`), 이름(`mapName`), 마인드맵의 나무(`mapTree` — D225: 가운데는 질문, 가지는 절 제목과 목록 항목, 항목의 연결은 지도가 읽은 연결과 맞추고, 연결 없는 하위 질문·빈 절 표시, 기록 절은 접음) |
 | mindmap.js | 리서치 지도의 마인드맵 (D225) — 막대의 '마인드맵' 을 켜면(설정 `research_mindmap`) 막대 아래(`.rs-mm`)에 `researchdata.mapTree` 의 나무를 Markmap(`web/vendor/markmap` — markmap-view·d3, 처음 펼 때 불러온다)으로. 노드의 글은 `html` 로 짓고, 연결을 누르면 그 문서·글을 누르면 지도의 그 줄·동그라미는 접고 펼침. Ctrl+휠 확대·끌어 옮기기, 맞추기·닫기. 나무가 같으면 다시 그리지 않는다. 보기만 한다 |
-| foldermap.js | 폴더 개요의 마인드맵 (D231) — 하위 폴더가 있는 폴더의 개요 맨 아래(`.ov-mm`)에 사이드바 '문서' 트리(`tab.tree`)의 그 폴더 아래를 mindmap.js 의 Markmap 으로. 잎 서른여섯까지 얕은 곳부터 형제 폴더를 함께 펼치고, 높이는 나무에 맞춘다(배율 1 까지, 칸에 맞춰 0.85 까지 줄임). 문서를 누르면 그 문서·폴더는 그 폴더의 개요·동그라미는 접고 펼침. 개요를 다시 그려도 같은 폴더면 요소를 옮겨 놓는다 (접고 펼친 것·확대 그대로). 설정 `overview_mindmap` — ✕ 로 끄고 '마인드맵으로 보기' 로 켠다. 보기만 한다 |
+| foldermap.js | 폴더 개요의 마인드맵 (D231) — 하위 폴더가 있는 폴더의 개요 맨 아래(`.ov-mm`)에 개요의 종류(D233 — `ovkinds.kindTree`: 문서는 사이드바 '문서' 트리, 자료·코드·모두는 문서 외 파일 트리, 작업은 형광펜·할 일이 있는 문서)의 그 폴더 아래를 mindmap.js 의 Markmap 으로. 잎 서른여섯까지 얕은 곳부터 형제 폴더를 함께 펼치고, 높이는 나무에 맞춘다(배율 1 까지, 칸에 맞춰 0.85 까지 줄임). 문서를 누르면 그 문서·폴더는 그 폴더의 개요·동그라미는 접고 펼침. 개요를 다시 그려도 같은 폴더면 요소를 옮겨 놓는다 (접고 펼친 것·확대 그대로). 설정 `overview_mindmap` — ✕ 로 끄고 '마인드맵으로 보기' 로 켠다. 보기만 한다 |
+| ovkinds.js | 폴더 개요의 종류 (D233) — 머리의 단추 '문서 · 자료 · 코드 · 작업 · 모두'(`kindButtons`), 처음 종류는 사이드바에서 펼친 묶음(`kindOf` — `others.openSection`). 자료·코드·모두는 `others.overviewTree`(문서 외 파일 트리 — 제외 폴더는 뺀다), 작업은 `tree.loadMarks` 의 형광펜·할 일을 그 폴더 아래로 잘라 최근 변경·하위 폴더·이 폴더의 파일(작업은 문서마다의 줄 — 누르면 그 줄로)을 짓는다(`kindData`·`kindParts`). 마인드맵(foldermap.js)도 `kindTree`·`nodesAt` 를 쓴다. 보기만 |
 | researchstart.js | 리서치 탭의 '새 리서치' 칸 (D224) — 목록 아래(`#lec-rs-start`): 질문 칸, AI 에 시작 요청(`researchPrompt('new')` + 질문 → 'term-paste'), 빈 지도로 시작…('new-doc' 의 research 종류 — newdialog·newdoc 이 머리 설정과 권하는 절 제목으로 새 문서 하나), 리서치가 없으면 세 단계, 예제 리서치 지도('open-sample')·사용설명서 7.5('manual-at') |
 | datepick.js | 달력 입력 (D149) — 날짜 하나를 고르는 작은 달력(`pickDate` — 키보드, 빠른 단추, 점 찍을 날). 한 일의 '날 고르기'(D218), 한 줄 편집·전체 편집의 Ctrl+; 와 넣기 창의 '날짜' |
 | charpick.js | 특수 문자 넣기 (D165) — 묶음마다 칸으로 보이고 하나를 고른다 (`pickChar` — 목록은 web/data/chars.json, 맨 위는 최근 넣은 것 `recent_chars`, 이름·초성으로 거르기, ←↑↓→·Enter·Esc). 넣는 것은 부른 쪽 (칸·편집 모드·넣기 창) |
