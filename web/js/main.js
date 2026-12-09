@@ -55,6 +55,7 @@ import { initBasket, closeInsert } from './basket.js';
 import { initClipView, showClips } from './clipview.js';
 import { initNewDialog, askNewDocument, closeNewDocument } from './newdialog.js';
 import { initRename, closeRename } from './rename.js';
+import { initFolderPick, closeFolderPick } from './folderpick.js';
 import { initDeleteDoc, closeDelete } from './deletedoc.js';
 import { initPut, closePut } from './putmenu.js';
 import { closeBlock } from './lineblock.js';
@@ -514,7 +515,7 @@ function bindKeys() {
     } else if (e.key === 'Tab' && !mod && !e.altKey && (!typing(e) || paneField(e)) && !overlayOpen() && trapTab(e)) {   // 문서 칸 밖으로 나가지 않게 — 폴더 개요·html 문서·찾기 막대 (D167)
       e.preventDefault();
     } else if (e.key === 'Escape') {
-      if (closeChart() || closeDiagramPick() || closePalette() || closeGallery() || closePptx() || closeHtmlExport() || closePrint() || closeMdStyle() || closePut() || closeBlock(S.pane) || closeInsert() || closeNewDocument() || closeRename() || closeDelete() || closeRaw() || closeStylePick() || closeSettings() || closeShortcuts() || hideMenu() || closeNotes() || closeLightbox() || closeFind() || closeManual({ user: true })
+      if (closeChart() || closeDiagramPick() || closePalette() || closeGallery() || closePptx() || closeHtmlExport() || closePrint() || closeMdStyle() || closePut() || closeBlock(S.pane) || closeInsert() || closeNewDocument() || closeRename() || closeFolderPick() || closeDelete() || closeRaw() || closeStylePick() || closeSettings() || closeShortcuts() || hideMenu() || closeNotes() || closeLightbox() || closeFind() || closeManual({ user: true })
         || clearPick() || escSpotlight()) e.preventDefault();
     }
   });
@@ -622,6 +623,7 @@ async function boot() {
   initNotes();
   initBasket();
   initRename();
+  initFolderPick();
   initDeleteDoc();
   initNewDialog();
   initPut();

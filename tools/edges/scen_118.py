@@ -10,7 +10,7 @@
 4. 새로 만든다 — Ctrl+N 새 문서(같은 이름은 만들지 않는다), 그림 붙여 넣기, 이름 바꾸기, 문서 삭제(휴지통).
 5. 메모와 근거함 — Alt+M 메모, Alt+C 담기.
 6. 내보낸다 — html·Word 는 내려받기, 인쇄/PDF 는 브라우저의 인쇄 창 (집 PC 에 쓰지 않는다).
-7. 다른 프로젝트 — 폴더 열기는 remote_roots 안만, 밖은 까닭을 알린다.
+7. 다른 프로젝트 — 폴더 열기는 remote_roots 안을 둘러보는 창 (D234), 밖은 까닭을 알린다.
 8. 새 창·설명서 — 문서를 새 창(브라우저 팝업)에서, F1 설명서.
 9. 집 PC 에 닿는 메뉴가 없다 (탐색기·외부 편집기·터미널 붙여 넣기), 화면 스크립트 오류 없음."""
 import json
@@ -390,17 +390,23 @@ try:
               [str(x) for x in proj.rglob('*.docx')] + [str(x) for x in proj.rglob('*.html')])
 
         print('[7. 다른 프로젝트]')
-        answer['prompt'] = str(other)
-        n = len(dialogs)
-        page.evaluate("() => import('/static/js/tabs.js').then((m) => m.chooseAndOpen())")
-        check('폴더 열기 — 열 수 있는 곳을 보인다', until(page, lambda: len(dialogs) > n, 5000) and str(roots) in dialogs[n], dialogs[n:])
+        page.click('#lec-btn-open')
+        pick = page.locator('#lec-fpick-list button', has_text='다른-프로젝트')
+        expect(page, '폴더 열기 — 열 수 있는 곳의 폴더를 둘러보는 창 (D234 — 입력 창이 아니라)', lambda: page.is_visible('#lec-fpick') and pick.count() == 1,
+               lambda: page.evaluate("() => document.querySelector('#lec-fpick-list')?.innerText"), ms=5000)
+        pick.click()
+        until(page, lambda: page.input_value('#lec-fpick-input') == str(other), 5000)
+        page.click('#lec-fpick-open')
         expect(page, '— remote_roots 안의 폴더는 새 프로젝트 탭으로', lambda: page.locator('.lec-tab', has_text='다른-프로젝트').count() == 1, ms=10000)
-        answer['prompt'] = str(base / 'outside')
         tabs_n = page.locator('.lec-tab').count()
-        page.evaluate("() => import('/static/js/tabs.js').then((m) => m.chooseAndOpen())")
-        expect(page, '— 밖의 폴더는 열지 않고 까닭을 알린다 (remote_roots)', lambda: 'remote_roots' in page.evaluate(TOAST), lambda: page.evaluate(TOAST), ms=8000)
-        check('— 탭은 늘지 않는다', page.locator('.lec-tab').count() == tabs_n)
-        answer['prompt'] = None
+        page.click('#lec-btn-open')
+        until(page, lambda: page.is_visible('#lec-fpick') and page.input_value('#lec-fpick-input') == str(roots), 5000)
+        page.fill('#lec-fpick-input', str(base / 'outside'))
+        page.click('#lec-fpick-open')
+        expect(page, '— 밖의 폴더는 열지 않고 까닭을 알린다 (remote_roots)', lambda: 'remote_roots' in (page.text_content('#lec-fpick-msg') or ''),
+               lambda: page.text_content('#lec-fpick-msg'), ms=8000)
+        page.keyboard.press('Escape')
+        check('— 탭은 늘지 않는다', page.locator('.lec-tab').count() == tabs_n and page.is_hidden('#lec-fpick'))
         page.locator('.lec-tab', has_text='구리-리서치').click()
         page.wait_for_timeout(500)
 

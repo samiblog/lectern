@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import json
 import mimetypes
+import os
 import posixpath
 import re
 from pathlib import Path
@@ -24,8 +25,8 @@ from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import MARKS_READ, marks_of
 from .i18n import t
-from .paths import gone_local, skills_dir, web_dir
-from .scanner import MAX_DIR_ENTRIES, MAX_HIDDEN, MAX_OTHER_FILES, list_all, list_folders, doc_kind, in_excluded, is_code, iter_files, list_dir, resolve_inside, scan_hidden
+from .paths import config_dir, gone_local, skills_dir, web_dir
+from .scanner import DEFAULT_EXCLUDE_DIRS, MAX_DIR_ENTRIES, MAX_HIDDEN, MAX_OTHER_FILES, list_all, list_folders, doc_kind, in_excluded, is_code, iter_files, list_dir, resolve_inside, scan_hidden
 from .search import MAX_QUERY, search
 from .state import AppState, Project, TooManyTabs
 
@@ -334,6 +335,52 @@ def create_app(state: AppState) -> Flask:
         roots = state.remote_roots() if state.mode == 'remote' else None   # 원격 모드 (D229) — 열 수 있는 것만
         return jsonify(recent=[f for f in state.config.get('recent') or [] if isinstance(f, str) and not gone_local(f)
                                and (roots is None or remote.listed(f, roots))])
+
+    def remote_exclude() -> frozenset[str]:
+        extra = state.config.get('exclude_dirs')
+        return DEFAULT_EXCLUDE_DIRS | frozenset(str(x).lower() for x in extra if isinstance(x, str)) if isinstance(extra, list) else DEFAULT_EXCLUDE_DIRS
+
+    @app.get('/api/remote/folders')
+    def api_remote_folders() -> Any:
+        """?path= — 원격 모드의 폴더 열기 창 (D234): 그 폴더 바로 아래의 폴더. 열 수 있는 곳(remote_roots·메인 폴더) 안만, 트리처럼
+        숨김·링크·제외 폴더는 빼고. path 가 비면 열 수 있는 곳들. 이미 탭으로 연 폴더는 open. 창에서는 Windows 의 폴더 대화상자를 쓴다"""
+        if state.mode != 'remote':
+            abort(404)
+        folder = request.args.get('path', '')
+        try:
+            found = remote.browse(folder, state.remote_roots(), config_dir(), remote_exclude())
+        except NotADirectoryError:
+            return jsonify(error=t('폴더가 없습니다: {path}', path=folder)), 404
+        except OSError as exc:
+            return jsonify(error=t('폴더를 읽지 못했습니다: {error}', error=exc.strerror or str(exc))), 400
+        if found is None:
+            return jsonify(error=t('원격에서 열 수 있는 폴더가 아닙니다: {path} — 집 PC 의 원격 설정 파일에서 remote_roots 에 그 폴더나 상위 폴더를 적으세요',
+                                   path=folder)), 403
+        opened = {os.path.normcase(p.root) for p in state.projects.values()}
+        for d in found['dirs']:
+            d['open'] = os.path.normcase(d['path']) in opened
+        return jsonify(found)
+
+    @app.post('/api/remote/folders/new')
+    def api_remote_folders_new() -> Any:
+        """{parent, name} — 원격 모드의 폴더 열기 창 (D234): 열 수 있는 곳 안의 폴더 parent 에 사용자가 이름을 정한 폴더 하나.
+        덮어쓰지 않는다 (editing.folder_in — D114 와 같은 이름 검사). 돌려주는 것은 만든 폴더의 전체 경로"""
+        if state.mode != 'remote':
+            abort(404)
+        data = body()
+        parent, name = data.get('parent'), data.get('name')
+        if not isinstance(parent, str) or not parent.strip() or not isinstance(name, str):
+            abort(400)
+        base = remote.allowed(parent.strip(), state.remote_roots(), config_dir())
+        if base is None:
+            return jsonify(error=t('원격에서 열 수 있는 폴더가 아닙니다: {path} — 집 PC 의 원격 설정 파일에서 remote_roots 에 그 폴더나 상위 폴더를 적으세요',
+                                   path=parent)), 403
+        if not base.is_dir():
+            return jsonify(error=t('폴더가 없습니다 — 그사이 지워졌거나 이름이 바뀌었습니다')), 404
+        try:
+            return jsonify(path=str(editing.folder_in(base, name, remote_exclude())))
+        except editing.EditError as exc:
+            return jsonify(error=exc.message), exc.status
 
     @app.get('/api/tree')
     def api_tree() -> Any:

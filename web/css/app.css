@@ -1349,6 +1349,40 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 .set-nav button.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); color: var(--ui-fg); font-weight: 650; }
 .set-content { position: relative; min-height: 0; overflow: auto; padding-right: 8px; }
 .set-sec { padding-bottom: 10px; }
+/* 원격 모드의 폴더 열기 (D234 — folderpick.js): 경로 칸과 ▾(최근 폴더), 하위 폴더 목록, 새 폴더 */
+#lec-fpick .dialog-box.fpick-box { display: flex; flex-direction: column; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 8vh - 16px); margin-top: 6vh; overflow: hidden; }
+.fpick-bar { display: flex; align-items: stretch; gap: 6px; }
+.fpick-up { flex: none; justify-content: center; width: 36px; height: 36px; padding: 0; font-size: 16px; }
+.fpick-up:disabled { opacity: .45; }
+.fpick-path { position: relative; display: flex; flex: 1; min-width: 0; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); }
+.fpick-path:focus-within { border-color: var(--ui-accent); }
+#lec-fpick-input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 0; background: none; color: var(--ui-fg); font-size: 14px; outline: none; }
+.fpick-recent { flex: none; width: 36px; border: 0; border-left: 1px solid var(--ui-border); border-radius: 0 6px 6px 0; background: none; color: var(--ui-muted); font-size: 17px; line-height: 1; }
+.fpick-recent:hover, .fpick-recent[aria-expanded="true"] { background: var(--ui-hover); color: var(--ui-fg); }
+.fpick-drop {
+  position: absolute; top: calc(100% + 4px); left: -1px; right: -1px; z-index: 2; max-height: min(360px, 50vh); overflow: auto; margin: 0; padding: 4px; list-style: none;
+  border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-panel); box-shadow: 0 10px 30px rgb(15 25 40 / .22);
+}
+.fpick-list { flex: 1; min-height: 120px; max-height: 52vh; overflow: auto; margin: 10px 0 0; padding: 4px; list-style: none; border: 1px solid var(--ui-border); border-radius: 8px; }
+.fpick-list button, .fpick-drop button {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 10px; border: 0; border-radius: 6px;
+  background: none; color: var(--ui-fg); text-align: left; font-size: 14px;
+}
+.fpick-list button:hover, .fpick-drop button:hover, .fpick-list button:focus-visible, .fpick-drop button:focus-visible { background: var(--ui-hover); outline: none; }
+.fpick-list button:focus, .fpick-drop button:focus { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); outline: none; }
+.fpick-list .ficon, .fpick-drop .ficon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ui-muted); }
+.fpick-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpick-drop small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-faint); font-size: 12px; }
+.fpick-list .fpick-name { flex: 1; max-width: none; }
+small.fpick-tag { flex: none; padding: 0 6px; border-radius: 4px; background: var(--ui-hover); color: var(--ui-muted); font-size: 11.5px; }
+.fpick-note { padding: 8px 10px; color: var(--ui-muted); font-size: 12.5px; }
+.fpick-msg { padding: 8px 2px 0; }
+.fpick-new { display: flex; gap: 6px; margin-top: 10px; }
+#lec-fpick-name { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font-size: 14px; outline: none; }
+#lec-fpick-name:focus { border-color: var(--ui-accent); }
+.fpick-acts { display: inline-flex; gap: 8px; }
+#lec-fpick .dialog-foot .text-btn { height: 34px; }
+#lec-fpick .dialog-foot button:disabled { opacity: .45; }
 /* 설정 원문 보기 (D160 — rawview.js): 왼쪽 목록, 오른쪽 원문. 설명 줄은 번호 없이 흐리게 기울여 */
 #lec-raw .dialog-box.raw-box, #lec-stylepick .dialog-box.pick-box { display: flex; flex-direction: column; width: min(1180px, calc(100vw - 32px)); height: calc(100vh - 6vh - 24px); margin-top: 3vh; overflow: hidden; }
 .raw-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }

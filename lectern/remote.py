@@ -7,6 +7,7 @@ Access 토큰의 서명은 cloudflared 가 같은 PC 에서 검증한다 (origin
 원격에서 여는 폴더는 설정 remote_roots 안만이다. 글자로 먼저 보고 그다음에 resolve 한다 — \\\\서버 경로를 resolve 하면
 Windows 가 그 서버에 접속해 로그인 정보를 건넨다 (D29). Lectern 설정 폴더를 품거나 그 안에 있는 폴더는 열지 않는다 —
 원격에서 설정 파일의 remote_terminal·remote_users 를 고치지 못하게.
+폴더 열기 창(D234)은 열 수 있는 곳 안의 폴더만 보인다 — 트리처럼 숨김·링크·제외 폴더는 빼고 (browse).
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ import os
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
+
+from .scanner import child_folders
 
 HEADER = 'Cf-Access-Jwt-Assertion'   # Access 를 거친 요청에 Cloudflare 가 붙이는 토큰 (쿠키보다 이 머리를 권한다)
 DEFAULT_PORT = 8770                  # 원격 모드의 기본 포트 — 터널이 넘기는 곳과 같게 (--port 로 바꾼다)
@@ -72,3 +75,38 @@ def listed(folder: str, roots: Iterable[str]) -> bool:
     """글자로만 — 최근 폴더 목록에서 원격에서 열 수 있는 것만 보일 때 (파일 시스템에 닿지 않는다)"""
     raw = os.path.abspath(os.path.expanduser(folder))
     return not _network(raw) and any(_under(raw, os.path.abspath(os.path.expanduser(r))) for r in roots if isinstance(r, str) and r.strip())
+
+
+MAX_FOLDERS = 500   # 폴더 열기 창(D234)에 한 폴더의 하위 폴더를 몇 개까지
+
+
+def places(roots: Iterable[str], settings: Path) -> list[Path]:
+    """폴더 열기 창(D234)의 맨 위 — 열 수 있는 곳 (실행할 때 준 폴더·메인 폴더, 그리고 remote_roots 의 차례). 있는 폴더만, 겹치면 한 번"""
+    roots = [r for r in roots if isinstance(r, str) and r.strip()]
+    found: list[Path] = []
+    for r in roots:
+        real = allowed(r, roots, settings)
+        if real is not None and real.is_dir() and os.path.normcase(real) not in {os.path.normcase(f) for f in found}:
+            found.append(real)
+    return found
+
+
+def browse(folder: str, roots: Iterable[str], settings: Path, exclude: Iterable[str]) -> dict[str, Any] | None:
+    """폴더 열기 창(D234): folder 바로 아래의 폴더 — {'path', 'parent', 'dirs': [{'name', 'path'}], 'truncated'}.
+    folder 가 비면 열 수 있는 곳들 (path·parent 는 ''). parent 가 ''면 위는 열 수 있는 곳들. 열 수 있는 곳이 아니면 None,
+    폴더가 없으면 NotADirectoryError, 읽지 못하면 OSError. Lectern 설정 폴더를 품거나 그 안인 폴더는 보이지 않는다 (열지 못하니)"""
+    roots = [r for r in roots if isinstance(r, str) and r.strip()]
+    if not folder.strip():
+        return {'path': '', 'parent': None, 'dirs': [{'name': str(p), 'path': str(p)} for p in places(roots, settings)], 'truncated': False}
+    real = allowed(folder.strip().strip('"'), roots, settings)
+    if real is None:
+        return None
+    if not real.is_dir():
+        raise NotADirectoryError(str(real))
+    names, truncated = child_folders(real, exclude, MAX_FOLDERS)
+    conf = str(settings.resolve())
+    dirs = [{'name': n, 'path': str(real / n)} for n in names
+            if not _under(conf, str(real / n)) and not _under(str(real / n), conf)]
+    up = real.parent
+    parent = str(up) if up != real and allowed(str(up), roots, settings) is not None else ''
+    return {'path': str(real), 'parent': parent, 'dirs': dirs, 'truncated': truncated}

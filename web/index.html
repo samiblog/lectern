@@ -402,6 +402,30 @@
     <ul id="lec-insert-list" role="listbox"></ul>
   </div>
 </div>
+<!-- 원격 모드의 폴더 열기 (folderpick.js, D234): 열 수 있는 곳 안의 폴더를 둘러보고, 새 폴더를 만들고, ▾ 는 최근에 연 폴더 -->
+<div id="lec-fpick" class="overlay" hidden>
+  <div class="dialog-box fpick-box" role="dialog" aria-labelledby="lec-fpick-title">
+    <div class="raw-head"><h2 id="lec-fpick-title">폴더 열기</h2><small>집 PC 에서 원격으로 열 수 있는 폴더입니다. 폴더를 누르면 그 안으로 들어가고, 열기를 누르면 지금 폴더를 프로젝트 탭으로 엽니다</small></div>
+    <div class="fpick-bar">
+      <button type="button" id="lec-fpick-up" class="text-btn fpick-up" title="위 폴더 (Backspace)" aria-label="위 폴더">↑</button>
+      <div class="fpick-path">
+        <input id="lec-fpick-input" type="text" spellcheck="false" autocomplete="off" aria-label="폴더 경로" placeholder="열 수 있는 곳">
+        <button type="button" id="lec-fpick-recent" class="fpick-recent" title="최근에 연 폴더 (↓)" aria-label="최근에 연 폴더" aria-haspopup="listbox" aria-expanded="false">▾</button>
+        <ul id="lec-fpick-drop" class="fpick-drop" aria-label="최근에 연 폴더" hidden></ul>
+      </div>
+    </div>
+    <p id="lec-fpick-msg" class="insert-msg fpick-msg" role="alert" hidden></p>
+    <div id="lec-fpick-new" class="fpick-new" hidden>
+      <input id="lec-fpick-name" type="text" spellcheck="false" autocomplete="off" aria-label="새 폴더 이름" placeholder="새 폴더 이름">
+      <button type="button" id="lec-fpick-make" class="primary">만들기</button>
+    </div>
+    <ul id="lec-fpick-list" class="fpick-list" aria-label="하위 폴더"></ul>
+    <div class="dialog-foot">
+      <button type="button" id="lec-fpick-newbtn" class="text-btn" title="지금 폴더 안에 새 폴더를 만듭니다">새 폴더</button>
+      <span class="fpick-acts"><button type="button" id="lec-fpick-cancel" class="text-btn">취소</button><button type="button" id="lec-fpick-open" class="primary">열기</button></span>
+    </div>
+  </div>
+</div>
 <!-- 이름 바꾸기 (rename.js, D66): 사이드바의 파일 하나 — 같은 폴더 안에서 이름만 -->
 <div id="lec-rename" class="overlay" hidden>
   <div class="palette-box insert-box" role="dialog" aria-labelledby="lec-rename-title">

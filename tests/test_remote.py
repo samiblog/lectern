@@ -331,3 +331,81 @@ def test_window_config_has_no_remote_keys(tmp_path: Path):
     text = (tmp_path / 'remote' / 'config.json').read_text(encoding='utf-8')
     assert '"remote_users"' in text and '"remote_terminal"' in text
     assert 'remote_users' not in rem.public()
+
+
+# ---- 폴더 열기 창 (D234 — /api/remote/folders) ----
+
+def test_browse_lists_like_tree(roots: Path, tmp_path: Path):
+    """열 수 있는 곳 안의 하위 폴더 — 트리처럼 숨김·제외 폴더는 빼고 (문서가 없는 폴더는 넣는다), 이름은 2 < 10 차례"""
+    for name in ('.git', 'node_modules', '빈 폴더', '2장', '10장'):
+        (roots / name).mkdir()
+    got = remote.browse(str(roots), [str(roots)], config_dir(), {'node_modules'})
+    assert [d['name'] for d in got['dirs']] == ['2장', '10장', 'one', 'two', '빈 폴더']
+    assert got['path'] == str(roots) and got['parent'] == ''   # 위는 열 수 있는 곳들
+    assert remote.browse(str(roots / 'one'), [str(roots)], config_dir(), set())['parent'] == str(roots)
+
+
+def test_browse_places_and_refusals(roots: Path, tmp_path: Path):
+    top = remote.browse('', [str(roots), str(roots), str(tmp_path / 'none'), '\\\\server\\share'], config_dir(), set())
+    assert top['path'] == '' and top['parent'] is None and [d['path'] for d in top['dirs']] == [str(roots)]   # 있는 폴더만, 한 번, 네트워크 경로 없이
+    assert remote.browse(str(tmp_path / 'outside'), [str(roots)], config_dir(), set()) is None
+    assert remote.browse(str(roots / '..' / 'outside'), [str(roots)], config_dir(), set()) is None
+    assert remote.browse('\\\\server\\share\\x', [str(roots), '\\\\server\\share'], config_dir(), set()) is None
+    with pytest.raises(NotADirectoryError):
+        remote.browse(str(roots / 'none'), [str(roots)], config_dir(), set())
+
+
+def test_browse_hides_settings_folder(tmp_path: Path):
+    """Lectern 설정 폴더를 품는 폴더는 보이지 않는다 (열지 못하니)"""
+    conf = config_dir()
+    base = conf.parent.parent
+    got = remote.browse(str(base), [str(base)], conf, set())
+    assert got is None or all(not str(conf).lower().startswith(d['path'].lower()) for d in got['dirs'])
+
+
+def test_remote_folders_api(rc, roots: Path, tmp_path: Path):
+    r = rc.get('/api/remote/folders', headers=hdr())
+    assert r.status_code == 200 and str(roots) in [d['path'] for d in r.json['dirs']]
+    r = rc.get('/api/remote/folders', query_string={'path': str(roots)}, headers=hdr())
+    assert r.status_code == 200
+    assert {d['name']: d['open'] for d in r.json['dirs']} == {'one': True, 'two': False}   # 이미 탭으로 연 폴더
+    r = rc.get('/api/remote/folders', query_string={'path': str(tmp_path / 'outside')}, headers=hdr())
+    assert r.status_code == 403 and 'remote_roots' in r.json['error']
+    r = rc.get('/api/remote/folders', query_string={'path': str(roots / 'none')}, headers=hdr())
+    assert r.status_code == 404
+
+
+def test_remote_folder_new(rc, roots: Path, tmp_path: Path):
+    r = rc.post('/api/remote/folders/new', json={'parent': str(roots), 'name': '새 과제'}, headers=hdr())
+    assert r.status_code == 200 and Path(r.json['path']) == roots / '새 과제' and (roots / '새 과제').is_dir()
+    assert rc.post('/api/remote/folders/new', json={'parent': str(roots), 'name': '새 과제'}, headers=hdr()).status_code == 409   # 덮어쓰지 않는다
+    for bad in ('a/b', '..', '.숨김', 'con', 'node_modules', ' '):
+        assert rc.post('/api/remote/folders/new', json={'parent': str(roots), 'name': bad}, headers=hdr()).status_code == 400, bad
+    r = rc.post('/api/remote/folders/new', json={'parent': str(tmp_path / 'outside'), 'name': 'x'}, headers=hdr())
+    assert r.status_code == 403 and not (tmp_path / 'outside' / 'x').exists()
+    assert rc.post('/api/remote/folders/new', json={'parent': str(roots), 'name': 'y'}, headers=hdr(origin='https://evil.example')).status_code == 403
+    assert not (roots / 'y').exists()
+
+
+def test_remote_folders_only_in_remote(client, roots: Path):
+    """창·브라우저 개발 모드는 Windows 의 폴더 대화상자·입력을 쓴다 — 이 API 는 없다"""
+    assert client.get('/api/remote/folders', query_string={'path': str(roots)}).status_code == 404
+    assert client.post('/api/remote/folders/new', json={'parent': str(roots), 'name': 'z'}).status_code == 404
+    assert not (roots / 'z').exists()
+
+
+@pytest.mark.skipif(not hasattr(__import__('os'), 'add_dll_directory'), reason='Windows 만')
+def test_browse_skips_hidden_attr_and_junction(roots: Path, tmp_path: Path):
+    """Windows 숨김 속성 폴더와 정션은 보이지 않는다 — 정션으로 열 수 있는 곳 밖을 둘러보지 못하게"""
+    import ctypes
+    import _winapi
+    (roots / '숨긴').mkdir()
+    ctypes.windll.kernel32.SetFileAttributesW(str(roots / '숨긴'), 0x2)
+    _winapi.CreateJunction(str(tmp_path / 'outside'), str(roots / '밖으로'))
+    try:
+        names = [d['name'] for d in remote.browse(str(roots), [str(roots)], config_dir(), set())['dirs']]
+        assert names == ['one', 'two']
+        assert remote.browse(str(roots / '밖으로'), [str(roots)], config_dir(), set()) is None   # 적어 넣어도 밖이다
+    finally:
+        ctypes.windll.kernel32.SetFileAttributesW(str(roots / '숨긴'), 0x80)
+        (roots / '밖으로').rmdir()

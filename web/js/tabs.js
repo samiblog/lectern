@@ -8,7 +8,8 @@
 // - 고르지 않은 탭의 칸은 자리를 지킨 채 숨는다. 숨은 동안 바뀐 화면(pane.stale)은 그 탭을 고를 때 다시 그린다.
 
 import { S, emit, on } from './store.js';
-import { getJSON, postJSON, native, revealInExplorer } from './api.js';
+import { getJSON, postJSON, native, remoteMode, revealInExplorer } from './api.js';
+import { pickFolder } from './folderpick.js';
 import { createPane, removePane, selectPane, homePane } from './panes.js';
 import { navigate, restorePosition } from './nav.js';
 import { loadTree } from './project.js';
@@ -295,7 +296,7 @@ export async function chooseAndOpen() {
     toast(t('탭은 {n}개까지 열 수 있습니다. 안 쓰는 탭을 닫고 다시 여세요', { n: maxTabs }), 'error');
     return;
   }
-  const path = await native.chooseFolder();
+  const path = remoteMode() ? await pickFolder() : await native.chooseFolder();   // 원격 모드는 열 수 있는 곳을 둘러보는 창 (D234)
   if (path) await openFolder(path);
 }
 

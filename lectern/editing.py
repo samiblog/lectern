@@ -444,6 +444,12 @@ def make_folder(root: Path, parent: str, name: str, exclude: frozenset[str]) -> 
     base = resolve_inside(root, '/'.join(parts)) if parts else root
     if base is None or not base.is_dir() or (parts and os.path.normcase(base) != os.path.normcase(os.path.join(root, *parts))):
         raise EditError(404, t('폴더가 없습니다 — 그사이 지워졌거나 이름이 바뀌었습니다'))
+    return '/'.join([*parts, folder_in(base, name, exclude).name])
+
+
+def folder_in(base: Path, name: str, exclude: frozenset[str]) -> Path:
+    """이미 있는 폴더 base 안에 폴더 하나 (D114 — make_folder, 원격 모드의 폴더 열기 창 — D234). 이름 검사·덮어쓰지 않음.
+    base 는 부르는 쪽이 이미 본 경로다 (프로젝트 안 — resolve_inside, 원격에서 열 수 있는 곳 — remote.allowed). 안 되면 EditError"""
     _protect(base / 'x')
     name = name.strip()
     if (not name or name.startswith('.') or name[-1] in ' .' or any(c in BAD_NAME_CHARS for c in name) or name.lower().split('.')[0] in RESERVED_NAMES):
@@ -457,7 +463,7 @@ def make_folder(root: Path, parent: str, name: str, exclude: frozenset[str]) -> 
         raise EditError(409, t('같은 이름이 있습니다 — 다른 이름을 쓰세요')) from exc
     except OSError as exc:
         raise EditError(500, t('폴더를 만들지 못했습니다: {error}', error=exc.strerror or str(exc))) from exc
-    return '/'.join([*parts, name])
+    return target
 
 
 def _image_ext(data: bytes) -> str | None:

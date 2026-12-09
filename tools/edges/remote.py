@@ -1,6 +1,6 @@
 """원격 모드 (D229 — app.py --remote): Cloudflare Access 머리가 있는 브라우저로 본다.
 페이지가 토큰을 받아 /api 를 쓰고, 집 PC 에 닿는 메뉴·단추는 감추고, 바깥 앱으로 열기는 브라우저 새 탭으로,
-터미널은 꺼져 있다는 안내, 폴더 열기는 remote_roots 안만, AI 상태는 묻지 않고, 서버가 멈추면 끊긴 안내"""
+터미널은 꺼져 있다는 안내, 폴더 열기는 remote_roots 안만 (둘러보는 창 — D234), AI 상태는 묻지 않고, 서버가 멈추면 끊긴 안내"""
 import base64
 import json
 import os
@@ -174,11 +174,11 @@ try:
         r = page.evaluate(f"() => {API}.then((m) => m.postJSON('/api/config', {{ font_scale: 1.1 }})).then(() => 'ok', (e) => e.message)")
         check('설정 저장 (POST) 이 된다', r == 'ok', r)
 
-        # 폴더 열기: 열 수 있는 곳을 보이고, 밖은 막는다
-        page.evaluate(f"() => {API}.then((m) => m.native.chooseFolder())")
-        until(page, lambda: dialogs, 3000)
-        # 처음 값은 시작 폴더 (실행할 때 준 폴더·메인 폴더 remote_home — 그다음이 remote_roots)
-        check('폴더 열기 창이 열 수 있는 곳을 보이고 처음 값은 시작 폴더', bool(dialogs) and str(roots) in dialogs[-1][0] and dialogs[-1][1] == str(proj), dialogs)
+        # 폴더 열기 (D234): 브라우저의 입력 창이 아니라 열 수 있는 곳을 둘러보는 창 — 지금 프로젝트의 위 폴더에서. 밖은 막는다
+        page.click('#lec-btn-open')
+        got = until(page, "() => { const b = document.querySelector('#lec-fpick'); return b && !b.hidden && document.querySelector('#lec-fpick-input').value && [document.querySelector('#lec-fpick-input').value, [...b.querySelectorAll('#lec-fpick-list button[data-path]')].map((x) => x.dataset.path)]; }", 5000)
+        check('폴더 열기 창이 지금 프로젝트의 위 폴더(열 수 있는 곳)를 보인다 — 입력 창 없이', bool(got) and got[0] == str(roots) and str(proj) in got[1] and not dialogs, (got, dialogs))
+        page.keyboard.press('Escape')
         r = page.evaluate(f"(p) => {API}.then((m) => m.postJSON('/api/open', {{ path: p }})).then(() => 'ok', (e) => e.message)", str(base / 'outside'))
         check('remote_roots 밖은 열지 않는다', 'remote_roots' in r, r)
 

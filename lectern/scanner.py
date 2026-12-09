@@ -189,6 +189,26 @@ def list_folders(root: Path, exclude: Iterable[str] = DEFAULT_EXCLUDE_DIRS, limi
     return found
 
 
+def child_folders(folder: Path, exclude: Iterable[str] = DEFAULT_EXCLUDE_DIRS, limit: int = 500) -> tuple[list[str], bool]:
+    """폴더 바로 아래의 폴더 이름 (원격 모드의 폴더 열기 창 — D234). 트리처럼 숨김·링크·제외 폴더는 뺀다 — 문서가 없는 폴더는 넣는다.
+    (이름들, limit 에서 잘랐는지). 읽지 못하면 OSError"""
+    excl = frozenset(x.lower() for x in exclude)
+    names: list[str] = []
+    with os.scandir(folder) as it:
+        for entry in it:
+            name = entry.name
+            if name.startswith('.') or name.lower() in excl or _is_link(entry):
+                continue
+            try:
+                if not entry.is_dir(follow_symlinks=False) or has_hidden_attr(entry.stat(follow_symlinks=False)):
+                    continue
+            except OSError:
+                continue
+            names.append(name)
+    names.sort(key=natural_key)
+    return names[:limit], len(names) > limit
+
+
 def scan_others(root: Path, exclude: Iterable[str] = DEFAULT_EXCLUDE_DIRS,
                 html_exclude: Iterable[str] = DEFAULT_HTML_EXCLUDE_DIRS, limit: int = MAX_OTHER_FILES) -> tuple[list[Node], int, bool]:
     """문서가 아닌 파일의 트리 — 사이드바 '코드'·'자료' 목록. 문서는 md 와 트리에 보이는 html 이다 (소스 폴더의 html 은 여기 나온다).

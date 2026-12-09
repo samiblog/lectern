@@ -195,15 +195,6 @@ export const native = {
 
   async chooseFolder() {
     if (native.has('choose_folder')) return window.pywebview.api.choose_folder();
-    if (remoteMode()) {   // 원격 모드 (D229) — 열 수 있는 곳을 함께 보인다
-      const roots = S.remote?.roots || [];
-      if (!roots.length) {
-        toast(t('원격에서 열 수 있는 폴더가 없습니다 — 집 PC 의 원격 설정 파일에서 remote_roots 에 폴더를 적으세요'), 'error', 8000);
-        return null;
-      }
-      const r = window.prompt(t('집 PC 에서 열 폴더의 전체 경로를 입력하세요. 열 수 있는 곳: {roots}', { roots: roots.join(' · ') }), roots[0]);
-      return r ? r.trim() : null;
-    }
     const p = window.prompt(t('열 폴더의 전체 경로를 입력하세요 (브라우저 개발 모드)'));
     return p ? p.trim() : null;
   },
