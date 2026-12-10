@@ -144,7 +144,11 @@ def test_two_column_templates_balance_and_short_tables_stay_whole(tmp_path, monk
         assert all('<w:footerReference' in s for s in sects), tid
         assert doc.index('글.') < doc.index(sects[1]), tid   # 본문은 2단 구역 안
         short, long_ = [t for t in re.findall(r'<w:tbl>.*?</w:tbl>', doc, re.S) if 'LecternTable' in t][:2]   # 본문의 표 (뉴스레터 머리의 표는 빼고)
-        assert short.count('<w:keepNext/>') == 4 and long_.count('<w:keepNext/>') == 2, tid   # 짧은 표(3행)는 마지막 행 말고 두 행, 긴 표는 머리행만 — 행마다 두 칸
+        assert short.count('<w:keepNext/>') == 2 and long_.count('<w:keepNext/>') == 1, tid   # 짧은 표(3행)는 마지막 행 말고 두 행, 긴 표는 머리행만
+        for t in (short, long_):   # 행마다 첫 칸에만 — 칸마다 걸면 단락 기호를 보이는 Word 에서 칸마다 ▪ 가 붙는다
+            for tr in re.findall(r'<w:tr>.*?</w:tr>', t, re.S):
+                tcs = re.findall(r'<w:tc>.*?</w:tc>', tr, re.S)
+                assert not any('<w:keepNext/>' in tc for tc in tcs[1:]), tid
         assert f'<w:tblW w:w="{b.text_width_of(sects[1])}"' in short and b.text_width_of(sects[1]) < b.text_width_of(sects[2]) // 2 + 1, tid   # 표·그림 폭은 본문 구역의 한 단 폭
 
 
