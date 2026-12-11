@@ -34,16 +34,19 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # GitHub API 가 가끔 504 를 낸다 — 다섯 번까지 다시 해 본다. 출력은 시도마다 새로 쓴다.
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "::warning::retry $i: $*"; sleep $((i * 10)); done; return 1; }
+          to() { out=$1; shift; "$@" > "$out"; }
           mkdir -p _work _site/download
-          gh release view --repo "$REPO" --json tagName,name,publishedAt,body,url,assets > _work/release.json
-          gh release list --repo "$REPO" --limit 15 --json tagName,name,publishedAt,isDraft,isPrerelease > _work/releases.json
+          retry to _work/release.json gh release view --repo "$REPO" --json tagName,name,publishedAt,body,url,assets
+          retry to _work/releases.json gh release list --repo "$REPO" --limit 15 --json tagName,name,publishedAt,isDraft,isPrerelease
           tag=$(jq -r .tagName _work/release.json)
           asset=$(jq -r '[.assets[].name | select(endswith("-setup.exe"))][0] // empty' _work/release.json)
           if [ -z "$asset" ]; then echo "::error::$tag has no *-setup.exe asset"; exit 1; fi
-          gh release download "$tag" --repo "$REPO" --pattern "$asset" --dir _site/download
+          retry gh release download "$tag" --repo "$REPO" --pattern "$asset" --dir _site/download --clobber
           cp "_site/download/$asset" _site/download/Lectern-setup.exe
           jq '{text: .body, mode: "markdown"}' _work/release.json > _work/md.json
-          gh api markdown --input _work/md.json > _work/notes.html
+          retry to _work/notes.html gh api markdown --input _work/md.json
 
       - name: Build page
         run: python3 .github/pages/build.py _work _site
