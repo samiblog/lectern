@@ -1,10 +1,10 @@
 # Lectern (렉턴)
 
-Lectern(렉턴, 독서대)은 **AI 도구가 쓰고, 사람이 읽고 판단하는 리서치 작업대**입니다. Markdown 을 중심으로 AI 와 함께 일하는 통합 리서치 작업 환경(Integrated Research Work Environment)을 지향하며, 지금은 Windows 용 로컬 앱입니다.
+Lectern(렉턴, 독서대)은 **AI 도구가 쓰고, 사람이 읽고 판단하는 리서치 작업대**입니다. Markdown 을 중심으로 AI 와 함께 일하는 통합 리서치 환경(Integrated Research Environment)을 지향하며, 지금은 Windows 용 로컬 앱입니다.
 
 ![문서 화면](docs/images/doc.png)
 
-> **English**: Lectern is a research workbench where AI tools write and people read and decide. It aims to be an Integrated Research Work Environment centred on Markdown; today it is a local Windows app. Claude Code (or Codex, Antigravity, OpenCode) works in a terminal inside Lectern and writes reports and data into a project folder; Lectern shows them as readable documents within a second, lets you point the AI at exact lines, and lets you fix text in place. The interface and the user guide (**F1**) are in English — it follows the Windows display language, or choose **Settings (Ctrl+,) → Language → English**. Download the installer from [Releases](https://github.com/samiblog/lectern/releases/latest). MIT licensed.
+> **English**: Lectern is a research workbench where AI tools write and people read and decide. It aims to be an Integrated Research Environment centred on Markdown; today it is a local Windows app. Claude Code (or Codex, Antigravity, OpenCode) works in a terminal inside Lectern and writes reports and data into a project folder; Lectern shows them as readable documents within a second, lets you point the AI at exact lines, and lets you fix text in place. The interface and the user guide (**F1**) are in English — it follows the Windows display language, or choose **Settings (Ctrl+,) → Language → English**. Download the installer from [Releases](https://github.com/samiblog/lectern/releases/latest). MIT licensed.
 
 **[최신 판 내려받기 (Releases)](https://github.com/samiblog/lectern/releases/latest)** — `Lectern-버전-setup.exe` 하나로 설치합니다. Python 은 필요 없고, 누구나 무료로 씁니다 (MIT).
 

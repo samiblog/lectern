@@ -1,8 +1,9 @@
 # Lectern 의 방향
 
-Lectern은 Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 작업 환경(Integrated Research Work Environment)을 지향한다. 지금은 Windows용 로컬 앱이다.
+Lectern은 Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 환경(Integrated Research Environment)을 지향한다. 지금은 Windows용 로컬 앱이다.
 
 - 정한 날: 2026-11-05
+- 이름을 고친 날: 2026-12-12 (사용자) — '통합 리서치 작업 환경(Integrated Research Work Environment)' 에서 '작업(Work)' 을 뺐다. IDE(통합 개발 환경)와 짝을 맞춘 이름이다. '보조·지원(Assist)' 은 쓰지 않는다 — Lectern 이 스스로 리서치를 하는 AI 도구로 읽히기 때문이다. 리서치는 터미널의 AI 도구가 하고, Lectern 은 사람이 읽고 판단하는 자리다.
 - 장기 지향점: 마름모형 리서치 방법을 구조화한다. **지금 구현하지 않는다.**
 - 지금의 중심: Claude Code·Claude 가 프로젝트 폴더에 만든 문서와 자료를 사람이 읽고, 살피고, 그 자리에서 고치는 것.
 - 근거 문서: 사용자가 쓴 'AI 활용 리서치의 검증 체계' (2026-11-02). 원자재 시장동향 분석과 장단기 예측을 사례로 삼았다. 그 문서의 8단계 그림이 위아래로 좁고 가운데가 넓어 마름모 모양이다.
