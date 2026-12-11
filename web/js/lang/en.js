@@ -1956,7 +1956,7 @@ export default {
   "Lectern 의 것과 다름": "Different from Lectern's",
   "Lectern 절 하나만": "Only a Lectern section",
   "Lectern 절을 새 요약으로": "Lectern section with the new summary",
-  "Lectern(Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 작업 환경)": "Lectern (an Integrated Research Work Environment centred on Markdown, where people work together with AI)",
+  "Lectern(Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 환경)": "Lectern (an Integrated Research Environment centred on Markdown, where people work together with AI)",
   "{name} 폴더만": "Only the {name} folder",
   "{name} 폴더에서 끄기": "Turn off in {name}",
   "{name} 폴더에서 켜기": "Turn on in {name}",

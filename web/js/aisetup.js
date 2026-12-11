@@ -341,7 +341,7 @@ export const redrawAiSetup = () => renderAll();
 
 // ---- 요청 글 ------------------------------------------------------------------------------------------
 
-const LECTERN = () => t('Lectern(Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 작업 환경)');
+const LECTERN = () => t('Lectern(Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 환경)');
 
 /** 작성 안내 요약 (D57·D159): 모든 폴더면 개인 규칙 파일 하나(Claude Code)나 개인 지시 파일의 한 절, 이 폴더면 그 폴더의 지시 파일에 읽는 사람·목적 */
 export function guidePrompt() {
