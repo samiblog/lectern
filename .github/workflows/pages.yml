@@ -26,6 +26,9 @@ jobs:
           sparse-checkout: |
             .github/pages
             docs/images/doc.png
+            docs/images/parts.png
+            samples/guide/images/research-mindmap.png
+            samples/guide/images/export-window-html.png
           sparse-checkout-cone-mode: false
 
       - name: Fetch latest release

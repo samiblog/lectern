@@ -20,6 +20,15 @@ KST = timezone(timedelta(hours=9))
 SITE = "https://samiblog.cloud/lectern"
 LATEST_NAME = "Lectern-setup.exe"
 
+# 페이지에 싣는 그림: (저장소 안의 원본, 사이트의 img/ 아래 이름).
+# 원본을 더하거나 바꾸면 pages.yml 의 sparse-checkout 목록도 같이 고친다.
+IMAGES = [
+    ("docs/images/doc.png", "doc.png"),
+    ("docs/images/parts.png", "parts.png"),
+    ("samples/guide/images/research-mindmap.png", "research-map.png"),
+    ("samples/guide/images/export-window-html.png", "export.png"),
+]
+
 
 def read_json(path):
     with open(path, encoding="utf-8") as f:
@@ -58,11 +67,12 @@ def main(work, out):
     title = rel.get("name") or f"Lectern {version}"
     summary = title.split("—", 1)[1].strip() if "—" in title else ""
 
-    shot_html = ""
-    shot_src = os.path.join(repo_root, "docs", "images", "doc.png")
-    if os.path.exists(shot_src):
-        shutil.copyfile(shot_src, os.path.join(out, "doc.png"))
-        shot_html = '<img class="shot" src="doc.png" alt="Lectern 문서 화면" loading="lazy">'
+    os.makedirs(os.path.join(out, "img"), exist_ok=True)
+    for src, name in IMAGES:
+        path = os.path.join(repo_root, *src.split("/"))
+        if not os.path.exists(path):
+            sys.exit(f"그림이 없습니다: {src} — pages.yml 의 sparse-checkout 목록을 보세요")
+        shutil.copyfile(path, os.path.join(out, "img", name))
 
     items = []
     for r in releases:
@@ -98,7 +108,6 @@ def main(work, out):
             site=SITE,
             size_mb=f"{size / 1048576:.1f}",
             sha256=sha256,
-            shot_html=shot_html,
             title=html.escape(title),
             notes_html=notes,
             history_html=history_html,

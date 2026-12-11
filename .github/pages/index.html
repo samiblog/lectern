@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Lectern 내려받기 | samiblog</title>
-  <meta name="description" content="Lectern(렉턴) 최신 판 $version — Windows 설치 파일을 내려받습니다.">
+  <title>Lectern — 통합 리서치 환경 | samiblog</title>
+  <meta name="description" content="AI 와 주고받으며 Markdown 으로 쓰고, 근거로 다지고, Word·PDF 로 내는 Windows 용 통합 리서치 환경. 최신 판 $version 내려받기.">
   <link rel="canonical" href="$site/">
-  <meta property="og:title" content="Lectern 내려받기">
-  <meta property="og:description" content="Lectern(렉턴) 최신 판 $version — Windows 설치 파일">
+  <meta property="og:title" content="Lectern — 통합 리서치 환경">
+  <meta property="og:description" content="AI 와 주고받으며 Markdown 으로 쓰고, 근거로 다지고, Word·PDF 로 냅니다. 최신 판 $version">
   <meta property="og:url" content="$site/">
+  <meta property="og:image" content="$site/img/doc.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -17,8 +18,12 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
-    .lead { font-size: 18px; color: var(--muted); margin: 0 0 28px; }
-    .download-card { border: 1px solid var(--border); border-radius: 12px; padding: 24px; background: var(--surface); margin: 0 0 32px; }
+    .kicker { color: var(--accent); font-size: 14px; font-weight: 600; letter-spacing: 0.02em; margin: 0 0 6px; }
+    .page-title { margin-bottom: 14px; }
+    .lead { font-size: 22px; line-height: 1.55; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 14px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+
+    .download-card { border: 1px solid var(--border); border-radius: 12px; padding: 24px; background: var(--surface); margin: 0 0 40px; }
     .download-card .ver { font-size: 14px; font-weight: 400; color: var(--muted); margin: 0 0 4px; }
     .download-card .ver strong { color: var(--text); font-size: 22px; font-weight: 700; margin: 0 4px; }
     .download-card .what { margin: 0 0 18px; }
@@ -27,14 +32,92 @@
     .btn-download small { font-weight: 400; opacity: 0.85; margin-left: 8px; }
     .fine { font-size: 13px; color: var(--muted); margin: 16px 0 0; line-height: 1.8; }
     .fine code { font-size: 12px; word-break: break-all; }
-    .shot { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 10px; margin: 0 0 8px; }
-    .section-title { font-size: 22px; margin: 44px 0 6px; }
+
+    .pillars { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .pillars a { display: block; height: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; color: var(--text); }
+    .pillars a:hover { text-decoration: none; border-color: var(--accent); }
+    .pillars .no { color: var(--accent); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pillars strong { display: block; font-size: 17px; margin: 2px 0 4px; }
+    .pillars span.d { display: block; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+    .pillar { margin: 64px 0 0; scroll-margin-top: 24px; }
+    .pillar .kicker { margin-bottom: 4px; }
+    .pillar h2 { font-size: 26px; line-height: 1.4; letter-spacing: -0.015em; margin: 0 0 14px; }
+    .pillar h3 { font-size: 17px; margin: 28px 0 8px; }
+    .pillar p { margin: 0 0 16px; }
+    .points { padding-left: 1.2em; margin: 0 0 20px; }
+    .points li + li { margin-top: 8px; }
+    .points b { font-weight: 600; }
+
+    .fig { margin: 24px 0; }
+    .fig img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .fig figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; line-height: 1.6; }
+
+    /* 주고받기 — 대화처럼 */
+    .talk { list-style: none; padding: 0; margin: 24px 0; display: flex; flex-direction: column; gap: 10px; }
+    .talk li { max-width: 86%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.6; }
+    .talk .who { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 2px; }
+    .talk .me { align-self: flex-end; background: var(--accent); color: var(--bg); border-bottom-right-radius: 4px; }
+    .talk .me .who { opacity: 0.8; }
+    .talk .me code { background: color-mix(in srgb, var(--bg) 22%, transparent); color: inherit; }
+    .talk .ai { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .talk .ai .who { color: var(--muted); }
+    .talk .lec { align-self: flex-start; background: var(--accent-soft); border-bottom-left-radius: 4px; }
+    .talk .lec .who { color: var(--accent); }
+    .talk .again { align-self: center; max-width: none; padding: 0; color: var(--muted); font-size: 13px; }
+
+    /* Markdown — 쓰는 것과 보이는 것 */
+    .md-map { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0 20px; }
+    .md-map th, .md-map td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .md-map th { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .md-map td:first-child { white-space: nowrap; width: 1%; }
+    .pillar pre { font-size: 14px; margin: 0 0 8px; }
+
+    /* 마름모형 리서치 */
+    .diamond { list-style: none; padding: 0; margin: 24px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .diamond li { text-align: center; font-size: 14px; padding: 4px 8px; border-radius: 6px; line-height: 1.5; border: 1px solid transparent; }
+    .dm-h { border-color: var(--accent) !important; color: var(--accent); }
+    .dm-b { background: var(--surface); border-color: var(--border) !important; }
+    .dm-c { background: var(--accent); color: var(--bg); font-weight: 600; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: 0 0 24px; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid transparent; }
+
+    /* 결과물 */
+    .outputs { list-style: none; padding: 0; margin: 8px 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .outputs li { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+    .outputs strong { display: block; font-size: 16px; margin-bottom: 4px; }
+    .outputs span { display: block; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+    .ide { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0 20px; }
+    .ide th, .ide td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .ide th { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .ide td:first-child { white-space: nowrap; color: var(--muted); width: 1%; }
+
+    .principle { border-left: 3px solid var(--accent); padding: 4px 0 4px 18px; margin: 56px 0 0; }
+    .principle h2 { font-size: 20px; margin: 0 0 8px; }
+    .principle p { margin: 0; color: var(--muted); }
+
+    .section-title { font-size: 22px; margin: 56px 0 6px; }
     .release-title { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
+    .start { padding-left: 1.2em; margin: 12px 0 0; }
+    .start li + li { margin-top: 6px; }
     .history { list-style: none; padding: 0; margin: 0; }
     .history li { display: flex; gap: 14px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
     .history time { margin-left: auto; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
     .hist-ver { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 72px; flex-shrink: 0; }
-    @media (max-width: 560px) { .history li { flex-wrap: wrap; gap: 2px 12px; } .history time { margin-left: 0; } }
+
+    @media (max-width: 560px) {
+      .lead { font-size: 19px; }
+      .pillars, .outputs { grid-template-columns: 1fr; }
+      .pillar h2 { font-size: 22px; }
+      .talk li { max-width: 94%; }
+      .md-map thead { display: none; }
+      .md-map tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+      .md-map td { display: block; border: 0; padding: 2px 0; }
+      .md-map td:first-child { white-space: normal; width: auto; }
+      .history li { flex-wrap: wrap; gap: 2px 12px; }
+      .history time { margin-left: 0; }
+    }
   </style>
 </head>
 <body>
@@ -53,8 +136,10 @@
 
   <main class="container" id="main">
     <article class="page">
+      <p class="kicker">통합 리서치 환경 · Integrated Research Environment</p>
       <h1 class="page-title">Lectern (렉턴)</h1>
-      <p class="lead">AI 도구가 쓰고, 사람이 읽고 판단하는 리서치 작업대입니다. Markdown 을 중심으로 AI 와 함께 일하는 Windows 용 로컬 앱입니다.</p>
+      <p class="lead">AI 와 주고받으며 Markdown 으로 쓰고,<br>근거로 다지고, Word·PDF 로 냅니다.</p>
+      <p class="intro">개발자에게 IDE 가 있다면 리서처에게는 Lectern 이 있습니다. 렉턴은 독서대라는 뜻입니다 — AI 가 쓴 것을 사람이 서서 읽고 판단하는 자리. Windows 용 로컬 앱이고, 누구나 무료로 씁니다.</p>
 
       <section class="download-card" aria-labelledby="dl-title">
         <h2 id="dl-title" class="ver">최신 판<strong>$version</strong>$published</h2>
@@ -67,7 +152,153 @@
         </p>
       </section>
 
-      $shot_html
+      <ul class="pillars" aria-label="Lectern 의 네 가지">
+        <li><a href="#talk"><span class="no">01</span><strong>AI 와 주고받기</strong><span class="d">AI 가 쓰면 1초 안에 문서로, 사람이 짚으면 다시 AI 에게</span></a></li>
+        <li><a href="#markdown"><span class="no">02</span><strong>Markdown 이 원본</strong><span class="d">파일은 보통 Markdown, 화면은 보고서</span></a></li>
+        <li><a href="#evidence"><span class="no">03</span><strong>근거를 따라가는 리서치</strong><span class="d">넓게 쌓고, 주장마다 근거를 대조해 정확하게 깎기</span></a></li>
+        <li><a href="#publish"><span class="no">04</span><strong>원본 하나, 결과물 여럿</strong><span class="d">같은 원본에서 PDF·Word·html·발표 자료로</span></a></li>
+      </ul>
+
+      <section class="pillar" id="talk" aria-labelledby="talk-title">
+        <p class="kicker">01 · AI 와 주고받기</p>
+        <h2 id="talk-title">AI 가 쓰면 1초 안에 문서로,<br>사람이 짚으면 다시 AI 에게</h2>
+        <p>Lectern 창 안의 터미널에서 Claude Code 같은 AI 도구가 일합니다. AI 가 보고서를 고치면 Lectern 은 1초 안에 다시 그리고 바뀐 곳을 잠깐 칠해 둡니다. 읽다가 걸리는 곳이 있으면 그 줄의 위치를 터미널에 넣어 다시 맡기고, 직접 고치는 편이 빠르면 그 자리에서 고칩니다. 이 티키타카가 한 화면에서 끊기지 않게 하는 것이 Lectern 의 첫째 일입니다.</p>
+
+        <ol class="talk" aria-label="주고받는 예">
+          <li class="me"><span class="who">사람 → 터미널</span>구리 리서치 문서에 2분기 표를 넣어 줘</li>
+          <li class="ai"><span class="who">AI 도구</span><code>research/구리-시장-동향.md</code> 에 표를 넣음</li>
+          <li class="lec"><span class="who">Lectern</span>1초 안에 다시 그리고, 새로 생긴 표를 잠깐 칠해 둠</li>
+          <li class="me"><span class="who">사람</span>표를 읽다가 <b>Shift+→</b> — 터미널에 <code>@research/구리-시장-동향.md 12~17행</code> 이 들어가고, 이어서 "단위를 톤으로 바꿔 줘"</li>
+          <li class="again">… 다시 AI 가 고치고, Lectern 이 보이고, 사람이 읽습니다</li>
+        </ol>
+
+        <ul class="points">
+          <li><b>짚어서 보낸다</b> — 표·문단·제목의 위치(<code>@경로 12~17행</code>)와 요청 글을 터미널에 넣습니다. Enter 는 언제나 사람이 누릅니다.</li>
+          <li><b>터미널은 넉넉하게</b> — 프로젝트마다 다섯 개까지, 열린 모든 프로젝트의 터미널을 한 화면에 모으는 '터미널 모음'으로 여러 AI 를 동시에 돌립니다.</li>
+          <li><b>AI 에게 Lectern 을 알려 준다</b> — 문서 규칙, 글쓰기 스타일(리서치 글쓰기·업무 보고·학술 글·쉬운 설명), 내 문체 노트를 건네 AI 가 처음부터 Lectern 에서 잘 보이는 보고서다운 글을 씁니다.</li>
+          <li><b>한 일은 저절로</b> — 만들고 고친 문서와 AI 에게 시킨 일을 날짜별로 봅니다. 따로 적지 않고 파일 날짜와 Claude Code 기록에서 짓습니다. 하던 세션을 잇거나 업무 일지 정리를 맡깁니다.</li>
+        </ul>
+        <p>Claude Code · Codex · Antigravity · OpenCode 를 지원합니다.</p>
+      </section>
+
+      <section class="pillar" id="markdown" aria-labelledby="md-title">
+        <p class="kicker">02 · Markdown 이 원본</p>
+        <h2 id="md-title">파일은 보통 Markdown, 화면은 보고서</h2>
+        <p>따로 저장소나 데이터베이스가 없습니다. 폴더가 프로젝트이고, 파일이 원본입니다. AI 도구는 그 Markdown 을 그대로 읽고 다시 씁니다. Lectern 은 몇 가지 약속을 더해 같은 파일을 보고서처럼 그립니다 — 다른 편집기에서 열어도 깨지지 않는 보통 글자로.</p>
+        <pre><code>표 1. 분기별 금속 가격
+
+| 품목 | 1분기 (USD/t) | 2분기 (USD/t) | 변화 |
+|---|---|---|---|
+| 구리 | 10,593 | 11,007 | +3.9% |
+
+자료: 월별 가격 자료로 계산</code></pre>
+        <p class="release-title">이렇게 쓰면 표 위에 번호 붙은 캡션이, 아래에 출처 줄이 놓이고, 목차와 모아 보기에 '표 1' 로 잡힙니다.</p>
+
+        <table class="md-map">
+          <thead><tr><th>이렇게 쓰면</th><th>이렇게 보입니다</th></tr></thead>
+          <tbody>
+            <tr><td><code>표 1. 제목</code> · <code>그림 1. 제목</code></td><td>가운데 캡션 — 번호·상호 참조·목차가 저절로 맞음</td></tr>
+            <tr><td><code>자료: …</code> · <code>주: …</code></td><td>표·그림 아래 왼쪽의 작은 출처·주 줄</td></tr>
+            <tr><td><code>```vega-lite</code> · <code>```echarts</code></td><td>차트 (Vega-Lite·ECharts·Plotly), 다이어그램 (Mermaid·Graphviz), 수식</td></tr>
+            <tr><td><code>%% 스타일: 3 카드</code></td><td>다이어그램의 모양을 번호로 — 색 조합도 번호로</td></tr>
+            <tr><td><code>&gt; [!NOTE]</code></td><td>색이 있는 강조글, 박스글</td></tr>
+            <tr><td>줄 맨 앞 <code>□ ○ - ·</code></td><td>개조식 보고서의 수준과 내어쓰기</td></tr>
+            <tr><td><code>lectern: research</code></td><td>그 문서가 리서치 지도 (03)</td></tr>
+            <tr><td><code>marp: true</code></td><td>그 문서가 Lectern 슬라이드 (04)</td></tr>
+          </tbody>
+        </table>
+
+        <ul class="points">
+          <li><b>읽는 모양 그대로 고친다</b> — 원문 기호를 보지 않고 보이는 문서의 그 줄에서 고치고, 줄을 더하고 옮기고 지우고 종류를 바꿉니다. 제목·목록·표의 칸·캡션 번호는 모양을 지킨 채 바뀝니다. 필요하면 원문 전체를 여는 편집 모드.</li>
+          <li><b>읽기 좋게</b> — 숫자가 맞춰진 표, 긴 표의 붙는 머리행, 바뀐 곳 표시, 밝고 어두운 문서 스타일. HTML 문서도 함께 읽습니다.</li>
+        </ul>
+
+        <figure class="fig">
+          <img src="img/doc.png" width="1440" height="900" alt="Lectern 에서 Markdown 보고서를 연 화면 — 숫자가 맞춰진 표와 오른쪽 목차의 표·그림·차트 개수" loading="lazy">
+          <figcaption>AI 가 쓴 Markdown 보고서를 Lectern 으로 읽는 화면. 오른쪽 목차에 표·그림·차트·강조글이 이름으로 잡힙니다.</figcaption>
+        </figure>
+      </section>
+
+      <section class="pillar" id="evidence" aria-labelledby="ev-title">
+        <p class="kicker">03 · 근거를 따라가는 리서치</p>
+        <h2 id="ev-title">좁게 정의하고, 넓게 쌓고,<br>정확하게 깎는다</h2>
+        <p>AI 리서치의 품질은 모델의 성능보다 <b>무엇을 어떻게 검증하는가</b>에서 정해진다고 봅니다. Lectern 이 길게 보는 방향은 마름모형 리서치입니다. 주제와 질문, 평가 기준은 사람이 먼저 좁게 정하고, 조사와 분석은 AI 와 코드로 넓고 빠르게 쌓고, 결론에 가까울수록 주장마다 근거를 대조하며 정확하게 깎습니다.</p>
+
+        <ol class="diamond" aria-label="마름모형 리서치의 여덟 단계">
+          <li class="dm-h" style="width:34%">1 주제 선정</li>
+          <li class="dm-h" style="width:48%">2 핵심 질문</li>
+          <li class="dm-h" style="width:62%">3 기획</li>
+          <li class="dm-b" style="width:80%">4 조사</li>
+          <li class="dm-b" style="width:94%">5 분석 — 계산은 코드로</li>
+          <li class="dm-c" style="width:80%">6 합성 — 주장마다 근거</li>
+          <li class="dm-c" style="width:62%">7 종합</li>
+          <li class="dm-c" style="width:46%">8 최종 결과물</li>
+        </ol>
+        <p class="legend"><span><i class="dm-h"></i>좁게 정의 — 사람이</span><span><i class="dm-b"></i>넓게 쌓기 — AI 와 코드가</span><span><i class="dm-c"></i>정확하게 깎기 — 사람의 검토를 여기에</span></p>
+
+        <p>방법을 강제하지는 않습니다. 단계마다 쓸 도구를 먼저 갖춥니다.</p>
+        <ul class="points">
+          <li><b>리서치 지도</b> — 머리 설정 한 줄(<code>lectern: research</code>)인 Markdown 문서 하나가 리서치 하나입니다. 질문·평가 기준·연결된 문서를 보이고, '연결 없는 하위 질문' 같은 빈 곳을 알리고, 단계마다 AI 에게 건넬 요청 글을 줍니다. 문서를 소유하지 않고 가리키기만 해서, 한 문서를 여러 리서치가 씁니다.</li>
+          <li><b>담기함</b> — 읽다가 근거가 될 곳을 <b>Alt+C</b> 로 담고 제목과 메모를 답니다. 원래 문서가 바뀌거나 없어지면 알려 줍니다. 담기함도 Markdown 파일이라 AI 가 그대로 읽습니다.</li>
+          <li><b>모아 보기</b> — 프로젝트의 모든 표·그림·차트를 실제 모습으로 펼쳐 견주고, 출처 줄로 그 문서의 그 자리에 갔다가 돌아옵니다.</li>
+          <li><b>자료와 계산</b> — PDF 는 쪽·찾기·책갈피와 함께, CSV·엑셀은 거르고 정렬하고 통계를 내는 표와 빠른 차트로, 코드는 읽기 화면으로. 보고서의 숫자가 어디서 나왔는지 따라갑니다.</li>
+        </ul>
+
+        <figure class="fig">
+          <img src="img/research-map.png" width="896" height="608" alt="리서치 지도를 마인드맵으로 펼친 화면 — 가운데 질문에서 평가 기준·하위 질문·답·산출물로 가지가 뻗음" loading="lazy">
+          <figcaption>리서치 지도의 마인드맵. 질문이 가운데, 평가 기준·하위 질문·답·산출물이 가지이고, 위 막대에 '연결 없는 하위 질문 1' 이 보입니다.</figcaption>
+        </figure>
+        <figure class="fig">
+          <img src="img/parts.png" width="1440" height="900" alt="모아 보기 화면 — 여러 문서의 표 185개를 실제 모습으로 나란히 견줌" loading="lazy">
+          <figcaption>모아 보기. 예제 프로젝트 문서 58개의 표 185개를 실제 모습으로 펼쳐 견주고, 그대로 새 문서나 AI 에게 넘깁니다.</figcaption>
+        </figure>
+      </section>
+
+      <section class="pillar" id="publish" aria-labelledby="pub-title">
+        <p class="kicker">04 · 원본 하나, 결과물 여럿</p>
+        <h2 id="pub-title">Markdown 으로 일하고, Word 로 냅니다</h2>
+        <p>보고서는 결국 PDF 나 Word, 발표 자료로 나가야 합니다. 같은 Markdown 원본에서 형식만 고릅니다. 캡션 번호·표·차트는 어느 쪽으로 내도 같은 모양을 지킵니다.</p>
+        <ul class="outputs">
+          <li><strong>PDF · 인쇄</strong><span>A4 보고서 양식, 또는 공문·연구보고서·학술 논문 같은 지면 틀. 쪽 머리와 쪽 번호까지.</span></li>
+          <li><strong>Word</strong><span>고쳐 쓸 수 있는 docx. 회사·기관의 Word 양식에서 스타일·쪽 크기·머리글을 빌립니다.</span></li>
+          <li><strong>html 한 파일</strong><span>그림·차트·수식이 파일 안에 — 하나만 보내면 받은 사람이 그대로 열고 인쇄합니다.</span></li>
+          <li><strong>Lectern 슬라이드</strong><span>Markdown 으로 쓰는 슬라이드. 템플릿을 골라 장을 잇고 발표하고, PowerPoint(pptx)나 브라우저 발표 html 로 냅니다.</span></li>
+        </ul>
+        <figure class="fig">
+          <img src="img/export.png" width="1180" height="759" alt="내보내기 창 — 연구보고서 틀을 고르고 표지를 미리 보는 화면" loading="lazy">
+          <figcaption>내보내기 창. 연구보고서 틀을 고르면 표지·요약·차례가 붙은 지면으로 미리 봅니다.</figcaption>
+        </figure>
+      </section>
+
+      <section class="pillar" id="ide" aria-labelledby="ide-title">
+        <h2 id="ide-title">왜 '통합 리서치 환경' 인가</h2>
+        <p>IDE 가 편집기·터미널·빌드를 한 창에 모아 개발의 고리를 짧게 만들었듯, Lectern 은 리서치의 고리를 한 창에 모읍니다.</p>
+        <table class="ide">
+          <thead><tr><th>IDE 에서</th><th>Lectern 에서</th></tr></thead>
+          <tbody>
+            <tr><td>터미널</td><td>AI 도구가 일하는 터미널, 모든 프로젝트의 터미널 모음</td></tr>
+            <tr><td>미리 보기</td><td>1초 안에 다시 그리기, 바뀐 곳 표시</td></tr>
+            <tr><td>편집기</td><td>읽는 모양 그대로 고치는 한 줄 편집</td></tr>
+            <tr><td>린터 · 디버거</td><td>문서 점검, 담기함의 원래 문서 대조, 모아 보기</td></tr>
+            <tr><td>빌드</td><td>PDF·Word·html·pptx 로 내보내기</td></tr>
+            <tr><td>프로젝트 탐색기</td><td>폴더 트리와 전체 검색, 리서치 지도</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <aside class="principle" aria-labelledby="pr-title">
+        <h2 id="pr-title">내 PC 안에서, 사람이 정한 만큼만</h2>
+        <p>Lectern 은 로컬 앱입니다. 스스로 인터넷에 요청하지 않고(문서 속 인터넷 그림만 예외 — 설정으로 끔), 고른 폴더 밖은 보지 않으며, 파일은 사람이 고를 때 그 파일만 바꿉니다. 코드를 실행하지 않고, 터미널은 사람이 친 명령만 돌립니다.</p>
+      </aside>
+
+      <h2 class="section-title">설치와 배우기</h2>
+      <ul class="start">
+        <li>관리자 권한 없이 지금 사용자에게만 설치됩니다. 새 판은 같은 자리에 덮어 설치합니다.</li>
+        <li>코드 서명이 없어 처음 실행할 때 'Windows의 PC 보호' 창이 뜰 수 있습니다 — <b>추가 정보 → 실행</b>.</li>
+        <li>앱에서 <b>F1</b> 은 사용설명서(문서 50개), <b>Shift+F1</b> 은 보기만 하는 예제 프로젝트, <b>Ctrl+/</b> 는 단축키입니다.</li>
+        <li>화면과 사용설명서는 한국어·영어 — Windows 표시 언어를 따르고, 설정에서 고를 수 있습니다.</li>
+        <li>소스와 자세한 문서: <a href="https://github.com/samiblog/lectern">github.com/samiblog/lectern</a></li>
+      </ul>
 
       <h2 class="section-title">이 판에서 바뀐 것</h2>
       <p class="release-title">$title</p>
