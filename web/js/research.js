@@ -21,6 +21,8 @@ import { t } from './i18n.js';
 import { linksOf, backlinksOf, atPaths, gapsOf, mapName } from './researchdata.js';
 import { boxesOf, boxName, loadClips, newBox } from './clipstore.js';
 import { drawMindmap, removeMindmap } from './mindmap.js';
+import { followOf, checkOf, checkText } from './checked.js';
+import { loadMarks } from './tree.js';
 
 const timers = new WeakMap();
 
@@ -125,6 +127,47 @@ function linksMenu(map, at, which = 'all') {
   showMenu(r.left, r.bottom + 2, items);
 }
 
+// ---- 따라온 정도 (D236) — 연결된 md 문서 가운데 확인한 것과 풀리지 않은 물음 --------------------------
+
+/** 지도가 잇는 md 문서 (있는 것만, 같은 경로는 한 번) */
+const linkedDocs = (map) => [...new Set(linksOf(map).filter((l) => l.exists && !l.dir && !l.clips && isMd(l.path)).map((l) => l.path))];
+
+/** 문서의 풀리지 않은 물음 수 — 사이드바와 같은 것(GET /api/marks — tree.loadMarks)을 받은 뒤에만, 아니면 null */
+function openAsks(tab, path) {
+  const d = tab?.marks?.data;
+  if (!d) return null;
+  return (d.get(path)?.asks || []).filter((a) => !a.solved).length;
+}
+
+/** 물음 수를 아직 모르거나 낡았으면 받고 막대를 다시 그린다 (받는 동안은 확인 수만) */
+function wantAsks(pane) {
+  const m = pane.tab?.marks;
+  if (m?.data && !m.stale) return;
+  if (m?.loading) return;
+  loadMarks(pane.tab).then(() => { if (pane.scroller?.querySelector(':scope > .rs-bar')) drawBar(pane); });
+}
+
+function followText(map, tab) {
+  const docs = linkedDocs(map);
+  const f = followOf(docs, tab);
+  const asks = docs.reduce((sum, p) => sum + (openAsks(tab, p) ?? 0), 0);
+  return [t('확인 {m}/{n}', { m: f.ok, n: f.total }), ...(asks ? [t('물음 {n}', { n: asks })] : [])].join(' · ');
+}
+
+/** 막대의 '확인 m/n' 을 누르면 — 연결된 문서마다 확인과 물음, 누르면 그 문서로 */
+function followMenu(map, at, tab) {
+  const docs = linkedDocs(map);
+  /** @type {MenuItem[]} */
+  const items = [{ header: t('연결된 문서 {n}개', { n: docs.length }) }];
+  for (const p of docs.slice(0, 60)) {
+    const asks = openAsks(tab, p);
+    items.push({ label: p, hint: [checkText(checkOf(p, tab)), ...(asks ? [t('물음 {n}', { n: asks })] : [])].join(' · '), action: () => emit('open', { type: 'doc', path: p }) });
+  }
+  if (docs.length > 60) items.push({ header: t('…{n}개 더', { n: docs.length - 60 }) });
+  const r = at.getBoundingClientRect();
+  showMenu(r.left, r.bottom + 2, items);
+}
+
 // ---- 지도 막대 ---------------------------------------------------------------------
 
 /** 빈 곳 하나의 글 */
@@ -155,6 +198,7 @@ function barHtml(map, tab) {
       <span class="rs-q${map.question ? '' : ' none'}">${map.question || t('(질문이 없습니다)')}</span>
       <span class="tb-spacer"></span>
       <button type="button" class="text-btn rs-links"${n ? '' : ' disabled'}>${t('연결 {n}', { n })}</button>
+      ${linkedDocs(map).length ? html`<button type="button" class="text-btn rs-follow" title="${t('연결된 문서 가운데 내가 읽고 확인한 것과 풀리지 않은 물음 — AI 가 넓힌 만큼 따라왔는지')}">${followText(map, tab)}</button>` : ''}
       <button type="button" class="text-btn rs-mm-btn" aria-pressed="${mindmapOn()}" title="${t('이 지도를 마인드맵으로 — 질문이 가운데, 절과 항목이 가지 (글은 그대로)')}">${t('마인드맵')}</button>
       <button type="button" class="text-btn rs-evidence" title="${boxes.length ? t('이 리서치의 근거함 — 담은 조각') : t('이 리서치를 지금 리서치로 — 담는 것(Alt+C)이 이 리서치의 근거가 됩니다')}">${boxes.length ? t('근거 {n}', { n: pieces }) : t('여기에 담기')}</button>
       <button type="button" class="rs-ask" aria-haspopup="menu" title="${t('단계마다 {ai} 에게 건넬 요청 글 — 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() })}">${t('{ai} 에 요청', { ai: aiName() })} ▾</button></div>
@@ -181,6 +225,7 @@ function drawBar(pane) {
   bar.setAttribute('aria-label', t('리서치 지도'));
   setHtml(bar, barHtml(map, pane.tab));
   if (!old) pane.scroller.insertBefore(bar, pane.view);
+  if (linkedDocs(map).length) wantAsks(pane);
   if (!mindmapOn()) removeMindmap(pane);
   else {
     drawMindmap(pane, map, {
@@ -214,6 +259,7 @@ function onBarClick(e) {
     showMenu(r.left, r.bottom + 2, [{ header: t('{ai} 에 요청 — 최근에 쓴 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai: aiName() }) }, ...researchMenuItems(map)]);
   } else if (btn.classList.contains('rs-mm-btn')) setMindmap(!mindmapOn());
   else if (btn.classList.contains('rs-links')) linksMenu(map, btn);
+  else if (btn.classList.contains('rs-follow')) followMenu(map, btn, S.tab);
   else if (btn.classList.contains('rs-evidence')) evidence(map, btn);
   else if (btn.dataset.gap === 'missing') linksMenu(map, btn, 'missing');
   else if (btn.dataset.gap === 'newer') linksMenu(map, btn, 'newer');
@@ -290,6 +336,7 @@ export function initResearch() {
   on('view', renderStatus);
   on('pane', renderStatus);
   on('clips', (tab) => { for (const p of tab?.panes || []) if (p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p); });   // 근거 수 (D220)
+  on('checked', (tab) => { for (const p of tab?.panes || []) if (p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p); });   // 확인 수 (D236)
   on('research', (tab) => {
     for (const p of tab.panes || []) if (paneShown(p) || p.scroller?.querySelector(':scope > .rs-bar')) drawBar(p);
     if (tab === S.tab) renderStatus();

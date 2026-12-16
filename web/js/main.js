@@ -79,6 +79,7 @@ import { loadTree } from './project.js';
 import { initActivity, openActivity, showActivity } from './activity.js';
 import { initResearch } from './research.js';
 import { initAsks } from './asks.js';
+import { initChecked } from './checked.js';
 import { initResearchStart } from './researchstart.js';
 import { initCommands } from './commands.js';
 import { forgetFailedImages } from './doc.js';
@@ -646,6 +647,7 @@ async function boot() {
   initActivity();
   initResearch();   // 리서치 지도 — 지도 막대·거꾸로 연결 (D219)
   initAsks();   // 물음 — 상태줄·풀이의 ✓ (D235)
+  initChecked();   // 확인 — 상태줄·지도 막대의 확인 수 (D236)
   initResearchStart();   // 리서치 탭의 새 리서치 칸 (D224)
   initCommands({ toggleSidebar, toggleToc, refresh: manualRefresh, focusFiles: filesKey });   // 명령 찾기 (D170)
   bindToolbar();

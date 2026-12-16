@@ -139,6 +139,8 @@ declare global {
     research?: { maps: any[]; at: number };
     /** 풀이 문서 (D235 — asks.js, GET /api/explain) */
     explain?: { path: string; exists: boolean; items: { path: string; key: string; line: number }[] };
+    /** 확인한 문서 (D236 — checked.js, GET /api/checked) */
+    checked?: { path: string; exists: boolean; items: { path: string; at: string; state: string }[] };
     /** 문서 속 형광펜·할 일 (GET /api/marks — tree.js, D143) */
     marks?: { data: Map<string, any> | null; loading: Promise<any> | null; stale: boolean; error?: string | null };
     loaded: boolean;

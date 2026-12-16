@@ -59,6 +59,12 @@ def N_(ko: str) -> str:
 
 
 EN: dict[str, str] = {
+    "확인한 문서": "Checked documents",
+    "Lectern 이 적습니다 — 사람이 읽고 납득한 문서와 그때 내용의 지문. 문서가 바뀌면 화면에 '확인 뒤 바뀜' 으로 보입니다.": "Written by Lectern — documents a person has read and understood, with a fingerprint of their content at that time. If a document changes, the screen shows 'Changed since checked'.",
+    "Lectern 프로그램 폴더 안에서는 확인을 적지 않습니다 — 고쳐 보려면 그 폴더를 복사해 여세요": "Checks are not recorded inside the Lectern program folder — copy the folder and open the copy to try it",
+    ".lectern 폴더가 링크라 쓰지 않았습니다 — 보통 폴더로 바꾸세요": "Not written because the .lectern folder is a link — make it an ordinary folder",
+    "확인할 문서를 찾지 못했습니다: {path}": "Could not find the document to check: {path}",
+    ".lectern 폴더를 만들지 못했습니다: {error}": "Could not create the .lectern folder: {error}",
     "클립보드를 열지 못했습니다 — 다른 프로그램이 쓰고 있습니다. 잠시 뒤 다시 하세요": "Could not open the clipboard — another program is using it. Try again in a moment",
     "클립보드에 놓지 못했습니다": "Could not put it on the clipboard",
     "이 컴퓨터에서는 파일을 클립보드에 놓을 수 없습니다": "Files cannot be put on the clipboard on this computer",

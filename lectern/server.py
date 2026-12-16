@@ -20,7 +20,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, checked, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
@@ -478,6 +478,24 @@ def create_app(state: AppState) -> Flask:
                 continue
             return jsonify(path=name, exists=True, items=solutions_of(text))
         return jsonify(path=explain_name(i18n.language() == 'en'), exists=False, items=[])
+
+    @app.get('/api/checked')
+    def api_checked() -> Any:
+        """확인 기록 (D236 — .lectern/checked.md, 없으면 만들지 않고 빈 목록). 적힌 문서만 다시 읽어 지문을 맞춘다:
+        {path, exists, items:[{path, at, state: ok | changed | missing}]}"""
+        return jsonify(checked.state_of(arg_project().root))
+
+    @app.post('/api/checked')
+    def api_checked_set() -> Any:
+        """{p, path, on} — 문서 하나를 확인함으로 적거나(on) 걷는다 (D236 — 사람이 누를 때만, .lectern/checked.md 한 파일에만). 돌려주는 것은 GET 과 같다"""
+        data = body()
+        rel = data.get('path')
+        if not isinstance(rel, str):
+            abort(400)
+        try:
+            return jsonify(checked.set_checked(project_of(data.get('p')).root, rel, bool(data.get('on'))))
+        except editing.EditError as exc:
+            return jsonify(error=exc.message), exc.status
 
     @app.get('/api/overview')
     def api_overview() -> Any:
