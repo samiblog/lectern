@@ -208,7 +208,7 @@ async function gatherCss(pane, math, w, h) {
 
 /** 장 하나의 복제: 앱 표시·스크립트·이벤트 속성을 떼고, 그림은 파일 안으로, 앱 안 링크는 글로 (htmlpack.js) */
 async function cleanSlide(section, images, found) {
-  const clone = await packClone(section, { drop: DROP, dropAttrs: DROP_ATTRS, marks: MARKS, images, found, dropClass: (c) => c.startsWith('impress-') });
+  const clone = await packClone(section, { drop: DROP, dropAttrs: DROP_ATTRS, marks: MARKS, images, found, dropClass: (c) => c.startsWith('impress-'), unwrap: 'mark.ask' });   // 물음은 글만 (D235)
   for (const el of [clone, ...$$('[id]', clone)]) if (/^impress/i.test(el.id)) el.removeAttribute('id');
   return clone;
 }

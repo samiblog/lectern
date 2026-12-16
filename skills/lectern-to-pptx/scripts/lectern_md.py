@@ -100,7 +100,7 @@ def fingerprint(part):
 
 # ---- 글 안의 표시
 
-INLINE = re.compile(r'(\\[\\`*_{}\[\]()#+\-.!|>~$])|(\*\*)|(\*)|(`[^`]*`)|(<br\s*/?>)|(</?(?:sub|sup|u|b|strong|i|em)>)|(!?\[(?:[^\]\\]|\\.)*\]\((?:<[^>]*>|[^)\s]*)\))|(&lt;|&gt;|&amp;|&nbsp;)|(~~)|(<mark(?: class="(green|pink|blue)")?>|</mark>)|(<span style="color:(red|blue|green|goldenrod)">|</span>)')
+INLINE = re.compile(r'(\\[\\`*_{}\[\]()#+\-.!|>~$])|(\*\*)|(\*)|(`[^`]*`)|(<br\s*/?>)|(</?(?:sub|sup|u|b|strong|i|em)>)|(!?\[(?:[^\]\\]|\\.)*\]\((?:<[^>]*>|[^)\s]*)\))|(&lt;|&gt;|&amp;|&nbsp;)|(~~)|(<mark(?: class="(green|pink|blue|ask)")?>|</mark>)|(<span style="color:(red|blue|green|goldenrod)">|</span>)')
 ENTITIES = {'&lt;': '<', '&gt;': '>', '&amp;': '&', '&nbsp;': ' '}
 
 
@@ -148,7 +148,8 @@ def inline(text, base=None):
         elif strike:
             state['s'] = not state.get('s')
         elif mark:
-            state['mark'] = None if mark.startswith('</') else (mark_color or 'yellow')
+            # 물음(class="ask" — D235)은 읽는 사람의 상태라 결과물에 칠하지 않는다: 글만
+            state['mark'] = None if mark.startswith('</') or mark_color == 'ask' else (mark_color or 'yellow')
         elif span:
             if not span.startswith('</'):
                 state['color'] = span_color

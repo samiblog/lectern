@@ -90,6 +90,7 @@ function syncTabs(info) {
   S.writingStyles = info.writing_styles || [];
   S.styleGuide = info.style_guide || '';
   S.reviewGuide = info.review_guide || '';
+  S.explainGuide = info.explain_guide || '';
   S.voiceGuide = info.voice_guide || '';
   if (info.sep) S.sep = info.sep;
   for (const n of solo ? [] : info.notices || []) {   // 알림은 메인 창이 보인다

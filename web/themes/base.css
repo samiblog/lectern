@@ -442,6 +442,11 @@
 .md-body mark.green { background: color-mix(in srgb, var(--md-alert-tip) 26%, transparent); }
 .md-body mark.pink { background: color-mix(in srgb, var(--md-alert-caution) 22%, transparent); }
 .md-body mark.blue { background: color-mix(in srgb, var(--md-alert-note) 22%, transparent); }
+/* 물음 (D235): 형광펜과 헷갈리지 않게 칠하지 않고 점선 밑줄과 작은 ? — 읽다가 모르는 곳. ? 는 글이 아니라 그림이라 고르기·복사에 들지 않는다 */
+.md-body mark.ask { background: none; text-decoration: underline dotted 1.5px; text-decoration-color: var(--md-alert-important); text-underline-offset: 3px; }
+.md-body mark.ask::after { content: '?'; display: inline-block; margin-left: 1px; padding: 0 .3em; font-size: .7em; font-weight: 700; line-height: 1.35; vertical-align: super;
+  color: var(--md-bg); background: var(--md-alert-important); border-radius: 1em; user-select: none; }
+.md-body mark.ask.solved::after { content: '✓'; background: var(--md-alert-tip); }
 .md-body span[style="color:red"] { color: var(--md-alert-caution) !important; }
 .md-body span[style="color:blue"] { color: var(--md-alert-note) !important; }
 .md-body span[style="color:green"] { color: var(--md-alert-tip) !important; }
@@ -457,6 +462,7 @@
 ::highlight(lec-fmt-mark-green) { background-color: color-mix(in srgb, var(--md-alert-tip) 26%, transparent); }
 ::highlight(lec-fmt-mark-pink) { background-color: color-mix(in srgb, var(--md-alert-caution) 22%, transparent); }
 ::highlight(lec-fmt-mark-blue) { background-color: color-mix(in srgb, var(--md-alert-note) 22%, transparent); }
+::highlight(lec-fmt-mark-ask) { text-decoration: underline dotted 1.5px; text-decoration-color: var(--md-alert-important); }
 ::highlight(lec-fmt-color-red) { color: var(--md-alert-caution); }
 ::highlight(lec-fmt-color-blue) { color: var(--md-alert-note); }
 ::highlight(lec-fmt-color-green) { color: var(--md-alert-tip); }

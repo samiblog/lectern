@@ -4,6 +4,7 @@
 // - 고른 채: → / ← 오른쪽·왼쪽 낱말로, Shift+→ / Shift+← 낱말 단위로 넓히고 줄이기, Home / End 첫·마지막 낱말(Shift 와 함께면 거기까지),
 //   ↑·↓ 는 풀고 현재 줄을 옮긴다, Esc 는 푼다 (main.js 의 clearPick). 원문 한 줄 안에서만 움직인다 — 끝에서 다음 줄로 넘어가지 않는다.
 // - 서식: B·I·S·M·F 와 Ctrl+B·Ctrl+I·Ctrl+Shift+X·H·C — 고른 글에 하고 바로 저장한다 (lineedit.formatShown — 계산은 inlinefmt.js).
+//   ? (Shift+/) 는 물음 (D235 — 형광펜과 같은 <mark> 의 class ask, 다시 누르면 푼다. 메뉴는 asks.js).
 //   고른 글은 그대로 남아 형광펜·글자색을 거듭 누르면 다음 색이다. 고른 글이 없을 때 한 글자 키는 고른 줄(lineedit.litKey)의 것이고,
 //   아무것도 고르지 않았으면 듣지 않는다 (사용자 결정 — 읽다가 누른 글자로 파일이 바뀌지 않게).
 // - F2: 그 줄의 칸을 열고 같은 글을 골라 둔다 (lineedit.editShown). 우클릭: 서식의 선택 상자 (docmenu.js 가 wordMenu 를 부른다).
@@ -17,6 +18,7 @@ import { formatShown, formatPicked, editShown, linesEditable } from './lineedit.
 import { visibleOf, visibleOffsets } from './inlinefmt.js';
 import { toast } from './util.js';
 import { t } from './i18n.js';
+import { askItems } from './asks.js';
 
 /** 한 글자 서식 키 (자판 자리 — 한글 입력 상태에서도) */
 const LETTERS = { KeyB: 'bold', KeyI: 'italic', KeyS: 'strike', KeyM: 'mark', KeyF: 'color' };
@@ -215,8 +217,9 @@ function reselect({ line, seg, body, a, b }) {
   last = null;
 }
 
-/** 고른 글 p 에 서식 kind (value: 형광펜·글자색의 색 — 없으면 다음 색) */
+/** 고른 글 p 에 서식 kind (value: 형광펜·글자색의 색 — 없으면 다음 색. 물음 'ask' 는 형광펜의 값 — D235) */
 async function applyTo(p, kind, value) {
+  if (kind === 'ask') [kind, value] = ['mark', 'ask'];
   if (!p.table && p.ranges.length > 1) {   // 수식·그림 같은 것이 글을 끊은 줄 — 화면 글과 원문을 맞출 수 없다
     toast(t('이 줄에는 바로 서식을 줄 수 없습니다 — F2 로 열어 칸 안에서 하세요'));
     return;
@@ -229,8 +232,9 @@ async function applyTo(p, kind, value) {
   if (r) reselect(r);
 }
 
-/** 키의 서식 — 없으면 null */
+/** 키의 서식 — 없으면 null. ? (Shift+/ — 자판 자리) 는 물음 'ask' (D235) */
 function formatOf(e) {
+  if (!e.ctrlKey && e.shiftKey && e.code === 'Slash') return e.repeat ? null : 'ask';
   if (!e.ctrlKey && !e.shiftKey) return e.repeat ? null : LETTERS[e.code] ?? null;
   if (e.ctrlKey && !e.shiftKey && (e.code === 'KeyB' || e.code === 'KeyI')) return e.code === 'KeyB' ? 'bold' : 'italic';
   if (e.ctrlKey && e.shiftKey) return CTRL_SHIFT[e.code] ?? null;
@@ -369,7 +373,7 @@ function markOf(v) {
   const m = at(r.startContainer);
   if (!m || !v.contains(m) || (at(r.endContainer) !== m && !m.textContent.includes(sel.toString().trim()))) return null;
   const text = m.textContent.replace(/\s+/g, ' ').trim();
-  return { text: text.length <= MARK_TEXT ? text : `${text.slice(0, MARK_TEXT - 1)}…`, color: ['green', 'pink', 'blue'].find((c) => m.classList.contains(c)) ?? '' };
+  return { text: text.length <= MARK_TEXT ? text : `${text.slice(0, MARK_TEXT - 1)}…`, full: text, color: ['green', 'pink', 'blue', 'ask'].find((c) => m.classList.contains(c)) ?? '' };
 }
 
 /**
@@ -384,10 +388,11 @@ export function wordMenu() {
   const root = view();
   const path = root.dataset.docPath;
   const mk = markOf(root);
-  const mark = mk ? [
-    { label: t('메모 달기'), tip: t('메모 패널에 — 이 글이 제목이고, 메모에서 이 자리로 돌아옵니다 (줄이 밀려도 이 글로 찾습니다)'), action: () => emit('new-note', { title: mk.text, path, line: p.line, end: p.line, find: mk.text }) },
+  const note = mk && { label: t('메모 달기'), tip: t('메모 패널에 — 이 글이 제목이고, 메모에서 이 자리로 돌아옵니다 (줄이 밀려도 이 글로 찾습니다)'), action: () => emit('new-note', { title: mk.text, path, line: p.line, end: p.line, find: mk.text }) };
+  const mark = !mk ? null : mk.color === 'ask' ? [...askItems({ path, line: p.line, text: mk.text, full: mk.full }), note] : [
+    note,
     { label: t('이 형광펜 지우기'), tip: t('글은 그대로 두고 칠한 것만'), action: () => emit('clear-marks', { path, line: p.line, text: mk.text, color: mk.color }) },
-  ] : null;
+  ];
   const run = (kind, value) => () => applyTo(p, kind, value);
   const marks = [['', t('노랑')], ['green', t('초록')], ['pink', t('분홍')], ['blue', t('하늘')]];
   const colors = [['red', t('빨강')], ['blue', t('파랑')], ['green', t('초록')], ['goldenrod', t('노랑')]];
@@ -398,6 +403,7 @@ export function wordMenu() {
     { label: t('취소선'), hint: 'S', action: run('strike') },
     '-',
     ...marks.map(([v, name], i) => ({ label: t('형광펜 — {color}', { color: name }), hint: i ? '' : 'M', tip: again, action: run('mark', v) })),
+    { label: t('물음 표시'), hint: '?', tip: t('모르는 곳 — 모아서 AI 도구에 풀어 달라고 합니다. 다시 누르면 풉니다'), action: run('mark', 'ask') },
     '-',
     ...colors.map(([v, name], i) => ({ label: t('글자색 — {color}', { color: name }), hint: i ? '' : 'F', tip: again, action: run('color', v) })),
     '-',

@@ -162,4 +162,23 @@ eq([moved.count, moved.line], [1, 11], '줄이 밀렸으면 그 글이 든 가�
 eq(clearMarksIn(doc, { line: 3, text: '없는 글' }).count, 0, '없으면 지우지 않는다');
 eq(clearMarksIn(['<mark>' + '가'.repeat(100) + '</mark>'], { line: 1, text: `${'가'.repeat(79)}…` }).count, 1, '사이드바가 줄인 글로도');
 
+// 물음 (D235) — 같은 <mark> 의 class ask. M 의 색 차례에는 들지 않는다
+eq(kinds('<mark class="ask">헤지</mark> <mark class="blue">나</mark>'), ['mark:ask=헤지', 'mark:blue=나'], '물음은 형광펜의 값 ask');
+eq(fmt('가 [헤지] 다', 'mark', 'ask'), '가 <mark class="ask">[헤지]</mark> 다', '? — 물음으로 감싼다');
+eq(fmt('가 <mark class="ask">[헤지]</mark> 다', 'mark', 'ask'), '가 [헤지] 다', '? 를 다시 — 푼다');
+eq(fmt('가 <mark class="green">[헤지]</mark> 다', 'mark', 'ask'), '가 <mark class="ask">[헤지]</mark> 다', '형광펜 위의 ? — 물음으로 (겹치지 않게)');
+eq(fmt('가 <mark class="ask">[헤지]</mark> 다', 'mark'), '가 <mark>[헤지]</mark> 다', '물음 위의 M — 노랑 형광펜으로');
+eq(paintOf('<mark class="ask">가</mark>')['mark-ask'], [[18, 19]], '칸 안의 물음 칠할 범위');
+eq(nextValue('<mark class="ask">가</mark>', 'mark'), '', '줄 전체 M — 물음이면 첫 색');
+const qd = ['# 제목', '', '- 가 <mark>노랑</mark>', '- <mark class="green">나</mark>', '다'];
+eq(formatLines(qd, 3, 5, 'mark', 'ask').lines.slice(2), ['- <mark class="ask">가 노랑</mark>', '- <mark class="ask">나</mark>', '<mark class="ask">다</mark>'], '고른 줄의 ? — 줄 통째로 물음 (형광펜은 걷고)');
+const qa = formatLines(qd, 3, 5, 'mark', 'ask').lines;
+eq(formatLines(qa, 3, 5, 'mark', 'ask').lines.slice(2), ['- 가 노랑', '- 나', '다'], '모두 물음이면 ? 는 푼다');
+const asked = ['<mark class="ask">헤지</mark> 와 <mark>노랑</mark>', '<mark class="ask">콘탱고</mark>', '```', '<mark class="ask">코드</mark>', '```'];
+eq(clearMarksIn(asked, {}).lines, ['<mark class="ask">헤지</mark> 와 노랑', '<mark class="ask">콘탱고</mark>', '```', '<mark class="ask">코드</mark>', '```'], '형광펜 모두 지우기에 물음은 들지 않는다');
+eq(clearMarksIn(asked, { color: 'ask' }).count, 2, '물음 모두 지우기 (코드 블록 밖)');
+const solvedOnly = clearMarksIn(asked, { color: 'ask', texts: ['콘탱고'] });
+eq([solvedOnly.count, solvedOnly.lines[0], solvedOnly.lines[1]], [1, '<mark class="ask">헤지</mark> 와 <mark>노랑</mark>', '콘탱고'], '풀린 물음만 (texts)');
+eq(clearMarksIn(asked, { line: 2, text: '콘탱고', color: 'ask' }).lines[1], '콘탱고', '물음 하나');
+
 return { n, fails };

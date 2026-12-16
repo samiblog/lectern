@@ -23,6 +23,7 @@ import { openPrint, printDoc, canSavePdf, canExportHtml } from './printdoc.js';
 import { aiName, reviewPrompt, voicePrompt, uncolorPrompt } from './aitool.js';
 import { solo } from './solo.js';
 import { isMapPath, mapAt, researchMenuItems, newResearchItem } from './research.js';
+import { asksOfPane, docAskItems } from './asks.js';
 
 const shown = (id) => !$(id).hidden;
 
@@ -177,6 +178,11 @@ function aiItems() {
         items.push({ label: t('그림·차트의 색 지정 빼기 요청'), tip: t('{ai} 에게 이 문서의 그림·차트에 원문이 정한 색을 빼 달라는 요청 — 빼면 색 조합·도해 스타일을 따릅니다. 터미널에 (Enter 는 누르지 않음)', { ai }),
           action: () => emit('term-paste', uncolorPrompt(ref)) });
       }
+    }
+    // 물음 (D235 — 상태줄의 '물음 N' 과 같은 항목)
+    if (cur.type === 'doc' && isMd(path)) {
+      const asks = asksOfPane();
+      if (asks.length) items.push('-', ...docAskItems(path, asks), '-');
     }
     // 점검 목록 (상태줄의 '점검 N곳' — 그 목록에 '목록을 터미널에 붙여 넣기'가 있다)
     if (shown('#lec-st-lint')) items.push({ label: t('문서 점검 목록…'), tip: t('문서의 틀에서 고칠 곳 — 목록을 터미널에 넣을 수 있습니다'), action: () => $('#lec-st-lint').click() });

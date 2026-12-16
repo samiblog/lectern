@@ -23,7 +23,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file
 from . import __version__, activity, aistatus, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
-from .marks import MARKS_READ, marks_of
+from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
 from .i18n import t
 from .paths import config_dir, gone_local, skills_dir, web_dir
 from .scanner import DEFAULT_EXCLUDE_DIRS, MAX_DIR_ENTRIES, MAX_HIDDEN, MAX_OTHER_FILES, list_all, list_folders, doc_kind, in_excluded, is_code, iter_files, list_dir, resolve_inside, scan_hidden
@@ -437,20 +437,47 @@ def create_app(state: AppState) -> Flask:
 
     @app.get('/api/marks')
     def api_marks() -> Any:
-        """문서 속 형광펜과 할 일 (D143 — 사이드바 '문서'의 하위 묶음 '형광펜'·'할 일'). 읽은 글은 검색과 같은 기억을 쓴다 (바뀐 문서만 다시 읽는다)"""
+        """문서 속 형광펜·물음·할 일 (D143·D235 — 사이드바 '작업'의 하위 묶음). 읽은 글은 검색과 같은 기억을 쓴다 (바뀐 문서만 다시 읽는다).
+        explain: 풀이 문서 {path, exists} — 맨 위의 풀이.md(또는 explanations.md). 물음마다 solved 는 풀이 문서의 줄 (없으면 0)"""
         project = arg_project()
         docs = []
+        explain = None
         for f in iter_files(project.scan()):
             if f.get('kind') != 'markdown':
                 continue
+            if f['path'] in EXPLAIN_NAMES and (explain is None or EXPLAIN_NAMES.index(f['path']) < EXPLAIN_NAMES.index(explain)):
+                explain = f['path']
             try:
                 text = project.texts.read(project.root / f['path'], MARKS_READ)
             except OSError:
                 continue
             got = marks_of(text)
-            if got['marks'] or got['tasks']:
+            if got['marks'] or got['asks'] or got['tasks']:
                 docs.append({'path': f['path'], **got})
-        return jsonify(docs=docs)
+        solutions = []
+        if explain:
+            try:
+                solutions = solutions_of(project.texts.read(project.root / explain, MARKS_READ))
+            except OSError:
+                pass
+        mark_solved(docs, solutions)
+        return jsonify(docs=docs, explain={'path': explain or explain_name(i18n.language() == 'en'), 'exists': bool(explain)})
+
+    @app.get('/api/explain')
+    def api_explain() -> Any:
+        """풀이 문서 (D235) — 프로젝트 맨 위의 풀이.md(또는 explanations.md) 하나만 읽는다: {path, exists, items:[{path, key, line}]}.
+        지금 문서의 물음에 풀이가 있는지(상태줄·✓)를 프로젝트 전체를 읽지 않고 안다. 없으면 화면 언어의 이름과 빈 목록"""
+        project = arg_project()
+        for name in EXPLAIN_NAMES:
+            target = resolve_inside(project.root, name)
+            if target is None or not target.is_file():
+                continue
+            try:
+                text = project.texts.read(target, MARKS_READ)
+            except OSError:
+                continue
+            return jsonify(path=name, exists=True, items=solutions_of(text))
+        return jsonify(path=explain_name(i18n.language() == 'en'), exists=False, items=[])
 
     @app.get('/api/overview')
     def api_overview() -> Any:

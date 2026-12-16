@@ -372,6 +372,8 @@ class AppState:
             # 다듬기 점검·내 문체 안내 (D148 — 문서 우클릭과 설정 창의 요청 글이 이 경로를 준다. 고치는 것은 사람이 고를 때 AI 도구가)
             'review_guide': str(web_dir() / 'help' / ('review.en.md' if i18n.language() == 'en' else 'review.md')),
             'voice_guide': str(web_dir() / 'help' / ('voice.en.md' if i18n.language() == 'en' else 'voice.md')),
+            # 풀이 안내 (D235 — 물음을 Claude 에 보내는 요청 글이 이 경로를 준다. 풀이를 쓰는 것은 AI 도구가)
+            'explain_guide': str(web_dir() / 'help' / ('explain.en.md' if i18n.language() == 'en' else 'explain.md')),
             # 원격 모드 (D229): 화면이 '원격' 표시·폴더 열기 안내·터미널 안내에 쓴다. 다른 모드면 None
             'remote': {'host': self.config.get('remote_host') or '', 'roots': self.remote_roots(),
                        'terminal': self.config.get('remote_terminal') is True} if self.mode == 'remote' else None,

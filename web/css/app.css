@@ -603,6 +603,10 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
 .swatch.mark-green { background: #92d39a; }
 .swatch.mark-pink { background: #f0a3b8; }
 .swatch.mark-blue { background: #95c3ee; }
+/* 물음 (D235) — 풀이가 있으면 ✓ */
+.swatch.ask { width: auto; height: auto; padding: 0 4px; border-radius: 7px; font-size: 10px; font-weight: 700; line-height: 14px; color: #fff; background: #8e6bd1; }
+.swatch.ask.solved { background: #3f9a5a; }
+#lec-status .st-ask > span::before { content: '?'; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 7px; font-size: 10px; font-weight: 700; line-height: 14px; color: #fff; background: #8e6bd1; }
 .swatch.task { border: 1.5px solid var(--ui-muted); border-radius: 3px; }
 .resizing-rows, .resizing-rows * { cursor: row-resize !important; user-select: none; }
 .resizing-rows iframe { pointer-events: none; }

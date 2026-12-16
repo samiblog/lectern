@@ -276,8 +276,9 @@ export function boldLines(lines, a, b) {
  * 기울임·취소선: 글 줄이 모두 이미 통째로 그 서식이면 풀고, 아니면 모두 그 서식으로. 형광펜·글자색: 첫 글 줄의 색 다음 색으로 모두 —
  * 없으면 첫 색, 마지막 색이면 모두 푼다. 일부에만 있던 같은 서식은 걷고 통째로. 표시(목록·제목·인용)는 그대로.
  * 코드 블록·표·머리 설정·구분 줄은 바꾸지 않는다. {lines, line, a, b}
+ * want: 그 값으로만 (물음 — kind 'mark' 에 'ask', D235): 글 줄이 모두 이미 통째로 그 값이면 풀고, 아니면 모두 그 값으로 (형광펜은 걷고)
  */
-export function formatLines(lines, a, b, kind) {
+export function formatLines(lines, a, b, kind, want) {
   const fences = fencesOf(lines);
   const blocks = blocksOf(lines);
   const parts = [];
@@ -292,8 +293,10 @@ export function formatLines(lines, a, b, kind) {
   }
   if (!parts.length) return { error: 'kind' };
   const simple = kind in SIMPLE;
-  const undo = simple ? parts.every((p) => wholeOf(p.text, kind)) : nextValue(parts[0].text, kind) === undefined;
-  const value = simple ? undefined : nextValue(parts[0].text, kind);
+  const fixed = !simple && want !== undefined;
+  const undo = simple ? parts.every((p) => wholeOf(p.text, kind))
+    : fixed ? parts.every((p) => wholeOf(p.text, kind)?.value === want) : nextValue(parts[0].text, kind) === undefined;
+  const value = simple ? undefined : fixed ? want : nextValue(parts[0].text, kind);
   const next = lines.slice();
   for (const p of parts) next[p.n - 1] = `${p.head}${undo ? stripFormat(p.text, kind) : wrapWhole(p.text, kind, value)}${p.end}`;
   return { lines: next, line: a, a, b };
@@ -1001,15 +1004,18 @@ const markPlain = (s) => s.replace(/<[^>]+>/g, '').replace(/\*\*|__|~~|\*|`/g, '
 /**
  * 형광펜을 걷는다 (D143) — 글은 그대로. line 이 있으면 그 줄(밀렸으면 그 글이 든 가장 가까운 줄)에서 글이 text 인 형광펜 하나,
  * 없으면 문서 전체(color 가 있으면 그 색만 — '' 는 노랑). 코드 블록 안은 건드리지 않는다. text 는 사이드바가 줄인 글일 수 있다 ('…' 로 끝남).
+ * 물음(color 'ask' — D235)은 color 를 'ask' 로 줄 때만 걷는다 (형광펜 모두 지우기에 들지 않는다). texts: 문서 전체에서 글이 그 가운데 하나인 것만 (풀린 물음).
  * {lines, count, line}
  */
-export function clearMarksIn(lines, { line = 0, text = '', color = null } = {}) {
+export function clearMarksIn(lines, { line = 0, text = '', color = null, texts = null } = {}) {
   const fences = fencesOf(lines);
-  const same = (inner) => {
-    const p = markPlain(inner);
-    return text.endsWith('…') ? p.startsWith(text.slice(0, -1)) : p === text;
+  const sameAs = (inner, want) => {
+    const p = markPlain(inner).replace(/\s+/g, ' ');
+    return want.endsWith('…') ? p.startsWith(want.slice(0, -1)) : p === want;
   };
-  const marksIn = (s) => spansOf(s).filter((x) => x.kind === 'mark' && (color == null || x.value === color));
+  const same = (inner) => sameAs(inner, text);
+  const marksIn = (s) => spansOf(s).filter((x) => x.kind === 'mark' && (color == null ? x.value !== 'ask' : x.value === color)
+    && (!texts || texts.some((w) => sameAs(s.slice(x.a, x.b), w))));
   const strip = (s, list) => [...list].sort((p, q) => q.oa - p.oa).reduce((out, x) => out.slice(0, x.oa) + out.slice(x.a, x.b) + out.slice(x.cb), s);
   const next = lines.slice();
   if (line) {

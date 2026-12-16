@@ -63,7 +63,7 @@ import { applyFormat, clearFormats, paintOf, sourceRange } from './inlinefmt.js'
 import { showMenu } from './ui.js';
 import { labelOf } from './tree.js';
 
-const FMT_PAINT = ['marks', 'bold', 'italic', 'strike', 'code', 'mark', 'mark-green', 'mark-pink', 'mark-blue', 'color-red', 'color-blue', 'color-green', 'color-goldenrod'];
+const FMT_PAINT = ['marks', 'bold', 'italic', 'strike', 'code', 'mark', 'mark-green', 'mark-pink', 'mark-blue', 'mark-ask', 'color-red', 'color-blue', 'color-green', 'color-goldenrod'];
 let paintRaf = 0;
 let session = null;   // 편집 중 {pane, tab, path, line, kind, original, parts, places:[{span, frag}], cell, el, fence, fresh?:{plan, lines, remove}}
 // 되돌리기 기록 — 파일마다 ('탭 id|경로' → {done, undone}). done 은 저장한 변경(마지막 것이 끝), undone 은 되돌린 변경.
@@ -2280,6 +2280,7 @@ function onCellMenu(e) {
     { label: t('코드'), hint: 'Ctrl+`', action: run('code') },
     '-',
     ...marks.map(([v, name], i) => ({ label: t('형광펜 — {color}', { color: name }), hint: i ? '' : 'Ctrl+Shift+H', tip: t('같은 색을 다시 고르면 풉니다. 키는 거듭 누르면 다음 색'), action: run('mark', v) })),
+    { label: t('물음 표시'), tip: t('모르는 곳 — 모아서 AI 도구에 풀어 달라고 합니다. 다시 누르면 풉니다'), action: run('mark', 'ask') },   // 칸 안의 ? 는 글자라 메뉴로만 (D235)
     '-',
     ...colors.map(([v, name], i) => ({ label: t('글자색 — {color}', { color: name }), hint: i ? '' : 'Ctrl+Shift+C', tip: t('같은 색을 다시 고르면 풉니다. 키는 거듭 누르면 다음 색'), action: run('color', v) })),
     '-',
@@ -2885,7 +2886,8 @@ export function editShown({ line, seg = 0, shown, va, vb }) {
  * 형광펜을 걷는다 (D143 — 사이드바 '형광펜' 하위 묶음의 우클릭). 그 문서가 지금 보는 것이 아니면 먼저 연다 — 바뀐 것을 보고 Ctrl+Z 로 되돌리게.
  * 문서 전체를 걷을 때는 몇 곳인지 묻는다. 글은 그대로 두고 칠한 것만. 되돌리기 한 걸음
  */
-async function clearMarksNow({ path, line = 0, text = '', color = null }) {
+async function clearMarksNow({ path, line = 0, text = '', color = null, texts = null }) {
+  const ask = color === 'ask';   // 물음 (D235) — 알림 글만 다르다
   if (!path || !S.pane?.tab || blockedReadOnly(S.pane.tab)) return;
   if (pathIn(S.pane.view) !== path) {
     emit('open', { type: 'doc', path });
@@ -2894,16 +2896,16 @@ async function clearMarksNow({ path, line = 0, text = '', color = null }) {
   const pane = S.pane;
   if (!pane?.view || pathIn(pane.view) !== path || !linesEditable() || !litOpen() || !await settled(pane) || S.pane !== pane) return;
   const src = sourceLines();
-  const r = clearMarksIn(src, { line, text, color });
+  const r = clearMarksIn(src, { line, text, color, texts });
   if (!r.count) {
-    toast(t('지울 형광펜이 없습니다 — 그사이 바뀌었으면 사이드바를 다시 보세요'));
+    toast(ask ? t('지울 물음이 없습니다 — 그사이 바뀌었으면 사이드바를 다시 보세요') : t('지울 형광펜이 없습니다 — 그사이 바뀌었으면 사이드바를 다시 보세요'));
     return;
   }
-  if (!line && !window.confirm(t('이 문서의 형광펜 {n}곳을 지울까요? 글은 그대로 둡니다.', { n: r.count }))) return;
+  if (!line && !window.confirm(ask ? t('이 문서의 물음 {n}곳을 지울까요? 글은 그대로 둡니다.', { n: r.count }) : t('이 문서의 형광펜 {n}곳을 지울까요? 글은 그대로 둡니다.', { n: r.count }))) return;
   const shift = await commit(pane, path, src, r.lines);
   if (shift == null) return;
   if (line) followLine(r.line + shift);
-  toast(t('형광펜 {n}곳을 지웠습니다 — Ctrl+Z 로 되돌립니다', { n: r.count }));
+  toast(ask ? t('물음 {n}곳을 지웠습니다 — Ctrl+Z 로 되돌립니다', { n: r.count }) : t('형광펜 {n}곳을 지웠습니다 — Ctrl+Z 로 되돌립니다', { n: r.count }));
 }
 
 /** 고른 줄(줄 전체)의 Ctrl 서식 키 — Ctrl+B·Ctrl+I·Ctrl+Shift+X·H·C (D142 — 한 글자 키는 litKey). 받았으면 true */
@@ -2976,6 +2978,10 @@ export function levelPicked(dir) {
  */
 export function litKey(e) {
   if (!litSpan() || isCodeView(S.pane.view)) return false;
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && e.shiftKey && e.code === 'Slash') {   // ? — 고른 줄 전체를 물음으로, 모두 물음이면 푼다 (D235)
+    if (!e.repeat) turn = turn.then(() => opLitNow((src, a, b) => formatLines(src, a, b, 'mark', 'ask')));
+    return true;
+  }
   const key = kindKey(e);
   if (key) {
     turn = turn.then(() => (key === 'bold' ? opLitNow(boldLines) : key === 'box' ? opLitNow(noCaption(cycleBox))

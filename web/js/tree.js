@@ -10,6 +10,7 @@ import { html, setHtml } from './html.js';
 import { $, $$, dirname, copyText, toast, keepFocus, openHow, repeatClick, middleClickOpens, clickFromKey, isMd, isPdf, lineRef, formatSize, formatDateTime } from './util.js';
 import { t } from './i18n.js';
 import { aiCli } from './aitool.js';
+import { askItems, docAskItems, projectAskItems } from './asks.js';
 import { sideOrder } from './sideorder.js';
 
 const MAX_FILTER_RESULTS = 300;
@@ -34,6 +35,7 @@ const KINDS = () => [
 // 폴더는 늘 펼쳐 둔다. 설정 work_kind, 프로젝트 탭마다 tab.side.workKind
 const WORK_KINDS = () => [
   { id: 'marks', name: t('형광펜'), content: true },
+  { id: 'asks', name: t('물음'), content: true },   // 읽다가 모르는 곳 (D235 — asks.js)
   { id: 'tasks', name: t('할 일', { n: 2 }), content: true },
 ];
 /** 하위 묶음이 있는 목록 둘 — '문서'(#lec-tree)와 '작업'(#lec-work-list). 그리기·누르기·키는 같은 코드가 목록마다 */
@@ -193,7 +195,7 @@ export function loadMarks(tab = S.tab) {
   if (m.data && !m.stale) return Promise.resolve();
   m.stale = false;
   m.loading = getJSON(`/api/marks?p=${encodeURIComponent(tab.id)}`)
-    .then((r) => { m.data = new Map(r.docs.map((d) => [d.path, d])); m.error = null; })
+    .then((r) => { m.data = new Map(r.docs.map((d) => [d.path, { asks: [], ...d }])); m.error = null; })
     .catch((e) => { m.error = e.message; m.data ||= new Map(); })
     .finally(() => {
       m.loading = null;
@@ -248,18 +250,21 @@ function renderKinds(L, kinds) {
   $(L.sec).classList.toggle('kinds', kinds.length > 0);
 }
 
-/** 형광펜·할 일 줄 — 문서 행 아래 한 단 들여 */
+/** 형광펜·물음·할 일 줄 — 문서 행 아래 한 단 들여. 물음은 풀이가 있으면 ✓ (D235) */
 function itemRows(kind, f, items, depth) {
   return items.map((it) => {
-    const swatch = kind === 'marks' ? ` mark-${it.color || 'yellow'}` : ' task';
-    return html`<div class="row item ${kind}" data-item-doc="${f.path}" data-line="${it.line}" data-color="${it.color ?? ''}" data-text="${it.text}" style="--d:${depth}" title="${t('{a}행', { a: it.line })} · ${it.text}" tabindex="-1"><span class="caret-space"></span><span class="swatch${swatch}" aria-hidden="true"></span><span class="label">${it.text || '…'}</span></div>`;
+    const swatch = kind === 'marks' ? ` mark-${it.color || 'yellow'}` : kind === 'asks' ? ` ask${it.solved ? ' solved' : ''}` : ' task';
+    const sign = kind === 'asks' ? (it.solved ? '✓' : '?') : '';
+    const tip = kind === 'asks' && it.solved ? `${t('{a}행', { a: it.line })} · ${it.text} — ${t('풀이가 있습니다')}` : `${t('{a}행', { a: it.line })} · ${it.text}`;
+    return html`<div class="row item ${kind}" data-item-doc="${f.path}" data-line="${it.line}" data-color="${it.color ?? ''}" data-solved="${it.solved ?? 0}" data-text="${it.text}" style="--d:${depth}" title="${tip}" tabindex="-1"><span class="caret-space"></span><span class="swatch${swatch}" aria-hidden="true">${sign}</span><span class="label">${it.text || '…'}</span></div>`;
   });
 }
 
 /** 형광펜·할 일 하위 묶음의 목록: 그것이 있는 문서와 그 아래 줄들 (폴더는 모두 펼친다). 거르는 중이면 이름·제목·줄의 글로 */
 function contentHtml(kind, got, terms) {
   const itemsOf = (f) => got.get(f.path)?.[kind] ?? [];
-  const empty = kind === 'marks' ? t('칠한 곳이 없습니다 — 글을 고르고 M 을 누르면 형광펜') : t('열린 할 일이 없습니다');
+  const empty = kind === 'marks' ? t('칠한 곳이 없습니다 — 글을 고르고 M 을 누르면 형광펜')
+    : kind === 'asks' ? t('물음이 없습니다 — 모르는 글을 고르고 ? 를 누르면 물음') : t('열린 할 일이 없습니다');
   if (terms) {
     const found = [];
     for (const f of S.files) {
@@ -555,7 +560,7 @@ export function docMenuItems(path, type = 'doc') {
   return menuGroups([{ header: path }], opens, asks, pathMenuItems(path, true), [renameItem(path)]);
 }
 
-/** 형광펜·할 일 줄의 우클릭 (D143): 그 자리로, 메모 달기, 형광펜이면 이것만·이 문서의 것 모두 지우기 */
+/** 형광펜·물음·할 일 줄의 우클릭 (D143·D235): 그 자리로, 메모 달기, 형광펜이면 이것만·이 문서의 것 모두 지우기, 물음이면 풀이·AI 도구에·지우기 */
 function itemMenu(row) {
   const path = row.dataset.itemDoc;
   const line = Number(row.dataset.line);
@@ -564,6 +569,11 @@ function itemMenu(row) {
   const ro = !!S.tab?.readonly;
   /** @type {MenuItem[]} */
   const items = [{ header: `${path} · ${t('{a}행', { a: line })}` }, { label: t('그 자리로 가기'), action: () => emit('open', { type: 'doc', path, line }) }];
+  if (row.classList.contains('asks')) {
+    const asks = marksOf(S.tab)?.get(path)?.asks ?? [];
+    items.push(...askItems({ path, line, text, solved: Number(row.dataset.solved) || 0 }), '-', ...docAskItems(path, asks));
+    return items;
+  }
   if (!ro) items.push({ label: t('메모 달기'), tip: t('메모 패널에 — 이 글이 제목이고, 메모에서 이 자리로 돌아옵니다 (줄이 밀려도 이 글로 찾습니다)'), action: () => emit('new-note', { title: text, path, line, end: line, find: text }) });
   if (mark && !ro) {
     items.push('-', { label: t('이 형광펜 지우기'), tip: t('글은 그대로 두고 칠한 것만'), action: () => emit('clear-marks', { path, line, text, color: row.dataset.color }) },
@@ -594,12 +604,21 @@ function onContextMenu(e) {
     return;
   }
   if (!row) {   // 목록의 빈 곳
-    if (S.tab && !S.tab.readonly) showMenu(e.clientX, e.clientY, [newDocItem('')]);   // 폴더는 '폴더' 묶음에서만 (D203)
+    const L = listOf(e.target);
+    const asks = L === LISTS.work && currentKind(L).id === 'asks' ? projectAskItems(marksOf(S.tab)) : [];   // 물음 목록 — 프로젝트의 물음 모두 (D235)
+    /** @type {MenuItem[]} */
+    const items = S.tab && !S.tab.readonly ? [newDocItem('')] : [];   // 폴더는 '폴더' 묶음에서만 (D203)
+    if (asks.length && items.length) items.push('-');
+    items.push(...asks);
+    if (items.length) showMenu(e.clientX, e.clientY, items);
     return;
   }
   if (row.dataset.doc != null) {
     const path = row.dataset.doc;
-    const items = [...docMenuItems(path), ...(currentKind(listOf(row)).id === 'marks' ? clearItems(path) : [])];
+    const kind = currentKind(listOf(row)).id;
+    const asks = kind === 'asks' ? [...docAskItems(path, marksOf(S.tab)?.get(path)?.asks ?? []), ...projectAskItems(marksOf(S.tab))] : [];
+    const items = [...docMenuItems(path), ...(kind === 'marks' ? clearItems(path) : [])];
+    if (asks.length) items.push('-', ...asks);
     showMenu(e.clientX, e.clientY, S.tab?.readonly ? items : [...items, '-', newDocItem(dirname(path)), ...(isPdf(path) ? [] : [deleteItem(path)])]);   // PDF 는 보기만 (D201)
   }
   else showMenu(e.clientX, e.clientY, [newDocItem(row.dataset.dir), '-', ...pathMenuItems(row.dataset.dir, false)]);

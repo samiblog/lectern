@@ -27,6 +27,10 @@ const table = await load('web/js/tabledata.js');
 const safe = await load('web/js/html.js');
 const notes = await load('web/js/notesdata.js');
 {
+  const r = cases('tools/edges/askdata_cases.js', await load('web/js/askdata.js'));   // 물음과 풀이 (D235)
+  say('물음의 글 표 점검', r.fails, r.n);
+}
+{
   const r = cases('tools/edges/clipdata_cases.js', await load('web/js/clipdata.js'));   // 근거함의 글 (D197)
   say('근거함의 글 표 점검', r.fails, r.n);
   say('근거함의 글 임의의 글', r.problems, r.runs);

@@ -157,6 +157,11 @@ try:
         page.wait_for_selector('#lec-menu:not([hidden])')
         page.locator('#lec-menu button', has_text='서식 풀기').click()
         check('서식 풀기: 고른 곳의 서식을 모두', cell() == '구리 값은 크게 올랐다.', cell())
+        page.evaluate(PICK, '크게')
+        page.locator('#lec-view .lec-line-edit').click(button='right')
+        page.wait_for_selector('#lec-menu:not([hidden])')
+        page.locator('#lec-menu button', has_text='물음 표시').click()
+        check('물음 표시 (D235 — 칸 안의 ? 는 글자라 메뉴로)', cell() == '구리 값은 <mark class="ask">크게</mark> 올랐다.', cell())
         page.keyboard.press('Escape')
 
         print('[표의 칸]')

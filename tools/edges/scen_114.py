@@ -145,7 +145,7 @@ try:
         check('WORK.md 는 문서 트리의 보통 문서', page.locator('#lec-tree .row[data-doc="WORK.md"]').count() == 1)
         page.click('#lec-work-head')
         kinds = page.evaluate("() => [...document.querySelectorAll('#lec-work .kind-head')].map((b) => b.dataset.kind)")
-        check("'작업' 묶음은 형광펜·할 일 둘", kinds == ['marks', 'tasks'], kinds)
+        check("'작업' 묶음은 형광펜·물음·할 일 셋 (D235)", kinds == ['marks', 'asks', 'tasks'], kinds)
         page.click('#lec-work .kind-head[data-kind="tasks"]')
         expect(page, "WORK.md 의 할 일은 '할 일' 에", lambda: '구리 초안 마감 정리' in page.inner_text('#lec-work-list'))
         page.click('#lec-work-head')

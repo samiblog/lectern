@@ -77,6 +77,7 @@ export const S = /** @type {AppState} */ ({
   writingStyles: [],  // Lectern 에 든 글쓰기 스타일 넷 [{id, file, path, name, description}] (D161 — 고르기 창 stylepick.js)
   styleGuide: '',     // 새 글쓰기 스타일 만들기 안내 (web/help/new-style.md — D161)
   reviewGuide: '',     // 다듬기 점검 안내 (web/help/review.md — D148)
+  explainGuide: '',    // 풀이 안내 (web/help/explain.md — D235)
   voiceGuide: '',      // 내 문체 노트 안내 (web/help/voice.md — D148)
 });
 

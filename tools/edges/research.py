@@ -94,7 +94,7 @@ try:
         print("[사이드바 — 리서치는 리서치 탭에 (D220 — '작업' 에는 없다)]")
         page.click('#lec-work-head')
         kinds = until(page, lambda: page.evaluate("() => [...document.querySelectorAll('#lec-work .kind-head')].map((b) => b.dataset.kind)") or None)
-        check("'작업' 은 형광펜·할 일 둘", kinds == ['marks', 'tasks'], kinds)
+        check("'작업' 은 형광펜·물음·할 일 셋 (D235)", kinds == ['marks', 'asks', 'tasks'], kinds)
         page.click('#lec-work-head')
         page.click('#lec-sidebar [data-tab="basket"]')
         maps = until(page, lambda: page.evaluate("() => [...document.querySelectorAll('#lec-basket-list .bk-group[data-group]:not([data-group=\"\"])')].map((r) => r.dataset.group)") or None, ms=10000)

@@ -106,11 +106,11 @@ try:
         check('문서: 슬라이드를 뺀 Markdown', until(page, lambda: sorted(page.evaluate(TREE_DOCS)) == ['WORK.md', 'report/메모.md', 'report/점검.md']), page.evaluate(TREE_DOCS))
 
         print("['작업' 묶음 — 형광펜·할 일 (D204 — 업무 카드는 D218 에 걷음)]")
-        check('접힌 작업 묶음은 형광펜·할 일을 아직 읽지 않았다', page.evaluate(WKINDS) == ['marks:', 'tasks:'], page.evaluate(WKINDS))
+        check('접힌 작업 묶음은 형광펜·물음·할 일을 아직 읽지 않았다', page.evaluate(WKINDS) == ['marks:', 'asks:', 'tasks:'], page.evaluate(WKINDS))
         page.click('#lec-work-head')
         check('작업을 누르면 작업만 펼친다 (폴더 앞)', page.evaluate(SECS) == ['closed', 'closed', 'closed', 'open', 'closed'], page.evaluate(SECS))
         check('설정에 남는다 — files_open', until(page, lambda: saved().get('files_open') == 'work'), saved().get('files_open'))
-        check('하위 묶음: 형광펜·할 일, 처음은 할 일', until(page, lambda: [k.split(':')[0] for k in page.evaluate(WKINDS)] == ['marks', 'tasks'])
+        check('하위 묶음: 형광펜·물음·할 일, 처음은 할 일', until(page, lambda: [k.split(':')[0] for k in page.evaluate(WKINDS)] == ['marks', 'asks', 'tasks'])
               and page.evaluate("() => document.querySelector('#lec-work .kind-head.open')?.dataset.kind") == 'tasks', page.evaluate(WKINDS))
         page.click('#lec-work .kind-head[data-kind="marks"]')
         check('설정에 남는다 — work_kind', until(page, lambda: saved().get('work_kind') == 'marks'), saved().get('work_kind'))

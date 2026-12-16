@@ -30,8 +30,11 @@ const MARKS = ['lec-fold', 'lec-folded', 'lec-fold-hidden', 'lec-textbox-folded'
 /** 지울 CSS 변수 — 모든 열 맞추기(D173)의 열 폭·표 폭 (lec-fit 과 같이 앱 칸의 폭으로 잰 것), 화면 글꼴로 잰 내어쓰기 폭 (D191 — 어림값 --lec-hang 은 남는다) */
 const DROP_VARS = ['--lec-w', '--lec-tw', '--lec-hang-fit'];
 
+/** 글은 두고 표시만 걷을 것 — 물음(D235)은 읽는 사람의 상태라 결과물에 넣지 않는다 (형광펜은 사람이 일부러 준 것이라 남는다 — D141) */
+const UNWRAP = 'mark.ask';
+
 /** 화면이 그린 문서를 담을 때 걸러 낼 것 — 지면 틀(layout.js)도 같은 것으로 */
-export const MD_PACK = { drop: DROP, dropAttrs: DROP_ATTRS, marks: MARKS, dropVars: DROP_VARS };
+export const MD_PACK = { drop: DROP, dropAttrs: DROP_ATTRS, marks: MARKS, dropVars: DROP_VARS, unwrap: UNWRAP };
 
 /** 이 파일만의 CSS: 바탕과 가운데 단 — 화면에서는 앱의 문서 칸이 하던 일 */
 const FRAME_CSS = `

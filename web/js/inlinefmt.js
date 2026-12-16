@@ -7,8 +7,10 @@
 // `<mark class="green">글</mark>`, 글자색 `<span style="color:red">글</span>`. 색은 이름 있는 몇 가지뿐이다 (미세한 색은 고르지 않는다).
 // 형광펜의 색은 class 라 다른 프로그램에서는 보통 형광펜으로 보이고, 글자색은 style 이라 style 을 그리는 곳이면 그 색으로 보인다.
 
-/** 형광펜의 색 — '' 는 노랑(class 없는 <mark>). 차례로 바뀐다 */
+/** 형광펜의 색 — '' 는 노랑(class 없는 <mark>). 차례로 바뀐다. 물음(ASK — D235)은 같은 <mark> 의 class 이지만 차례에 들지 않는다:
+ *  M 을 누르면 물음이 노랑 형광펜이 되고, ? 는 형광펜을 물음으로 바꾸거나 물음을 푼다 (applyFormat 에 value 'ask') */
 export const MARK_COLORS = ['', 'green', 'pink', 'blue'];
+export const ASK = 'ask';
 /** 글자색 — 차례로 바뀐다. goldenrod 는 밝은 바탕에서도 읽히는 노랑이다 */
 export const TEXT_COLORS = ['red', 'blue', 'green', 'goldenrod'];
 /** 감싸는 서식 */
@@ -51,7 +53,7 @@ export function spansOf(text) {
   take('bold', /\*\*(?=[^\s*\u0001]|\*[^\s*])(.+?)(?<=[^\s\u0001])\*\*(?!\*)/g, masked, 'marks');
   take('italic', /(?<!\*)\*(?=[^\s*\u0001])([^*]*?[^\s*\u0001]|[^\s*\u0001])\*(?!\*)/g, masked, null);   // 안에 굵게가 들 수 있다 ('*가 **나** 다*')
   take('strike', /~~(?=[^\s\u0001])(.+?)(?<=[^\s\u0001])~~/g, masked, null);
-  take('mark', /<mark(?: class="(green|pink|blue)")?>(.*?)<\/mark>/g, masked, null);
+  take('mark', /<mark(?: class="(green|pink|blue|ask)")?>(.*?)<\/mark>/g, masked, null);   // ask 는 물음 (D235 — 형광펜의 차례에는 들지 않는다)
   take('color', /<span style="color:(red|blue|green|goldenrod)">(.*?)<\/span>/g, masked, null);
   return out.sort((x, y) => x.oa - y.oa);
 }
@@ -144,7 +146,7 @@ export function nextValue(text, kind) {
 
 /**
  * 칸 안에서 서식이 보이게 칠할 범위 — { marks: [[a, b]…] (표시 글자 — 흐리게), 그리고 서식마다 [[a, b]…] }.
- * 키는 bold·italic·strike·code·mark·mark-green·mark-pink·mark-blue·color-red·color-blue·color-green·color-goldenrod
+ * 키는 bold·italic·strike·code·mark·mark-green·mark-pink·mark-blue·mark-ask·color-red·color-blue·color-green·color-goldenrod
  */
 export function paintOf(text) {
   /** @type {Record<string, number[][]>} */

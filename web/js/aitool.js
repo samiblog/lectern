@@ -38,6 +38,15 @@ export const aiCli = () => aiInfo()?.cli ?? t('AI 도구', { alt: true });   // 
 export const reviewPrompt = (ref) => t('Lectern 의 다듬기 점검 안내({guide})를 읽고, 내가 쓴 {ref} 를 점검해 줘. 고치기 전에 표로 먼저 보여 줘.', { guide: S.reviewGuide, ref });
 
 /**
+ * 물음을 풀어 달라는 요청 (D235): asks 는 [{path, line, text}] (풀이가 없는 것만 — asks.js 가 고른다), file 은 풀이 문서 (프로젝트 맨 위).
+ * 쓰는 법(쉬운 말, 새 어려운 말을 쓰지 않기, 출처, 같은 말은 한 절, '> 물음:' 줄의 꼴)은 안내(web/help/explain.md)가 정한다 — 문서 본문과 물음 표시는 고치지 않는다
+ */
+export const askPrompt = (asks, file) => [
+  t('Lectern 의 풀이 안내({guide})를 읽고, 아래 물음을 {file} 에 풀어 줘. 문서 본문과 물음 표시는 고치지 마.', { guide: S.explainGuide, file }),
+  ...asks.map((a) => `@${a.path} ${t('{a}행', { a: a.line })} 「${a.text}」`),
+].join('\n');
+
+/**
  * 내 문체 노트 요청 (D148): refs 는 견본의 '@경로'. 비었으면 사람이 견본을 이어서 적는다 (설정 창).
  * 세 칸(지킬 것·참고할 것·따라 하지 않을 것)과 저장할 곳은 안내(web/help/voice.md)가 정한다 — 저장하기 전에 보이고 묻는다
  */

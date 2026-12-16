@@ -143,6 +143,9 @@ html body .md-body:not(.lec-deck) mark { background: #fff3a3 !important; color: 
 html body .md-body:not(.lec-deck) mark.green { background: #cdeac8 !important; }
 html body .md-body:not(.lec-deck) mark.pink { background: #f9cfd8 !important; }
 html body .md-body:not(.lec-deck) mark.blue { background: #cfe3f8 !important; }
+/* 물음 (D235)은 읽는 사람의 상태라 종이에 싣지 않는다 — 글만 */
+html body .md-body mark.ask { background: none !important; text-decoration: none !important; }
+html body .md-body mark.ask::after { content: none !important; display: none !important; }
 html body .md-body:not(.lec-deck) span[style="color:red"] { color: #c62828 !important; }
 html body .md-body:not(.lec-deck) span[style="color:blue"] { color: #1558b0 !important; }
 html body .md-body:not(.lec-deck) span[style="color:green"] { color: #1b7a3a !important; }
