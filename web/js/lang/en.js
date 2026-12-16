@@ -2774,6 +2774,7 @@ export default {
 "터미널에 바로 칩니다": "Type straight into the terminal",
 "{n}번 터미널에 친 글 {count}자를 보내지 못했습니다 — 연결이 끊겼거나 서버가 답하지 않습니다. 다시 쳐 주세요": "Couldn't send {count} typed characters to terminal {n} — the connection dropped or the server isn't answering. Please type them again",
 "{n}번 터미널에 보내지 못했습니다 — 글은 입력창에 남겨 두었습니다. 연결을 확인하고 다시 보내세요": "Couldn't send to terminal {n} — your text is still in the input box. Check the connection and send again",
+"{n}번 터미널에 보내지 못했습니다 — 글은 입력창에 남겨 두었습니다. 다시 Enter 로 보내고, 그래도 안 되면 F5 (로그인 시간이 지났을 수 있습니다 — 다시 불러와도 글은 남습니다)": "Couldn't send to terminal {n} — your text is still in the input box. Press Enter to send it again; if that fails, press F5 (your sign-in may have expired — the text stays even after reloading)",
 "'{name}' 탭의 입력창에 넣었습니다 — 고친 뒤 Enter 로 {n}번 터미널에 보냅니다": "Put into the input box of '{name}' — edit it, then press Enter to send to terminal {n}",
 "보내기 (글을 넣고 Enter) / 새 줄 — 입력창은 머리줄의 입력창 버튼·설정으로 켬, 원격 모드는 처음부터": "Send (puts the text in, then Enter) / new line — turn the input box on with its button in the terminal header or in Settings; remote mode has it from the start",
 "Enter 없이 넣기 — 터미널에서 이어 친다 (Tab 완성·@ 파일 찾기)": "Put in without Enter — carry on typing in the terminal (Tab completion, @ file search)",

@@ -329,6 +329,10 @@ async function flush(term) {
   while (term.pending && term.alive) {
     let n = Math.min(SEND_CHUNK, term.pending.length);
     if (n < term.pending.length && /[\ud800-\udbff]/.test(term.pending[n - 1])) n += 1;   // 대리 문자 쌍을 가르지 않게
+    if (n < term.pending.length) {   // ESC 순서(붙여넣기 끝 표시 등)를 가르지 않게 — 조각이 ESC 로 끝나면 서버가 Esc 키로 바꾼다 (D239)
+      const esc = term.pending.lastIndexOf('\x1b', n - 1);
+      if (esc > 0 && esc >= n - 32) n = esc;
+    }
     const chunk = term.pending.slice(0, n);
     term.pending = term.pending.slice(n);
     try {
@@ -1176,7 +1180,11 @@ async function submit(enter) {
   saveDraft();
   box.classList.add('failed');
   setTimeout(() => box.classList.remove('failed'), 4000);
-  toast(t('{n}번 터미널에 보내지 못했습니다 — 글은 입력창에 남겨 두었습니다. 연결을 확인하고 다시 보내세요', { n: term.n + 1 }), 'error', 6000);
+  // 원격(D229)에서는 로그인 시간이 지난 것과 끊긴 것을 가를 수 없다 — api.js 의 'F5 로 다시 로그인' 알림을 이것이 덮으니 함께 알리고,
+  // F5 를 눌러도 글이 남는다는 것도 (쓰다 만 글은 localStorage 에 — saveDraft)
+  toast(remoteMode()
+    ? t('{n}번 터미널에 보내지 못했습니다 — 글은 입력창에 남겨 두었습니다. 다시 Enter 로 보내고, 그래도 안 되면 F5 (로그인 시간이 지났을 수 있습니다 — 다시 불러와도 글은 남습니다)', { n: term.n + 1 })
+    : t('{n}번 터미널에 보내지 못했습니다 — 글은 입력창에 남겨 두었습니다. 연결을 확인하고 다시 보내세요', { n: term.n + 1 }), 'error', remoteMode() ? 10000 : 6000);
 }
 
 /** Ctrl+↑(dir 1)·Ctrl+↓(-1): 입력창에서 보낸 글을 거슬러 본다. 맨 아래로 오면 쓰던 글 */

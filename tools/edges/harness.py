@@ -49,6 +49,210 @@ def _snap(label: str) -> None:
         return
 
 
+# ---- 터미널 시나리오의 AI 도구 흉내 (D239) ----------------------------------------------------
+# Claude Code 처럼 붙여넣기 모드를 켜고 키를 읽는다 (Ink 처럼 읽을 때마다 따로 — 홀로 온 ESC 는 Esc 키). 한 일은 <<표시|값>> 한 줄로 찍는다:
+# READY, ASK#n|요청(repr — 길면 길이·sha1·앞뒤), DONE|n, MENU, AT|번호, PICK|고른 것, CANCEL, WORK|n, INTERRUPTED|n, QUEUED|n,
+# MODE|default·plan·auto (Shift+Tab), ESC|idle, HIST|up·down (빈 칸의 ↑·↓), TAB, CLEAR·CTRLC (Ctrl+C), BYE.
+# 요청에 '고를' 이 있으면 고르는 창(↑·↓·Enter·Esc), '오래' 가 있으면 4초 일한다 (그사이 Esc·Ctrl+C 로 멈춤, 친 글은 칸에 쌓이고 Enter 는 줄을 선다).
+# 'QUIT' 을 보내면 끝난다.
+MINI_AI = r'''
+import ctypes, hashlib, os, queue, sys, threading, time
+k = ctypes.windll.kernel32
+h = k.GetStdHandle(-10)
+old = ctypes.c_uint32()
+k.GetConsoleMode(h, ctypes.byref(old))
+k.SetConsoleMode(h, 0x0200)   # ENABLE_VIRTUAL_TERMINAL_INPUT 만 — 받은 그대로
+k.SetConsoleCP(65001)
+sys.stdout.reconfigure(encoding='utf-8')
+
+
+def say(tag, value=''):
+    sys.stdout.write(f'<<{tag}|{value}>>\r\n')
+    sys.stdout.flush()
+
+
+reads = queue.Queue()
+
+
+def reader():
+    while True:
+        b = os.read(0, 65536)
+        reads.put(b.decode('utf-8', 'replace') if b else None)
+        if not b:
+            return
+
+
+threading.Thread(target=reader, daemon=True).start()
+MODES = ['default', 'plan', 'auto']
+CHOICES = ['예', '아니오', '나중에']
+st = {'mode': 0, 'line': '', 'n': 0, 'state': 'idle', 'pick': 0, 'until': 0.0, 'queued': [], 'paste': None, 'carry': ''}
+
+
+def shown(text):
+    if len(text) <= 400:
+        return repr(text)[1:-1]
+    return f"len={len(text)} sha={hashlib.sha1(text.encode('utf-8')).hexdigest()[:12]} head={repr(text[:20])[1:-1]} tail={repr(text[-20:])[1:-1]}"
+
+
+def submit(text):
+    st['n'] += 1
+    say(f"ASK#{st['n']}", shown(text))
+    if text.strip() == 'QUIT':
+        raise SystemExit
+    if '고를' in text:
+        st['state'], st['pick'] = 'choose', 0
+        say('MENU', ' '.join(f'{i + 1}.{c}' for i, c in enumerate(CHOICES)))
+    elif '오래' in text:
+        st['state'], st['until'] = 'work', time.time() + 4
+        say('WORK', st['n'])
+    else:
+        say('DONE', st['n'])
+
+
+def key(tok):
+    s = st['state']
+    if s == 'choose':
+        if tok in ('\x1b[A', '\x1bOA', '\x1b[B', '\x1bOB'):
+            st['pick'] = (st['pick'] + (-1 if tok[-1] == 'A' else 1)) % len(CHOICES)
+            say('AT', st['pick'] + 1)
+        elif tok == '\r':
+            st['state'] = 'idle'
+            say('PICK', CHOICES[st['pick']])
+        elif tok == 'ESC':
+            st['state'] = 'idle'
+            say('CANCEL')
+        return
+    if s == 'work' and tok in ('ESC', '\x03'):
+        st['state'] = 'idle'
+        st['queued'].clear()
+        say('INTERRUPTED', st['n'])
+        return
+    if tok == '\r':
+        text, st['line'] = st['line'], ''
+        if not text.strip():
+            say('EMPTY')
+        elif s == 'work':
+            st['queued'].append(text)
+            say('QUEUED', len(st['queued']))
+        else:
+            submit(text)
+    elif tok == 'ESC':
+        say('ESC', s)
+    elif tok == '\x1b[Z':
+        st['mode'] = (st['mode'] + 1) % len(MODES)
+        say('MODE', MODES[st['mode']])
+    elif tok in ('\x1b[A', '\x1bOA', '\x1b[B', '\x1bOB'):
+        say('HIST', 'up' if tok[-1] == 'A' else 'down')
+    elif tok == '\t':
+        say('TAB')
+    elif tok == '\x03':
+        if st['line']:
+            st['line'] = ''
+            say('CLEAR')
+        else:
+            say('CTRLC')
+    elif tok in ('\x7f', '\x08'):
+        st['line'] = st['line'][:-1]
+    elif tok == '\n':
+        st['line'] += '\n'   # Ctrl+J — 새 줄
+    elif len(tok) == 1 and tok >= ' ':
+        st['line'] += tok
+
+
+def feed(chunk):
+    """읽은 것 하나를 키로 — 붙여넣기 표시 사이는 글로 (읽기를 넘어 이어진다), 홀로 온 ESC 는 Esc 키"""
+    s = st['carry'] + chunk
+    st['carry'] = ''
+    i = 0
+    while i < len(s):
+        if st['paste'] is not None:
+            end = s.find('\x1b[201~', i)
+            if end < 0:
+                tail = s[i:]
+                for cut in range(5, 1, -1):   # 끝 표시의 앞부분(ESC[ …)이 이 읽기의 끝이면 다음 읽기와 잇는다
+                    if tail.endswith('\x1b[201~'[:cut]):
+                        st['paste'] += tail[:-cut]
+                        st['carry'] = tail[-cut:]
+                        return
+                if tail.endswith('\x1b'):   # 홀로 온 ESC 는 붙여넣기 중에도 Esc 키 (Ink 처럼 읽기마다)
+                    st['paste'] += tail[:-1]
+                    key('ESC')
+                    return
+                st['paste'] += tail
+                return
+            st['line'] += st['paste'] + s[i:end]
+            st['paste'] = None
+            i = end + 6
+            continue
+        if s.startswith('\x1b[200~', i):
+            st['paste'] = ''
+            i += 6
+            continue
+        ch = s[i]
+        if ch == '\x1b':
+            if i + 1 >= len(s) or s[i + 1] == '\x1b':
+                key('ESC')
+                i += 1
+                continue
+            if s[i + 1] in '[O':
+                j = i + 2
+                while j < len(s) and not ('@' <= s[j] <= '~' and (s[i + 1] == 'O' or s[j] not in '0123456789;')):
+                    j += 1
+                if j >= len(s):
+                    st['carry'] = s[i:]   # 아직 덜 온 순서
+                    return
+                key(s[i:j + 1])
+                i = j + 1
+                continue
+            key('ESC')   # Alt+글자 — 여기서는 Esc 와 글자
+            i += 1
+            continue
+        key(ch)
+        i += 1
+
+
+sys.stdout.write('\x1b[?2004h')
+say('READY')
+try:
+    while True:
+        try:
+            chunk = reads.get(timeout=0.05)
+        except queue.Empty:
+            if st['state'] == 'work' and time.time() >= st['until']:
+                st['state'] = 'idle'
+                say('DONE', st['n'])
+                while st['queued'] and st['state'] == 'idle':
+                    submit(st['queued'].pop(0))
+            continue
+        if chunk is None:
+            break
+        feed(chunk)
+except SystemExit:
+    pass
+finally:
+    sys.stdout.write('\x1b[?2004l')
+    say('BYE')
+    k.SetConsoleMode(h, old.value)
+'''.lstrip()
+
+TERM_TEXT = """(n) => import('/static/js/store.js').then((m) => { const term = (m.S.tab?.terms || []).find((x) => x.n === n); if (!term) return '';
+  const b = term.xterm.buffer.active; let out = ''; for (let i = 0; i < b.length; i++) out += b.getLine(i).translateToString(true) + (b.getLine(i + 1)?.isWrapped ? '' : '\\n'); return out; })"""
+
+
+def mini_ai(folder) -> Path:
+    """AI 도구 흉내(MINI_AI)를 folder 에 쓰고 그 경로 — 터미널 시나리오가 `& "python" "경로"` 로 띄운다"""
+    path = Path(folder) / 'mini_ai.py'
+    path.write_text(MINI_AI, encoding='utf-8')
+    return path
+
+
+def ai_events(page, n=0):
+    """n 번 터미널(0 이 1번)의 화면 기록에서 AI 도구 흉내가 찍은 것 [(표시, 값)] — 줄이 꺾여도 빈칸을 빼고 잇는다 (값의 빈칸은 빠진다)"""
+    import re
+    text = ''.join(page.evaluate(TERM_TEXT, n).split())
+    return [(m.group(1), m.group(2)) for m in re.finditer(r'<<([A-Z#0-9]+)\|(.*?)>>', text)]
+
+
 _clipboard_lock = None
 
 

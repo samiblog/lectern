@@ -34,6 +34,12 @@ build.bat                          :: 테스트 후 dist\Lectern\Lectern.exe, In
 ```
 
 변경을 마치면 `pytest`(규칙 시험·JS 형 점검 포함, 약 1분)와 `python tools/ui_edges.py --changed`(고친 파일에 닿는 묶음만)를 돌린다. 판을 내기 전에는 `tools/ui_smoke.py` 와 `tools/ui_edges.py -j 4` 전체를 돌리고, 빌드한 뒤 `tools/ui_real.py --exe` 로 빌드본(설치한 뒤 설치본)을 본다 — 그 판의 실제 창 시험은 `tools/real/real<판>.py` 로 더한다 (가장자리 점검 10분쯤·ui_smoke 3분 — 실패한 묶음은 한 번 다시 돌려 '흔들린 점검'으로 따로 알린다. 시험의 짜임과 시간은 D175). master 에 올리면 GitHub Actions 가 pytest 를 돌린다 (`.github/workflows/tests.yml` — 화면 점검은 거기서 손으로 돌릴 때만). 새 화면 점검은 `ui_smoke` 가 아니라 `tools/edges/` 에 더한다.
+
+**기능을 더하거나 고친 작업은 사람 시나리오 시험을 만들어 돌린다** (사용자 결정, 2026-12-17 — 단순 버그 수정에는 하지 않는다). 기능 점검(가장자리 점검 묶음)이 기능을 하나씩 본다면, 시나리오는 그 기능을 실제로 쓸 사람의 하루를 차례로 따라가며 이어 쓸 때 생기는 문제를 찾는다.
+- `tools/edges/scen_<판>.py` (둘째부터 `scen_<판>b` …). 맨 위 설명에 누가 무엇을 하는 하루인지와 단계를 번호로 적고, 단계마다 `print('[n. …]')`.
+- 넣을 것: 그 기능을 쓰는 실제 흐름, 함께 쓰이는 기능(보내기·탭·다시 불러오기·터미널 여럿·영어 화면·원격 모드 등 닿는 것), 일이 꼬이는 때(끊김·실패·긴 글·되돌리기·다른 프로젝트).
+- AI 도구가 하는 일은 파일을 쓰거나 `harness.mini_ai`(Claude Code 흉내 — 붙여넣기 모드·Esc·고르는 창·Shift+Tab, 한 일을 `ai_events` 로 읽는다)로 흉내 낸다. 실제 AI 에 요청하지 않는다.
+- 시나리오가 찾은 문제는 고치고, DECISIONS 의 그 항목에 '사람 시나리오에서 고친 것' 으로 적는다. `ui_edges.py` 의 SUITES·AREAS 에 등록한다.
 Windows 고유 동작 가운데 숨김·시스템 속성, 정션, `\\서버` 경로는 pytest 가 Windows 에서 본다. 폴더 대화상자, 편집기 열기, WebView2 는 자동 테스트가 없으니 `docs/TESTING.md` 의 수동 점검표를 따른다.
 
 ## 폴더 구조
