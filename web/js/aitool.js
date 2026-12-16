@@ -84,7 +84,7 @@ export function researchPrompt(kind, map = '', links = []) {
     case 'check': return t('{map} 에 연결된 요약·메모가 원문과 맞는지 표본으로 대조해 줘 — 맞음·다름·확인 못 함을 표로 먼저 보여 주고, 고치는 것은 내가 고른 뒤에. 연결된 것: {links}', { map, links: all });
     case 'recalc': return t('{map} 의 답과 연결된 문서에 나온 수치를 자료에서 코드로 다시 계산해 맞는지 표로 보여 줘. 고치는 것은 내가 고른 뒤에. 연결된 것: {links}', { map, links: all });
     case 'synth': return t("Lectern 작성 안내({guide})의 '리서치 지도' 절을 읽고, {map} 의 질문에 답해 줘. 연결된 것을 모두 읽어: {links}. 하위 질문마다 답과 근거 링크를 지도의 답 절에 쓰고, 근거가 모자란 하위 질문은 따로 알려 줘. 쓰기 전에 먼저 보여 줘.", { guide, map, links: all });
-    case 'claims': return t('{map} 의 답에서 주장마다 근거(연결된 문서의 위치)를 표로 만들어 줘 — 근거가 없거나 약한 주장은 표시해. 연결된 것: {links}', { map, links: all });
+    case 'claims': return t('{map} 의 답에서 주장마다 근거를 표로 만들어 줘 — 머리행은 「주장 | 구분 | 근거」, 구분 칸은 사실·해석·가정 가운데 하나, 근거 칸은 연결된 문서의 링크([글](경로)). 근거가 없거나 약한 주장도 빼지 말고 근거 칸에 (출처 필요) 로. 연결된 것: {links}', { map, links: all });
     case 'counter': return t("{map} 의 결론을 뒤집을 수 있는 근거와 시나리오를 따로 찾아 줘 — 지금 결론에 동조하지 말고. 찾은 것은 파일로 두고 지도에 '반대 시나리오' 로 링크해 줘. 연결된 것: {links}", { map, links: all });
     case 'report': return t("Lectern 작성 안내({guide})를 따라 {map} 의 질문과 답을 엮어 보고서를 새 문서로 써 줘 — 근거는 연결된 것에서 ({links}). 다 쓰면 지도의 산출물 절에 링크해 줘. 함께 엮을 다른 리서치 지도가 있으면 여기에 더한다: ", { guide, map, links: all });
     case 'retro': return t('{map} 의 리서치를 돌아봐 줘 — 처음 질문과 바뀐 질문, 틀렸거나 빗나간 것과 그 까닭, 다음에 다르게 할 것. 지도의 기록 절에 쓰기 전에 먼저 보여 줘.', { map });

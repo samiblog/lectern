@@ -9,7 +9,7 @@
 6. 근거함 — 조각마다 사실·해석·가정과 확인, 파일에 남고 다시 열어도 그대로.
 7. 내보낸다 — html 과 인쇄에는 점이 없다. 보고서·자료는 Lectern 이 고치지 않았다.
 8. 예제 — 보기만 하는 프로젝트: ? 를 눌러도 파일은 그대로, 확인 단추는 없다, 상태줄 물음 메뉴에서 ✓ 물음의 풀이로 간다.
-9. 영어 화면 — 'Evidence 3/4', 'Number check', 'Not checked'."""
+9. 영어 화면 — 'Evidence 3/4', 'Number check', 'Not checked', 근거함 조각의 'Type'·'Fact'·'✓ Checked' (빈 구분이 차트의 'Series' 가 아니게)."""
 import json
 import os
 import tempfile
@@ -296,6 +296,10 @@ try:
         items = menu('#lec-st-lint')
         check("'Number check' 묶음", items and items[0] == 'Number check' and any("in column 'Price (USD/t)'" in x or "column '가격 (USD/t)'" in x for x in items), items)
         page.keyboard.press('Escape')
+        page.evaluate("() => import('/static/js/store.js').then((m) => m.emit('open', { type: 'clips', path: '구리-근거.md' }))")
+        page.wait_for_selector('#lec-view.clips-view .cb-card', timeout=15000)
+        tags = page.evaluate("() => [...document.querySelectorAll('#lec-view .cb-card')].map((c) => [c.querySelector('.cb-type option:checked').textContent, c.querySelector('.cb-ok').textContent.trim(), c.querySelector('.cb-type option').textContent])")
+        check("근거함 조각 — 'Fact'·'✓ Checked', 'Interpretation'·'Check', 빈 구분은 'Type'", tags == [['Fact', '✓ Checked', 'Type'], ['Interpretation', 'Check', 'Type']], tags)
         page.evaluate("() => import('/static/js/api.js').then((m) => m.saveConfig({ language: 'ko' }))")
         real = [e for e in errors if 'addressunreachable' not in e]
         check('스크립트 오류 없음', not real, real[:3])
