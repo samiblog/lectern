@@ -67,6 +67,7 @@ Paper and PDF come out in a report format regardless of the screen style. Margin
 | Terminal position | Auto (below the document when the window is taller than wide, otherwise on the right) · Right · Below. Changing it with the position button in the terminal header fixes it there; set it back to Auto here |
 | Match terminal colors to style | Matches the background and text colors to the document style. When off, always dark |
 | Terminal text size | 10–24 (default 14) — **−** · **+** · **Default size** · a number. Applies at once to open terminals and All terminals |
+| Terminal input box | Auto (on only in remote mode) · On · Off. Write and fix your text in a box under the terminal, then send it in one go with **Enter** ([Input box](7.1-terminal.en.md#input-box)). Switching it with the **input box** button in the terminal header fixes it to On · Off; set it back to Auto here. Remote mode has its own settings file, so a change made there doesn't apply to the app window |
 
 ## AI tool
 

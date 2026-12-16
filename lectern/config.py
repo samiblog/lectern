@@ -90,6 +90,7 @@ DEFAULTS: dict[str, Any] = {
     'terminal_position': 'auto',  # 터미널 자리: auto(창이 세로로 길면 아래, 아니면 오른쪽) | side | bottom (설정 창·터미널 머리줄, D52)
     'terminal_follow_style': True,  # 터미널 색을 문서 스타일에 맞춤 (끄면 늘 어둡게 — 설정 창)
     'terminal_font_size': 14,  # 터미널 글자 크기(px) 10~24 (D130 — 설정 창. 0.72 까지는 13 고정)
+    'terminal_composer': 'auto',  # 터미널 입력창: auto(원격 모드면 켬, 창이면 끔) | on | off (D239 — 설정 창·터미널 머리줄)
     'csv_stats': True,       # CSV 표 위의 통계 줄 (표 막대의 '통계' 버튼, D60)
     'table_align': 'auto',   # md 문서 표의 칸 맞춤: auto(글 왼쪽·숫자 오른쪽·위) | report(보고서식 — 머리행·짧은 열 가운데, 세로 가운데) (D174 — 설정 창)
     'projects': {},          # 프로젝트별 마지막 문서와 문서별 스크롤 위치, 지금 근거함(clip — D199) (서버가 기록)
@@ -131,7 +132,7 @@ DOCS_KINDS = ('all', 'md', 'deck', 'html', 'pdf', 'marks', 'tasks', 'word', 'ppt
 CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'recent_templates', 'recent_puts', 'recent_chars', 'settings_section', 'recent_md_styles', 'theme_groups', 'diagram_style', 'diagram_colors', 'font_scale', 'doc_width', 'line_numbers', 'show_titles', 'sidebar_visible', 'sidebar_width', 'toc_width', 'toc_visible', 'math',
                          'external_images', 'restore_last', 'expand_first_level', 'side_sort', 'clip_sort', 'research_mindmap', 'overview_mindmap', 'files_open', 'docs_kind', 'doc_kinds', 'work_kind', 'others_kind',
                          'terminal_width', 'terminal_height', 'terminal_position',
-                         'terminal_follow_style', 'terminal_font_size', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
+                         'terminal_follow_style', 'terminal_font_size', 'terminal_composer', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
                          'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
                          'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_seen'})
 
@@ -168,6 +169,8 @@ def value_ok(key: str, value: Any) -> bool:
         return isinstance(value, list) and all(x in DOC_KINDS_OPTIONAL for x in value)
     if key == 'terminal_position':
         return value in ('auto', 'side', 'bottom')
+    if key == 'terminal_composer':
+        return value in ('auto', 'on', 'off')
     if key == 'editor_keys':
         return value in ('default', 'vim')
     if key == 'print_font':

@@ -119,6 +119,7 @@ function currentColors() {
 function applyColors() {
   const { theme, dark } = currentColors();
   root.style.setProperty('--term-bg', theme.background);   // 터미널 둘레 여백도 같은 바탕 (app.css — 패널과 모음 칸)
+  root.style.setProperty('--term-fg', theme.foreground);   // 입력창의 글자 (D239)
   root.classList.toggle('term-light', !dark);              // 스크롤바 색 (color-scheme)
   for (const tab of S.tabs) for (const term of termsOf(tab)) term.xterm.options.theme = theme;
   return theme;
@@ -132,6 +133,7 @@ const termFontSize =(value = S.config.terminal_font_size) => (Number.isInteger(v
 /** 열린 모든 터미널(패널·모음)에 지금 글자 크기를 입히고 칸에 다시 맞춘다 — 셸에는 새 줄·칸 수가 간다 (onResize) */
 function applyFont() {
   const size = termFontSize();
+  root.style.setProperty('--term-font', `${size}px`);   // 입력창도 같은 크기 (D239)
   for (const tab of S.tabs) {
     for (const term of termsOf(tab)) {
       if (term.xterm.options.fontSize === size) continue;
@@ -202,7 +204,7 @@ function create(tab, n = 0, parent = null) {
   (parent || pane.lastElementChild).append(box);
   const term = {
     tab, n, pane, box, xterm: null, fit: null, id: null, next: 0, alive: false, starting: null, pending: '', sending: false, shell: '',
-    stuck: [],
+    stuck: [], queued: 0, sent: 0, waiters: [], composing: false,
   };
   mount(term);
   paneTerms.set(pane.lastElementChild, term);
@@ -272,8 +274,9 @@ async function copySelection(term) {
  * 모두 여러 줄을 입력 칸에 그대로 둔다). 모드를 켜지 않은 셸 프롬프트는 xterm 의 길 그대로다 (CR — 줄마다 Enter)
  */
 function pasteText(term, text) {
-  if (term.alive && term.xterm.modes.bracketedPasteMode) send(term, `\x1b[200~${text.replace(/\r\n?/g, '\n')}\x1b[201~`);
-  else term.xterm.paste(text);
+  if (term.alive && term.xterm.modes.bracketedPasteMode) return send(term, `\x1b[200~${text.replace(/\r\n?/g, '\n')}\x1b[201~`);
+  term.xterm.paste(text);   // onData 가 곧바로 send 를 부른다
+  return send(term, '');    // 그 글이 서버에 닿았는지 (입력창 — D239)
 }
 
 async function pasteFromClipboard(term) {
@@ -300,10 +303,25 @@ function keyFor(term, e) {
   return true;
 }
 
-/** 키 입력을 순서대로 보낸다. 보내는 중에 친 것은 모았다가 이어서 */
+/**
+ * 키 입력을 순서대로 보낸다. 보내는 중에 친 것은 모았다가 이어서. 그 글이 서버에 닿으면 true, 못 보내고 버렸으면 false 인 약속 —
+ * 입력창(D239)은 이것을 보고 글을 지우거나 남긴다
+ */
 function send(term, data) {
   term.pending += data;
+  term.queued += data.length;
+  const done = new Promise((resolve) => { term.waiters.push({ mark: term.queued, resolve }); });
   if (!term.sending) flush(term);
+  return done;
+}
+
+/** 보낸 데까지 기다리던 것을 푼다 (ok 가 false 면 모두 — 모아 둔 것을 함께 버렸다) */
+function settle(term, ok) {
+  term.waiters = term.waiters.filter((w) => {
+    if (ok && w.mark > term.sent) return true;
+    w.resolve(ok);
+    return false;
+  });
 }
 
 async function flush(term) {
@@ -315,11 +333,32 @@ async function flush(term) {
     term.pending = term.pending.slice(n);
     try {
       await postJSON('/api/term/input', { t: term.id, data: chunk }, TERM_HEADER);
+      term.sent += chunk.length;
+      settle(term, true);
     } catch {
+      // 연결이 끊겼거나 서버가 답하지 않음 — 모아 둔 키를 버린다. 전에는 말없이 버렸다: 원격에서 친 글이 사라지는 까닭이 보이게 알린다 (D239)
+      const lost = chunk.length + term.pending.length;
       term.pending = '';
+      term.sent = term.queued;
+      settle(term, false);
+      if (!term.composing) lostNotice(term, lost);
     }
   }
+  if (term.pending && !term.alive) {   // 보내는 사이 셸이 끝났다 — 다음 셸로 넘기지 않는다
+    term.pending = '';
+    term.sent = term.queued;
+    settle(term, false);
+  }
+  settle(term, true);   // 보낼 것 없이 기다리던 것 (send(term, ''))
   term.sending = false;
+}
+
+let lostAt = 0;
+/** 친 키를 보내지 못해 버렸다 — 1분에 한 번까지 알린다 */
+function lostNotice(term, count) {
+  if (Date.now() - lostAt < 60000) return;
+  lostAt = Date.now();
+  toast(t('{n}번 터미널에 친 글 {count}자를 보내지 못했습니다 — 연결이 끊겼거나 서버가 답하지 않습니다. 다시 쳐 주세요', { n: term.n + 1, count }), 'error', 6000);
 }
 
 /** 셸을 띄운다 (끝난 셸이면 새로). 이미 돌고 있는 셸이 서버에 있으면 그것에 붙고, 남은 출력부터 다시 보인다 */
@@ -428,7 +467,7 @@ export async function restartTerminal(tab = S.tab) {
   term.xterm.reset();
   term.stuck = [];
   await start(term);
-  term.xterm.focus();
+  focusInput(term);
 }
 
 /**
@@ -519,6 +558,7 @@ function renderHead() {
   title.title = tab ? tab.root : '';
   if (tab) markPanes(tab);
   showStuck();
+  applyComposer();   // 받을 터미널의 번호, 탭이 바뀌면 그 탭의 쓰다 만 글 (D239)
 }
 
 /** 선택된 탭의 고른 셸에 멈춘 프로그램이 있으면 머리줄 아래 띠와 다시 시작 버튼 강조 */
@@ -733,7 +773,7 @@ async function showCurrent({ focus = false } = {}) {
   }
   const term = tab.term;
   if (term.starting) await term.starting;
-  if (focus && tab === S.tab) term.xterm.focus();
+  if (focus && tab === S.tab) focusInput(term);
 }
 
 /** 탭의 터미널 하나를 고른다 (머리줄의 터미널 탭·쌓은 칸의 머리줄, 터미널 모음 칸의 번호) */
@@ -747,7 +787,7 @@ export function selectTerminal(tab, term) {
   if (tab === S.tab && open) {
     fitNow(term);
     if (!term.alive && !term.id) start(term);
-    term.xterm.focus();
+    focusInput(term);   // 입력창이 보이면 입력창으로 — 받을 곳이 이 터미널이 된다 (D239)
   }
 }
 
@@ -776,7 +816,7 @@ export async function newTerminal(tab = S.tab) {
   const term = create(tab, n);
   selectTerminal(tab, term);
   await start(term);
-  if (tab === S.tab && !gathered()) term.xterm.focus();
+  if (tab === S.tab && !gathered()) focusInput(term);
   return term;
 }
 
@@ -853,6 +893,7 @@ export function hopTerminals(tab = S.tab) {
 /** 초점이 있는 터미널 — 그 칸 안 (머리줄 포함). 없으면 null */
 export function focusedTerminal(tab = S.tab) {
   const el = document.activeElement;
+  if (el && el.id === 'lec-term-input') return composeTarget(tab);   // 입력창 — 받을 터미널 (F6 이 그 다음으로, D239)
   return termsOf(tab).find((x) => x.pane?.contains(el) || x.box?.contains(el)) || null;
 }
 
@@ -975,11 +1016,277 @@ export async function pasteToTerminal(text, { stay = false, n = null, back = nul
     return;   // 화면 라이브러리를 읽지 못함 (showCurrent 가 알렸다)
   }
   if (term !== tab.term) selectTerminal(tab, term);   // 넣는 터미널을 보인다 (셸이 없으면 띄운다)
+  if (composerShown()) {   // 입력창이 보이면 그 커서 자리로 — 고쳐서 Enter 로 보낸다 (D239)
+    putInComposer(term, text, { stay, back });
+    return;
+  }
   if (!(await pasteInto(term, text))) return;
   flash(term);
   if (stay) (back?.isConnected ? back : S.pane?.scroller)?.focus({ preventScroll: true });
   // 넣었다는 것을 알린다 — 메뉴의 복사(줄)와 헷갈리지 않게, 어느 탭의 몇 번 터미널인지도
   toast(t("'{name}' 탭의 {n}번 터미널에 넣었습니다 — Enter 는 누르지 않았습니다", { name: tab.name, n: term.n + 1 }));
+}
+
+// ---- 입력창 (D239) -------------------------------------------------------------------
+// 터미널 아래에 붙은 글 칸 하나(#lec-term-compose). 글을 다 쓰고 고친 뒤 Enter 로 받는 터미널(탭의 고른 터미널 — D194)에 한 번에 넣는다.
+// 원격(Cloudflare 너머)에서는 키마다 요청이 오가 친 글이 늦게 보이고 끊기면 사라졌다. 오래 쓴 터미널에서는 한글 조합이 흐트러지기도 한다.
+// 입력창에서 쓰는 동안은 브라우저의 글 칸이라 기다림이 없고, 셸로는 보낼 때 한 번 가고, 실패하면 글이 칸에 남는다.
+// 설정 terminal_composer: auto(원격 모드면 켬, 창이면 끔 — 사용자 결정) | on | off. 머리줄의 버튼도 같은 설정을 바꾼다.
+// - 글은 붙여 넣기와 같은 길(pasteText — D138: 붙여넣기 모드면 표시 + LF, 셸 프롬프트의 여러 줄은 묻는다), Enter 는 글이 서버에 닿은 뒤 따로.
+// - 칸에 글이 있으면 키는 칸 것이다 (Shift+화살표·Home·Ctrl+Z…). 빈 칸의 Enter·↑·↓·Tab·Shift+Tab 과 Esc(늘)는 그 키를 터미널로 —
+//   선택 창, 중단, 셸 기록, Claude Code 의 모드. Ctrl+C 는 고른 글이 없으면 셸로 (터미널 안의 keyFor 와 같은 규칙).
+// - 넣기(Shift+→·Shift+숫자·▣ 터미널·요청 글)는 입력창이 보이면 그 커서 자리로 (사용자 결정) — 고쳐서 Enter 로 보낸다.
+// - 쓰다 만 글은 프로젝트마다 남는다 (localStorage — 탭을 바꾸거나 다시 불러와도). 보낸 글은 Ctrl+↑·↓ 로 다시 (이 화면에서만).
+
+const ENTER_GAP = 60;      // 글이 서버에 닿은 뒤 Enter 를 보내기까지 (ms) — 붙여 넣은 글과 같은 읽기에 섞이지 않게
+const HISTORY_MAX = 50;
+const DRAFT_KEY = 'lectern.compose:';
+const sentTexts = [];      // 입력창에서 보낸 글 (최근 것이 끝)
+let recallAt = -1;         // Ctrl+↑ 로 거슬러 보는 자리 (-1: 쓰던 글)
+let recallDraft = '';
+let draftTab = null;       // 입력창의 글이 어느 탭의 것인지
+let draftTimer = 0;
+
+const composeSetting = () => (['on', 'off'].includes(S.config.terminal_composer) ? S.config.terminal_composer : 'auto');
+/** 입력창을 쓰는지 — 설정과 모드 (원격에서 터미널을 끈 경우와 독립창은 쓰지 않는다) */
+export const composerOn = () => !solo && !(remoteMode() && !S.remote?.terminal)
+  && (composeSetting() === 'on' || (composeSetting() === 'auto' && remoteMode()));
+const input = () => $('#lec-term-input');
+/** 입력창이 지금 보이는지 — 패널이 열려 있고 셸을 띄우는 프로젝트이고 모음이 화면을 가져가지 않았을 때 */
+const composerShown = () => composerOn() && open && !!S.tab && !S.tab.readonly && !gathered();
+/** 받을 터미널: 탭의 고른 터미널 (D194) */
+const composeTarget = (tab = S.tab) => (termsOf(tab).includes(tab?.term) ? tab.term : termsOf(tab)[0] || null);
+
+/** 그 터미널에 입력이 가게 — 입력창이 보이면 입력창(받을 곳은 그 터미널), 아니면 그 화면 */
+function focusInput(term) {
+  if (!term) return;
+  if (composerShown() && term.tab === S.tab) input().focus({ preventScroll: true });
+  else term.xterm.focus();
+}
+
+/** 입력창을 보이거나 감추고, 받을 터미널의 번호·머리줄 버튼·그 탭의 쓰다 만 글을 맞춘다 */
+function applyComposer() {
+  const on = composerOn();
+  const btn = $('#lec-term-compose-btn');
+  btn.hidden = solo || (remoteMode() && !S.remote?.terminal);
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on ? t('입력창 끄기 — 터미널에 바로 칩니다') : t('입력창 켜기 — 글을 다 쓰고 고친 뒤 한 번에 터미널로');
+  const box = $('#lec-term-compose');
+  box.hidden = !(on && S.tab && !S.tab.readonly);
+  loadDraft(on ? S.tab : null);
+  const term = composeTarget();
+  const to = $('#lec-term-compose-to');
+  to.textContent = term ? `→ ${term.n + 1}` : '→';
+  to.title = term ? t('받을 터미널: {n}번 — 쌓은 칸을 누르거나 F6 으로 바꿉니다', { n: term.n + 1 }) : t('받을 터미널 — 쌓은 칸을 누르거나 F6 으로 바꿉니다');
+  if (!box.hidden) autosize();
+}
+
+/** 쓰는 만큼 높이를 늘린다 (CSS 의 max-height — 여섯 줄까지, 그 뒤는 칸 안 스크롤) */
+function autosize() {
+  const el = input();
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 2}px`;   // 위아래 테두리
+  const h = $('#lec-term-compose').offsetHeight;
+  if (h) document.documentElement.style.setProperty('--compose-h', `${h}px`);   // 알림을 입력창 위로 (app.css)
+}
+
+const draftKey = (tab) => DRAFT_KEY + (tab?.root || '');
+
+function saveDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = 0;
+  if (!draftTab) return;
+  try {
+    const text = input().value;
+    if (text) localStorage.setItem(draftKey(draftTab), text);
+    else localStorage.removeItem(draftKey(draftTab));
+  } catch { /* 저장소를 쓸 수 없는 창 — 메모리에만 */ }
+}
+
+/** 입력창의 글을 그 탭의 것으로 — 다른 탭을 고르면 지금 글을 남기고 그 탭의 쓰다 만 글을 */
+function loadDraft(tab) {
+  if (draftTab === tab) return;
+  if (draftTab) saveDraft();
+  draftTab = tab;
+  let text = '';
+  try {
+    text = tab ? localStorage.getItem(draftKey(tab)) || '' : '';
+  } catch { /* 위와 같다 */ }
+  input().value = text;
+  recallAt = -1;
+}
+
+/** 빈 칸의 키를 그대로 터미널로 — 끝난 셸이면 Enter 로 다시 시작 (터미널 화면과 같다) */
+function passKey(data) {
+  const term = composeTarget();
+  if (!term) return;
+  if (term.alive) send(term, data);
+  else if (!term.starting && data === '\r') start(term);
+}
+
+/** 화살표 키: 프로그램이 커서 키 모드(DECCKM)를 켰으면 ESC O, 아니면 ESC [ — xterm 이 보내는 것과 같게 */
+const arrowKey = (term, d) => (term?.xterm.modes.applicationCursorKeysMode ? `\x1bO${d}` : `\x1b[${d}`);
+
+/**
+ * 입력창의 글을 받을 터미널에 넣는다. enter: 넣은 뒤 Enter 도 (보내기). 칸은 바로 비우고, 보내지 못하면 글을 되돌린다
+ * (그사이 친 글은 뒤에 남긴다)
+ */
+async function submit(enter) {
+  const el = input();
+  const raw = el.value;
+  const term = composeTarget();
+  if (!raw || !term) return;
+  if (term.starting) await term.starting;
+  if (!term.alive) {
+    toast(t('터미널 셸이 끝나 있습니다. 터미널에서 Enter 를 누르면 다시 시작합니다'), 'error');
+    return;
+  }
+  const text = plainText(raw);
+  const lines = text.split('\n').length;
+  if (lines > 1 && !term.xterm.modes.bracketedPasteMode
+    && !window.confirm(t('{n}줄을 터미널에 붙여 넣습니다. 셸 프롬프트에서는 줄마다 명령으로 실행될 수 있습니다. 붙여 넣을까요?', { n: lines }))) {
+    el.focus();
+    return;
+  }
+  el.value = '';
+  autosize();
+  recallAt = -1;
+  if (sentTexts.at(-1) !== raw) sentTexts.push(raw);
+  if (sentTexts.length > HISTORY_MAX) sentTexts.shift();
+  const box = $('#lec-term-compose');
+  box.classList.remove('failed');
+  term.composing = true;
+  let ok;
+  try {
+    ok = await pasteText(term, text);
+    if (ok && enter) {
+      await sleep(ENTER_GAP);
+      ok = term.alive && await send(term, '\r');
+    }
+  } finally {
+    term.composing = false;
+  }
+  if (ok) {
+    flash(term);
+    saveDraft();
+    return;
+  }
+  el.value = el.value ? `${raw}\n${el.value}` : raw;
+  autosize();
+  saveDraft();
+  box.classList.add('failed');
+  setTimeout(() => box.classList.remove('failed'), 4000);
+  toast(t('{n}번 터미널에 보내지 못했습니다 — 글은 입력창에 남겨 두었습니다. 연결을 확인하고 다시 보내세요', { n: term.n + 1 }), 'error', 6000);
+}
+
+/** Ctrl+↑(dir 1)·Ctrl+↓(-1): 입력창에서 보낸 글을 거슬러 본다. 맨 아래로 오면 쓰던 글 */
+function recall(dir) {
+  if (!sentTexts.length) return;
+  const el = input();
+  if (recallAt === -1) recallDraft = el.value;
+  const at = Math.max(-1, Math.min(sentTexts.length - 1, recallAt + dir));
+  if (at === recallAt) return;
+  recallAt = at;
+  el.value = at === -1 ? recallDraft : sentTexts[sentTexts.length - 1 - at];
+  el.setSelectionRange(el.value.length, el.value.length);
+  autosize();
+}
+
+function onComposeKey(e) {
+  if (e.isComposing || e.keyCode === 229) return;   // 한글 조합 중 — 조합만 끝낸다 (Enter 로 보내지 않는다)
+  const el = e.currentTarget;
+  const mod = e.ctrlKey || e.metaKey;
+  const plain = !mod && !e.altKey && !e.shiftKey;
+  const empty = !el.value;
+  const take = () => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  if (e.key === 'Enter' && !e.altKey) {
+    if (e.shiftKey && !mod) return;   // 새 줄 (글 칸 그대로 — D164 의 Shift+Enter)
+    take();
+    if (mod && !e.shiftKey) {   // Ctrl+Enter: Enter 없이 넣기 — 터미널에서 이어 친다 (Tab 완성·@ 파일 찾기·/ 명령)
+      if (!empty) submit(false);
+    } else if (!mod) {
+      if (empty) passKey('\r');
+      else submit(true);
+    }
+    return;
+  }
+  if (e.key === 'Escape' && plain) {   // 늘 터미널로 (Claude Code 의 중단) — 칸의 글은 그대로
+    take();
+    passKey('\x1b');
+    return;
+  }
+  if (empty && plain && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {   // 선택 창·셸 기록
+    take();
+    passKey(arrowKey(composeTarget(), e.key === 'ArrowUp' ? 'A' : 'B'));
+    return;
+  }
+  if (e.key === 'Tab' && !mod && !e.altKey) {   // 빈 칸이면 터미널로 (Shift+Tab: Claude Code 의 모드), 글이 있으면 칸을 떠나지 않는다
+    take();
+    if (empty) passKey(e.shiftKey ? '\x1b[Z' : '\t');
+    return;
+  }
+  if (mod && !e.altKey && !e.shiftKey && e.code === 'KeyC' && el.selectionStart === el.selectionEnd) {   // 고른 글이 없으면 셸로 (중단)
+    take();
+    passKey('\x03');
+    return;
+  }
+  if (mod && !e.altKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    take();
+    recall(e.key === 'ArrowUp' ? 1 : -1);
+  }
+}
+
+/**
+ * 넣기(Shift+→·▣ 터미널·요청 글 등)를 입력창의 커서 자리에 — 앞 글과 붙지 않게 사이를 띄운다 (여러 줄 글이면 줄을 바꿔).
+ * stay 면 초점은 문서(또는 back)에 둔다
+ */
+function putInComposer(term, text, { stay = false, back = null } = {}) {
+  const el = input();
+  const at = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? at;
+  const before = el.value.slice(0, at);
+  const gap = before && !/\s$/.test(before) ? (text.includes('\n') ? '\n' : ' ') : '';
+  el.setRangeText(gap + text, at, end, 'end');
+  recallAt = -1;
+  autosize();
+  saveDraft();
+  flash(term);
+  if (stay) (back?.isConnected ? back : S.pane?.scroller)?.focus({ preventScroll: true });
+  else el.focus({ preventScroll: true });
+  toast(t("'{name}' 탭의 입력창에 넣었습니다 — 고친 뒤 Enter 로 {n}번 터미널에 보냅니다", { name: term.tab.name, n: term.n + 1 }));
+}
+
+function bindComposer() {
+  const el = input();
+  el.addEventListener('keydown', onComposeKey);
+  el.addEventListener('input', () => {
+    recallAt = -1;
+    $('#lec-term-compose').classList.remove('failed');
+    autosize();
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 400);
+  });
+  el.addEventListener('blur', () => { if (draftTimer) saveDraft(); });
+  $('#lec-term-send').addEventListener('click', () => {
+    if (el.value) submit(true);
+    else passKey('\r');
+    el.focus({ preventScroll: true });
+  });
+  $('#lec-term-compose-to').addEventListener('click', () => el.focus());
+  // 머리줄 버튼: 지금과 반대로 (자동이었으면 이제 켬·끔으로 고정 — 설정 창에서 자동으로 되돌린다)
+  $('#lec-term-compose-btn').addEventListener('click', () => {
+    saveConfig({ terminal_composer: composerOn() ? 'off' : 'on' });   // S.config 는 바로 바뀐다 — 저장은 뒤에서
+    applyComposer();
+    focusInput(composeTarget());
+  });
+  on('term-composer', () => {   // 설정 창
+    applyComposer();
+    if (document.activeElement === el && !composerShown()) composeTarget()?.xterm.focus();
+  });
+  window.addEventListener('pagehide', saveDraft);
 }
 
 // ---- 터미널 모음(gather.js)이 쓰는 것 ----------------------------------------------------
@@ -1157,6 +1464,8 @@ export function initTerminal() {
   on('term-target', (n) => { target = Number.isInteger(n) ? n : null; });   // 메뉴의 숫자+누르기 (ui.js, D137)
   on('terms', () => { if (S.tab && !gathered()) markPanes(S.tab); });   // 셸이 끝나거나 멈춤 — 칸 머리줄
   bindSplits();
+  bindComposer();
   applyColors();
+  applyFont();
   renderHead();
 }

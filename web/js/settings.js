@@ -37,6 +37,7 @@ function fillControls() {
   for (const radio of $$('#lec-settings input[name="theme_groups"]')) radio.checked = radio.value === grouping();
   for (const radio of $$('#lec-settings input[name="language"]')) radio.checked = radio.value === (S.config.language || 'auto');
   for (const radio of $$('#lec-settings input[name="terminal_position"]')) radio.checked = radio.value === (S.config.terminal_position || 'auto');
+  for (const radio of $$('#lec-settings input[name="terminal_composer"]')) radio.checked = radio.value === (['on', 'off'].includes(S.config.terminal_composer) ? S.config.terminal_composer : 'auto');
   for (const radio of $$('#lec-settings input[name="editor_keys"]')) radio.checked = radio.value === (S.config.editor_keys === 'vim' ? 'vim' : 'default');
   for (const radio of $$('#lec-settings input[name="print_font"]')) radio.checked = radio.value === (S.config.print_font === 'sans' ? 'sans' : 'serif');
   for (const radio of $$('#lec-settings input[name="table_align"]')) radio.checked = radio.value === (S.config.table_align === 'report' ? 'report' : 'auto');
@@ -203,6 +204,7 @@ on('config-follow', (keys) => {
   if (keys.has('terminal_follow_style')) emit('term-colors');
   if (keys.has('terminal_font_size')) emit('term-font');
   if (keys.has('terminal_position')) emit('term-place');
+  if (keys.has('terminal_composer')) emit('term-composer');
   if (keys.has('ai_tool')) {
     applyAiNames();
     emit('ai-tool');
@@ -337,6 +339,11 @@ async function onChange(e) {
   if (e.target.name === 'terminal_position') {   // 터미널 자리 (D52 — terminal.js)
     await saveConfig({ terminal_position: e.target.value });
     emit('term-place');
+    return;
+  }
+  if (e.target.name === 'terminal_composer') {   // 터미널 입력창 (D239 — terminal.js)
+    await saveConfig({ terminal_composer: e.target.value });
+    emit('term-composer');
     return;
   }
   if (e.target.id === 'lec-termfont') {   // 터미널 글자 크기 (D130 — terminal.js, 열린 터미널에도)

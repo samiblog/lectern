@@ -101,6 +101,7 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'terminal_position': (N_('터미널 자리 — auto(창이 세로로 길면 아래)·side·bottom'), W_TERM),
     'terminal_follow_style': (N_('터미널 색을 문서 스타일에 맞춤 — 끄면 늘 어둡게'), W_TERM),
     'terminal_font_size': (N_('터미널 글자 크기 (px, 10~24)'), W_TERM),
+    'terminal_composer': (N_('터미널 입력창 — auto(원격 모드에서만 켬)·on·off'), W_TERM),
     'csv_stats': (N_('CSV 표 위의 통계 줄'), W_TABLE),
     'table_align': (N_('md 문서 표의 칸 맞춤 — auto(글 왼쪽·숫자 오른쪽)·report(보고서식 — 머리행·짧은 열 가운데)'), W_VIEW),
     'projects': (N_('프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함 (스무 프로젝트까지)'), W_RECORD),

@@ -67,7 +67,8 @@ try:
         check('Ctrl+Shift+Tab — 앞 탭', on_tab() == '고르기·복사', on_tab())
         check('— 뒤의 문서 탭은 그대로', page.locator('#lec-keys:not([hidden])').count() == 1)
         page.locator('#lec-keys-tabs button', has_text='터미널').click()
-        check('터미널 탭 — 터미널과 터미널로 보내기', page.locator('#lec-keys-list .keys-group:visible h3').all_inner_texts() == ['터미널', '터미널로 보내기'])
+        groups = page.locator('#lec-keys-list .keys-group:visible h3').all_inner_texts()
+        check('터미널 탭 — 터미널·터미널 입력창·터미널로 보내기', groups == ['터미널', '터미널 입력창', '터미널로 보내기'], groups)
         page.locator('#lec-keys-tabs button', has_text='vi 키').click()
         check('vi 키 탭', 'gg/G' in keys(), keys())
 

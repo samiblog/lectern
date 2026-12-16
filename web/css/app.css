@@ -452,6 +452,27 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
 .term-split { flex: none; height: 5px; margin: -2px 0; position: relative; z-index: 2; cursor: row-resize; background: var(--ui-border); background-clip: content-box; padding: 2px 0; }
 .term-split:hover, .resizing-term .term-split:active { background-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); padding: 0; }
 .term-light #lec-term-body, .term-light .g-body { color-scheme: light; }
+/* 입력창 (D239 — terminal.js): 터미널 아래에 붙은 글 칸. 글을 다 쓰고 고친 뒤 Enter 로 받는 터미널에 한 번에 — 쓰는 만큼 여섯 줄까지 늘어난다 */
+#lec-term-compose {
+  display: flex; align-items: flex-end; gap: 6px; flex: none; padding: 5px 4px 5px 8px;
+  border-top: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-fg);
+}
+#lec-term-compose[hidden] { display: none; }
+#lec-term-compose-to {
+  flex: none; align-self: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px; background: var(--ui-accent); color: #fff;
+  font-size: 11.5px; font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; cursor: default; user-select: none;
+}
+:root[data-ui="dark"] #lec-term-compose-to { color: #0f1a26; }
+#lec-term-input {
+  flex: 1; min-width: 0; min-height: 28px; max-height: calc(6 * 1.45em + 10px); box-sizing: border-box; resize: none; overflow-y: auto; margin: 0; padding: 4px 8px;
+  border: 1px solid var(--ui-border); border-radius: 5px; background: var(--term-bg, #1e1f22); color: var(--term-fg, #d4d4d4);
+  font: var(--term-font, 14px)/1.45 "Cascadia Mono", "Cascadia Code", Consolas, D2Coding, "NanumGothicCoding", "Malgun Gothic", monospace;
+}
+#lec-term-input:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+#lec-term-input::placeholder { color: color-mix(in srgb, var(--term-fg, #d4d4d4) 45%, transparent); }
+#lec-term-compose.failed #lec-term-input { border-color: var(--ui-danger); box-shadow: 0 0 0 1px var(--ui-danger); }
+#lec-term-send { align-self: flex-end; }
+#lec-term-compose-btn[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-active-bg); }
 /* 아래에 둔 터미널 (D52): #lec-main 을 격자로 — 위에 문서·목차, 그 아래 경계와 터미널이 사이드바를 뺀 전체 폭 */
 .term-on.term-bottom #lec-main {
   display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto;
@@ -1603,6 +1624,8 @@ small.fpick-tag { flex: none; padding: 0 6px; border-radius: 4px; background: va
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 #lec-toast.error { background: var(--ui-danger); color: #fff; white-space: normal; }
+/* 터미널 입력창(D239)이 보이면 알림은 그 위로 — 화면 맨 아래의 입력창을 가리지 않게 (높이는 terminal.js 의 autosize 가 준다) */
+body:has(#lec-term:not([hidden]) #lec-term-compose:not([hidden])) #lec-toast { bottom: calc(52px + var(--compose-h, 46px)); }
 
 /* ---- 사용설명서 (help.js) — 사이드바와 문서 화면 위를 덮는다 (터미널 모음 위). 본문은 문서 스타일(.md-body) ---- */
 #lec-help { position: absolute; inset: 0; z-index: 31; display: flex; background: var(--ui-bg); }

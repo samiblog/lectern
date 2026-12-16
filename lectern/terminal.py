@@ -88,17 +88,24 @@ def shell_label(exe: str) -> str:
 # 그대로 보낸다 (표기를 모르면 글자로 찍힌다).
 WIN32_INPUT_ASK = '\x1b[?9001h'
 _CTRL_J = '\x1b[74;36;10;1;8;1_\x1b[74;36;10;0;8;1_'   # J 키(가상 키 74·스캔 36) + 왼쪽 Ctrl(8), 글자 LF(10) — 누름과 뗌
+# Esc 키 하나 (가상 키 27·스캔 1, 글자 ESC) — 누름과 뗌. 콘솔은 위의 표기를 한 번 받고 나면 홀로 온 ESC 를 키로 내보내지 않는다
+# (다음 표기의 시작으로 기다린다): 여러 줄 요청 글이나 가운뎃점을 넣은 뒤로는 터미널에서 누른 Esc 가 프로그램(Claude Code 의 중단)에
+# 닿지 않았다 (D239 — 입력창의 시험에서 찾음). 그래서 홀로 온 ESC(쓰는 글의 끝이거나 ESC 가 이어 옴)는 늘 이 표기로
+_ESC_KEY = '\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_'
 
 
 def console_keys(text: str) -> str:
-    """콘솔에 쓸 글: 줄바꿈(LF)과, ASCII 가 아니면서 글자(Letter)가 아닌 것을 win32-input-mode 의 키로. 나머지는 그대로
-    (ASCII 의 ESC 순서 — 화살표·붙여넣기 표시 — 와 한글·한자·영문은 건드리지 않는다. BMP 밖은 그대로)"""
-    if text.isascii() and '\n' not in text:
+    """콘솔에 쓸 글: 줄바꿈(LF)과, ASCII 가 아니면서 글자(Letter)가 아닌 것과 홀로 온 ESC(Esc 키)를 win32-input-mode 의 키로.
+    나머지는 그대로 (ASCII 의 ESC 순서 — 화살표·붙여넣기 표시 — 와 한글·한자·영문은 건드리지 않는다. BMP 밖은 그대로)"""
+    if text.isascii() and '\n' not in text and not text.endswith('\x1b') and '\x1b\x1b' not in text:
         return text
     out = []
-    for ch in text:
+    last = len(text) - 1
+    for i, ch in enumerate(text):
         cp = ord(ch)
-        if ch == '\n':
+        if ch == '\x1b' and (i == last or text[i + 1] == '\x1b'):
+            out.append(_ESC_KEY)
+        elif ch == '\n':
             out.append(_CTRL_J)
         elif 0x7f < cp <= 0xffff and not ch.isalpha() and not 0xd800 <= cp <= 0xdfff:
             out.append(f'\x1b[0;0;{cp};1;0;1_\x1b[0;0;{cp};0;0;1_')

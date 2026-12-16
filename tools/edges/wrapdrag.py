@@ -194,7 +194,9 @@ try:
             page.keyboard.press('Escape')   # 잡아 둔 줄·고른 줄
             page.evaluate('getSelection().removeAllRanges()')
             drag_doc.write_text(DRAG_DOC, encoding='utf-8')
-            until(page, lambda: page.locator('#lec-view p', has_text='문단 B').count() == 1 and page.locator('#lec-view p', has_text='문단 C').count() == 1, 6000)
+            # 화면이 원래 차례로 다시 그려질 때까지 (앞 단계가 B·C 를 옮겼으면 B·C 가 있는 것만으로는 아직 옛 화면이다)
+            shown = "() => [...document.querySelectorAll('#lec-view p')].map((p) => p.textContent.trim()).filter((s) => s.startsWith('문단')).map((s) => s.split(' ')[1]).join('')"
+            until(page, lambda: page.evaluate(shown) == 'ABCDEFG', 6000)
             page.wait_for_timeout(500)
 
         def drag(t1, t2):

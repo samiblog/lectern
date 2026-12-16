@@ -131,6 +131,12 @@ def test_console_keys():
         assert console_keys(ch) == f'\x1b[0;0;{ord(ch)};1;0;1_\x1b[0;0;{ord(ch)};0;0;1_'
     assert console_keys('a\nb') == 'a\x1b[74;36;10;1;8;1_\x1b[74;36;10;0;8;1_b'   # 줄바꿈은 Ctrl+J 키
     assert console_keys('😀') == '😀'   # BMP 밖은 그대로
+    esc = '\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_'   # 홀로 온 ESC 는 Esc 키 (D239 — 표기를 받은 콘솔은 맨 ESC 를 키로 내보내지 않는다)
+    assert console_keys('\x1b') == esc
+    assert console_keys('\x1b\x1b') == esc + esc
+    assert console_keys('ab\x1b') == 'ab' + esc
+    assert console_keys('\x1b\x1b[A') == esc + '\x1b[A'   # 뒤의 화살표 순서는 그대로
+    assert console_keys('\x1bx') == '\x1bx'   # Alt+글자 (ESC 뒤에 글자)는 그대로
 
 
 @windows

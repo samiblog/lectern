@@ -396,6 +396,7 @@ EN: dict[str, str] = {
     '코드 파일을 열 편집기의 전체 경로 — null 이면 VS Code(code)': 'Full path of the editor that opens code files — null for VS Code (code)',
     '터미널 경계·머리줄': 'terminal border and header',
     '터미널 글자 크기 (px, 10~24)': 'Terminal text size (px, 10–24)',
+    '터미널 입력창 — auto(원격 모드에서만 켬)·on·off': 'Terminal input box — auto (on only in remote mode), on or off',
     '터미널 색을 문서 스타일에 맞춤 — 끄면 늘 어둡게': 'Match terminal colours to the document style — when off, always dark',
     '터미널 자리 — auto(창이 세로로 길면 아래)·side·bottom': 'Where the terminal sits — auto (below when the window is tall), side or bottom',
     '터미널에서 쓰는 AI 도구 — claude·codex·antigravity·opencode·any(여럿). 화면의 이름과 요청 글이 따른다': 'AI tool used in the terminal — claude, codex, antigravity, opencode or any (several). Names on screen and requests follow it',

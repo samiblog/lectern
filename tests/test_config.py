@@ -225,6 +225,21 @@ def test_terminal_position_settings(tmp_path):
     assert cfg.get('terminal_height') is None
 
 
+def test_terminal_composer_setting(tmp_path):
+    # 터미널 입력창 (D239): auto(원격 모드면 켬 — 화면이 정한다) | on | off, 화면에서 바꾼다. 원격 모드의 설정 파일은 따로라 섞이지 않는다
+    cfg = Config(tmp_path / 'config.json')
+    assert cfg.get('terminal_composer') == 'auto'
+    cfg.update_client({'terminal_composer': 'on'})
+    assert cfg.get('terminal_composer') == 'on'
+    cfg.update_client({'terminal_composer': True})       # 모르는 값은 받지 않는다
+    cfg.update_client({'terminal_composer': 'always'})
+    assert cfg.get('terminal_composer') == 'on'
+    remote = Config(tmp_path / 'remote' / 'config.json')
+    assert remote.get('terminal_composer') == 'auto'
+    remote.update_client({'terminal_composer': 'off'})
+    assert remote.get('terminal_composer') == 'off' and Config(tmp_path / 'config.json').get('terminal_composer') == 'on'
+
+
 def test_toc_width_setting(tmp_path):
     # 목차 폭 (D47): 경계를 끌면 화면이 저장하고, 두 번 누르면 null(기본 폭). 손으로 틀린 값을 적으면 기본값
     path = tmp_path / 'config.json'
