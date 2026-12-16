@@ -443,6 +443,12 @@
 .md-body mark.pink { background: color-mix(in srgb, var(--md-alert-caution) 22%, transparent); }
 .md-body mark.blue { background: color-mix(in srgb, var(--md-alert-note) 22%, transparent); }
 /* 물음 (D235): 형광펜과 헷갈리지 않게 칠하지 않고 점선 밑줄과 작은 ? — 읽다가 모르는 곳. ? 는 글이 아니라 그림이라 고르기·복사에 들지 않는다 */
+/* 근거 층 (D237 — claims.js): 주장 칸 끝의 근거 상태. 글자 없이 그려 표 복사·선택에 섞이지 않는다 */
+.md-body .lec-claim { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; vertical-align: middle; cursor: pointer; background: var(--md-alert-tip, #3f9a5a); }
+.md-body .lec-claim.cl-none, .md-body .lec-claim.cl-missing { background: var(--md-alert-caution, #d1242f); }
+.md-body .lec-claim.cl-text, .md-body .lec-claim.cl-newer { background: var(--md-alert-warning, #9a6700); }
+.md-body .lec-claim.cl-checked { width: auto; height: auto; padding: 0 4px; border-radius: 6px; font-size: 10px; line-height: 14px; color: #fff; }
+.md-body .lec-claim.cl-checked::before { content: '✓'; }
 .md-body mark.ask { background: none; text-decoration: underline dotted 1.5px; text-decoration-color: var(--md-alert-important); text-underline-offset: 3px; }
 .md-body mark.ask::after { content: '?'; display: inline-block; margin-left: 1px; padding: 0 .3em; font-size: .7em; font-weight: 700; line-height: 1.35; vertical-align: super;
   color: var(--md-bg); background: var(--md-alert-important); border-radius: 1em; user-select: none; }

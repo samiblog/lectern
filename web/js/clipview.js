@@ -75,6 +75,7 @@ const nameOf = (c) => c.label || c.name || t('조각');
 function cardHtml(c) {
   const where = spotText(c);
   return [html`<div class="cb-row"><span class="cb-n"></span><input class="cb-name" type="text" aria-label="${t('조각의 제목')}" spellcheck="false" autocomplete="off">
+    <span class="cb-tags"><select class="cb-type" aria-label="${t('구분 — 사실·해석·가정')}" title="${t('구분 — 사실·해석·가정')}"><option value="">${t('구분')}</option><option value="fact">${t('사실')}</option><option value="interp">${t('해석')}</option><option value="assume">${t('가정')}</option></select><button type="button" class="cb-ok" data-act="ok" aria-pressed="false"></button></span>
     <span class="cb-btns"><button type="button" class="icon-btn small" data-act="up" title="${t('위로 (Alt+↑)')}"><svg><use href="#i-up"/></svg></button><button type="button" class="icon-btn small" data-act="down" title="${t('아래로 (Alt+↓)')}"><svg><use href="#i-down"/></svg></button><button type="button" class="icon-btn small" data-act="del" title="${t('빼기 (Delete)')}"><svg><use href="#i-close"/></svg></button></span></div>`,
   html`<div class="cb-src">${c.path ? html`<button type="button" class="cb-go" title="${t('문서에서 보기 — 그 자리로 갑니다 (Alt+← 로 돌아옵니다)')}">${where}</button>` : html`<span>${t('담은 곳 없음')}</span>`}${c.at ? html`<span class="cb-at">${t('{date} 담음', { date: c.at })}</span>` : ''}<span class="cb-state" hidden></span></div>`,
   html`<div class="pv-body pv-wait"><p class="pv-hold">${nameOf(c)}</p></div>`,
@@ -92,6 +93,13 @@ function fillCard(card, c, i, n) {
     memo.value = c.memo;
     if (card.isConnected) grow(memo);
   }
+  const type = card.querySelector('.cb-type');
+  if (document.activeElement !== type && type.value !== (c.type || '')) type.value = c.type || '';
+  type.classList.toggle('set', !!c.type);
+  const ok = card.querySelector('.cb-ok');
+  ok.setAttribute('aria-pressed', String(!!c.ok));
+  ok.textContent = c.ok ? t('✓ 확인함') : t('확인');
+  ok.title = c.ok ? t('{date} 에 확인함 — 누르면 걷습니다', { date: c.ok }) : t('담은 내용을 원문과 견주어 확인했으면');
   card.querySelector('[data-act="up"]').disabled = i === 0;
   card.querySelector('[data-act="down"]').disabled = i === n - 1;
 }
@@ -337,6 +345,10 @@ function onClick(e) {
   } else if (c && act === 'up') step(pane, c, -1);
   else if (c && act === 'down') step(pane, c, 1);
   else if (c && act === 'del') remove(pane, c);
+  else if (c && act === 'ok') {   // 확인 (D237) — 누를 때마다 켜고 끈다, 확인한 날을 적는다
+    editClip(pane.tab, box, c, { ok: c.ok ? '' : new Date().toLocaleDateString('sv-SE') });
+    fillCard(at.closest('.cb-card'), c, box.items.indexOf(c), box.items.length);
+  }
   else if (c && at.closest('.cb-go') && !repeatClick(e)) go(pane, c, linkHow(e));
 }
 
@@ -364,6 +376,10 @@ function onInput(e) {
     const c = clipAt(pane, at);
     if (!c) return;
     if (at.matches('.cb-name')) editClip(pane.tab, box, c, { title: at.value });
+    else if (at.matches('.cb-type')) {   // 구분 (D237)
+      editClip(pane.tab, box, c, { type: at.value });
+      at.classList.toggle('set', !!at.value);
+    }
     else if (at.matches('.cb-memo')) {
       grow(at);
       editClip(pane.tab, box, c, { memo: at.value });

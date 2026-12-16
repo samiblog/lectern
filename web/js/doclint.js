@@ -11,6 +11,10 @@ import { fencesOf, fenceAt, frontEnd, deckOf, blocksOf, tableIn, itemOf, itemSpa
 import { marklistPlugin } from './marklist.js';
 import { captionsIn, captionAt, refTargets, captionId, CAPTION_WORDS } from './refs.js';
 
+/** 주장-근거 표의 머리행 (D237 — claims.js·lectern/claims.py 와 같은 낱말) */
+const CLAIM_HEAD = /주장|claim/i;   // i18n-ok (원문의 낱말)
+const EVIDENCE_HEAD = /근거|출처|evidence|source/i;   // i18n-ok
+
 /** 강조글의 종류 (doc.js 의 decorateAlerts 와 같게) */
 const KINDS = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'];
 /** 그림 캡션이 붙는 코드 블록 (차트·다이어그램 — D56·D184) */
@@ -373,12 +377,13 @@ export function lintDoc(lines, { slug = (s) => s.toLowerCase().replace(/\s+/g, '
       ? { kind: 'caption-numbers', apply: guarded(c.line, lines[c.line - 1], (l) => orderCaptions(l, word)) }
       : null);
   }
-  // 캡션·'자료:' 줄이 없는 표·그림 — 이 문서가 다른 표·그림에는 쓰는 것만 (쓰지 않는 문서는 그대로)
+  // 캡션·'자료:' 줄이 없는 표·그림 — 이 문서가 다른 표·그림에는 쓰는 것만 (쓰지 않는 문서는 그대로).
+  // 주장-근거 표(D237 — 머리행에 주장 열과 근거 열)는 근거가 칸 안에 있어 '자료:' 줄을 바라지 않는다
   const exhibits = [];
   for (const blk of blocks) {
     const tb = tableIn(lines, blk);
     if (!tb) continue;
-    exhibits.push({ kind: 'table', a: tb.head, b: tb.last, glued: tb.notes });
+    exhibits.push({ kind: 'table', a: tb.head, b: tb.last, glued: tb.notes, claims: CLAIM_HEAD.test(lines[tb.head - 1]) && EVIDENCE_HEAD.test(lines[tb.head - 1]) });
     if (!tb.notes) continue;
     // 표에 붙여 쓴 주·자료 줄 (D227) — Lectern 은 표 아래의 글로 그리지만 다른 Markdown 보기에서는 표의 행이다. 빈 줄로 띄운다
     add(tb.notes, 'B', 'source-glued', {}, { kind: 'unglue', apply: guarded(tb.notes, lines[tb.notes - 1], (l) => unglued(l, tb.notes)) });
@@ -428,9 +433,9 @@ export function lintDoc(lines, { slug = (s) => s.toLowerCase().replace(/\s+/g, '
       }
     }
     const sourced = exhibits.find((e) => e.source);
-    if (sourced && most(exhibits, (e) => e.source)) {
+    if (sourced && most(exhibits.filter((e) => !e.claims), (e) => e.source)) {
       const prefix = /^[\s※*·•\-]*[(\[]?\s*[^:：]*[:：]\s?/.exec(lines[sourced.source - 1])[0].replace(/^\s+/, '');
-      for (const x of list.filter((e) => !e.source)) {
+      for (const x of list.filter((e) => !e.source && !e.claims)) {
         const end = x.caption > x.b ? x.caption : x.b;
         const expect = lines[x.a - 1];
         add(x.a, 'B', 'source-missing', { kind }, {

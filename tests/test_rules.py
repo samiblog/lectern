@@ -96,3 +96,12 @@ def test_every_js_module_is_listed():
     files = {p.stem for p in (ROOT / 'web' / 'js').glob('*.js')}
     assert files - listed == set(), f'docs/MODULES.md 에 없는 모듈: {sorted(files - listed)}'
     assert listed - files == set(), f'docs/MODULES.md 에 남은 모듈: {sorted(listed - files)}'
+
+
+def test_index_ids_are_unique():
+    """앱 화면(index.html)의 id 는 하나씩 — 겹치면 $('#…') 가 앞의 것만 잡아 두 모듈이 한 단추를 다툰다 (확인의 #lec-st-checked 가 슬라이드 점검의 #lec-st-check 와 겹쳤던 일)"""
+    html = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
+    html = re.sub(r'<!--.*?-->', '', html, flags=re.S)
+    ids = re.findall(r'\bid="([^"]+)"', html)
+    twice = sorted({i for i in ids if ids.count(i) > 1})
+    assert not twice, twice

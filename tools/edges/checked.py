@@ -42,7 +42,7 @@ config.mkdir()
 (config / 'config.json').write_text(json.dumps({'language': 'ko', 'toc_visible': False}), encoding='utf-8')
 record = proj / '.lectern' / 'checked.md'
 
-ST = "() => { const b = document.querySelector('#lec-st-check'); return b && !b.hidden ? b.textContent.trim() + '|' + b.dataset.state : null; }"
+ST = "() => { const b = document.querySelector('#lec-st-checked'); return b && !b.hidden ? b.textContent.trim() + '|' + b.dataset.state : null; }"
 MENU = "() => { const m = document.querySelector('#lec-menu'); return m && !m.hidden ? [...m.querySelectorAll('button[data-i], .menu-head')].map((b) => b.textContent.trim()) : null; }"
 FOLLOW = "() => { const b = window.__S?.pane?.scroller?.querySelector(':scope > .rs-bar .rs-follow'); return b ? b.textContent.trim() : null; }"
 
@@ -74,7 +74,7 @@ try:
         open_doc('재고.md')
         check("md 문서면 상태줄에 '확인 전'", until(page, lambda: page.evaluate(ST) == '확인 전|none'), page.evaluate(ST))
         check('보기만 해서는 아무것도 쓰지 않는다', not (proj / '.lectern').exists())
-        items = menu('#lec-st-check')
+        items = menu('#lec-st-checked')
         check('메뉴: 확인 전 · 남은 물음 · 확인함으로', items == ['확인 전', '풀이가 없는 물음 1곳이 남아 있습니다', '확인함으로'], items)
         pick('확인함으로')
         check("누르면 '✓ 확인함'", until(page, lambda: page.evaluate(ST) == '✓ 확인함|ok'), page.evaluate(ST))
@@ -87,7 +87,7 @@ try:
         check('형광펜·물음만 달면 그대로 확인함', page.evaluate(ST) == '✓ 확인함|ok', page.evaluate(ST))
         write(stock, STOCK.replace('줄었다', '크게 줄었다'))
         check("내용이 바뀌면 '확인 뒤 바뀜'", until(page, lambda: page.evaluate(ST) == '확인 뒤 바뀜|changed', 10000), page.evaluate(ST))
-        items = menu('#lec-st-check')
+        items = menu('#lec-st-checked')
         check('메뉴: 다시 확인함으로 · 걷기', items and items[-2:] == ['다시 확인함으로', '확인 표시 걷기'], items)
         pick('다시 확인함으로')
         check('다시 확인 — 그 줄을 새로', until(page, lambda: page.evaluate(ST) == '✓ 확인함|ok') and record.read_text(encoding='utf-8').count('[재고.md]') == 1, record.read_text(encoding='utf-8'))
@@ -104,7 +104,7 @@ try:
         print('[걷기]')
         open_doc('재고.md')
         until(page, lambda: page.evaluate(ST) == '✓ 확인함|ok')
-        menu('#lec-st-check')
+        menu('#lec-st-checked')
         pick('확인 표시 걷기')
         check("걷으면 '확인 전' — 그 줄만 지운다", until(page, lambda: page.evaluate(ST) == '확인 전|none') and '[재고.md]' not in record.read_text(encoding='utf-8')
               and record.read_text(encoding='utf-8').startswith('# 확인한 문서'), record.read_text(encoding='utf-8'))

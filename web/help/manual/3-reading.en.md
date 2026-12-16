@@ -12,6 +12,7 @@
 | Marking places to come back to · notes · collecting pieces | [Highlights, notes and clip](3.5-highlights-notes-clip.en.md) |
 | Marking places you don't understand and asking your AI tool to explain | [Questions and explanations](3.10-questions-and-explanations.en.md) |
 | Marking documents you have read and understood — seeing how far you have followed | [Checked](3.11-checked.en.md) |
+| Seeing whether each claim has evidence · fact · interpretation · assumption on evidence pieces | [Evidence layer](3.12-evidence-layer.en.md) |
 | Viewing code · CSV · Excel, tables as charts | [Code and data files](3.6-code-and-data-files.en.md) |
 | The project's tables · images · to-dos · links in one place | [Elements](3.7-elements.en.md) |
 | View PDFs page by page, find in them and clip | [Viewing PDFs](3.8-pdf.en.md) |

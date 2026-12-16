@@ -20,7 +20,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, activity, aistatus, checked, clips, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
@@ -484,6 +484,24 @@ def create_app(state: AppState) -> Flask:
         """확인 기록 (D236 — .lectern/checked.md, 없으면 만들지 않고 빈 목록). 적힌 문서만 다시 읽어 지문을 맞춘다:
         {path, exists, items:[{path, at, state: ok | changed | missing}]}"""
         return jsonify(checked.state_of(arg_project().root))
+
+    @app.get('/api/claims')
+    def api_claims() -> Any:
+        """?p=&path= — 문서 속 주장-근거 표와 줄마다 근거의 상태 (D237 — 읽기만, lectern/claims.py). 없거나 밖이면 빈 tables"""
+        project = arg_project()
+        rel = request.args.get('path', '')
+        if not rel.lower().endswith('.md') or resolve_inside(project.root, rel) is None:
+            return jsonify(path=rel, error='missing', tables=[])
+        return jsonify(claims.claims_of(project.root, rel))
+
+    @app.get('/api/numcheck')
+    def api_numcheck() -> Any:
+        """?p=&path= — 숫자 대조 (D238 — 읽기만, lectern/numcheck.py): 표 아래 출처 줄의 자료 파일과 표의 숫자. {path, tables, issues:[{line, code, args}]}"""
+        project = arg_project()
+        rel = request.args.get('path', '')
+        if not rel.lower().endswith('.md') or resolve_inside(project.root, rel) is None:
+            return jsonify(path=rel, tables=0, issues=[])
+        return jsonify(numcheck.check_doc(project.root, rel))
 
     @app.post('/api/checked')
     def api_checked_set() -> Any:

@@ -114,6 +114,9 @@ declare global {
     /** md 문서 점검의 결과 (doccheck.js — D190) */
     lint?: { path: string; issues: LintIssue[] } | null;
     lintGen?: number;
+    /** 주장-근거 표의 근거 상태 (claims.js — D237, GET /api/claims 의 답) */
+    claims?: { path: string; mtime: number; tables: { line: number; end: number; claim: number; rows: { line: number; claim: string; kind: string; state: string; links: any[] }[] }[] } | null;
+    claimGen?: number;
   }
 
   /** 프로젝트 탭 (tabs.js 의 makeTab). 뒤쪽은 다른 모듈이 나중에 붙이는 것 */
@@ -229,7 +232,7 @@ declare global {
   /** md 문서 점검의 한 곳 (doclint.js — D190). 문구는 화면(doccheck.js)이 code 로 옮긴다 */
   interface LintIssue {
     line: number;
-    group: 'A' | 'B' | 'C';
+    group: 'A' | 'B' | 'C' | 'D';
     code: string;
     args: Record<string, any>;
     fix?: { kind: string; apply: (lines: string[]) => string[] | null };

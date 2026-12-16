@@ -68,7 +68,8 @@ function decorate(pane) {
   for (const m of marks) {
     const solved = !!solvedLine(path, m.textContent || '', items);
     m.classList.toggle('solved', solved);
-    m.title = solved ? t('물음 — 풀이가 있습니다 (우클릭으로 풀이 보기)') : t('물음 — 우클릭으로 {ai} 에 풀이를 요청합니다', { ai: aiName() });
+    m.title = pane.tab?.readonly ? (solved ? t('물음 — 풀이가 있습니다 (상태줄의 물음에서 풀이)') : t('물음 — 상태줄의 물음에서 {ai} 에 풀이를 요청합니다', { ai: aiName() }))
+      : solved ? t('물음 — 풀이가 있습니다 (우클릭으로 풀이 보기)') : t('물음 — 우클릭으로 {ai} 에 풀이를 요청합니다', { ai: aiName() });
   }
 }
 
@@ -162,7 +163,9 @@ function statusMenu() {
   if (!asks.length || !path) return;
   /** @type {MenuItem[]} */
   const items = [{ header: t('이 문서의 물음') },
-    ...asks.slice(0, 12).map((a) => ({ label: `${a.solved ? '✓' : '?'} ${a.text}`, hint: t('{a}행', { a: a.line }), action: () => emit('open', { type: 'doc', path, line: a.line }) })),
+    ...asks.slice(0, 12).map((a) => ({ label: `${a.solved ? '✓' : '?'} ${a.text}`, hint: t('{a}행', { a: a.line }), action: () => emit('open', { type: 'doc', path, line: a.line }),
+      // 풀린 물음은 곁단추로 풀이의 그 절 — 보기만 하는 프로젝트(예제)는 고른 글의 우클릭 메뉴가 없어 이 길뿐이다
+      ...(a.solved ? { side: { label: t('풀이'), tip: t('{file} 의 그 절', { file: explainPath() }), action: () => openSolution(a.solved) } } : {}) })),
     '-', ...docAskItems(path, asks)];
   const r = $('#lec-st-ask').getBoundingClientRect();
   showMenu(r.left, r.top - 4 - 32 * Math.min(items.length, 14), items);

@@ -2,7 +2,7 @@
 // 물음(D235 — 모르는 곳)의 짝이다: AI 가 넓힌 것 가운데 사람이 따라온 곳. 문서가 바뀌면 '확인 뒤 바뀜' 으로 돌아간다
 // (형광펜·물음 표시와 줄 끝 빈칸은 바뀜으로 보지 않는다).
 //
-// - 상태줄 '확인 전' · '✓ 확인함' · '확인 뒤 바뀜' (#lec-st-check — 고칠 수 있는 프로젝트의 md 문서에서만). 누르면 메뉴 — 확인함으로·걷기.
+// - 상태줄 '확인 전' · '✓ 확인함' · '확인 뒤 바뀜' (#lec-st-checked — 고칠 수 있는 프로젝트의 md 문서에서만). 누르면 메뉴 — 확인함으로·걷기.
 // - 리서치 지도 막대의 '확인 m/n · 물음 k' (research.js 가 followOf 로 — 연결된 md 문서 가운데).
 // - 쓰는 것은 사람이 누를 때만 (원칙 1 의 예외 — POST /api/checked). 읽기는 GET /api/checked (적힌 문서만 다시 읽어 지문을 맞춘다).
 
@@ -89,7 +89,7 @@ function docPath(pane = S.pane) {
 }
 
 function renderStatus() {
-  const btn = $('#lec-st-check');
+  const btn = $('#lec-st-checked');
   if (!btn) return;
   const path = docPath();
   btn.hidden = !path || !checkedOf();
@@ -114,7 +114,7 @@ function statusMenu() {
     items.push({ label: c ? t('다시 확인함으로') : t('확인함으로'), tip: t('읽고 납득했으면 — .lectern/checked.md 에 지금 내용의 지문과 함께 적습니다. 문서가 바뀌면 다시 알립니다'), action: () => setChecked(path, true) });
   }
   if (c) items.push({ label: t('확인 표시 걷기'), tip: t('.lectern/checked.md 에서 이 문서의 줄만 — 문서는 그대로'), action: () => setChecked(path, false) });
-  const r = $('#lec-st-check').getBoundingClientRect();
+  const r = $('#lec-st-checked').getBoundingClientRect();
   showMenu(r.left, r.top - 4 - 32 * items.length, items);
 }
 
@@ -127,5 +127,5 @@ export function initChecked() {
   on('explain', renderStatus);
   on('view', renderStatus);
   on('pane', renderStatus);
-  $('#lec-st-check')?.addEventListener('click', statusMenu);
+  $('#lec-st-checked')?.addEventListener('click', statusMenu);
 }

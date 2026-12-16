@@ -6,7 +6,8 @@
 //
 //   질문이나 설명
 //
-//   <!-- lectern-clip id=c1 path=docs%2Fa.md line=12 end=20 kind=table name=… label=… at=2026-11-25 -->
+//   <!-- lectern-clip id=c1 path=docs%2Fa.md line=12 end=20 kind=table name=… label=… at=2026-11-25 type=fact ok=2026-12-16 -->
+//   (type: 사실 fact · 해석 interp · 가정 assume, ok: 사람이 확인한 날 — D237, 없으면 적지 않는다)
 //   ## 조각 제목           ← 사용자가 달았을 때만
 //   메모
 //   <!-- lectern-clip-text -->
@@ -24,7 +25,10 @@ const TEXT = '<!-- lectern-clip-text -->';
 const NOTES = '<!-- lectern-clip-notes -->';
 const END = '<!-- /lectern-clip -->';
 const MARK = /^(\s*<!-- )(\\*)(\/?lectern-clip)/;
-const KNOWN = ['id', 'path', 'line', 'end', 'kind', 'name', 'label', 'at', 'plain'];
+const KNOWN = ['id', 'path', 'line', 'end', 'kind', 'name', 'label', 'at', 'plain', 'type', 'ok'];
+/** 조각의 구분 (D237 — VISION '사실, 해석, 가정을 구분해 표기한다') */
+export const CLIP_TYPES = ['fact', 'interp', 'assume'];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 let seq = 0;
 
@@ -81,7 +85,8 @@ function makeClip(meta, head, text, notes) {
   const extra = Object.fromEntries(Object.entries(meta).filter(([k]) => !KNOWN.includes(k)));
   return {
     id: meta.id || '', path: safePath(meta.path), lines: line > 0 ? [line, Math.max(line, end)] : null, kind: meta.kind || 'block', name: meta.name || '', label: meta.label || '',
-    text: unescapeLines(text), notes: unescapeLines(notes), plain: meta.plain === '1', at: /^\d{4}-\d{2}-\d{2}$/.test(meta.at || '') ? meta.at : '', title, memo: unescapeLines(trimmed(rest)), extra,
+    text: unescapeLines(text), notes: unescapeLines(notes), plain: meta.plain === '1', at: DAY.test(meta.at || '') ? meta.at : '', title, memo: unescapeLines(trimmed(rest)), extra,
+    ...(CLIP_TYPES.includes(meta.type) ? { type: meta.type } : {}), ...(DAY.test(meta.ok || '') ? { ok: meta.ok } : {}),   // 구분·확인 (D237) — 있을 때만
   };
 }
 
@@ -145,7 +150,8 @@ export function writeBox({ title, note, items, research = '' }) {
   const out = [research ? `${HEADER}\n<!-- lectern-research path=${encode(research)} -->` : HEADER, `# ${String(title || '').replace(/\s+/g, ' ').trim()}`.trim()];
   if (note?.trim()) out.push(escapeLines(note.trim()));
   for (const c of items) {
-    const meta = { id: c.id, path: c.path, line: c.lines?.[0] || '', end: c.lines?.[1] || '', kind: c.kind, name: c.name, label: c.label, at: c.at, plain: c.plain ? '1' : '', ...c.extra };
+    const meta = { id: c.id, path: c.path, line: c.lines?.[0] || '', end: c.lines?.[1] || '', kind: c.kind, name: c.name, label: c.label, at: c.at, plain: c.plain ? '1' : '',
+      type: CLIP_TYPES.includes(c.type) ? c.type : '', ok: DAY.test(c.ok || '') ? c.ok : '', ...c.extra };
     const fields = Object.entries(meta).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encode(v)}`);
     const rows = [`<!-- lectern-clip ${fields.join(' ')} -->`];
     const name = String(c.title || '').replace(/\s+/g, ' ').trim();

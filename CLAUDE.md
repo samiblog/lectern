@@ -52,7 +52,7 @@ lectern/
   changes.py            ChangeLog(변경 순번 기록) + Watcher(watchdog / 폴링 대체)
   config.py             config.json 읽기·쓰기, 프런트에서 바꿀 수 있는 키 제한
   search.py             전체 본문 검색 — 문서·코드 (/api/search)
-  marks.py              문서 속 형광펜과 열린 할 일 (/api/marks, D143 — 사이드바 '문서'의 하위 묶음. 읽기만)
+  marks.py              문서 속 형광펜과 열린 할 일, 물음과 풀이 문서 (/api/marks·/api/explain, D143·D235 — 사이드바 '작업'의 하위 묶음. 읽기만)
   trash.py              문서 삭제 — 파일 하나를 휴지통으로 (D104, 되살릴 수 없게 지우는 길은 없다)
   fileclip.py           '폴더' 묶음의 복사·붙여 넣기 — Windows 클립보드의 파일 목록(CF_HDROP)과 SHFileOperationW (D203 — 덮어쓰지 않음, 옮기기 없음)
   sheet.py              엑셀 보기 — xlsx·xlsm 의 시트 목록과 값을 zipfile·ElementTree 로 (/api/sheet, D77 — 보기만)
@@ -61,6 +61,9 @@ lectern/
   clips.py              근거함 — .lectern/clips/ 에 근거함마다 md 하나 (/api/clips, D197)
   activity.py           한 일 — 연 프로젝트의 파일 날짜와 Claude Code 의 요청·대화 기록에서 날마다 한 일 (/api/activity, D218 — 읽기만, 쓰는 것 없음)
   research.py           리서치 지도 — 머리 설정 lectern: research 인 문서의 질문·연결·빈 곳 (/api/research, D219 — 읽기만. 리서치는 문서를 소유하지 않고 링크로 가리킨다, 종합은 Claude)
+  checked.py            확인 — .lectern/checked.md 하나에 읽고 확인한 문서마다 한 줄과 내용 지문 (/api/checked, D236 — 사람이 누를 때만 쓴다)
+  claims.py             근거 층 — 주장-근거 표의 줄마다 근거의 상태 (/api/claims, D237 — 읽기만)
+  numcheck.py           숫자 대조 — 표 아래 '자료:' 줄의 csv·엑셀과 표의 숫자 (/api/numcheck, D238 — 읽기만)
   aistatus.py           AI 설정의 지금 상태 — 개인 폴더·열린 프로젝트의 정해진 파일만 읽기만 (/api/ai-status, D159 — 스킬·규칙·출력 스타일·outputStyle 값)
   rawfiles.py           설정 원문 보기 — Lectern 설정과 AI 도구에 건네는 것을 원문 그대로, 열쇠마다의 설명 줄을 끼워 (/api/raw, D160 — 읽기만)
   mdstyles.py           md 문서의 내 스타일 — 설정 폴더 md-styles (/api/md-styles, D103)

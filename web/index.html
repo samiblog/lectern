@@ -51,7 +51,7 @@
     <symbol id="i-export" viewBox="0 0 20 20"><path d="M10 12.5V3M6.5 6.5 10 3l3.5 3.5M3.5 11.5v4a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/></symbol>
     <symbol id="i-research" viewBox="0 0 20 20"><path d="m3 5.5 4.5-2 5 2 4.5-2v11l-4.5 2-5-2-4.5 2zM7.5 3.5v11M12.5 5.5v11"/></symbol>
     <symbol id="i-activity" viewBox="0 0 20 20"><path d="M3.9 11.5A6.3 6.3 0 1 0 5.6 5.5M3.5 3.5v3h3M10 6.5V10l2.5 1.5"/></symbol>
-    <symbol id="i-expand" viewBox="0 0 20 20"><path d="m6.5 7.5 3.5-3.5 3.5 3.5M6.5 12.5l3.5 3.5 3.5-3.5"/></symbol>
+    <symbol id="i-expand-all" viewBox="0 0 20 20"><path d="m6.5 7.5 3.5-3.5 3.5 3.5M6.5 12.5l3.5 3.5 3.5-3.5"/></symbol>
     <symbol id="i-up" viewBox="0 0 20 20"><path d="m5.5 12 4.5-4.5 4.5 4.5"/></symbol>
     <symbol id="i-down" viewBox="0 0 20 20"><path d="m5.5 8 4.5 4.5L14.5 8"/></symbol>
     <symbol id="i-minus" viewBox="0 0 20 20"><path d="M5 10h10"/></symbol>
@@ -180,7 +180,7 @@
         <input id="lec-filter" type="search" placeholder="이름·제목으로 거르기" spellcheck="false" autocomplete="off">
         <button id="lec-btn-titles" class="icon-btn small toggle" title="파일 이름 대신 문서 제목으로 보기 (끄면 파일 이름, 마우스를 올리면 제목)">제목</button>
         <button id="lec-btn-sort" class="icon-btn small toggle" title="목록의 차례 — 이름순·시간순·형식순 (폴더가 먼저)">차례</button>
-        <button id="lec-btn-expand" class="icon-btn small" title="폴더 모두 펼치기·접기 — 문서·코드·자료·폴더 목록" aria-label="폴더 모두 펼치기·접기 — 문서·코드·자료·폴더 목록"><svg><use href="#i-expand"/></svg></button>
+        <button id="lec-btn-expand" class="icon-btn small" title="폴더 모두 펼치기·접기 — 문서·코드·자료·폴더 목록" aria-label="폴더 모두 펼치기·접기 — 문서·코드·자료·폴더 목록"><svg><use href="#i-expand-all"/></svg></button>
       </div>
       <!-- 문서 트리와 '코드'·'자료'·'폴더' 목록 (others.js, D48·D143·D169): 한 번에 한 묶음만 펼치고 그것이 남은 높이를 모두 갖는다 (머리줄을 누르면 그 묶음으로,
            Ctrl+Shift+E 는 펼친 묶음으로 초점 — 그 안에서 다시 누르면 다음 묶음). '폴더'는 문서·코드·자료를 폴더 구조 그대로 한 트리에.
@@ -379,7 +379,9 @@
     <!-- 물음 (asks.js, D235): 이 문서에서 모르는 곳 — 누르면 AI 도구에 보내기·풀이 보기 -->
     <button id="lec-st-ask" class="st-edit st-ask" hidden><span></span></button>
     <!-- 확인 (checked.js, D236): 읽고 납득한 문서 — 확인 전 · ✓ 확인함 · 확인 뒤 바뀜 -->
-    <button id="lec-st-check" class="st-edit st-checked" hidden><span></span></button>
+    <button id="lec-st-checked" class="st-edit st-checked" hidden><span></span></button>
+    <!-- 근거 층 (claims.js, D237): 주장-근거 표의 주장 가운데 근거가 있는 것 -->
+    <button id="lec-st-claims" class="st-edit st-claims" hidden><span></span></button>
     <span id="lec-st-info"></span>
     <span id="lec-st-vi" class="st-vi" hidden>vi</span>
     <span id="lec-st-here" class="st-here" hidden></span>

@@ -34,6 +34,7 @@ for (const [name, b] of Object.entries({
   '모르는 값': box([clip({ extra: { tag: '가,나', kindof: 'fact' } })]),
   '여럿': box([clip(), clip({ id: 'c2', title: '둘' }), clip({ id: 'c3', memo: '셋' })]),
   '잘린 그림 글자': box([clip({ label: '가\ud83d' })]),
+  '구분·확인 (D237)': box([clip({ type: 'fact', ok: '2026-12-16' }), clip({ id: 'c2', type: 'assume' }), clip({ id: 'c3', ok: '2026-12-01' })]),
 })) {
   const want = JSON.parse(JSON.stringify(b));
   for (const c of want.items) if (/\ud83d$/.test(c.label)) c.label = '가\ufffd';
@@ -41,6 +42,8 @@ for (const [name, b] of Object.entries({
   eq(`${name} (두 번)`, m.writeBox(round(b)), m.writeBox(round(round(b))));
 }
 eq('CRLF 파일', m.parseBox(m.writeBox(box([clip({ memo: '가\n나' })])).replace(/\n/g, '\r\n')), box([clip({ memo: '가\n나' })]));
+eq('모르는 구분·날짜가 아닌 확인은 버린다 (D237)', m.parseBox('<!-- lectern-clip id=a type=guess ok=yes -->\n<!-- lectern-clip-text -->\n글\n<!-- /lectern-clip -->').items.map((c) => [c.type, c.ok, c.extra]), [[undefined, undefined, {}]]);
+eq('구분·확인은 머리 줄에', m.writeBox(box([clip({ type: 'interp', ok: '2026-12-16' })])).includes('at=2026-11-25 type=interp ok=2026-12-16 -->'), true);
 eq('BOM', m.parseBox(`\ufeff${m.writeBox(box([clip()]))}`).title, '구리 전망');
 // 손으로 쓴 파일
 const hand = m.parseBox('# 손으로\n\n설명\n\n<!-- lectern-clip path=a.md line=2 -->\n## 제목\n메모\n<!-- lectern-clip-text -->\n글\n<!-- /lectern-clip -->\n\n사이에 쓴 글\n\n<!-- lectern-clip id=q -->\n끝 표시가 없음\n<!-- lectern-clip-text -->\n열린 글');

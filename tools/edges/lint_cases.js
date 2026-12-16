@@ -100,6 +100,10 @@ eq(fixed(`> ${T('a').trim().replace(/\n/g, '\n> ')}\n> 자료: 통계청\n`, 'so
 eq(at(`${T('a')}\n자료: 통계청\n`, 'source-glued'), [], '빈 줄로 띄운 자료 줄은 그대로');
 eq(at(`${T('a')}| 주: 설명 | 3 |\n`.replace('| a |\n|---|', '| a | b |\n|---|---|'), 'source-glued'), [], '값이 있는 행은 표의 행');
 eq(at(`표 1. a\n\n${T('a')}자료: 통계청\n\n표 2. b\n\n${T('b')}\n자료: 한은\n\n표 3. c\n\n${T('c')}자료: 한은\n`, 'source-missing'), [], '붙여 쓴 자료 줄도 자료 줄로 센다');
+const CLAIMS = '| 주장 | 근거 |\n|---|---|\n| 재고가 줄었다 | [메모](a.md) |\n';
+eq(at(`${CLAIMS}\n${T('a')}\n자료: 통계청\n\n${T('b')}\n자료: 한은\n`, 'source-missing'), [], '주장-근거 표는 자료 줄을 바라지 않는다 (D237 — 근거가 칸 안에)');
+eq(at(`${CLAIMS}\n${T('a')}\n자료: 통계청\n\n${T('b')}\n`, 'source-missing'), [], '— 수를 셀 때도 빼고 본다 (자료 표 둘 가운데 하나만이면 양식이 아니다)');
+eq(at(`${CLAIMS.replace('주장', 'Claim').replace('근거', 'Source')}\n${T('a')}\n자료: 통계청\n\n${T('b')}\n자료: 한은\n\n${T('c')}\n`, 'source-missing'), [17], '— 영어 머리행도, 그 밖의 표는 그대로');
 eq(at(`${T('a')}주: 설명\n`, 'table-cells'), [], '붙여 쓴 주 줄은 칸 수를 보지 않는다');
 eq(at('- a\n- b\n\n- c\n', 'list-loose-mixed'), [1], '일부만 띄운 목록');
 eq(at('- a\n\n- b\n\n- c\n', 'list-loose-mixed'), [], '모두 띄운 목록');

@@ -1835,7 +1835,14 @@ button.primary:hover { filter: brightness(1.08); }
 .rs-q { min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
 .rs-q.none { color: var(--ui-faint); font-weight: 400; }
 .rs-links { font-size: 12.5px; }
-.rs-follow { font-size: 12.5px; }   /* 확인 m/n · 물음 k (D236) */
+.rs-follow { font-size: 12.5px; }
+#lec-status .st-claims.warn { color: var(--ui-fresh); }
+/* 근거함 조각의 구분·확인 (D237) */
+.cb-tags { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.cb-type { height: 22px; padding: 0 4px; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-bg); color: var(--ui-muted); font: inherit; font-size: 11.5px; }
+.cb-type.set { color: var(--ui-fg); }
+.cb-ok { height: 22px; padding: 0 8px; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-bg); color: var(--ui-muted); font: inherit; font-size: 11.5px; cursor: pointer; }
+.cb-ok[aria-pressed="true"] { color: #3f9a5a; border-color: #3f9a5a; font-weight: 600; }   /* 확인 m/n · 물음 k (D236) */
 .rs-ask { height: 26px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .rs-ask:hover { border-color: var(--ui-accent); }
 .rs-gaps { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }

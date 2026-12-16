@@ -1,4 +1,4 @@
-// md 문서 점검 (D190): 상태줄의 '점검 N곳'과 그 목록 — 고르면 그 줄로, 확실한 것은 '고치기'(lineedit.js 의 'lint-fix' — 저장, Ctrl+Z 한 걸음),
+// md 문서 점검 (D190): 상태줄의 '점검 N곳'과 그 목록 (숫자 대조 — D238: 표 아래 '자료:' 줄의 csv·엑셀과 표의 숫자, 서버 lectern/numcheck.py) — 고르면 그 줄로, 확실한 것은 '고치기'(lineedit.js 의 'lint-fix' — 저장, Ctrl+Z 한 걸음),
 // 목록을 터미널에 붙여 넣기(Enter 없이 — D51). 목차에는 점검할 곳이 든 절에 표시한다.
 // 계산은 doclint.js (DOM 없음 — 문구는 code 로 받아 여기서 옮긴다). 문서 속 그림 파일이 없는 것은 여기서 서버에 묻는다 (프로그램 자신의 서버 — 바깥 요청이 아니다).
 // Lectern 슬라이드는 슬라이드 점검(slidetools.js)이 따로 있어 보지 않는다. 설정 doc_check(기본 켬)·doc_check_style(글버릇 — 기본 끔).
@@ -14,11 +14,12 @@ import { lintDoc } from './doclint.js';
 import { slugify } from './markdown.js';
 import { plainText } from './terminal.js';
 import { t } from './i18n.js';
+import { getJSON } from './api.js';
 
 /** 목록에 한 묶음씩 보일 수 — 넘으면 '그 밖에 N곳' (터미널로 보내는 목록에는 모두) */
 const SHOW = 40;
 
-const GROUPS = { A: () => t('깨진 틀'), B: () => t('보고서의 틀'), C: () => t('글버릇') };
+const GROUPS = { A: () => t('깨진 틀'), B: () => t('보고서의 틀'), D: () => t('숫자 대조'), C: () => t('글버릇') };
 const KIND = (k) => (k === 'table' ? t('표') : t('그림'));
 
 /** 점검 한 곳의 한 줄 설명 */
@@ -39,6 +40,9 @@ function message(it) {
     case 'note-unused': return t('주 [^{id}] 의 내용을 본문에서 쓰지 않아 보이지 않습니다', a);
     case 'link-anchor': return t('링크 #{id} 가 가리키는 제목·캡션이 없습니다', a);
     case 'image-missing': return t('그림 파일이 없습니다: {src}', a);
+    case 'num-miss': return t("'{col}' 열의 {value} 가 자료({file})에 없습니다 — 옮겨 적다 틀렸을 수 있습니다", a);
+    case 'num-col': return t("'{col}' 열의 값이 자료({file})에 하나도 없습니다 — 계산한 값이면 계산을 코드로 남기세요", a);
+    case 'num-nofile': return t('자료 파일을 찾지 못해 숫자를 맞춰 보지 못했습니다: {file}', a);
     case 'head-skip': return t('제목 수준을 건너뜁니다 — {a} 다음 {b}', a);
     case 'head-title': return t('제목 1 이 둘 이상입니다 — 문서 제목은 하나로 둡니다');
     case 'head-empty': return t('글이 없는 절입니다');
@@ -116,6 +120,20 @@ async function missingImages(view) {
   return out;
 }
 
+/** 출처 줄이 csv·tsv·엑셀을 가리키는 것 같은 문서 — 서버에 묻기 전에 원문으로 어림 (numcheck.py 의 SOURCE 와 같은 낱말) */
+const NUM_SOURCE = /^[\s※*·•\-]*[(\[]?\s*(?:자료|출처|원자료|원문|주|source|sources|data source|note)\s*[)\]]?\s*[:：].*\.(?:csv|tsv|xlsx|xlsm)\b/i;   // i18n-ok (원문의 낱말)
+
+/** 숫자 대조 (D238) — 표의 숫자가 출처 줄의 자료에 있는지 서버가 맞춘다. 자료를 가리키는 출처 줄이 없으면 묻지 않는다 */
+async function numberIssues(pane) {
+  if (!pane.source.lines.some((l) => NUM_SOURCE.test(l))) return [];
+  try {
+    const r = await getJSON(`/api/numcheck?p=${encodeURIComponent(pane.tab.id)}&path=${encodeURIComponent(pane.view.dataset.docPath)}`);
+    return (r.issues || []).map((it) => ({ ...it, group: 'D' }));
+  } catch {
+    return [];
+  }
+}
+
 /** 화면(pane)을 점검한다 — 그린 뒤에, 그리는 일을 막지 않게. 그사이 다시 그렸으면 앞의 것은 버린다 (칸마다) */
 function check(pane) {
   const mine = (pane.lintGen = (pane.lintGen || 0) + 1);
@@ -133,9 +151,9 @@ function check(pane) {
     const issues = lintDoc(pane.source.lines, { slug: slugify, style: S.config?.doc_check_style === true, emptyOk });
     pane.lint = { path, issues };
     if (pane === S.pane) show();
-    const images = await missingImages(pane.view);
-    if (mine !== gen() || !images.length || pane.lint?.path !== path) return;
-    pane.lint = { path, issues: [...issues, ...images].sort((x, y) => x.line - y.line) };
+    const [images, numbers] = await Promise.all([missingImages(pane.view), numberIssues(pane)]);
+    if (mine !== gen() || !(images.length + numbers.length) || pane.lint?.path !== path) return;
+    pane.lint = { path, issues: [...issues, ...images, ...numbers].sort((x, y) => x.line - y.line) };
     if (pane === S.pane) show();
   });
 }
@@ -196,7 +214,7 @@ export function openDocCheck() {
   }
   /** @type {MenuItem[]} */
   const items = [];
-  for (const g of ['A', 'B', 'C']) {
+  for (const g of ['A', 'B', 'D', 'C']) {
     const part = issues.filter((it) => it.group === g);
     if (!part.length) continue;
     if (items.length) items.push('-');
@@ -226,6 +244,9 @@ export function initDocCheck() {
     else show();
   });
   on('toc-built', () => markToc(issuesNow()));
+  on('touched', (tab) => {   // 자료 파일이 바뀌면 숫자 대조를 다시 (D238)
+    for (const pane of tab?.panes || []) if (docView(pane) && pane.source.lines.some((l) => NUM_SOURCE.test(l))) check(pane);
+  });
   on('doc-check', () => {   // 설정 창 (doc_check·doc_check_style)
     for (const pane of S.panes) check(pane);
   });
