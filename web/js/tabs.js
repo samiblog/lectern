@@ -53,6 +53,7 @@ function makeTab(p) {
   const tab = {
     id: p.id, root: p.root, name: p.name, watch: p.watch, seq: p.seq,
     readonly: !!p.readonly || !!solo?.ref,   // 보기만 (D71 — Lectern 프로그램 폴더 안: 예제 등, D181 — 사용설명서·예제 가이드 창) — 터미널·편집·새 문서·이름 바꾸기 없음
+    viewOnly: !!p.readonly,  // 프로젝트 자체가 보기만 (D71) — 사용설명서 창에서도 메인 창의 터미널로 물을 수 있는지 (askai.js, D241)
     position: p.position,   // 열 때 서버가 알려 준 마지막 문서와 스크롤 위치 (처음 고를 때 쓴다)
     tree: [], files: [], fileMap: new Map(), dirs: new Set(), changed: new Set(), open: new Set(), lastSync: null,
     treeLoaded: false,      // 트리를 받았는지 (project.js)
@@ -86,6 +87,7 @@ function syncTabs(info) {
   S.writingGuide = info.writing_guide || '';
   S.slidesGuide = info.slides_guide || '';
   S.skillsDir = info.skills_dir || '';
+  S.manualDir = info.manual_dir || '';   // 사용설명서 폴더 — 'AI 에게 사용법 묻기' 요청 글 (D241)
   S.writingStyle = info.writing_style || '';
   S.writingStyles = info.writing_styles || [];
   S.styleGuide = info.style_guide || '';

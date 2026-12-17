@@ -1,4 +1,4 @@
-// {cli} 에 Lectern 알려 주기 (D159·D221): 설정 창 'AI 도구' 분류 — AI 도구에 넣어 두는 넷: 문서 규칙(작성 안내 요약), 글쓰기 스타일, 내 문체, PowerPoint·Word 스킬.
+// {cli} 에 Lectern 알려 주기 (D159·D221): 설정 창 'AI 도구' 분류 — AI 도구에 넣어 두는 넷: 문서 규칙(작성 안내 요약), 글쓰기 스타일, 내 문체, Lectern 스킬.
 // 한눈에(넷의 지금 상태)와 모두 맞추기(요청 글 하나), 새 판을 처음 켤 때의 알림(checkAiNotice)도 여기에.
 // 넣을 곳은 사람이 고른다 (설정 ai_scope_guide·ai_scope_skills·ai_style_where — 기본은 개인 폴더, 글쓰기 스타일을 켜는 곳은 그 폴더).
 // 보내기 전에 '바뀌는 파일'(전체 경로와 무엇을 하는지)을 보이고, 같은 것을 요청 글에도 적는다. 지금 상태는 서버가 정해진 파일만 읽어 준다
@@ -16,7 +16,7 @@ let now;
 let asking = 0;
 
 const KEYS = { guide: 'ai_scope_guide', skills: 'ai_scope_skills', wstyle: 'ai_style_where' };
-const SKILLS = ['pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx'];
+const SKILLS = ['pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide'];   // 길잡이 lectern-guide (D241)
 
 /** '이 폴더'로 고를 수 있는지 — 프로젝트가 열려 있고, 보기만 하는 폴더(D71 — 프로그램 폴더 안의 예제)가 아닐 때 */
 export const canFolder = () => !!S.tab && !S.tab.readonly;
@@ -264,15 +264,16 @@ function skillsState(st) {
     for (const v of Object.values(items || {})) if (v in n) n[v] += 1;
     return n;
   };
-  const say = (n) => (n.same === SKILLS.length ? t('셋 모두 같음') : n.missing === SKILLS.length ? t('없음')
+  const say = (n) => (n.same === SKILLS.length ? t('모두 같음') : n.missing === SKILLS.length ? t('없음')
     : [n.same ? t('같음 {n}', { n: n.same }) : '', n.differs ? t('다름 {n}', { n: n.differs }) : '', n.missing ? t('없음 {n}', { n: n.missing }) : ''].filter(Boolean).join(' · '));
   const mine = count(st.skills?.items);
-  let state = mine.differs ? 'old' : mine.same ? 'ok' : 'none';
+  // 몇 개만 있으면 맞출 것 — 새 판에 더해진 스킬(길잡이 — D241)이 새 판의 알림에 잡힌다
+  let state = mine.differs || (mine.same && mine.missing) ? 'old' : mine.same ? 'ok' : 'none';
   const parts = [t('모든 폴더: {v}', { v: say(mine) })];
   const proj = folderOf(st);
   const here = count(proj?.skills?.items);
   if (here.same || here.differs) {   // 그 폴더에 넣은 것이 있을 때만
-    state = worse(state, here.differs ? 'old' : 'ok');
+    state = worse(state, here.differs || here.missing ? 'old' : 'ok');
     parts.push(t('{name} 폴더: {v}', { name: proj.name, v: say(here) }));
   }
   return { state, text: parts.join(' · ') };
@@ -280,7 +281,7 @@ function skillsState(st) {
 
 /** 넣어 두는 넷 — [{key, name, state, text}]. key 는 그 블록의 이름 (lec-<key>-title) */
 export function overview(st = now) {
-  const items = [['aiguide', t('문서 규칙'), guideState], ['wstyle', t('글쓰기 스타일'), styleState], ['voice', t('내 문체'), voiceState], ['skills', t('PowerPoint·Word 스킬'), skillsState]];
+  const items = [['aiguide', t('문서 규칙'), guideState], ['wstyle', t('글쓰기 스타일'), styleState], ['voice', t('내 문체'), voiceState], ['skills', t('Lectern 스킬'), skillsState]];
   return items.map(([key, name, fn]) => (st ? { key, name, ...fn(st) } : { key, name, state: st === undefined ? 'wait' : 'unknown', text: '' }));
 }
 
@@ -354,7 +355,7 @@ export function guidePrompt() {
         ? t('내 개인 규칙 파일 {file} (모든 프로젝트에서 읽힌다 — 이 파일 하나에만 쓰고 ~/.claude/CLAUDE.md 는 고치지 마)', { file: one.rules })
         : t('내 개인 지시 파일 {file} 의 Lectern 절 하나 (모든 프로젝트에서 읽힌다 — 그 절 밖은 고치지 마)', { file: one.rules });
     return t("내 문서는 사람이 {lectern}으로 읽고 그 자리에서 고쳐. 먼저 작성 안내 {guide} 를 읽고, 안내 끝의 요약을 {target} 에 넣어 줘. 쓰기 전에 그 파일이 지금 있는지와 Lectern 요약이 이미 들어 있는지 알려 주고, 넣을 글을 보여 준 뒤 물어봐. 요약 맨 위의 lectern-summary 줄은 그대로 넣고, 그 줄이 없거나 숫자가 작은 예전 요약이 있으면 새 요약으로 바꿔. 프로젝트마다 다른 것(읽는 사람·목적·말투)은 여기에 넣지 마 — 그것은 프로젝트마다 따로 정해.",
-      { lectern: LECTERN(), guide, target });
+      { lectern: LECTERN(), guide, target }) + noSuggest();
   }
   const where = one
     ? t('이 프로젝트의 {file}', { file: one.file })
@@ -367,10 +368,15 @@ export function guidePrompt() {
       ? t('안내 끝의 요약도 이 프로젝트에 맞게 다듬어 함께 넣어.')
       : t('내 개인 폴더의 Lectern 요약({file})이 이미 있으면 형식 규칙은 넣지 말고, 없으면 안내 끝의 요약도 이 프로젝트에 맞게 다듬어 함께 넣어.', { file: one?.rules ?? '~/.claude/rules/lectern.md' });
   return t('이 프로젝트의 문서는 사람이 {lectern}으로 읽고 그 자리에서 고쳐. 먼저 작성 안내 {guide} 를 읽어. {where} 에 이 프로젝트의 글을 누가 읽고 무엇에 쓰는지와 말투를 적어 줘 — 모르면 나에게 물어봐. {rules} 넣을 글을 먼저 보여 준 뒤 물어봐. 앞으로 이 프로젝트의 문서는 그 규칙대로 써.',
-    { lectern: LECTERN(), guide, where, rules });
+    { lectern: LECTERN(), guide, where, rules }) + noSuggest();
 }
 
-/** PowerPoint·Word 스킬 (D98·D146·D159): 넣을 곳에 지금 있는지·같은지 알리고 물은 뒤, 없는 것과 다른 것만 복사 */
+/** 설정 '기능 권하기' 를 껐으면 (D241) — 요약의 그 줄을 빼고, 이미 넣어 둔 요약에 있으면 그 줄을 지우게 */
+const noSuggest = () => (S.config?.ai_suggest === false
+  ? ` ${t("단, 요약의 '기능 권하기' 줄은 빼고 넣어 — 나는 Lectern 기능을 권하는 한 줄을 원하지 않아. 이미 넣어 둔 요약에 그 줄이 있으면 지워도 되는지 물어봐.")}`
+  : '');
+
+/** Lectern 스킬 (D98·D146·D159·D241): 넣을 곳에 지금 있는지·같은지 알리고 물은 뒤, 없는 것과 다른 것만 복사 */
 export function skillsPrompt() {
   const one = aiInfo();
   const all = scope('skills') === 'all';
@@ -378,7 +384,7 @@ export function skillsPrompt() {
     ? (one ? one.skills : t('네 개인 스킬 폴더 (Claude Code 는 ~/.claude/skills, Codex 는 ~/.agents/skills, Antigravity 는 ~/.gemini/config/skills, OpenCode 는 ~/.config/opencode/skills)'))
     : (one ? t('이 프로젝트의 {dir}', { dir: one.projectSkills }) : t('이 프로젝트의 스킬 폴더 (Claude Code 는 .claude/skills, Codex·Antigravity·OpenCode 는 .agents/skills)'));
   const first = !all && claude() ? t(' 개인 스킬 폴더(~/.claude/skills)에 같은 이름이 있으면 그쪽이 먼저 쓰인다는 것도 알려 줘.') : '';
-  return t('Lectern 에 {cli} 스킬 세 개가 들어 있어: {src} 의 pptx-to-lectern, lectern-to-pptx, lectern-to-docx. 먼저 그 폴더의 README.md 를 읽고 무엇을 하는지 짧게 알려 줘. 그다음 {dir} 에 지금 그 스킬이 있는지, 있으면 Lectern 의 것과 같은지 확인해 알려 주고 설치할지 나에게 물어봐. 내가 그렇다고 하면 없는 것과 다른 것만 {dir} 에 복사해 — 같은 것은 그대로 두고, 다른 것을 바꾸기 전에는 다시 물어봐.{first}',
+  return t('Lectern 에 {cli} 스킬 네 개가 들어 있어: {src} 의 pptx-to-lectern, lectern-to-pptx, lectern-to-docx, lectern-guide(Lectern 사용법 길잡이). 먼저 그 폴더의 README.md 를 읽고 무엇을 하는지 짧게 알려 줘. 그다음 {dir} 에 지금 그 스킬이 있는지, 있으면 Lectern 의 것과 같은지 확인해 알려 주고 설치할지 나에게 물어봐. 내가 그렇다고 하면 없는 것과 다른 것만 {dir} 에 복사해 — 같은 것은 그대로 두고, 다른 것을 바꾸기 전에는 다시 물어봐.{first}',
     { cli: aiCli(), src: S.skillsDir, dir, first });
 }
 
@@ -432,7 +438,7 @@ function voiceCheckPrompt() {
  * 넷의 요청 글을 그대로 잇는다 (고른 넣을 곳·도구를 따른다)
  */
 export function allPrompt() {
-  const head = t('{cli} 에 Lectern 을 알려 둔 것을 한 번에 맞추려고 해 — (1) 문서 규칙 (작성 안내 요약) (2) 글쓰기 스타일 (3) PowerPoint·Word 스킬 (4) 내 문체. 먼저 넷의 지금 상태를 확인해 한 표로 알려 줘 — 있는지, Lectern 의 것과 같은지, 예전 판인지. 그다음 없는 것·다른 것·예전 판인 것만 (1) 부터 차례로, 하나씩 넣을 글이나 바뀌는 것을 보여 주고 물은 뒤 해. 같은 것은 그대로 두고, 내가 건너뛰라고 하면 다음으로 넘어가. 하나하나는 아래대로.',
+  const head = t('{cli} 에 Lectern 을 알려 둔 것을 한 번에 맞추려고 해 — (1) 문서 규칙 (작성 안내 요약) (2) 글쓰기 스타일 (3) Lectern 스킬 (4) 내 문체. 먼저 넷의 지금 상태를 확인해 한 표로 알려 줘 — 있는지, Lectern 의 것과 같은지, 예전 판인지. 그다음 없는 것·다른 것·예전 판인 것만 (1) 부터 차례로, 하나씩 넣을 글이나 바뀌는 것을 보여 주고 물은 뒤 해. 같은 것은 그대로 두고, 내가 건너뛰라고 하면 다음으로 넘어가. 하나하나는 아래대로.',
     { cli: aiCli() });
   return [head, `(1) ${guidePrompt()}`, `(2) ${writingStylePrompt()}`, `(3) ${skillsPrompt()}`, `(4) ${voiceCheckPrompt()}`].join(' ');
 }

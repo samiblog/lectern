@@ -55,6 +55,9 @@ _changes = _Changes()
 
 # 앱이 실행 중에 바꾸는 환경 값(osutil 이 넣는 NoDefaultCurrentDirectoryInExePath 등)이 셸로 새지 않게, 처음 값을 쓴다
 _START_ENV = dict(os.environ)
+# 셸에 더해 주는 값 (D241 — app.py 가 시작할 때 채운다): LECTERN_DIR(설명서·예제·스킬이 있는 Lectern 폴더),
+# LECTERN_MODE(app·remote·browser), LECTERN_EXE(빌드본의 실행 파일 — 길잡이 스킬이 --manual 로 설명서를 띄운다)
+EXTRA_ENV: dict[str, str] = {}
 
 
 def default_shell() -> str:
@@ -131,7 +134,7 @@ class Session:
         self.stuck: list[dict[str, Any]] = []   # 시작하다 멈춘 프로그램 [{pid, name}] (D58)
         self._stuck_ver = 0      # stuck 이 바뀔 때마다 늘린다 — 기다리는 read 를 깨운다
         self._cond = threading.Condition()
-        self._pc = PseudoConsole(cmdline, cwd, dict(_START_ENV), cols, rows)
+        self._pc = PseudoConsole(cmdline, cwd, _START_ENV | EXTRA_ENV, cols, rows)
         self._reader = threading.Thread(target=self._read_loop, name=f'lectern-term-read-{self.id}', daemon=True)
         self._reader.start()
         threading.Thread(target=self._watch, name=f'lectern-term-watch-{self.id}', daemon=True).start()

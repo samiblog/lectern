@@ -20,7 +20,7 @@
 | recent.js | 사이드바 '최근 변경' 탭 — '문서'·'코드'·'자료' 버튼, 문서(트리)와 코드·자료(GET /api/others/recent)를 섞어 최근 것부터 (D50) |
 | others.js | 사이드바 파일 탭의 네 묶음 — 위에서부터 '문서'(트리)·'코드'·'자료'·'폴더'(한 번에 하나만 펼침)와 코드·자료·폴더의 탐색기 같은 목록 (GET /api/others 를 화면이 나눔, '폴더'는 문서·파일·코드를 합친 한 트리 — D169). Ctrl+Shift+E 의 `focusFiles`, 다른 탭의 파일 행 동작(`bindFileRows`)·파일 메뉴도 여기 |
 | icons.js | 사이드바 목록의 파일 종류 아이콘 (확장자 → 종류, md·html 은 문서) |
-| terminal.js | 오른쪽 터미널 — xterm.js(처음 열 때 불러옴), 탭마다 터미널 여러 개(`tab.terms`·고른 것 `tab.term` — 머리줄의 터미널 탭·+·×, 5개까지, D69 — 오른쪽에 둘 이상이면 위아래로 쌓은 칸 `term.pane`·경계·`tab.termWeights`, D137), 번호로 보내기(`pasteToTerminal` 의 `n` — Shift+숫자·메뉴의 숫자+누르기), 긴 폴링으로 출력·키 입력 보내기, 패널 열기·닫기·폭, 탭을 닫기 전에 묻기 |
+| terminal.js | 오른쪽 터미널 — xterm.js(처음 열 때 불러옴), 탭마다 터미널 여러 개(`tab.terms`·고른 것 `tab.term` — 머리줄의 터미널 탭·+·×, 5개까지, D69 — 오른쪽에 둘 이상이면 위아래로 쌓은 칸 `term.pane`·경계·`tab.termWeights`, D137), 번호로 보내기(`pasteToTerminal` 의 `n` — Shift+숫자·메뉴의 숫자+누르기), 긴 폴링으로 출력·키 입력 보내기, 패널 열기·닫기·폭, 탭을 닫기 전에 묻기, 사용설명서 링크 `lectern:7.6#절` (D241 — 누르면 'manual-page') |
 | spread.js | 모두 펼치기 (D73) — 문서 탭 줄 오른쪽 끝 ▦, `html.spread-on` 이면 `#lec-main` 이 격자·`#lec-panes` 는 display: contents 라 선택된 탭의 칸(`.sp-cell`)이 그대로 격자의 칸, 자리는 `layoutOf`(터미널은 오른쪽 아래 한 칸 — 오른쪽 패널 `#lec-term` 그대로), 칸 머리(`.sp-head`), 칸을 누르면 `selectDocTab`, 펼치면서 연 터미널만 끝낼 때 감춤 |
 | tabtools.js | 탭 막대의 단추들 (D193) — 개요(프로젝트 개요)·바뀜 N(안 본 바뀐 문서의 수 `tab.changed`, 누르면 이 문서의 다음 바뀐 곳 → 다음 바뀐 문서)·한 일(이 프로젝트의 한 일 탭 — activity.js, D218)·스타일(md 문서 스타일 창)·내보내기(인쇄, PDF·html·Word 로 저장과 슬라이드의 pptx·html 로 전환을 한 메뉴로 — 있던 창을 연다. 따로 있던 [인쇄] 는 걷었다)·AI 요청(요청 글을 'term-paste' 로 터미널에, Enter 없이). 설명 풍선 `#lec-tabtip` — 단추에 이름을 적지 않고 올리면 바로 아래에 (title 을 `data-tip`·`aria-label` 로 옮긴다, 설명을 바꿀 때는 `setTip`). 독립창에는 프로젝트의 셋이 없다 |
 | gather.js | 터미널 모음 — 툴바 버튼, 탭마다 칸 하나의 격자(문서 화면 위를 덮음), 칸으로 각 탭의 고른 터미널 화면을 옮겨 보이고 닫으면 되돌림(터미널이 여럿이면 칸 머리의 번호로 — D69), 칸 크게·이 프로젝트로·다시 시작, '실행 중' 표시 |
@@ -47,7 +47,8 @@
 | charpick.js | 특수 문자 넣기 (D165) — 묶음마다 칸으로 보이고 하나를 고른다 (`pickChar` — 목록은 web/data/chars.json, 맨 위는 최근 넣은 것 `recent_chars`, 이름·초성으로 거르기, ←↑↓→·Enter·Esc). 넣는 것은 부른 쪽 (칸·편집 모드·넣기 창) |
 | html.js | 자동 이스케이프 (D89, DOM 없음) — `html` 태그의 값은 글로 들어간다. 화면에 넣는 길은 `setHtml`·`addHtml`, 이미 안전한 HTML 은 `raw`, 결과는 `Safe`. 조각은 배열로 잇는다 |
 | i18n.js | 화면 언어 (D46) — `t('한국어 문구', {값})` 와 index.html 글자 바꾸기(`translatePage`). 언어는 서버가 `<html lang>` 으로 준다 |
-| help.js | 사용설명서(F1 — web/help/manual/ 의 문서 트리(D182)를 사이드바·문서 위를 덮는 읽기 화면이나 사용설명서 창으로, 왼쪽 문서 트리·찾기 칸, Ctrl+F 는 지금 문서 안)와 단축키 표(툴바 '?', Ctrl+/). 단축키 목록 `SHORTCUTS` |
+| help.js | 사용설명서(F1 — web/help/manual/ 의 문서 트리(D182)를 사이드바·문서 위를 덮는 읽기 화면이나 사용설명서 창으로, 왼쪽 문서 트리·찾기 칸, Ctrl+F 는 지금 문서 안)와 단축키 표(툴바 '?', Ctrl+/). 단축키 목록 `SHORTCUTS`. 쪽 번호로 열기 `openManualAt('7.6#절')` ('manual-page' — `--manual`·터미널 링크, 절 이름은 느슨하게 `headOf`), 'AI 에게 묻기'·'이 쪽을 AI 와 해 보기' (D241) |
+| askai.js | AI 에게 사용법 묻기 (D241) — 요청 글에 붙일 지금 상황(`situation` — 판·모드·화면 언어, 읽는 쪽이나 문서의 종류, 상태줄 칩, 줄, 터미널), 묻기(`askPrompt`)·이 쪽을 해 보기(`tryPrompt`), 보낼 수 있는지(`canAsk` — 보기만인 프로젝트·원격의 꺼진 터미널은 아니다). 'term-paste' 로 넣는다 |
 | watch.js | 1초 폴링으로 변경 반영 (모든 탭을 한 번에, 숨은 탭은 고를 때 다시 그림) |
 | toc.js / find.js / palette.js | 목차(제목 아래에 표·그림 등 구성 요소, 종류 버튼) / 문서 안 찾기 / Ctrl+P (문서·코드 — 문서 탭 줄의 + 로 열면 새 탭에서, 맨 위에 '새 문서 만들기…', ':' 줄로 가기, '>' 명령 찾기 — D170) |
 | commands.js | 명령 찾기(Ctrl+Shift+P — D170)의 목록: 이름·묶음·단축키·할 일. 여러 모듈의 동작을 모으므로 main.js 만 부르고 `palette.setCommands` 로 넘긴다 |

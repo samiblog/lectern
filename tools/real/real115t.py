@@ -64,7 +64,7 @@ try:
         R.wait(lambda: '확인 중…' not in page.inner_text('#lec-aiov'), 15)
         R.check('AI 도구 분류', page.evaluate(NAV) == 'ai', page.evaluate(NAV))
         ov = page.evaluate(OV)
-        R.check('한눈에 — 문서 규칙·스킬은 맞출 것, 글쓰기 스타일·내 문체는 없음', ov == ['old 문서 규칙', 'none 글쓰기 스타일', 'none 내 문체', 'old PowerPoint·Word 스킬'], ov)
+        R.check('한눈에 — 문서 규칙·스킬은 맞출 것, 글쓰기 스타일·내 문체는 없음', ov == ['old 문서 규칙', 'none 글쓰기 스타일', 'none 내 문체', 'old Lectern 스킬'], ov)
         R.check('묶음 제목', page.inner_text('#lec-aiteach-title') == 'Claude Code 에 Lectern 알려 주기', page.inner_text('#lec-aiteach-title'))
 
         print('[만들게 하는 것 — 지면 틀]')

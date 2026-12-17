@@ -121,7 +121,7 @@ export async function saveConfig(patch) {
 const FOLLOW = ['language', 'theme', 'slide_theme', 'theme_groups', 'diagram_style', 'diagram_colors', 'pptx_style', 'font_scale', 'doc_width', 'line_numbers', 'show_titles', 'doc_kinds', 'side_sort', 'clip_sort',
   'toc_hidden_parts', 'math', 'md_breaks', 'external_images', 'vi_keys', 'editor_keys', 'restore_last', 'expand_first_level', 'terminal_position',
   'terminal_follow_style', 'terminal_font_size', 'csv_stats', 'table_align', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers',
-  'ai_tool', 'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'recent_md_styles', 'recent_templates', 'recent_puts', 'recent_chars'];
+  'ai_tool', 'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_suggest', 'recent_md_styles', 'recent_templates', 'recent_puts', 'recent_chars'];
 let served = null;   // 이 창이 마지막으로 받은 서버의 설정
 
 /** 처음 설정을 받는다 (main.js) — 따르기의 기준도 이것 */

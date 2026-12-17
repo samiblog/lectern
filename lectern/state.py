@@ -374,6 +374,8 @@ class AppState:
             'voice_guide': str(web_dir() / 'help' / ('voice.en.md' if i18n.language() == 'en' else 'voice.md')),
             # 풀이 안내 (D235 — 물음을 Claude 에 보내는 요청 글이 이 경로를 준다. 풀이를 쓰는 것은 AI 도구가)
             'explain_guide': str(web_dir() / 'help' / ('explain.en.md' if i18n.language() == 'en' else 'explain.md')),
+            # 사용설명서 폴더 (D241 — 'AI 에게 사용법 묻기' 요청 글이 이 경로를 준다. 길잡이 스킬이 없어도 설명서를 읽게)
+            'manual_dir': str(web_dir() / 'help' / 'manual'),
             # 원격 모드 (D229): 화면이 '원격' 표시·폴더 열기 안내·터미널 안내에 쓴다. 다른 모드면 None
             'remote': {'host': self.config.get('remote_host') or '', 'roots': self.remote_roots(),
                        'terminal': self.config.get('remote_terminal') is True} if self.mode == 'remote' else None,

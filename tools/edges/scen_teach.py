@@ -31,7 +31,7 @@ STYLE = (ROOT / 'web' / 'help' / 'research-writing.md').read_text(encoding='utf-
 (c / 'rules' / '내-문체.md').write_text('# 내 문체\n\n## 지킬 것\n- 합니다체\n', encoding='utf-8')
 (c / 'output-styles').mkdir()
 (c / 'output-styles' / 'research-writing.md').write_text(STYLE.replace('정할 것', '결정할 것'), encoding='utf-8')   # 예전 판
-for n in ('pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx'):
+for n in ('pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide'):
     shutil.copytree(ROOT / 'skills' / n, c / 'skills' / n, ignore=shutil.ignore_patterns('__pycache__'))
 (c / 'skills' / 'lectern-to-pptx' / 'SKILL.md').write_text('옛 판\n', encoding='utf-8')
 (c / 'settings.json').write_text(json.dumps({'outputStyle': '리서치 글쓰기'}), encoding='utf-8')
@@ -73,7 +73,7 @@ try:
         check('토스트 — 넣어 둔 것 3개를 맞출 때', toast and 'AI 에 넣어 둔 것 3개' in toast, toast)
         st = page.evaluate(STAI)
         check("상태줄 'AI 안내 맞추기 3' — 마우스를 올리면 문서 규칙·글쓰기 스타일·스킬", st and st['text'] == 'AI 안내 맞추기 3'
-              and all(f'· {n} —' in st['title'] for n in ('문서 규칙', '글쓰기 스타일', 'PowerPoint·Word 스킬')), st)
+              and all(f'· {n} —' in st['title'] for n in ('문서 규칙', '글쓰기 스타일', 'Lectern 스킬')), st)
         page.evaluate("() => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: 'docs/전망.md' }))")
         page.wait_for_selector('#lec-view h1')
         check('알림이 있어도 문서는 평소대로', page.inner_text('#lec-view h1') == '해운 시장 전망')
@@ -87,7 +87,7 @@ try:
         check('문서 규칙 — 모든 폴더: 예전 판', ov and '모든 폴더: 예전 판' in ov[0][2], ov and ov[0])
         check('글쓰기 스타일 — 다름, 모든 폴더에서 켜 둠', ov and 'Lectern 의 것과 다름' in ov[1][2] and '켜진 곳: 모든 폴더 리서치 글쓰기' in ov[1][2], ov and ov[1])
         check('내 문체 — 있음 (지킬 것)', ov and ov[2][2].startswith('맞음 있음'), ov and ov[2])
-        check('스킬 — 같음 2 · 다름 1', ov and '같음 2 · 다름 1' in ov[3][2], ov and ov[3])
+        check('스킬 — 같음 3 · 다름 1 (넷 — D241)', ov and '같음 3 · 다름 1' in ov[3][2], ov and ov[3])
         page.click('#lec-aiov button[data-go="lec-wstyle-title"]')
         expect(page, '글쓰기 스타일을 눌러 그 칸으로 — 바뀌는 파일이 바꿈', lambda: page.evaluate("() => [...document.querySelectorAll('#lec-wstyle-files li')].some((li) => li.textContent.startsWith('바꿈'))"))
 

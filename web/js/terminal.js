@@ -257,7 +257,57 @@ function mount(term) {
     if (term.alive && term.xterm === xterm) postJSON('/api/term/resize', { t: term.id, cols, rows }, TERM_HEADER).catch(() => {});
   });
   xterm.attachCustomKeyEventHandler((e) => keyFor(term, e));
+  xterm.registerLinkProvider(manualLinks(xterm));   // 사용설명서 링크 lectern:7.6#절 (D241 — 길잡이 스킬의 답)
+  // xterm 은 마우스가 다른 줄로 옮겨 가야 링크를 다시 찾는다 — 마우스를 둔 줄에 AI 가 답을 찍으면 그 링크가 잡히지 않는다.
+  // 글이 들어올 때마다 크기가 바뀐 때처럼 다시 찾게 한다 (xterm 내부 값 — 없으면 아무 일도 하지 않는다)
+  xterm.onWriteParsed(() => {
+    const linkifier = xterm._core?.linkifier;
+    if (linkifier && '_wasResized' in linkifier) linkifier._wasResized = true;
+  });
   Object.assign(term, { xterm, fit });
+}
+
+// 터미널의 사용설명서 링크 (D241): AI 도구가 답에 단 `lectern:7.6#세-갈래` — 누르면 그 쪽을 연다 (설명서 창, 원격이면 이 화면에 덮어서).
+// 한글은 두 칸이라 글자 차례와 칸 자리가 다르다 — 칸마다 글자를 모아 자리를 잰다. 화면 폭에 접혀 이어진 줄(isWrapped)은 한 줄로 본다
+const MANUAL_LINK = /lectern:(\d+(?:\.\d+)*)(#[^\s)\]}>"'`,]+)?/g;
+
+function manualLinks(xterm) {
+  return {
+    provideLinks(y, done) {
+      const buf = xterm.buffer.active;
+      if (!buf.getLine(y - 1)) return done(undefined);
+      let top = y - 1;
+      while (top > 0 && buf.getLine(top)?.isWrapped) top -= 1;   // 접힌 줄의 첫 줄
+      let text = '';
+      const at = [];   // 글자 차례 → [칸 자리(0부터), 줄(1부터), 폭]
+      for (let row = top; row === top || buf.getLine(row)?.isWrapped; row++) {
+        const line = buf.getLine(row);
+        if (!line) break;
+        for (let x = 0; x < line.length; x++) {
+          const cell = line.getCell(x);
+          if (!cell || cell.getWidth() === 0) continue;   // 두 칸 글자의 뒤 칸
+          for (const ch of cell.getChars() || ' ') {
+            at.push([x, row + 1, cell.getWidth()]);
+            text += ch;
+          }
+        }
+      }
+      const links = [];
+      for (const m of text.matchAll(MANUAL_LINK)) {
+        const word = m[0].replace(/[.,;:!?。]+$/, '');
+        const first = at[m.index];
+        const last = at[m.index + word.length - 1];
+        if (!first || !last || first[1] > y || last[1] < y) continue;   // 이 줄에 걸친 링크만
+        links.push({
+          range: { start: { x: first[0] + 1, y: first[1] }, end: { x: last[0] + last[2], y: last[1] } },
+          text: word,
+          decorations: { underline: true, pointerCursor: true },
+          activate: () => emit('manual-page', word.slice('lectern:'.length)),
+        });
+      }
+      done(links.length ? links : undefined);
+    },
+  };
 }
 
 async function copySelection(term) {
@@ -989,7 +1039,8 @@ export async function pasteToTerminal(text, { stay = false, n = null, back = nul
   const tab = S.tab;
   text = String(text ?? '').replace(/[\r\n]+$/, '');
   if (n == null) n = takeTarget();
-  if (!tab || !text || blockedReadOnly(tab)) return;
+  // 사용설명서 창은 보기만이지만 요청 글은 메인 창의 터미널로 넘긴다 ('AI 에게 묻기' — D241). 프로젝트 자체가 보기만이면 막는다
+  if (!tab || !text || (solo?.help && !tab.viewOnly ? false : blockedReadOnly(tab))) return;
   if (remoteMode() && !S.remote?.terminal) {   // 원격 모드에서 터미널이 꺼져 있다 (D229 — remote_terminal) — 글이 사라지지 않게 이 기기의 클립보드로
     toast(await copyText(text) ? t('원격 모드에서는 터미널이 꺼져 있어 클립보드에 복사했습니다 — 이 기기의 AI 도구에 붙여 넣으세요')
       : t('원격 모드에서는 터미널이 꺼져 있습니다 — 클립보드에도 복사하지 못했습니다'), '', 6000);

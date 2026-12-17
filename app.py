@@ -18,8 +18,9 @@ import secrets
 import sys
 import threading
 from typing import Any
+from urllib.parse import urlencode
 
-from lectern import __version__, instance, remote
+from lectern import __version__, instance, remote, terminal
 from lectern.config import DEFAULTS, Config
 from lectern.i18n import t
 from lectern.paths import config_dir, resource_dir
@@ -34,6 +35,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument('--remote', action='store_true', help='원격 모드: 창 없이 서버만, Cloudflare Tunnel·Access 너머에서 (D229)')   # i18n-ok
     parser.add_argument('--port', type=int, default=0, help='서버 포트 (기본: 자동, --browser 기본 8765, --remote 기본 8770)')   # i18n-ok
     parser.add_argument('--debug', action='store_true', help='개발자 도구 사용')   # i18n-ok
+    parser.add_argument('--manual', metavar='쪽', help='사용설명서의 그 쪽을 설명서 창에 띄운다 — 7.6 · 7.6#절 (D241, 길잡이 스킬이 쓴다)')   # i18n-ok
     parser.add_argument('--version', action='version', version=__version__)
     return parser.parse_args(argv)
 
@@ -229,6 +231,17 @@ def run_window(state: AppState, port: int, debug: bool, receiver: instance.Recei
     window.events.closing += on_closing
     window.events.closed += solos.close_all   # 남은 창이 있으면 프로그램이 끝나지 않는다
 
+    def show_manual(at: str) -> None:
+        """사용설명서의 그 쪽을 설명서 창에 (D241 — 다른 실행이 --manual 로 넘긴 것). 설명서 창이 있으면 그 창이 그 쪽으로 옮겨 간다.
+        설명서를 덮어 보는 설정(ref_windows off)이거나 연 프로젝트가 없으면 메인 창이 받아 연다 (화면 help.js 의 openManualAt)"""
+        pid = state.active
+        if pid and state.config.get('ref_windows') != 'off':
+            query = '?' + urlencode({'solo': pid, 'w': secrets.token_hex(8), 'type': 'doc', 'path': '', 'help': '1', 'hash': '#' + at})
+            if solos.open(query):
+                return
+        state.board.send('', {'type': 'manual', 'at': at})
+        bring_forward(None)
+
     def bring_forward(folder: str | None) -> None:
         """다음 실행(탐색기 우클릭 등)이 넘긴 폴더를 탭으로 열고 창을 앞으로. 화면은 tabs_seq 로 새 탭을 알아챈다."""
         if folder:
@@ -240,7 +253,7 @@ def run_window(state: AppState, port: int, debug: bool, receiver: instance.Recei
     solos.bring_main = lambda: bring_forward(None)
     state.on_send = solos.front
     if receiver:
-        receiver.start(bring_forward)
+        receiver.start(bring_forward, show_manual)
     try:
         webview.start(debug=debug)
     finally:
@@ -257,7 +270,8 @@ def main(argv: list[str] | None = None) -> None:
     receiver = None
     if not (args.browser or args.debug or args.remote):
         pipe = instance.pipe_name(config.path.parent)
-        if instance.forward(pipe, os.path.abspath(os.path.expanduser(args.folder)) if args.folder else None):
+        manual = args.manual if args.manual and instance.MANUAL_AT.fullmatch(args.manual) else None
+        if instance.forward(pipe, os.path.abspath(os.path.expanduser(args.folder)) if args.folder else None, manual):
             return
         receiver = instance.listen(pipe)
     if config.load_error:
@@ -266,6 +280,11 @@ def main(argv: list[str] | None = None) -> None:
     if args.remote:
         state.token = secrets.token_urlsafe(24)   # /api 토큰 — 페이지에 실어 준다 (Access 를 거친 페이지만 받는다)
     open_initial(state, remote_start(state, args.folder) if args.remote else args.folder)
+    # 셸에 Lectern 을 알린다 (D241 — 터미널의 AI 도구가 설명서를 찾고 띄우는 길. 원격이면 띄우지 않고 링크만)
+    terminal.EXTRA_ENV.update(LECTERN_DIR=str(resource_dir()), LECTERN_MODE=state.mode,
+                              **({'LECTERN_EXE': sys.executable} if getattr(sys, 'frozen', False) else {}))
+    if args.manual and instance.MANUAL_AT.fullmatch(args.manual) and not (args.browser or args.remote):
+        state.board.send('', {'type': 'manual', 'at': args.manual})   # 꺼져 있던 Lectern — 메인 창이 뜨면 받아 연다
     # 폴더 인자(run.bat . 등 현재 폴더 기준)를 푼 뒤에는 앱 폴더로 옮긴다. 현재 폴더가 열린 프로젝트면
     # Windows 가 프로그램을 찾을 때 그 안의 파일(code.cmd 등)을 먼저 잡을 수 있다 (osutil.find_editor 참고)
     os.chdir(resource_dir())

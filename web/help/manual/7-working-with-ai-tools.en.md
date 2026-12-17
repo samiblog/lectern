@@ -15,6 +15,7 @@ Lectern does not run AI tools. You start one in the terminal yourself; Lectern o
 | 5 | See the edits — they show within a second, and changed documents you have not opened yet get an amber dot in the tree | **F7** · **Shift+F7** | [Find and search](3.2-find-and-search.en.md) |
 | 6 | Have it write documents that read well in Lectern — keep the document rules · writing style · my voice · skills in it | Settings **Teach Claude Code about Lectern** · **update all** | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md) |
 | 7 | Leave writing that people read, such as reports and review comments, to it | Settings **Writing style** | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |
+| 8 | Ask about Lectern features — the answer comes with that manual page opened | **AI requests** › **Ask how to use Lectern** · the manual's **Ask the AI** | [Asking AI how to use Lectern](7.8-asking-ai-how-to-use-lectern.en.md) |
 
 ## Who does what
 

@@ -105,9 +105,10 @@ DEFAULTS: dict[str, Any] = {
                              # (D138 — 설정 창. 화면의 이름과 요청 글의 지시 파일·스킬 폴더가 이것을 따른다. 앱이 그 도구를 실행하지는 않는다)
     # AI 도구에 건네는 것을 넣을 곳 (D159 — 설정 창. 요청 글이 이것을 적는다. 쓰는 것은 사용자가 시킬 때 AI 도구가)
     'ai_scope_guide': 'all',   # Lectern 작성 안내 요약: all(개인 규칙 파일 — 모든 폴더) | folder(그 폴더의 지시 파일)
-    'ai_scope_skills': 'all',  # PowerPoint·Word 스킬: all(개인 스킬 폴더) | folder(그 폴더의 스킬 폴더)
+    'ai_scope_skills': 'all',  # Lectern 스킬: all(개인 스킬 폴더) | folder(그 폴더의 스킬 폴더)
     'ai_style_where': 'folder',  # 글쓰기 스타일을 켤 곳: folder(그 폴더에서) | all(모든 폴더의 기본) | off(그 폴더에서 끄기). 파일은 늘 개인 폴더에
     'ai_style': 'research',   # 고른 글쓰기 스타일 (D161 — 고르기 창): research·brief·academic·plain(Lectern 에 든 것, web/help/writing-styles.json) | mine:<파일 이름>(개인 폴더의 내 스타일)
+    'ai_suggest': True,       # 기능 권하기 (D241 — 설정 창 '문서 규칙'): 끄면 문서 규칙의 요청 글이 요약의 '기능 권하기' 줄을 빼고 넣게 한다
     # 원격 모드 (D229 — app.py --remote, lectern/remote.py). 파일에서만 바꾼다 (화면에서 바꾸지 못한다 — CLIENT_KEYS 에 없다).
     # 원격 모드는 설정 폴더 안의 remote\config.json 을 따로 쓴다 — 창으로 쓰는 Lectern 의 탭·위치와 섞이지 않게
     'remote_host': '',        # 공개 주소의 이름 (예: lectern.example.com) — 이 Host 로 온 요청만 받고, POST 의 Origin 은 https://이 이름
@@ -134,7 +135,7 @@ CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'rece
                          'terminal_width', 'terminal_height', 'terminal_position',
                          'terminal_follow_style', 'terminal_font_size', 'terminal_composer', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
                          'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
-                         'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_seen'})
+                         'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_seen', 'ai_suggest'})
 
 # null 도 되는 키 (나머지는 기본값과 같은 형식이어야 한다)
 NULLABLE = frozenset({'last_folder', 'editor', 'sidebar_width', 'toc_width', 'terminal_shell', 'terminal_width',

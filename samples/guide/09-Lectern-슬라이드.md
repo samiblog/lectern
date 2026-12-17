@@ -255,7 +255,7 @@ pptx 와 Lectern 슬라이드를 오가는 일은 Lectern 에 든 스킬 두 개
 | `pptx-to-lectern` | pptx(.pptx·.ppt)나 PowerPoint 에 띄워 둔 발표를 Lectern 슬라이드로 옮긴다. pptx 를 양식으로 참고해 md 문서를 슬라이드로 만든다. pptx 스타일과 템플릿 묶음을 만든다 |
 | `lectern-to-pptx` | Lectern 슬라이드를 pptx 로 만든다 — 회사 양식으로, 또는 pptx 에서 옮겨 온 문서면 원본 장을 살려 고친 장만 반영해서 |
 
-1. 설정(Ctrl+,)의 **PowerPoint·Word 스킬** → **Claude Code용 요청 복사**, 또는 옆의 터미널 버튼으로 요청 글을 넣고 Enter 를 누른다.
+1. 설정(Ctrl+,)의 **Lectern 스킬** → **Claude Code용 요청 복사**, 또는 옆의 터미널 버튼으로 요청 글을 넣고 Enter 를 누른다.
 2. Claude 가 스킬들이 무엇을 하는지와 지금 설치돼 있는지 알려 주고 설치할지 묻는다. 그렇다고 하면 고른 곳(기본은 개인 스킬 폴더 `~/.claude/skills/`)에 없는 것과 다른 것만 복사한다. Codex·Antigravity·OpenCode 의 폴더는 [13 내보내기](13-내보내기-html-틀-Word.md) 7절의 표 8.
 3. 새 판의 Lectern 을 설치한 뒤 설정 창의 바뀌는 파일에 '바꿈 — Lectern 의 것과 다름'이 보이면 같은 요청을 한 번 더 한다. 다른 것을 바꾸기 전에 묻는다.
 

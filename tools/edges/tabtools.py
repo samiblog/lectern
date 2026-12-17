@@ -241,6 +241,8 @@ try:
         page.click('#lec-btn-ai')
         until(page, lambda: page.evaluate(MENU) is not None)
         rows = page.evaluate(MENU) or []
+        check("맨 위는 '사용법 묻기' (D241)", rows[:1] == ['사용법 묻기'], rows)
+        rows = rows[1:]
         head = page.evaluate("() => document.querySelector('#lec-menu .menu-head')?.textContent || ''")
         check('메뉴 머리에 누구에게·어디에 — Enter 는 누르지 않음', 'Claude' in head and '터미널' in head and 'Enter' in head, head)
         check('md 문서: 가리키기 · 다듬기 점검 · 내 문체 견본 · 설정', len(rows) >= 4 and '@보고서.md' in rows[0] and '다듬기 점검' in rows[1] and '내 문체' in rows[2] and 'AI 도구 설정' in rows[-1]
@@ -265,7 +267,7 @@ try:
         open_doc(page, '발표.md', '발표')
         page.click('#lec-btn-ai')
         until(page, lambda: page.evaluate(MENU) is not None)
-        rows = page.evaluate(MENU) or []
+        rows = [r for r in page.evaluate(MENU) or [] if r != '사용법 묻기']
         check('Lectern 슬라이드: 내 문체 견본은 없다', '@발표.md' in rows[0] and not any('내 문체' in r for r in rows), rows)
         page.keyboard.press('Escape')
         page.click('#lec-btn-overview')
@@ -274,7 +276,7 @@ try:
         until(page, lambda: page.evaluate(MENU) is not None)
         rows = page.evaluate(MENU) or []
         heads = page.evaluate("() => [...document.querySelectorAll('#lec-menu .menu-head')].map((e) => e.textContent)")
-        check('폴더 개요: 문서를 열라는 안내, 새 리서치 시작 요청(D219)과 설정', rows == ['새 리서치 시작 요청…', 'AI 도구 설정…'] and any('문서를 열면' in h for h in heads), [rows, heads])
+        check('폴더 개요: 문서를 열라는 안내, 사용법 묻기(D241)·새 리서치 시작 요청(D219)과 설정', rows == ['사용법 묻기', '새 리서치 시작 요청…', 'AI 도구 설정…'] and any('문서를 열면' in h for h in heads), [rows, heads])
         page.locator('#lec-menu button[data-i]', has_text='AI 도구 설정').click()
         expect(page, "'AI 도구 설정…' 은 설정 창의 그 분류", "() => { const s = document.querySelector('#lec-settings'); return !!s && !s.hidden; }")
         page.keyboard.press('Escape')

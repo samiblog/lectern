@@ -24,6 +24,7 @@ import { aiName, reviewPrompt, voicePrompt, uncolorPrompt } from './aitool.js';
 import { solo } from './solo.js';
 import { isMapPath, mapAt, researchMenuItems, newResearchItem } from './research.js';
 import { asksOfPane, docAskItems } from './asks.js';
+import { ask, askPrompt, canAsk } from './askai.js';
 
 const shown = (id) => !$(id).hidden;
 
@@ -161,6 +162,10 @@ function aiItems() {
   const ai = aiName();
   /** @type {MenuItem[]} */
   const items = [{ header: t('{ai} 에 요청 — 최근에 쓴 터미널에 넣습니다 (Enter 는 누르지 않음)', { ai }) }];
+  if (canAsk()) {   // 길잡이 (D241) — 물음은 사람이 이어 쓴다
+    items.push({ label: t('사용법 묻기'), tip: t('Lectern 의 기능을 {ai} 에게 묻습니다 — 지금 상황을 붙인 요청 글 뒤에 물음을 이어 쓰세요. 답과 함께 설명서의 그 쪽이 뜹니다', { ai }),
+      action: () => ask(askPrompt()) }, '-');
+  }
   if (path) {
     const ref = `@${path}`;
     items.push({ label: t('이 문서 가리키기 ({ref})', { ref }), tip: t('문서의 위치를 터미널에 넣습니다 — 이어서 할 말을 적으세요'), action: () => emit('term-paste', `${ref} `) });

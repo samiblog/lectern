@@ -362,7 +362,7 @@
         </div>
         <input id="lec-help-find" type="search" placeholder="설명서에서 찾기" spellcheck="false" autocomplete="off" aria-label="설명서의 모든 문서에서 찾기">
         <ol id="lec-help-toc"></ol>
-        <div class="help-nav-foot"><button type="button" id="lec-help-keys" class="text-btn">단축키 표<kbd>Ctrl /</kbd></button><button type="button" id="lec-help-samples" class="text-btn" title="사용법과 Lectern 슬라이드 예제가 든 예제 프로젝트를 탭으로 엽니다" hidden>예제 열기<kbd>Shift F1</kbd></button></div>
+        <div class="help-nav-foot"><button type="button" id="lec-help-ask" class="text-btn" title="Lectern 의 기능을 터미널의 AI 에게 묻습니다 — 지금 상황을 붙인 요청 글을 넣습니다 (Enter 는 사람이)" hidden>AI 에게 묻기</button><button type="button" id="lec-help-keys" class="text-btn">단축키 표<kbd>Ctrl /</kbd></button><button type="button" id="lec-help-samples" class="text-btn" title="사용법과 Lectern 슬라이드 예제가 든 예제 프로젝트를 탭으로 엽니다" hidden>예제 열기<kbd>Shift F1</kbd></button></div>
       </nav>
       <button type="button" id="lec-help-navon" class="icon-btn small" title="차례 보이기 (Ctrl+B)" aria-label="차례 보이기" hidden><svg><use href="#i-sidebar"/></svg></button>
       <div id="lec-help-scroll" class="lec-scroll" tabindex="-1">
@@ -704,6 +704,7 @@
         <button type="button" id="lec-aiguide-samples" class="text-btn" title="Lectern 둘러보기와 문서 쓰는 법이 든 예제 프로젝트를 탭으로 엽니다">예제 열기</button>
         <button type="button" id="lec-aiguide-raw" class="pc-only text-btn">원문 보기</button>
       </div>
+      <label class="opt"><input type="checkbox" data-key="ai_suggest"><span><b>기능 권하기</b><small>AI 도구가 일을 마친 뒤, 결과를 Lectern 에서 확인할 기능을 답 끝에 한 줄로 권합니다 (같은 기능은 한 대화에 한 번). 끄면 요청 글이 요약의 그 줄을 빼고 넣게 합니다 — 이미 넣었으면 요청 글을 다시 보내세요</small></span></label>
     </div>
     <div class="opt-block" aria-labelledby="lec-wstyle-title">
       <span class="opt-head"><b id="lec-wstyle-title">글쓰기 스타일</b><small id="lec-wstyle-desc"></small></span>
@@ -730,7 +731,7 @@
       </div>
     </div>
     <div class="opt-block" aria-labelledby="lec-skills-title">
-      <span class="opt-head"><b id="lec-skills-title">PowerPoint·Word 스킬</b><small id="lec-skills-desc"></small></span>
+      <span class="opt-head"><b id="lec-skills-title">Lectern 스킬</b><small id="lec-skills-desc"></small></span>
       <div class="opt-choice ai-where" role="radiogroup" aria-label="넣을 곳"><label><input type="radio" name="ai_scope_skills" value="all"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label><label><input type="radio" name="ai_scope_skills" value="folder"><span><span class="ai-lab"></span><small class="ai-lab-desc"></small></span></label></div>
       <div class="ai-files-head">바뀌는 파일</div>
       <ul id="lec-skills-files" class="ai-files" aria-label="바뀌는 파일"></ul>

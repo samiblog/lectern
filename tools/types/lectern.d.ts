@@ -127,6 +127,8 @@ declare global {
     watch: string;
     seq: number;
     readonly: boolean;
+    /** 프로젝트 자체가 보기만 (프로그램 폴더 안) — readonly 는 보기만인 창(사용설명서·예제 가이드 창)도 (D241) */
+    viewOnly: boolean;
     position: any;
     tree: any[];
     files: any[];
@@ -189,6 +191,8 @@ declare global {
     writingGuide: string;
   slidesGuide: string;
   skillsDir: string;
+  /** 사용설명서 폴더 (D241 — 사용법 묻기의 요청 글) */
+  manualDir: string;
   writingStyle: string;
   /** Lectern 에 든 글쓰기 스타일 넷 (D161) */
   writingStyles: { id: string; file: string; path: string; name: string; description: string }[];

@@ -24,6 +24,8 @@ from typing import Any
 
 MAX_MESSAGE = 16384
 WAIT = 5.0   # 상대가 답하기를 기다리는 시간 (초)
+# 사용설명서의 쪽 (D241 — `Lectern.exe --manual 7.6#세-갈래`): 쪽 번호와 절 이름만. 파일 경로는 받지 않는다
+MANUAL_AT = re.compile(r'\d+(?:\.\d+)*(?:#[^\x00-\x1f]{1,120})?')
 
 
 def pipe_name(config_dir: Path) -> str:
@@ -57,8 +59,9 @@ def _allow_foreground(pid: int) -> None:
         pass
 
 
-def forward(name: str, folder: str | None) -> bool:
-    """떠 있는 Lectern 창이 있으면 폴더를 넘기고 True (폴더가 None 이면 창만 앞으로). 없으면 False — 이 실행이 창을 띄운다."""
+def forward(name: str, folder: str | None, manual: str | None = None) -> bool:
+    """떠 있는 Lectern 창이 있으면 폴더를 넘기고 True (폴더가 None 이면 창만 앞으로). 없으면 False — 이 실행이 창을 띄운다.
+    manual: 사용설명서의 쪽 (D241) — 그 창이 설명서 창에 그 쪽을 연다"""
     if sys.platform != 'win32':
         return False
     try:
@@ -70,7 +73,7 @@ def forward(name: str, folder: str | None) -> bool:
         pid = hello.get('pid') if hello else None
         if isinstance(pid, int) and not isinstance(pid, bool):
             _allow_foreground(pid)
-        _send(conn, {'folder': folder})
+        _send(conn, {'folder': folder, **({'manual': manual} if manual else {})})
         _receive(conn)   # 받았다는 답 (오지 않아도 넘긴 것으로 본다 — 창을 하나 더 띄우지 않는다)
     except (OSError, EOFError, ValueError):
         pass
@@ -85,12 +88,15 @@ class Receiver:
     def __init__(self, listener: Listener):
         self._listener = listener
         self._handler: Callable[[str | None], None] | None = None
+        self._manual: Callable[[str], None] | None = None
         self._ready = threading.Event()
         threading.Thread(target=self._loop, name='lectern-instance', daemon=True).start()
 
-    def start(self, handler: Callable[[str | None], None]) -> None:
-        """handler(폴더 또는 None) 를 받을 때마다 부른다 (받는 스레드에서)."""
+    def start(self, handler: Callable[[str | None], None], manual: Callable[[str], None] | None = None) -> None:
+        """handler(폴더 또는 None) 를 받을 때마다 부른다 (받는 스레드에서). manual(쪽): 사용설명서의 쪽을 받으면 (D241) —
+        그때는 폴더가 있을 때만 handler 를 부른다 (설명서 창이 앞으로 나온다 — 메인 창을 앞으로 가져오지 않는다)"""
         self._handler = handler
+        self._manual = manual
         self._ready.set()
 
     def _loop(self) -> None:
@@ -110,7 +116,14 @@ class Receiver:
                 if msg is None or not self._ready.wait(60) or self._handler is None:
                     return
                 folder = msg.get('folder')
-                self._handler(folder if isinstance(folder, str) and folder.strip() else None)
+                folder = folder if isinstance(folder, str) and folder.strip() else None
+                manual = msg.get('manual')
+                if isinstance(manual, str) and MANUAL_AT.fullmatch(manual) and self._manual is not None:
+                    if folder:
+                        self._handler(folder)
+                    self._manual(manual)
+                else:
+                    self._handler(folder)
                 _send(conn, {'ok': True})
             except (OSError, EOFError, ValueError):
                 pass

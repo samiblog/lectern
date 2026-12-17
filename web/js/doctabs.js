@@ -330,13 +330,17 @@ export async function sendToWindow(pane, to) {
 }
 
 /** 다른 창이 보낸 것을 받는다: 문서는 새 문서 탭에서, 터미널로 보낼 글·메모는 고른 프로젝트의 것일 때만 */
-async function receive({ type, path, top, term, n, note, p, stay, hash, line, to }) {
+async function receive({ type, path, top, term, n, note, p, stay, hash, line, to, at }) {
   if (type === 'sample') {   // 사용설명서·가이드 창의 예제 링크 (D181) — 예제 프로젝트(가이드 창)를 열고 그 문서로
     emit('open-sample', path || null);
     return;
   }
   if (type === 'help') {   // 사용설명서 창이 이미 떠 있다 — 그 장으로 (D181, windows.py)
     emit('help-jump', hash || '');
+    return;
+  }
+  if (type === 'manual') {   // Lectern.exe --manual 7.6#절 (D241 — 연 프로젝트가 없거나 설명서를 덮어 볼 때, 꺼져 있던 Lectern)
+    emit('manual-page', at || '');
     return;
   }
   if (type === 'renamed') {

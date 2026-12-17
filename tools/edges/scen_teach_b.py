@@ -52,7 +52,7 @@ try:
         until(page, lambda: 'Checking' not in page.inner_text('#lec-aiov'))
         ov = page.evaluate(OV)
         check('Codex — document rules and skills to update, writing style and voice not checked', [r[0] for r in ov] == ['old', 'tool', 'tool', 'old'], ov)
-        check('Names in English', [r[1] for r in ov] == ['Document rules', 'Writing style', 'My voice', 'PowerPoint and Word skills'], ov)
+        check('Names in English', [r[1] for r in ov] == ['Document rules', 'Writing style', 'My voice', 'Lectern skills'], ov)
         check('Document rules — All folders: older version', ov and 'All folders: older version' in ov[0][2], ov and ov[0])
         check('Heading — Teach Codex about Lectern', page.inner_text('#lec-aiteach-title') == 'Teach Codex about Lectern')
         page.click('#lec-aiall-prompt')

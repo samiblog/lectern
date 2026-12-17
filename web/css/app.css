@@ -1664,7 +1664,9 @@ body:has(#lec-term:not([hidden]) #lec-term-compose:not([hidden])) #lec-toast { b
 .help-body .help-foot a { text-decoration: none; }
 #lec-help-toc a:hover { background: var(--ui-hover); }
 #lec-help-toc a.active { background: var(--ui-active-bg); color: var(--ui-active-fg); font-weight: 600; }
-.help-nav-foot { flex: none; padding: 10px 12px; border-top: 1px solid var(--ui-border); }
+.help-nav-foot { flex: none; display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 10px 12px; border-top: 1px solid var(--ui-border); }
+.help-body .help-try { margin-top: 32px; }   /* 이 쪽을 AI 와 해 보기 (D241) */
+.help-body .help-try .text-btn { height: 32px; }
 /* 차례 감추기 (Ctrl+B — 사용설명서를 연 동안): 차례가 없으면 본문 왼쪽 위에 다시 보이는 단추 */
 #lec-help.nav-off .help-nav { display: none; }
 #lec-help-navon { position: absolute; top: 8px; left: 8px; z-index: 2; }

@@ -2,7 +2,7 @@
 
 People read and edit in place this project's documents with **Lectern** (an Integrated Research Environment for Windows, centred on Markdown, where people work together with AI). Follow these rules when writing or editing documents. The full rules are in Lectern's writing guide (`web/help/writing.en.md` — 'Teach Claude Code about Lectern' in Lectern's settings shows the path).
 
-<!-- lectern-summary: 5 -->
+<!-- lectern-summary: 6 -->
 
 ## Writing first
 
@@ -39,6 +39,7 @@ People read and edit in place this project's documents with **Lectern** (an Inte
 - Write presentations as Lectern slides: put `marp: true` in the front matter and separate slides with `---`. Keep one heading and five or six short bullets per slide — anything longer first shrinks to 14pt body text and is then cut off at the bottom (pictures and diagrams shrink to fit, charts are redrawn to fit). Speaker notes go in `<!-- … -->`; `paginate: true` adds page numbers.
 - Math is `$…$` and `$$…$$`. Dollar amounts such as `$105` stay as they are (a closing `$` after a space is not math).
 - The `<!-- from: path lines a-b -->` comment before a piece a person inserted with Lectern's Clip records its source — do not remove it.
+- When you finish a task and Lectern has a feature for checking the result, suggest it in one line at the end of the answer (for example, a report whose numbers changed → the number check in the status bar's **Check**). Each feature once per conversation. What to suggest, and how to use Lectern, is in the skill `lectern-guide`.
 
 ## This project
 

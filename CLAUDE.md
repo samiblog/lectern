@@ -4,7 +4,7 @@ Lectern(렉턴, 독서대)은 Markdown을 중심으로 AI와 함께 작업하는
 Markdown(`.md`)과 HTML(`.html`) 문서, PDF 를 본다. HTML은 문서로 보기만 하고 스크립트는 돌리지 않는다 (D27). PDF 도 보기만 한다 — pdf.js 로 그리고 PDF 안의 스크립트는 돌리지 않는다 (D201). 문서 형식은 서버가 `scanner.DOC_TYPES`, 화면이 `util.js` 의 `isMd`·`isHtml`·`isPdf` 로 정한다 (형식을 더하면 둘 다).
 구성: Python(pywebview 창 + Flask 로컬 서버, waitress 로 띄움 — D82) + 빌드 단계 없는 순수 JS(ES modules).
 
-현재 버전 0.125.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
+현재 버전 0.126.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
 
 ## 반드시 지킬 원칙
 
@@ -95,7 +95,7 @@ web/
   themes/               문서 본문 스타일: base.css + 스타일마다 <id>.css (목록은 theme.js 의 THEMES). print.css 는 인쇄·PDF 의 보고서 양식 (D131 — 화면 스타일과 상관없이)
   templates/            기본 템플릿 묶음 (ko·en — D101)
   layouts/              지면 틀 18가지 (D145 — html 하나가 틀 하나, _base.css 는 모든 틀의 바탕)
-  help/manual/          사용설명서 (F1 — help.js 가 그린다, D182). 문서 53개의 트리 — 차례는 index.json(영어판 index.en.json 과 ….en.md), 이름 앞 번호가 트리의 자리. 문서마다 '# 제목'·'> 요약' 한 줄·표 중심·갈림길만 흐름도
+  help/manual/          사용설명서 (F1 — help.js 가 그린다, D182). 문서 58개의 트리 — 차례는 index.json(영어판 index.en.json 과 ….en.md), 이름 앞 번호가 트리의 자리. 고치면 `tools/manual_index.py` 로 길잡이 스킬의 색인을 다시 짓는다 (시험이 잡는다). 문서마다 '# 제목'·'> 요약' 한 줄·표 중심·갈림길만 흐름도
   help/styles.md        내 스타일을 만드는 AI 용 설명서 (D53 — 설정 창의 요청 글이 이 파일의 경로를 준다). 영어판은 styles.en.md
   help/slides.md        Lectern 슬라이드를 쓰는 AI 용 작성 안내 (D96 — 문법·배치·분량 기준. 영어판은 slides.en.md)
   help/writing.md       Lectern 에서 잘 보이는 문서를 쓰는 AI 용 작성 안내 (D57 — 설정 창 'Claude Code 에 Lectern 알려 주기'의 요청 글이 경로를 준다. 이름과 지시 파일(CLAUDE.md·AGENTS.md)은 설정 '쓰는 AI 도구'를 따른다 — D138, `aitool.js`). 영어판은 writing.en.md
@@ -111,11 +111,11 @@ web/
   manifest.json         원격 모드의 웹 앱 매니페스트 (D230 — 브라우저의 '앱 설치'. server.py 가 원격 모드에서만 링크를 넣는다), 아이콘은 icons/ (tools/make_icon.py --web)
   vendor/               외부 라이브러리 (tools/update_vendor.py 로만 갱신, 직접 수정 금지)
 samples/                사람·AI 용 예제 프로젝트 (D57 — 설치 파일에 들어가고 '예제 열기'로 연다. 점검용 함정은 넣지 않는다. slides/ 는 Lectern 슬라이드 예제의 입구 — 기초, 상황별 모범 예제 10개와 만드는 과정, 복잡한 배치. 시험에서 나온 문서는 tests/corpus/slides — D96)
-skills/                 AI 도구의 스킬 (D98 — pptx-to-lectern, lectern-to-pptx, lectern-to-docx(D146 — lectern_md.py·figure_png.py 는 pptx 스킬의 것과 같은 파일. templates/ 는 지면 틀과 짝인 Word 양식 18가지와 index.json — D147, tools/make_docx_templates.py 가 짓고, 자리는 scripts/template_fill.py 가 채운다). SKILL.md 형식이라 Claude Code·Codex·Antigravity·OpenCode 가 함께 쓴다 — D138. 설치 파일에 들어가고 앱은 경로만 준다. 설치는 사용자가 시킬 때 Claude 가 물은 뒤 한다. 스크립트는 표준 라이브러리, PowerPoint·Pillow 는 있으면 쓴다. 설치 폴더의 lectern-skill.exe 로 돌아 Python 없이 된다 — D99)
+skills/                 AI 도구의 스킬 (D98 — 'Lectern 스킬'. pptx-to-lectern, lectern-to-pptx, lectern-guide(사용법 길잡이 — references/manual-index.md 는 tools/manual_index.py 가 짓는다, D241), lectern-to-docx(D146 — lectern_md.py·figure_png.py 는 pptx 스킬의 것과 같은 파일. templates/ 는 지면 틀과 짝인 Word 양식 18가지와 index.json — D147, tools/make_docx_templates.py 가 짓고, 자리는 scripts/template_fill.py 가 채운다). SKILL.md 형식이라 Claude Code·Codex·Antigravity·OpenCode 가 함께 쓴다 — D138. 설치 파일에 들어가고 앱은 경로만 준다. 설치는 사용자가 시킬 때 Claude 가 물은 뒤 한다. 스크립트는 표준 라이브러리, PowerPoint·Pillow 는 있으면 쓴다. 설치 폴더의 lectern-skill.exe 로 돌아 Python 없이 된다 — D99)
 assets/                 앱 아이콘 (lectern.svg → tools/make_icon.py → lectern.ico)
 installer/              lectern.iss — Inno Setup 설치 파일 스크립트 (build.bat 이 씀)
 tests/                  pytest. tests/corpus/ 는 표 읽기의 기준 자료, tests/fixture/ 는 화면 점검(ui_smoke)이 쓰는 점검용 프로젝트 (숨김·제외 케이스 포함 — 파일 이름·문장을 점검이 확인한다)
-tools/                  update_vendor.py, ui_smoke.py, ui_edges.py(+ edges/ — 묶음마다 임시 프로젝트로 띄우는 가장자리 점검), ui_real.py(+ real/ — 빌드본·설치본의 실제 창 시험, D187), readme_shots.py(README 화면 그림), quiet_app.py(바깥 프로그램을 부르지 않는 점검용 앱), close_windows.py(점검이 띄운 탐색기·VS Code 창 닫기 — D100), make_sample_html.py(예제의 html 발표를 다시 만듦 — html 로 전환을 고치면, D129), make_docx_templates.py(Word 양식 18가지 — 양식을 고치면 이것을 고치고 다시 돌린다, D147), sync_writing_styles.py(글쓰기 스타일의 공통 절을 리서치 글쓰기에서 옮김 — D161), make_style_samples.py(글쓰기 스타일의 견본과 가린 비교 — 실제 Claude Code 로, 스타일을 고치면 다시 돌린다, D161), rules_check.mjs(규칙 시험), types/(JS 형 — lectern.d.ts, 설정은 맨 위의 tsconfig.json), context_menu.py, make_icon.py, vendor-licenses/(패키지에 없는 라이선스 전문 — Viz.js 와 안에 든 Graphviz·Expat, zrender, d3)
+tools/                  update_vendor.py, ui_smoke.py, ui_edges.py(+ edges/ — 묶음마다 임시 프로젝트로 띄우는 가장자리 점검), ui_real.py(+ real/ — 빌드본·설치본의 실제 창 시험, D187), readme_shots.py(README 화면 그림), quiet_app.py(바깥 프로그램을 부르지 않는 점검용 앱), close_windows.py(점검이 띄운 탐색기·VS Code 창 닫기 — D100), make_sample_html.py(예제의 html 발표를 다시 만듦 — html 로 전환을 고치면, D129), make_docx_templates.py(Word 양식 18가지 — 양식을 고치면 이것을 고치고 다시 돌린다, D147), sync_writing_styles.py(글쓰기 스타일의 공통 절을 리서치 글쓰기에서 옮김 — D161), make_style_samples.py(글쓰기 스타일의 견본과 가린 비교 — 실제 Claude Code 로, 스타일을 고치면 다시 돌린다, D161), rules_check.mjs(규칙 시험), manual_index.py(길잡이 스킬의 설명서 색인 — D241), types/(JS 형 — lectern.d.ts, 설정은 맨 위의 tsconfig.json), context_menu.py, make_icon.py, vendor-licenses/(패키지에 없는 라이선스 전문 — Viz.js 와 안에 든 Graphviz·Expat, zrender, d3)
 docs/                   VISION(방향 — 마름모형 리서치 방법), ARCHITECTURE, MODULES, PITFALLS, DECISIONS, ROADMAP, HISTORY, TESTING, MARIMO(걷은 marimo 화면의 원인 기록 — D70), images/(README 화면)
 LICENSE                 MIT (공개 저장소 github.com/samiblog/lectern — 설치 파일은 Releases)
 THIRD-PARTY-NOTICES.md  설치 파일에 든 오픈소스의 라이선스 전문. Python 의존성·web/vendor 를 바꾸면 함께 고친다

@@ -126,6 +126,8 @@ try:
         page.click('#lec-btn-ai')
         R.wait(lambda: menu() is not None, 5)
         rows = menu() or []
+        R.check("AI 요청 메뉴: 맨 위는 '사용법 묻기' (D241)", rows[:1] == ['사용법 묻기'], rows)
+        rows = rows[1:]
         R.check('AI 요청 메뉴: 가리키기 · 다듬기 점검 · 내 문체 견본 · 설정', len(rows) >= 4 and '@보고서.md' in rows[0] and '다듬기 점검' in rows[1] and 'AI 도구 설정' in rows[-1], rows)
         page.locator('#lec-menu button[data-i]', has_text='이 문서 가리키기').click()
         R.wait(lambda: sent(1) == 2, 10)

@@ -6,7 +6,7 @@
 // 폴더 개요 위에 설명서를 덮고 연다 (읽던 곳에서). 그 창에서 F1·Esc·✕ 는 창을 닫는다. 예제 링크는 메인 창에 맡긴다 (예제 프로젝트는 메인 창의 탭).
 
 import { S, on, emit } from './store.js';
-import { renderMarkdown } from './markdown.js';
+import { renderMarkdown, slugify } from './markdown.js';
 import { decorateBlocks } from './doc.js';
 import { fitHangs } from './hang.js';
 import { setFindTarget, findText } from './find.js';
@@ -17,6 +17,8 @@ import { LANG, t } from './i18n.js';
 import { native, postJSON } from './api.js';
 import { solo, soloQuery } from './solo.js';
 import { showMenu } from './ui.js';
+import { ask, askPrompt, canAsk, tryPrompt } from './askai.js';
+import { aiName } from './aitool.js';
 
 /** 이 창이 사용설명서 창인지 (D181) */
 export const helpWindow = !!solo?.help;
@@ -452,6 +454,12 @@ function pathHtml(d) {
   return html`<nav class="help-path" aria-label="${t('경로')}"><span>${t('사용설명서')}</span>${chain.map((p) => html` › <a href="#" data-doc="${p.file}">${label(p)}</a>`)} › <span class="here">${label(d)}</span></nav>`;
 }
 
+/** 쪽 끝의 '이 쪽을 AI 와 해 보기' (D241) — 이 쪽의 기능을 사례로 보여 달라는 요청 글을 터미널에. 터미널이 없으면 없다 */
+function tryHtml(d) {
+  if (!d.num || !canAsk()) return '';
+  return html`<p class="help-try"><button type="button" class="text-btn" data-try title="${t('이 쪽의 기능을 {ai} 가 사례로 보여 줍니다 — 요청 글을 터미널에 넣습니다 (Enter 는 사람이)', { ai: aiName() })}">${t('이 쪽을 AI 와 해 보기')}</button></p>`;
+}
+
 /** 맨 아래 이전·다음 */
 function footHtml(d) {
   const i = docs.indexOf(d);
@@ -468,7 +476,8 @@ async function showDoc(d, { anchor = '' } = {}) {
     .replace('<!-- 단축키 표 -->', shortcutsMarkdown())   // i18n-ok (두 설명서에 같은 자리 표시)
     .replace('<!-- 하위 문서 -->', childrenMarkdown(d));   // i18n-ok (자리 표시)
   const { html: markup } = renderMarkdown(body, { math: false });
-  setHtml(view(), [pathHtml(d), raw(window.DOMPurify.sanitize(markup)), footHtml(d)]);
+  setHtml(view(), [pathHtml(d), raw(window.DOMPurify.sanitize(markup)), tryHtml(d), footHtml(d)]);
+  $('#lec-help-ask').hidden = !canAsk();
   for (const a of $$('a[href]', view())) {   // 예제로 가는 링크 (예제 프로젝트의 그 문서를 연다)
     if (!samplePath(a.getAttribute('href'))) continue;
     a.classList.add('sample-link');
@@ -478,7 +487,7 @@ async function showDoc(d, { anchor = '' } = {}) {
   fitHangs(view());   // 번호·글머리 글자의 내어쓰기를 잰 폭으로 (D191)
   heads = $$('h2', view());   // 차례에는 지금 문서의 절(h2)만
   drawToc();
-  const at = anchor && findAnchor(view(), anchor);
+  const at = anchor && headOf(anchor);
   if (at) scrollToHead(at);
   else scroller().scrollTop = 0;
   markCurrent();
@@ -525,11 +534,25 @@ function markCurrent() {
   }
 }
 
-/** '#파일.md#절' · '#절' → {file, anchor} — 사용설명서 창에 넘기는 읽을 곳 */
+/** '#파일.md#절' · '#7.6#절'(쪽 번호 — D241) · '#절' → {file, num, anchor} — 사용설명서 창에 넘기는 읽을 곳 */
 function parseHash(hash) {
   const s = String(hash || '').replace(/^#/, '');
   const m = /^([^#]*\.md)(?:#(.*))?$/.exec(s);
-  return m ? { file: m[1], anchor: m[2] ? `#${m[2]}` : '' } : { file: '', anchor: s ? `#${s}` : '' };
+  if (m) return { file: m[1], num: '', anchor: m[2] ? `#${m[2]}` : '' };
+  const n = /^(\d+(?:\.\d+)*)(?:#(.*))?$/.exec(s);
+  if (n) return { file: '', num: n[1], anchor: n[2] ? `#${n[2]}` : '' };
+  return { file: '', num: '', anchor: s ? `#${s}` : '' };
+}
+
+/** 절 찾기 — 앵커가 맞지 않으면 절 이름으로 (길잡이 스킬이 '세 갈래' 처럼 글 그대로 줄 때, 영어 화면의 한글 앵커 등 — D241) */
+function headOf(anchor) {
+  const at = findAnchor(view(), anchor);
+  if (at) return at;
+  let name = String(anchor || '').replace(/^#/, '');
+  try { name = decodeURIComponent(name); } catch { /* 그대로 */ }
+  const want = slugify(name.replace(/-/g, ' '));
+  const heads2 = $$('h2, h3', view());
+  return heads2.find((h) => slugify(h.textContent).replace(/-/g, ' ') === want.replace(/-/g, ' ')) || null;
 }
 
 /** hash: 읽을 곳 ('#파일.md#절' — 사용설명서 창이 읽던 곳에서 연다. 창 폭이 달라 스크롤 위치로는 같은 곳이 아니다) */
@@ -545,8 +568,8 @@ export async function openManual({ hash = '' } = {}) {
   });
   await loaded;
   if (docs.length) {
-    const { file, anchor } = parseHash(hash);
-    const d = (file && docAt(file)) || cur || docs[0];
+    const { file, num, anchor } = parseHash(hash);
+    const d = (file && docAt(file)) || (num && docs.find((x) => x.num === num)) || cur || docs[0];
     if (d !== cur || anchor || !view().childElementCount) await showDoc(d, { anchor });
   }
   if (helpWindow) native.setTitle(`${t('사용설명서')} - Lectern`);
@@ -597,6 +620,16 @@ export async function manualToWindow(at = null, { quiet = false } = {}) {
   return true;
 }
 
+/**
+ * 사용설명서의 그 쪽을 연다 (D241) — at: '7.6' · '7.6#세-갈래' (쪽 번호 — 화면 언어의 쪽이 열린다). 길잡이 스킬의
+ * `Lectern.exe --manual`(app.py 가 메인 창에 넘긴 것)과 터미널의 `lectern:7.6#절` 링크가 쓴다. showManual 과 같은 길 —
+ * 따로 창을 쓰면 설명서 창에(이미 있으면 그 창이 그 쪽으로), 아니면 이 창에 덮어서
+ */
+export function openManualAt(at) {
+  const m = /^(\d+(?:\.\d+)*)(?:#(.*))?$/.exec(String(at || ''));
+  return m ? showManual({ file: m[1], anchor: m[2] ? `#${m[2]}` : '' }) : Promise.resolve(false);
+}
+
 /** 머리줄·차례의 우클릭 메뉴 — at: 그 문서·절에서 열 때 */
 function helpMenu(e, at = null) {
   e.preventDefault();
@@ -612,6 +645,13 @@ function goDoc(file, anchor = '') {
   if (!d) return false;
   showDoc(d, { anchor }).then(() => { if (query) findText(query, { scroll: true }); });   // 찾는 중이면 그 말을 문서에서 짚는다
   return true;
+}
+
+/** 요청 글을 터미널에 (D241) — 사용설명서 창이면 메인 창의 터미널이 받는다 (terminal.js). 덮어 보는 설명서는 터미널까지 가리니 닫는다 */
+function askFrom(text) {
+  if (!helpWindow) closeManual();
+  ask(text);
+  if (helpWindow) toast(t('메인 창의 터미널에 넣었습니다 — 물음을 이어 쓰고 Enter'));
 }
 
 /** 예제로 가는 길 — 사용설명서 창이면 메인 창에 맡긴다 (예제 프로젝트는 메인 창의 탭이다) */
@@ -643,6 +683,7 @@ export function initHelp() {
     });
   }
   on('manual-at', (at) => showManual(at));   // 그 문서를 펴서 (리서치 탭의 '사용설명서 — 리서치 지도' — D224)
+  on('manual-page', (at) => openManualAt(at));   // 쪽 번호로 — --manual · 터미널의 lectern: 링크 (D241)
   $('#lec-help-ver').textContent = document.querySelector('meta[name="lec-version"]')?.content || '';
   $('#lec-btn-help').addEventListener('click', toggleShortcuts);
   $('#lec-keys-close').addEventListener('click', closeShortcuts);
@@ -704,6 +745,10 @@ export function initHelp() {
   });
   // 설명서 속 링크: 설명서 문서(경로·이전·다음·'2.3-문서-탭.md#절'), 안의 제목(#…)과 예제 문서(../../samples/…)만 — 다른 주소로 가면 앱 창이 떠난다
   view().addEventListener('click', (e) => {
+    if (e.target.closest('button[data-try]')) {   // 이 쪽을 AI 와 해 보기 (D241)
+      if (cur) askFrom(tryPrompt(cur));
+      return;
+    }
     const a = e.target.closest('a[data-doc], a[href]');
     if (!a) return;
     e.preventDefault();
@@ -726,6 +771,7 @@ export function initHelp() {
     const target = href.startsWith('#') && findAnchor(view(), href);
     if (target) scrollToHead(target);
   });
+  $('#lec-help-ask').addEventListener('click', () => askFrom(askPrompt({ page: cur?.num || cur?.title || '' })));   // AI 에게 묻기 (D241)
   const toSamples = () => toSample(null);
   $('#lec-help-samples').addEventListener('click', toSamples);
   $('#lec-keys-samples').addEventListener('click', toSamples);
