@@ -268,6 +268,11 @@ def main(argv: list[str] | None = None) -> None:
     # 창은 하나, 프로젝트는 탭 (D34): Lectern 창이 이미 떠 있으면 폴더를 그 창에 넘기고 끝낸다.
     # 폴더는 이 실행의 현재 폴더 기준이라(run.bat .) 넘기기 전에 절대경로로 바꾼다
     receiver = None
+    if args.manual and os.environ.get('LECTERN_MODE') == 'remote':
+        # 원격 모드의 터미널에서 부른 것 (길잡이 스킬 — D241): 사람은 다른 기기에 있다 — 집 PC 에 창을 띄우지 않는다.
+        # 원격 모드의 서버는 창이 아니라 넘길 곳도 없다 (instance 는 창 모드만). 설명서는 터미널의 링크로
+        print(t('원격 모드의 터미널입니다 — 이 PC 에 설명서 창을 띄우지 않습니다. 링크로 여세요: lectern:{at}', at=args.manual), file=sys.stderr)
+        return
     if not (args.browser or args.debug or args.remote):
         pipe = instance.pipe_name(config.path.parent)
         manual = args.manual if args.manual and instance.MANUAL_AT.fullmatch(args.manual) else None

@@ -39,7 +39,7 @@ People read and edit in place this project's documents with **Lectern** (an Inte
 - Write presentations as Lectern slides: put `marp: true` in the front matter and separate slides with `---`. Keep one heading and five or six short bullets per slide — anything longer first shrinks to 14pt body text and is then cut off at the bottom (pictures and diagrams shrink to fit, charts are redrawn to fit). Speaker notes go in `<!-- … -->`; `paginate: true` adds page numbers.
 - Math is `$…$` and `$$…$$`. Dollar amounts such as `$105` stay as they are (a closing `$` after a space is not math).
 - The `<!-- from: path lines a-b -->` comment before a piece a person inserted with Lectern's Clip records its source — do not remove it.
-- When you finish a task and Lectern has a feature for checking the result, suggest it in one line at the end of the answer (for example, a report whose numbers changed → the number check in the status bar's **Check**). Each feature once per conversation. What to suggest, and how to use Lectern, is in the skill `lectern-guide`.
+- When you finish a task and Lectern has a feature for checking the result, or a person is about to do by hand something Lectern does, suggest it in one line at the end of the answer, with a link to the manual page — like `In Lectern: the number check under **Check** in the status bar matches the table's numbers against the data (lectern:4.9#number-check)`. Each feature once per conversation; stop when asked. What to suggest, and how to use Lectern, is in the skill `lectern-guide`.
 
 ## This project
 

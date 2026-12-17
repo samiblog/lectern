@@ -200,6 +200,8 @@ EN: dict[str, str] = {
         'Not available in remote mode — it would reach the home PC\'s screen, clipboard or personal folder',
     '원격 모드에서는 터미널이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 씁니다 (먼저 Cloudflare Access 를 세게 하세요)':
         'The terminal is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it (tighten Cloudflare Access first)',
+    '원격 모드의 터미널입니다 — 이 PC 에 설명서 창을 띄우지 않습니다. 링크로 여세요: lectern:{at}':
+        'This is a remote-mode terminal — the manual window is not opened on this PC. Open the link instead: lectern:{at}',
     '탭은 {n}개까지 열 수 있습니다. 안 쓰는 탭을 닫고 다시 여세요': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
     # terminal.py, conpty.py
     '명령 프롬프트': 'Command Prompt',

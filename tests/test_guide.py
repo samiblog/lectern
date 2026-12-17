@@ -109,6 +109,26 @@ def test_manual_argument():
     assert not ok('') and not ok('7.6#') and not ok(r'C:\x.md') and not ok('../7.6') and not ok('7.6#a\nb') and not ok('7.6#' + 'a' * 121)
 
 
+def test_manual_from_a_remote_terminal_opens_nothing(monkeypatch, capsys):
+    """원격 모드의 터미널(LECTERN_MODE=remote)에서 부른 --manual 은 집 PC 에 창을 띄우지도, 떠 있는 창에 넘기지도 않는다 —
+    사람은 다른 기기에 있다. 길잡이 스킬은 환경 변수를 확인하지 않고 명령 하나만 실행하므로 앱이 막는다 (실제 Claude Code 시험에서)"""
+    monkeypatch.setenv('LECTERN_MODE', 'remote')
+    def no(*_a, **_k):
+        raise AssertionError('창을 띄우거나 넘기면 안 된다')
+    monkeypatch.setattr(instance, 'forward', no)
+    monkeypatch.setattr(app, 'AppState', no)
+    app.main(['--manual', '7.6#세-갈래'])
+    assert 'lectern:7.6#세-갈래' in capsys.readouterr().err
+
+
+def test_skill_runs_one_command_without_checking_env():
+    """길잡이 스킬은 설명서를 띄울 때 환경 변수를 먼저 확인하지 않는다 — 확인하는 명령마다 사람이 허락을 누른다 (실제 Claude Code 시험에서 찾음)"""
+    text = (GUIDE / 'SKILL.md').read_text(encoding='utf-8')
+    section = text.split('## 설명서 띄우기', 1)[1].split('\n## ', 1)[0]
+    assert "& $env:LECTERN_EXE --manual '" in section and '"$LECTERN_EXE" --manual \'' in section
+    assert '환경 변수를 먼저 확인하지 않는다' in section and '되풀이하지 않는다' in section
+
+
 @pytest.mark.skipif(sys.platform != 'win32', reason='Windows 이름 있는 파이프')
 def test_manual_goes_through_the_pipe():
     """--manual 은 떠 있는 Lectern 에 쪽만 넘긴다 — 폴더가 없으면 창을 앞으로 가져오지 않는다 (설명서 창이 앞으로)"""

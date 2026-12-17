@@ -54,11 +54,11 @@ def env():
     return os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8'}
 
 
-def lectern(*args):
+def lectern(*args, extra=None):
     """Lectern 을 한 번 더 부른다 — 떠 있는 창에 넘기고 끝나야 한다. (끝난 코드, 걸린 초)"""
     cmd = [R.EXE, *args] if R.EXE else [sys.executable, str(R.REPO / 'app.py'), *args]
     t0 = time.monotonic()
-    done = subprocess.run(cmd, cwd=R.REPO, env=env(), capture_output=True, timeout=60)
+    done = subprocess.run(cmd, cwd=R.REPO, env=env() | (extra or {}), capture_output=True, timeout=60)
     return done.returncode, round(time.monotonic() - t0, 1)
 
 
@@ -196,6 +196,11 @@ try:
             b2 = R.CONN['pw'].chromium.connect_over_cdp(f"http://127.0.0.1:{R.CONN['cdp']}")
             return [(R.href(pg)[-60:], pg.evaluate(CUR)) for c in b2.contexts for pg in c.pages]
         R.check('링크를 누르면 설명서 창이 7.8 로', bool(at) and bool(hw), (at, hw and hw.evaluate(CUR), where()))
+
+        print('[원격 모드의 터미널에서 부른 --manual — 집 PC 에 띄우지 않는다]')
+        code, sec = lectern('--manual', '2.6', extra={'LECTERN_MODE': 'remote'})
+        time.sleep(3)
+        R.check('바로 끝나고 설명서 창은 그대로 7.8', code == 0 and sec < 15 and help_window_now('7.8') and not help_window_now('2.6'), (code, sec))
 
         print('[설명서 창을 닫은 뒤 — 새로 뜬다]')
         if hw:

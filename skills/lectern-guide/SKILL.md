@@ -39,11 +39,13 @@ Lectern 폴더는 이 차례로 찾는다.
 
 사람이 사용법을 물었을 때만, 한 번에 한 쪽을 띄운다. 기능을 권할 때(아래)는 띄우지 않고 링크만 단다.
 
-| 경우 | 하는 일 |
-|---|---|
-| 환경 변수 `LECTERN_MODE` 가 `remote` | 띄우지 않는다 — 집 PC 화면에 뜬다. 링크만 단다 (원격 화면에서 누르면 그 화면에 열린다) |
-| `LECTERN_EXE` 가 있다 | `& $env:LECTERN_EXE --manual '7.6#세-갈래'` (PowerShell) · `"$LECTERN_EXE" --manual '7.6#세-갈래'` (Bash) |
-| 없다 | `%LOCALAPPDATA%\Programs\Lectern\Lectern.exe` 로 같은 명령. 그것도 없으면 링크만 |
+요청 글의 지금 상황이 **원격**이면 띄우지 않고 링크만 단다 (원격 화면에서 누르면 그 화면에 열린다). 아니면 이 명령 하나를 그대로 실행한다:
+
+- PowerShell: `& $env:LECTERN_EXE --manual '7.6#세-갈래'`
+- Bash: `"$LECTERN_EXE" --manual '7.6#세-갈래'`
+
+- **환경 변수를 먼저 확인하지 않는다** — 확인하는 명령마다 사람이 허락을 눌러야 한다. 명령이 알아서 한다: Lectern 의 터미널이면 `LECTERN_EXE` 가 있고, 원격 모드의 터미널이면 Lectern 이 이 PC 에 창을 띄우지 않는다.
+- 명령이 실패하면(`LECTERN_EXE` 가 비었다 — Lectern 밖의 터미널) `%LOCALAPPDATA%\Programs\Lectern\Lectern.exe` 가 있으면 그것으로 한 번만, 없으면 링크만 단다. 경로를 풀어 다시 적거나 셸을 바꿔 되풀이하지 않는다.
 
 - 떠 있는 Lectern 이 설명서 창에 그 쪽의 그 절을 연다. 설명서 창이 이미 있으면 그 창이 그 쪽으로 옮겨 가고, Lectern 이 꺼져 있으면 켜면서 연다. 화면 언어의 쪽이 열린다.
 - 쪽은 색인의 번호(`7.6`), 절은 색인의 '절' 글 그대로 쓰거나 빈칸을 `-` 로 바꿔 쓴다. 절이 맞지 않으면 그 쪽의 맨 위가 열린다.
