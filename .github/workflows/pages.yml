@@ -25,6 +25,7 @@ jobs:
         with:
           sparse-checkout: |
             .github/pages
+            docs/images/talk.gif
             docs/images/doc.png
             docs/images/parts.png
             samples/guide/images/research-mindmap.png

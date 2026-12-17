@@ -23,6 +23,7 @@ LATEST_NAME = "Lectern-setup.exe"
 # 페이지에 싣는 그림: (저장소 안의 원본, 사이트의 img/ 아래 이름).
 # 원본을 더하거나 바꾸면 pages.yml 의 sparse-checkout 목록도 같이 고친다.
 IMAGES = [
+    ("docs/images/talk.gif", "talk.gif"),
     ("docs/images/doc.png", "doc.png"),
     ("docs/images/parts.png", "parts.png"),
     ("samples/guide/images/research-mindmap.png", "research-map.png"),
