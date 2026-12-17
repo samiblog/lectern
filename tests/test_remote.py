@@ -409,3 +409,15 @@ def test_browse_skips_hidden_attr_and_junction(roots: Path, tmp_path: Path):
     finally:
         ctypes.windll.kernel32.SetFileAttributesW(str(roots / '숨긴'), 0x80)
         (roots / '밖으로').rmdir()
+
+
+def test_practice_folder_only_inside_roots(rc, roots, tmp_path):
+    """따라 해 보기 (D242): 원격에서는 열 수 있는 폴더 안에만 연습 폴더를 만든다. 권하는 자리는 그 폴더"""
+    got = rc.get('/api/practice', headers=hdr()).get_json()
+    assert got['parent'] == str(roots)
+    out = tmp_path / 'outside'
+    r = rc.post('/api/practice/create', json={'parent': str(out), 'name': '연습'}, headers=hdr())
+    assert r.status_code == 403 and not (out / '연습').exists()
+    r = rc.post('/api/practice/create', json={'parent': str(roots), 'name': '연습'}, headers=hdr())
+    assert r.status_code == 200, r.get_json()
+    assert (roots / '연습' / '.lectern' / 'practice.json').is_file()

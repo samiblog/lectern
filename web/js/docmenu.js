@@ -35,7 +35,7 @@ import { colName, columnMenu, chartRange, markRange } from './csvview.js';
 import { openChart, domTable } from './quickchart.js';
 import { $, toast, copyText, rangeText, lineRef, isMd, isHtml, basename, linkTargets } from './util.js';
 import { t } from './i18n.js';
-import { aiName, aiCli, reviewPrompt, voicePrompt } from './aitool.js';
+import { aiName, aiCli, reviewPrompt, voicePrompt, slidePrompt } from './aitool.js';
 import { printDoc, openPrint, canSavePdf, canExportHtml } from './printdoc.js';
 import { copyParts, copyTable, tableSize } from './tablecopy.js';
 
@@ -700,6 +700,24 @@ function slideItems(target, x, y) {
     { label: t('장 앞으로 옮기기'), hint: 'Ctrl+Shift+PageUp', action: run('move', -1) },
     { label: t('장 뒤로 옮기기'), hint: 'Ctrl+Shift+PageDown', action: run('move', 1) },
     { label: t('장 지우기'), action: run('delete') },
+    ...slideAiItems(wrap),
+  ];
+}
+
+/** 이 장을 AI 에게 (D243) — 그 장의 줄 자리를 담은 요청 글을 터미널에 (Enter 는 사람이 — D51) */
+function slideAiItems(wrap) {
+  const path = wrap.closest('.md-body')?.dataset.docPath || S.pane?.view?.dataset.docPath;
+  const [a, b] = (wrap.dataset.lines || '').split('-').map(Number);
+  if (!path || !a || !b) return [];
+  const ref = lineRef(path, [a, b]);
+  const tip = t('{ai} 에게 이 장의 줄 자리를 담은 요청 — 터미널에 (Enter 는 누르지 않음)', { ai: aiName() });
+  const ask = (kind) => () => emit('term-paste', slidePrompt(kind, ref));
+  return [
+    { header: t('{ai} 에게 이 장을', { ai: aiName() }) },
+    { label: t('이 장 다듬기'), tip, action: ask('polish') },
+    { label: t('두 장으로 나누기'), tip, action: ask('split') },
+    { label: t('요점을 표·차트로'), tip, action: ask('visual') },
+    { label: t('제목을 결론으로'), tip, action: ask('headline') },
   ];
 }
 

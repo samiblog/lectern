@@ -55,6 +55,9 @@
 //   new-note         새 메모로 보내기 {title?, body, path?, line?, end?} (docmenu·parts·basket → notes, D92)
 //   note-send        메모를 문서로 보내기 {text, label} (notes → basket, D92)
 //   history          뒤로 기록이 바뀜 — 화면은 그대로 (nav → main)
+//   went             뒤로·앞으로 (step: -1 | 1) — Alt+←·→, 마우스의 뒤로 버튼 (nav → tutor, D242)
+//   saved            Lectern 이 파일을 저장함 {p, path} — 한 줄 편집·줄 구조·편집 모드·새 문서 (api → tutor, D242)
+// onAny 는 모든 이벤트를 듣는다 — 따라 해 보기의 확인 (tutor.js, D242). 듣기만 하고 상태를 바꾸지 않는다
 // 팔레트(palette.js)는 이벤트를 듣지 않고 열 때마다 S.files 를 읽는다.
 
 const metaMode = document.querySelector('meta[name="lec-mode"]')?.content;
@@ -106,6 +109,12 @@ for (const key of Object.keys(PROJECT)) {
 }
 
 const handlers = new Map();
+const anyHandlers = new Set();
+
+/** 모든 이벤트를 듣는다 (D242 — 따라 해 보기의 확인). fn(event, data) */
+export function onAny(fn) {
+  anyHandlers.add(fn);
+}
 
 export function on(event, fn) {
   if (!handlers.has(event)) handlers.set(event, new Set());
@@ -113,6 +122,13 @@ export function on(event, fn) {
 }
 
 export function emit(event, data) {
+  for (const fn of anyHandlers) {
+    try {
+      fn(event, data);
+    } catch (e) {
+      console.error(`[*${event}]`, e);
+    }
+  }
   for (const fn of handlers.get(event) || []) {
     try {
       const r = fn(data);

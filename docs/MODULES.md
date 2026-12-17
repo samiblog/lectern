@@ -49,6 +49,8 @@
 | i18n.js | 화면 언어 (D46) — `t('한국어 문구', {값})` 와 index.html 글자 바꾸기(`translatePage`). 언어는 서버가 `<html lang>` 으로 준다 |
 | help.js | 사용설명서(F1 — web/help/manual/ 의 문서 트리(D182)를 사이드바·문서 위를 덮는 읽기 화면이나 사용설명서 창으로, 왼쪽 문서 트리·찾기 칸, Ctrl+F 는 지금 문서 안)와 단축키 표(툴바 '?', Ctrl+/). 단축키 목록 `SHORTCUTS`. 쪽 번호로 열기 `openManualAt('7.6#절')` ('manual-page' — `--manual`·터미널 링크, 절 이름은 느슨하게 `headOf`), 'AI 에게 묻기'·'이 쪽을 AI 와 해 보기' (D241) |
 | askai.js | AI 에게 사용법 묻기 (D241) — 요청 글에 붙일 지금 상황(`situation` — 판·모드·화면 언어, 읽는 쪽이나 문서의 종류, 상태줄 칩, 줄, 터미널), 묻기(`askPrompt`)·이 쪽을 해 보기(`tryPrompt`), 보낼 수 있는지(`canAsk` — 보기만인 프로젝트·원격의 꺼진 터미널은 아니다). 'term-paste' 로 넣는다 |
+| tutor.js | 따라 해 보기 (D242) — 과정 창(`#lec-tutor` — 과정 목록·진도·'처음부터'·'처음 상태로', 연습 폴더 만들기 칸: GET /api/practice · POST /api/practice/create·reset)과 과제 카드(`#lec-tutor-card` — 문서 칸 오른쪽 아래, 지금 과제·힌트·보여 줘·막혔어요(사용법 묻기에 과제를 붙여)·건너뛰기·요청 넣기). 확인은 `store.onAny` 로 듣는 이벤트·눌린 키·누른 곳·화면 상태·연습 폴더 파일의 글(`/api/source`)로 하고, 연습 폴더의 탭에서만 본다. 진도는 설정 `tutor_progress` |
+| tutordata.js | 따라 해 보기의 과정 문서 읽기 (D242, 화면 없음 — 시험이 node 로 부른다): 맨 앞 설정(`readFront`), 체크 목록과 그 아래 들여 쓴 `<!-- 확인: … -->` 같은 주석(`parseCourse`), 확인 한 줄(`parseCheck`), 비교(`compare`), 진도(`progressOf`), 키 이름(`keyName`) |
 | watch.js | 1초 폴링으로 변경 반영 (모든 탭을 한 번에, 숨은 탭은 고를 때 다시 그림) |
 | toc.js / find.js / palette.js | 목차(제목 아래에 표·그림 등 구성 요소, 종류 버튼) / 문서 안 찾기 / Ctrl+P (문서·코드 — 문서 탭 줄의 + 로 열면 새 탭에서, 맨 위에 '새 문서 만들기…', ':' 줄로 가기, '>' 명령 찾기 — D170) |
 | commands.js | 명령 찾기(Ctrl+Shift+P — D170)의 목록: 이름·묶음·단축키·할 일. 여러 모듈의 동작을 모으므로 main.js 만 부르고 `palette.setCommands` 로 넘긴다 |
@@ -120,7 +122,8 @@
 | stylemaker.js | 내 스타일 만들기 창 (D211) — 지금 스타일을 바탕으로 글꼴·크기·색·목록 칸 열하나를 골라 미리 보고(:root 에 얹는 `#lec-stylemaker-preview`), `POST /api/styles/made` 로 저장. 이 창이 만든 스타일은 다시 열면 값을 불러와 물은 뒤 고쳐 쓰고, 손으로 쓴 스타일은 규칙을 옮겨 담아 새 이름으로. 글꼴은 이 PC 에 있는 것만(캔버스로 잼), 대비 4.5:1 알림 |
 | mdstyle.js | md 문서 스타일 창 (D103) — 상태줄 버튼, 미리보기, 서술식과 개조식을 오갈 때 묻기. 저장은 lineedit 의 `md-headings` |
 | slides.js | Lectern 슬라이드 (D59·D96) — 맨 앞 설정 marp: true 읽기(`readDeck`), markdown-it 규칙 `slideRule`(줄마다 `.lec-slide-wrap > .lec-slide-frame > section.lec-slide`, 주석 → Marp 지시어·발표자 노트), 다듬기(배경 그림·그림 크기·style: CSS 범위·▶), 넘침 맞추기(`fitSlide` — 그림을 줄이고 차트는 다시 그려 달라 하고, 그래도 넘치면 글을 바닥 크기까지 줄인다, D188), 칸 폭에 맞춘 배율(`--slide-scale`), 상태줄 '문서로 보기'·'발표' |
-| present.js | 발표 모드 (D59) — `#lec-present` 에 슬라이드를 복제해 창 전체에, 넘기기·N 노트·F 전체 화면·Esc (키는 main.js 가 맨 먼저 `presentKey` 로) |
+| present.js | 발표 모드 (D59) — `#lec-present` 에 슬라이드를 복제해 창 전체에, 넘기기·N 노트·F 전체 화면·Esc (키는 main.js 가 맨 먼저 `presentKey` 로). 발표 도구(D243): 숫자+Enter·B/W 빈 화면·L 레이저 점·Ctrl+P 펜(장마다, 파일은 그대로)·G 장 모아 보기·P 발표자 화면(다음 장·노트·시간·맨 앞 설정 `duration` 의 남은 시간). 같은 슬라이드를 발표하는 창끼리 BroadcastChannel 로 같은 장·빈 화면, '청중 화면 창 열기' 는 주소에 `present=장` 인 슬라이드 창 |
+| sorter.js | 장 모아 보기 (D243) — `#lec-sorter` 에 장들을 작은 그림으로(present.js 의 `cloneSlide`). 누르기·Ctrl·Shift·방향키로 고르기, 끌어서·Ctrl+←→ 옮기기, 복제·숨기기·지우기, 간지(class: lead) 묶음 접기. 고치기는 lineedit 의 `slide-op` arrange·hide 한 번 (계산은 slideops 의 `arrangeSlides`·`setSlidesHidden`), 키는 main.js 가 `sorterKey` 로 먼저 |
 | tabledata.js | 표 읽기 (D86, DOM 없음) — 구분자 어림(`delimiterOf`)·RFC 4180 읽기(`parseCsv`)·숫자(`numberOf`)·값 없는 칸(`isMissing`)·시점(`parseTime`)·주기(`frequencyOf`)·시간 열(`findTimeColumn`)·단위(`unitInfo`)·표 → 계열(`readTable`)·표 영역(`findRegions`·`reshapeRegion`·`regionOfLines`)·계산 열(`calcValues`) |
 | quickchart.js | 빠른 차트 (D86) — `#lec-chart` 창 (`openChart({title, headers, rows, caption})`, 움직이는 ECharts — 문서 속 차트와 따로), 표 요소 읽기(`domTable`) |
 | charts.js | 차트 (D56) — `pre.lec-chart`(markdown.js 가 ```vega-lite·```vega·```echarts·```plotly·```dot 를 바꾼 자리)를 Vega-Lite·ECharts·Plotly·Graphviz 로 SVG 를 그려 넣음. 라이브러리는 처음 쓸 때 불러옴, 설정은 JSON(따옴표 없는 키 등도 — `parseSpec`, 함수는 안 됨), 색은 `mermaidTheme()`, 문서 폭을 따르는 것은 폭이 바뀌면 다시 그림, 슬라이드의 넘침 맞춤이 청한 높이(`data-fit-height`)로 다시 그림 (D188) |

@@ -33,7 +33,7 @@ import {
   blocksOf, blockAt, itemOf, fencesOf, fenceAt, tableIn, renumberAt, relist, listNear, siblingsOf, isBlank,
 } from './lineops.js';
 import {
-  TEXT_WORDS, TEXT_WORDS_EN, setTextSize, setCellSize, duplicateSlide, moveSlide, deleteSlide, setLayout, templateLines, addTemplate, applyTemplate, setFrontKey,
+  TEXT_WORDS, TEXT_WORDS_EN, setTextSize, setCellSize, duplicateSlide, moveSlide, deleteSlide, arrangeSlides, setSlidesHidden, setLayout, templateLines, addTemplate, applyTemplate, setFrontKey,
   cellAt, setCellLook, swapCell, clearCell, splitCell, noteOf, setNote as setSlideNote, setImageWidth, imageWidth,
 } from './slideops.js';
 import { applyScheme, numberScheme, markLength, bareHeading, sameHeads } from './headstyle.js';
@@ -1688,8 +1688,12 @@ async function saveTemplate(src, [a, b]) {
   }
 }
 
-/** 장 더하기·복제·옮기기·지우기·배치 넣기·템플릿 ({op, dir, index, layout, style}): index 가 없으면 현재 줄의 장 */
-async function slideOp({ op, dir = 0, index = null, layout = '', style = '' }) {
+/**
+ * 장 더하기·복제·옮기기·지우기·배치 넣기·템플릿 ({op, dir, index, layout, style}): index 가 없으면 현재 줄의 장.
+ * 장 모아 보기(sorter.js, D243)의 여러 장: arrange {order(새 차례 — 빠지면 지우고 두 번이면 복제), focus(order 의 몇째로 화면을 옮길지)},
+ * hide {indices, on}. 한 번에 저장하니 Ctrl+Z 한 번에 되돌린다
+ */
+async function slideOp({ op, dir = 0, index = null, layout = '', style = '', order = [], focus = 0, indices = [], on: hideOn = true }) {
   const pane = S.pane;
   if (!litOpen() || !await settled(pane) || S.pane !== pane) return;
   const { view } = pane;
@@ -1705,6 +1709,20 @@ async function slideOp({ op, dir = 0, index = null, layout = '', style = '' }) {
   }
   if (op === 'pptx-style') {   // pptx 로 전환에서 고른 스타일을 문서에 적는다 (D102)
     await commit(pane, pathIn(view), src, setFrontKey(src, 'pptxStyle', style));
+    return;
+  }
+  if (op === 'arrange' || op === 'hide') {
+    const r = op === 'hide' ? setSlidesHidden(src, spans, indices, hideOn) : arrangeSlides(src, spans, order);
+    if (r.error) {
+      toast(r.error === 'only' ? t('장을 모두 지우지는 않습니다') : t('빈 장이 있거나 제목으로만 갈린 장이라 한 번에 옮기지 않습니다 — 장 사이에 --- 줄을 쓰세요'));
+      return;
+    }
+    const gone = op === 'arrange' ? spans.length - new Set(order).size : 0;
+    if (gone > 0 && !window.confirm(t('{n}개 장을 지울까요?', { n: gone }))) return;
+    const shift = await commit(pane, pathIn(view), src, r.lines);
+    if (shift == null || S.pane !== pane) return;
+    if (r.starts?.[focus]) followLine(r.starts[focus] + shift);
+    if (gone > 0) toast(t('장을 지웠습니다 — Ctrl+Z 로 되돌립니다'));
     return;
   }
   const chosen = op === 'add' ? await pickTemplate(t('새 장 — 템플릿을 고르세요'), groupOf(src)) : op === 'template' ? await pickTemplate(t('이 장의 템플릿을 고르세요'), groupOf(src)) : null;

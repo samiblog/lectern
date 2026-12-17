@@ -59,6 +59,20 @@ def N_(ko: str) -> str:
 
 
 EN: dict[str, str] = {
+    "따라 해 보기의 연습 폴더 (D242) — 과정 창의 '만들기'로 만든 폴더. 그 폴더의 .lectern/practice.json 이 없으면 쓰지 않는다": "The tutorials' practice folder (D242) — the folder made with 'Make' in the course window. Not used when its .lectern/practice.json is missing",
+    "따라 해 보기의 진도 (D242) — 과정마다 {at: 마친 과제 수, skip: 건너뛴 과제 번호}. 과정 창의 '처음부터'로 지운다": "Tutorial progress (D242) — per course {at: steps done, skip: skipped step numbers}. 'Start over' in the course window clears it",
+    "Lectern 연습": "Lectern practice",
+    "Lectern 프로그램 폴더 안에는 연습 폴더를 만들지 않습니다 — 다른 폴더를 고르세요": "Practice folders are not made inside the Lectern program folder — choose another folder",
+    "고른 폴더가 없습니다 — 다른 폴더를 고르세요": "The chosen folder does not exist — choose another folder",
+    "과정 이름이 올바르지 않습니다": "The course name is not valid",
+    "과정이 없습니다: {name}": "No such course: {name}",
+    "네트워크 폴더에는 연습 폴더를 만들지 않습니다 — 이 PC 의 폴더를 고르세요": "Practice folders are not made in network folders — choose a folder on this PC",
+    "연습 폴더가 아닙니다 — 따라 해 보기에서 만든 폴더에서만 처음 상태로 되돌립니다": "Not a practice folder — reset only works in folders made by Tutorials",
+    "연습 폴더를 만들 자리가 올바르지 않습니다": "The location for the practice folder is not valid",
+    "연습 폴더를 만들지 못했습니다: {error}": "Could not make the practice folder: {error}",
+    "예제 폴더가 없습니다. Lectern 을 다시 설치하면 생깁니다": "The samples folder is missing. Reinstalling Lectern brings it back",
+    "예제를 복사하지 못했습니다: {error}": "Could not copy the samples: {error}",
+    "원격에서 열 수 있는 폴더 안에만 연습 폴더를 만듭니다 — 집 PC 의 원격 설정 remote_roots 를 보세요": "In remote mode practice folders are made only inside folders you can open remotely — see remote_roots in the home PC settings",
     "확인한 문서": "Checked documents",
     "Lectern 이 적습니다 — 사람이 읽고 납득한 문서와 그때 내용의 지문. 문서가 바뀌면 화면에 '확인 뒤 바뀜' 으로 보입니다.": "Written by Lectern — documents a person has read and understood, with a fingerprint of their content at that time. If a document changes, the screen shows 'Changed since checked'.",
     "Lectern 프로그램 폴더 안에서는 확인을 적지 않습니다 — 고쳐 보려면 그 폴더를 복사해 여세요": "Checks are not recorded inside the Lectern program folder — copy the folder and open the copy to try it",

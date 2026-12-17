@@ -89,7 +89,9 @@ export async function postJSON(path, body, extra = {}, { signal } = {}) {
     body: JSON.stringify(body ?? {}),
     signal,
   }).catch((e) => { if (e?.name !== 'AbortError') remoteLost('lost'); throw e; });
-  return (await check(res)).json();
+  const out = await (await check(res)).json();
+  if (path === '/api/save') emit('saved', { p: body?.p, path: body?.path });   // 따라 해 보기의 확인 (D242)
+  return out;
 }
 
 export async function getText(path) {

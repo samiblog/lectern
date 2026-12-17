@@ -15,6 +15,7 @@ export const solo = q.get('solo') ? {
   ref: q.get('help') === '1' || q.get('guide') === '1',
   start: { type: q.get('type') === 'code' ? 'code' : 'doc', path: q.get('path') || '', hash: q.get('hash') || undefined, line: Number(q.get('line')) || undefined },
   top: Number(q.get('top')) || 0,
+  present: /^\d{1,4}$/.test(q.get('present') || '') ? Number(q.get('present')) : null,   // 청중 화면 창 — 그 장부터 발표 (present.js, D243)
 } : null;
 
 /** 독립창을 여는 주소의 뒤쪽 */

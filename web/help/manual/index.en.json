@@ -2,6 +2,7 @@
   "title": "User guide",
   "docs": [
     { "file": "1-getting-started.en.md", "title": "Getting started" },
+    { "file": "1.1-tutorials.en.md", "title": "Tutorials" },
     { "file": "2-the-screen.en.md", "title": "The screen" },
     { "file": "2.1-toolbar.en.md", "title": "Toolbar" },
     { "file": "2.2-project-tabs.en.md", "title": "Project tabs" },
@@ -37,6 +38,7 @@
     { "file": "5.1-writing-slides.en.md", "title": "Writing slides" },
     { "file": "5.2-presenting-and-checking.en.md", "title": "Presenting and checking" },
     { "file": "5.3-templates.en.md", "title": "Templates" },
+    { "file": "5.4-slide-overview-and-presentation-tools.en.md", "title": "Slide overview and presentation tools" },
     { "file": "6-export.en.md", "title": "Export" },
     { "file": "6.1-print-and-pdf.en.md", "title": "Print and PDF" },
     { "file": "6.2-one-html-file.en.md", "title": "One html file" },

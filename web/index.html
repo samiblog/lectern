@@ -377,6 +377,7 @@
     <button id="lec-st-edit" class="st-edit" title="여기서 고치기 — 편집 모드 (Ctrl+E)" hidden><svg aria-hidden="true"><use href="#i-edit"/></svg>편집</button>
     <button id="lec-st-slides" class="st-edit" hidden><svg aria-hidden="true"><use href="#i-slides"/></svg><span>문서로 보기</span></button>
     <button id="lec-st-present" class="st-edit" title="발표 — 창 전체에 한 장씩 (Shift+F5)" hidden><svg aria-hidden="true"><use href="#i-play"/></svg>발표</button>
+    <button id="lec-st-sorter" class="st-edit" title="장 모아 보기 — 장들을 작은 그림으로, 끌어서 차례 바꾸기 (Ctrl+Shift+G)" hidden><svg aria-hidden="true"><use href="#i-slides"/></svg>장 모아 보기</button>
     <button id="lec-st-mdstyle" class="st-edit" title="문서 방식과 머리글 모양을 고릅니다" hidden><svg aria-hidden="true"><use href="#i-edit"/></svg>md 문서 스타일</button>
     <button id="lec-st-pptx" class="st-edit" title="pptx 스타일을 골라 pptx 파일을 만듭니다" hidden><svg aria-hidden="true"><use href="#i-slides"/></svg>pptx 로 전환</button>
     <button id="lec-st-html" class="st-edit" title="impress.js 발표 html 파일을 만듭니다 — 브라우저로 엽니다" hidden><svg aria-hidden="true"><use href="#i-html"/></svg>html 로 전환</button>
@@ -919,6 +920,22 @@
     </div>
   </div>
 </div>
+<!-- 따라 해 보기 (tutor.js, D242): 과정 창과 과제 카드 -->
+<div id="lec-tutor" class="overlay" hidden>
+  <div class="palette-box insert-box lec-tutor-box" role="dialog" aria-labelledby="lec-tutor-title">
+    <div id="lec-tutor-title" class="insert-title">따라 해 보기</div>
+    <p class="insert-msg">과정을 고르면 연습 폴더에서 과제를 하나씩 보입니다. 해 보면 Lectern 이 알아채 다음 과제로 갑니다.</p>
+    <p id="lec-tutor-where" class="insert-msg"></p>
+    <div id="lec-tutor-make" hidden>
+      <p class="insert-msg">예제 프로젝트를 복사한 연습 폴더를 만듭니다. 같은 이름의 폴더가 있으면 만들지 않습니다.</p>
+      <div class="lec-tutor-row"><label for="lec-tutor-parent">만들 자리</label><input id="lec-tutor-parent" type="text" spellcheck="false" autocomplete="off"><button id="lec-tutor-choose" type="button">다른 곳…</button></div>
+      <div class="lec-tutor-row"><label for="lec-tutor-name">이름</label><input id="lec-tutor-name" type="text" spellcheck="false" autocomplete="off"><button id="lec-tutor-create" type="button" class="primary">만들기</button></div>
+    </div>
+    <ul id="lec-tutor-list"></ul>
+    <div class="gallery-foot"><span class="tb-spacer"></span><button id="lec-tutor-close" type="button">닫기</button></div>
+  </div>
+</div>
+<div id="lec-tutor-card" role="region" aria-label="따라 해 보기" hidden></div>
 <!-- html 로 전환 (impressexport.js, D129) -->
 <div id="lec-html" class="overlay" hidden>
   <div class="palette-box insert-box" role="dialog" aria-labelledby="lec-html-title">
@@ -939,10 +956,34 @@
     </div>
   </div>
 </div>
+<!-- 장 모아 보기 (sorter.js, D243) -->
+<div id="lec-sorter" tabindex="-1" aria-label="장 모아 보기" hidden>
+  <div class="so-head">
+    <b>장 모아 보기</b><span class="so-count"></span><span class="so-picked"></span><span class="so-gap"></span>
+    <button type="button" data-act="copy" title="고른 장을 바로 뒤에 복제 (Ctrl+D)">복제</button>
+    <button type="button" data-act="hide" title="고른 장을 숨기기·다시 보이기 — 숨긴 장은 발표와 PDF 에서 빠집니다 (H)">숨기기</button>
+    <button type="button" data-act="delete" title="고른 장을 지우기 (Delete) — Ctrl+Z 로 되돌립니다">지우기</button>
+    <button type="button" data-act="close" class="so-close" title="닫기 (Esc)" aria-label="닫기 (Esc)"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="so-hint">끌어서 차례 바꾸기 · Ctrl+누르기 여러 장 · Shift+누르기 이어서 · Ctrl+← → 옮기기 · 두 번 누르기·Enter 그 장으로 · Esc 닫기</div>
+  <div class="so-grid" role="listbox" aria-multiselectable="true" aria-label="장"></div>
+</div>
 <div id="lec-present" tabindex="-1" aria-label="발표" hidden>
-  <div class="pr-stage"></div>
+  <!-- present.js (D59·D243): 장 · 발표자 화면의 곁(다음 장·시간) · 노트 · 빈 화면 · 펜 · 레이저 점 · 장 모아 보기 · 막대 -->
+  <div class="pr-main"><div class="pr-stage"></div>
+    <div class="pr-side" hidden>
+      <div class="pr-time"><b class="pr-elapsed" title="발표를 시작한 뒤 지난 시간">0:00</b><span class="pr-slide-time"></span><span class="pr-left" hidden></span></div>
+      <div class="pr-next-label">다음 장</div>
+      <div class="pr-next"></div>
+      <div class="pr-acts"><button type="button" data-act="audience" title="이 슬라이드를 지금 장부터 발표하는 창을 엽니다 — 프로젝터 화면으로 옮기고 F 로 전체 화면. 어느 창에서 넘겨도 함께 넘어갑니다">청중 화면 창 열기</button><button type="button" data-act="reset" title="지난 시간과 장마다의 시간을 0 부터">시간 다시</button></div>
+    </div>
+  </div>
   <div class="pr-notes" hidden></div>
-  <div class="pr-bar"><span class="pr-count"></span><span class="pr-hint">← → 넘기기 · N 노트 · F 전체 화면 · Esc 끝내기</span><button type="button" class="pr-close" title="발표 끝내기 (Esc)" aria-label="발표 끝내기 (Esc)"><svg><use href="#i-close"/></svg></button></div>
+  <canvas class="pr-ink" aria-hidden="true"></canvas>
+  <div class="pr-blank" hidden></div>
+  <div class="pr-laser" aria-hidden="true" hidden></div>
+  <div class="pr-grid" role="listbox" aria-label="장 모아 보기" hidden></div>
+  <div class="pr-bar"><span class="pr-count"></span><span class="pr-typed" hidden></span><span class="pr-hint">← → 넘기기 · 숫자+Enter 그 장 · P 발표자 화면 · G 모아 보기 · Esc 끝내기</span><button type="button" class="pr-close" title="발표 끝내기 (Esc)" aria-label="발표 끝내기 (Esc)"><svg><use href="#i-close"/></svg></button></div>
 </div>
 <div id="lec-toast" role="status" hidden></div>
 </body>

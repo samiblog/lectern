@@ -174,6 +174,7 @@ function go(step) {
   if (pane.wanted == null) keepPlace(pane);
   const index = (pane.wanted ?? pane.hIndex) + step;
   if (index < 0 || index >= pane.history.length) return;
+  emit('went', step);   // 따라 해 보기의 확인 (D242)
   const place = pane.history[index];
   if (pane.wanted == null && pane.current && keyOf(place) === keyOf(pane.current)) {   // 같은 문서 안 — 다시 그리지 않는다
     pane.hIndex = index;

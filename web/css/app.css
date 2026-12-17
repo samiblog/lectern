@@ -1020,7 +1020,8 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 
 /* ---- 발표 모드 (present.js, D59): 창 전체에 슬라이드 한 장 (검은 바탕, 가운데) ---- */
 #lec-present { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: #000000; outline: none; }
-#lec-present .pr-stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+#lec-present .pr-main { flex: 1; min-height: 0; display: flex; }
+#lec-present .pr-stage { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; }
 #lec-present .pr-deck { position: relative; max-width: none; margin: 0; padding: 0; overflow: hidden; }
 #lec-present .pr-notes {
   flex: none; max-height: 30vh; overflow: auto; padding: 12px 28px; border-top: 1px solid #333333;
@@ -1037,6 +1038,65 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 #lec-present .pr-close:hover { background: rgb(255 255 255 / .12); }
 #lec-present.pr-idle { cursor: none; }
 #lec-present.pr-idle .pr-bar { opacity: 0; }
+/* 발표 도구 (D243): 숫자로 그 장 · 빈 화면 · 레이저 점 · 펜 · 장 모아 보기 · 발표자 화면 */
+#lec-present .pr-typed { color: #ffd166; font-weight: 700; }
+#lec-present .pr-blank { position: absolute; inset: 0; z-index: 1; background: #000000; }
+#lec-present .pr-blank.white { background: #ffffff; }
+#lec-present .pr-ink { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+#lec-present.pr-pen-on { cursor: crosshair; }
+#lec-present.pr-laser-on, #lec-present.pr-laser-on * { cursor: none; }
+#lec-present .pr-laser { position: fixed; left: -7px; top: -7px; z-index: 3; width: 14px; height: 14px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #ff4040 0 38%, rgb(255 64 64 / .45) 40% 70%, transparent 72%); }
+#lec-present .pr-grid { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-content: start;
+  gap: 14px; padding: 48px 28px 28px; overflow: auto; background: rgb(12 13 15 / .96); }
+#lec-present .pr-thumb { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 2px solid transparent; border-radius: 8px; background: none; color: #c9ccd1;
+  font: 12px var(--ui-font, sans-serif); cursor: pointer; text-align: left; }
+#lec-present .pr-thumb:hover, #lec-present .pr-thumb:focus-visible { border-color: #5b8def; outline: none; }
+#lec-present .pr-thumb.current { border-color: #ffd166; }
+#lec-present .pr-thumb.hidden-slide { opacity: .45; }
+#lec-present .pr-thumb-frame { aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: #000000; pointer-events: none; }
+#lec-present.pr-presenter { background: #101114; }
+#lec-present.pr-presenter .pr-stage { flex: 0 0 64%; padding: 12px; }
+#lec-present .pr-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 48px 18px 12px 6px; color: #d6d8dc; font: 14px var(--ui-font, sans-serif); }
+#lec-present .pr-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; font-variant-numeric: tabular-nums; }
+#lec-present .pr-elapsed { font-size: 34px; color: #ffffff; }
+#lec-present .pr-left.over { color: #ff7b7b; font-weight: 700; }
+#lec-present .pr-next-label { color: #9aa0a8; font-size: 12.5px; }
+#lec-present .pr-next { flex: 0 0 auto; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: #000000; }
+#lec-present .pr-end { color: #8a8f96; }
+#lec-present .pr-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+#lec-present .pr-acts button { padding: 5px 10px; border: 1px solid #3a3f46; border-radius: 6px; background: #1c1f24; color: #d6d8dc; font: inherit; font-size: 12.5px; cursor: pointer; }
+#lec-present .pr-acts button:hover { border-color: #5b8def; }
+#lec-present.pr-presenter .pr-notes { max-height: 34vh; }
+
+/* ---- 장 모아 보기 (sorter.js, D243) ---- */
+#lec-sorter { position: fixed; inset: 0; z-index: 250; display: flex; flex-direction: column; background: var(--ui-bg); color: var(--ui-fg); outline: none; }
+#lec-sorter .so-head { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--ui-border); font: 14px var(--ui-font, sans-serif); }
+#lec-sorter .so-count, #lec-sorter .so-picked { color: var(--ui-muted); font-size: 12.5px; }
+#lec-sorter .so-picked { color: var(--ui-accent); font-weight: 600; }
+#lec-sorter .so-gap { flex: 1; }
+#lec-sorter .so-head button { padding: 4px 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+#lec-sorter .so-head button:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+#lec-sorter .so-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0 !important; }
+#lec-sorter .so-close svg { width: 14px; height: 14px; }
+#lec-sorter .so-hint { padding: 6px 16px; color: var(--ui-muted); font: 12px var(--ui-font, sans-serif); }
+#lec-sorter .so-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); align-content: start; gap: 16px; padding: 8px 16px 24px; }
+#lec-sorter .so-thumb { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 6px; border: 2px solid transparent; border-radius: 8px; cursor: pointer; outline: none; user-select: none; }
+#lec-sorter .so-thumb:hover { border-color: var(--ui-border); }
+#lec-sorter .so-thumb.selected { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 9%, transparent); }
+#lec-sorter .so-thumb:focus-visible { box-shadow: 0 0 0 2px var(--ui-accent); }
+#lec-sorter .so-thumb.dragging { opacity: .4; }
+#lec-sorter .so-thumb.drop-before::before, #lec-sorter .so-thumb.drop-after::after { content: ''; position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--ui-accent); }
+#lec-sorter .so-thumb.drop-before::before { left: -11px; }
+#lec-sorter .so-thumb.drop-after::after { right: -11px; }
+#lec-sorter .so-thumb.hidden-slide .so-frame { opacity: .45; }
+#lec-sorter .so-thumb.lead .so-label b { color: var(--ui-accent); }
+#lec-sorter .so-frame { aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--ui-border); border-radius: 4px; background: var(--md-bg, #ffffff); pointer-events: none; }
+#lec-sorter .so-frame .pr-deck { position: relative; max-width: none; margin: 0; padding: 0; overflow: hidden; }
+#lec-sorter .so-label { display: flex; align-items: center; gap: 6px; min-width: 0; font: 12px var(--ui-font, sans-serif); }
+#lec-sorter .so-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); }
+#lec-sorter .so-tag { padding: 0 5px; border-radius: 4px; background: var(--ui-border); color: var(--ui-muted); font-size: 11px; }
+#lec-sorter .so-fold { padding: 0 6px; border: 1px solid var(--ui-border); border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
 
 #lec-basket { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #lec-basket-list { flex: 0 1 auto; padding-bottom: 8px; }
@@ -2066,3 +2126,45 @@ html[data-mode="remote"] .pc-only { display: none !important; }
   white-space: nowrap; flex: none;   /* 좁은 화면(휴대폰)에서 두 줄로 꺾이지 않게 */
 }
 .remote-badge:hover { background: var(--ui-hover); }
+
+/* 따라 해 보기 (tutor.js, D242): 과정 창과 과제 카드 */
+.lec-tutor-box { width: min(620px, 94vw); }
+#lec-tutor-where code { font-size: 12px; word-break: break-all; }
+#lec-tutor-make { padding: 4px 0 8px; border-bottom: 1px solid var(--ui-border); }
+.lec-tutor-row { display: flex; align-items: center; gap: 8px; padding: 6px 16px 0; font-size: 13px; }
+.lec-tutor-row label { flex: none; width: 64px; color: var(--ui-muted); }
+.lec-tutor-row input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-bg); color: inherit; }
+#lec-tutor-list { list-style: none; margin: 0; padding: 6px; max-height: 58vh; overflow: auto; }
+#lec-tutor-list li { display: flex; align-items: center; gap: 4px; border-radius: 6px; }
+#lec-tutor-list li.lec-tutor-head { padding: 10px 10px 2px; color: var(--ui-muted); font-size: 12px; font-weight: 650; }
+#lec-tutor-list li:not(.lec-tutor-head):hover { background: var(--ui-active-bg); }
+.lec-tutor-go { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 7px 10px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.lec-tutor-go .t { font-weight: 650; }
+.lec-tutor-go .p { color: var(--ui-muted); font-size: 12.5px; }
+.lec-tutor-go .m { color: var(--ui-faint); font-size: 12px; }
+.lec-tutor-ok { color: var(--ui-accent); }
+#lec-tutor-card {
+  position: fixed; z-index: 45; right: 16px; bottom: 44px; width: min(360px, calc(100vw - 32px)); padding: 10px 12px 10px;
+  background: var(--ui-panel); border: 1px solid var(--ui-border); border-left: 3px solid var(--ui-accent); border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(15 25 40 / .2); font-size: 13.5px; line-height: 1.55;
+}
+#lec-tutor-card.away { opacity: .75; }
+#lec-tutor-card.passed { border-left-color: var(--ui-ok, #2e8b57); }
+#lec-tutor-card.folded > :not(.lec-tutor-top) { display: none; }
+.lec-tutor-top { display: flex; align-items: center; gap: 8px; }
+.lec-tutor-n { color: var(--ui-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lec-tutor-bar { height: 3px; margin: 6px 0 8px; border-radius: 2px; background: var(--ui-border); overflow: hidden; }
+.lec-tutor-bar i { display: block; height: 100%; background: var(--ui-accent); }
+.lec-tutor-sec { color: var(--ui-muted); font-size: 12px; font-weight: 650; }
+.lec-tutor-text { margin: 2px 0 6px; }
+.lec-tutor-text code, .lec-tutor-put span { font-size: 12.5px; }
+.lec-tutor-put { margin: 0 0 6px; display: grid; gap: 4px; }
+.lec-tutor-put span { color: var(--ui-muted); }
+.lec-tutor-put button { justify-self: start; }
+.lec-tutor-hint { margin: 0 0 6px; padding: 6px 8px; border-radius: 6px; background: var(--ui-active-bg); }
+.lec-tutor-state { margin: 0 0 4px; min-height: 0; color: var(--ui-accent); font-weight: 600; }
+.lec-tutor-state:empty { display: none; }
+.lec-tutor-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lec-tutor-more { margin: 0 0 6px; color: var(--ui-muted); }
+.lec-tutor-flash { outline: 3px solid var(--ui-accent) !important; outline-offset: 2px; animation: lec-tutor-flash .6s ease-in-out 4; }
+@keyframes lec-tutor-flash { 50% { outline-color: transparent; } }

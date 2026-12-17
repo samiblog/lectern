@@ -10,6 +10,7 @@ import copy
 import json
 import math
 import os
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -109,6 +110,9 @@ DEFAULTS: dict[str, Any] = {
     'ai_style_where': 'folder',  # 글쓰기 스타일을 켤 곳: folder(그 폴더에서) | all(모든 폴더의 기본) | off(그 폴더에서 끄기). 파일은 늘 개인 폴더에
     'ai_style': 'research',   # 고른 글쓰기 스타일 (D161 — 고르기 창): research·brief·academic·plain(Lectern 에 든 것, web/help/writing-styles.json) | mine:<파일 이름>(개인 폴더의 내 스타일)
     'ai_suggest': True,       # 기능 권하기 (D241 — 설정 창 '문서 규칙'): 끄면 문서 규칙의 요청 글이 요약의 '기능 권하기' 줄을 빼고 넣게 한다
+    # 따라 해 보기 (D242 — tutor.js, lectern/practice.py)
+    'practice_dir': '',       # 연습 폴더 — 과정 창의 '만들기'로 만든 폴더 (서버가 적는다. 표시 파일 .lectern/practice.json 이 있을 때만 쓴다)
+    'tutor_progress': {},     # 과정마다의 진도 {과정: {at: 마친 과제 수, skip: [건너뛴 과제 번호]}}
     # 원격 모드 (D229 — app.py --remote, lectern/remote.py). 파일에서만 바꾼다 (화면에서 바꾸지 못한다 — CLIENT_KEYS 에 없다).
     # 원격 모드는 설정 폴더 안의 remote\config.json 을 따로 쓴다 — 창으로 쓰는 Lectern 의 탭·위치와 섞이지 않게
     'remote_host': '',        # 공개 주소의 이름 (예: lectern.example.com) — 이 Host 로 온 요청만 받고, POST 의 Origin 은 https://이 이름
@@ -135,7 +139,8 @@ CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'rece
                          'terminal_width', 'terminal_height', 'terminal_position',
                          'terminal_follow_style', 'terminal_font_size', 'terminal_composer', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
                          'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
-                         'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_seen', 'ai_suggest'})
+                         'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_seen', 'ai_suggest',
+                         'tutor_progress'})
 
 # null 도 되는 키 (나머지는 기본값과 같은 형식이어야 한다)
 NULLABLE = frozenset({'last_folder', 'editor', 'sidebar_width', 'toc_width', 'terminal_shell', 'terminal_width',
@@ -198,6 +203,12 @@ def value_ok(key: str, value: Any) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and TERM_FONT[0] <= value <= TERM_FONT[1]
     if key in ('last_folder', 'editor', 'terminal_shell'):
         return isinstance(value, str)
+    if key == 'tutor_progress':   # {과정 이름: {at: 0 이상, skip: [1 이상]}} — 과정 이름은 소문자·숫자·- (D242)
+        return isinstance(value, dict) and len(value) <= 200 and all(
+            isinstance(k, str) and re.fullmatch(r'[a-z0-9-]{1,60}', k) and isinstance(v, dict)
+            and isinstance(v.get('at'), int) and not isinstance(v.get('at'), bool) and 0 <= v['at'] <= 500
+            and isinstance(v.get('skip', []), list) and all(isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= 500 for x in v.get('skip', []))
+            for k, v in value.items())
     if isinstance(default, bool):
         return isinstance(value, bool)
     if isinstance(default, float):   # 1 처럼 정수로 적어도 된다
@@ -377,6 +388,13 @@ class Config:
             recent = [p for p in data.get('recent') or [] if os.path.normcase(p) != norm]
             data['recent'] = ([folder] + recent)[:MAX_RECENT]
             data['last_folder'] = folder
+        self._update(change)
+
+    def set_practice(self, folder: str) -> None:
+        """따라 해 보기의 연습 폴더 (D242 — 과정 창의 '만들기'가 만든 폴더)"""
+        def change(data: dict[str, Any]) -> None:
+            data['practice_dir'] = folder
+            self.rev += 1
         self._update(change)
 
     def set_tabs(self, roots: list[str], active: int = 0) -> None:

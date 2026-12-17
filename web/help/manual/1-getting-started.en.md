@@ -52,3 +52,6 @@ flowchart LR
 | Keyboard shortcuts | **Ctrl+/** · **?** in the toolbar | To see just the keys quickly |
 | Find a command | **Ctrl+Shift+P** | To type a name, find a feature and run it right away — its shortcut shows beside it |
 | Example guide | **Shift+F1** — in its own window | To follow along with a real project |
+| Tutorials | **Tutorials** on the start screen · the tab bar's **∨** | To learn by doing one task at a time in a practice folder — Lectern notices what you did |
+
+<!-- 하위 문서 -->

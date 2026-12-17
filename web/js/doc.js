@@ -4,8 +4,8 @@ import { html, raw, setHtml } from './html.js';
 import { S, emit } from './store.js';
 import { getText, openExternal } from './api.js';
 import { renderMarkdown, splitFrontMatter } from './markdown.js';
-import { renderMermaid } from './mermaid.js';
-import { renderCharts } from './charts.js';
+import { renderMermaid, drawnMermaid } from './mermaid.js';
+import { renderCharts, drawnCharts } from './charts.js';
 import { docMarks } from './diagramstyles.js';
 import { readDeck, slidesWanted, prepareDeck, fitDeck, showDeck } from './slides.js';
 import { setToc, SOURCE, exhibitsIn } from './toc.js';
@@ -694,6 +694,11 @@ export async function showDoc(pane, path, { hash = '', scrollTop } = {}) {
   const marp = readDeck(splitFrontMatter(text).frontMatter);
   const deck = marp && slidesWanted(pane, path) ? marp : null;
   const { html: markup, frontMatter } = renderMarkdown(text, { math: S.config.math !== false, deck, cells: !!marp });
+  // 같은 문서를 다시 그리면(자동 새로고침) 바뀐 블록을 강조하려고 이전 화면을 기록해 둔다 — 그린 그림을 옮겨 쓰기(아래) 전에.
+  // 슬라이드 ↔ 문서로 바꾼 것(D59)은 바뀐 곳이 아니다
+  const sameDoc = pane.current?.type === 'doc' && pane.current.path === path && !$('.doc-missing', view)
+    && view.classList.contains('lec-deck') === !!deck;
+  const before = sameDoc ? snapshot(view) : null;
   const viewClass = `md-body${marp ? ' lec-marp' : ''}${deck ? ' lec-deck' : ''}`;
   const stage = document.createElement('article');
   stage.className = `${viewClass} lec-stage`;
@@ -709,8 +714,9 @@ export async function showDoc(pane, path, { hash = '', scrollTop } = {}) {
     wrapExhibits(stage);   // 캡션·몸체·주·자료를 한 상자로 — 배경 그림을 옮긴 뒤에
     for (const box of $$('.task-list-item-checkbox', stage)) box.disabled = false;   // 누르면 [ ] ↔ [x] 를 저장한다 (lineedit.js, D76 — 사용설명서·슬라이드는 표시만)
     const marks = docMarks(text);   // 문서의 기본 도해 스타일·색 조합 (D213 — '<!-- 도해: 스타일 8 · 색 2 -->')
-    await renderMermaid(stage, marks);
-    await renderCharts(stage, { tab, path, sanitize: sanitizeHtml, resolveRef, marks });   // ```vega-lite·```echarts·```dot (D56)
+    // 다시 그릴 때는 원문·색·크기가 같은 그림을 지금 화면에서 옮겨 쓴다 (D243 — 큰 슬라이드에서 고친 장만 새로 그린다)
+    await renderMermaid(stage, marks, drawnMermaid(view));
+    await renderCharts(stage, { tab, path, sanitize: sanitizeHtml, resolveRef, marks, reuse: drawnCharts(view) });   // ```vega-lite·```echarts·```dot (D56)
     sizeExhibits(stage);
     await linkPaths(stage, path, tab);   // 본문 속 `src/app.py:42` 같은 경로 표기를 링크로 (서버에 있는지 묻는다)
     if (deck) fitDeck(stage);   // 넘치는 슬라이드의 그림을 줄인다 (그린 뒤에 잰다)
@@ -719,11 +725,6 @@ export async function showDoc(pane, path, { hash = '', scrollTop } = {}) {
   }
   if (id !== pane.renderId) return false;
 
-  // 같은 문서를 다시 그리면(자동 새로고침) 바뀐 블록을 강조하려고 이전 화면을 기록해 둔다
-  // 슬라이드 ↔ 문서로 바꾼 것(D59)은 바뀐 곳이 아니다
-  const sameDoc = pane.current?.type === 'doc' && pane.current.path === path && !$('.doc-missing', view)
-    && view.classList.contains('lec-deck') === !!deck;
-  const before = sameDoc ? snapshot(view) : null;
   const top = typeof scrollTop === 'function' ? scrollTop() : scrollTop;   // 함수면 바꿔 끼우기 직전의 위치 (refreshView)
   view.className = viewClass;
   view.dataset.docPath = path;   // 장 하이라이트(spotlight.js)·접기(fold.js)가 어느 문서를 그렸는지 본다

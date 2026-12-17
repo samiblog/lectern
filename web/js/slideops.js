@@ -348,6 +348,45 @@ export function deleteSlide(lines, spans, i) {
   return { lines: next, line: trimmed(next, spans[i - 1])[0] };
 }
 
+// ---- 장 모아 보기 (sorter.js, D243): 여러 장을 한 번에 --------------------------------------
+
+/**
+ * 장들을 order 의 차례로 다시 쓴다 — 빠진 번호는 지우고, 두 번 나온 번호는 복제한다. 장 사이의 줄(--- 와 빈 줄)은 자리에 그대로 두고 장의 글만 바꿔 놓는다
+ * (모자라면 마지막 사이 줄, 장이 하나뿐이던 문서는 '---'). 맨 앞 설정과 끝의 빈 줄도 그대로.
+ * {lines, starts(새 차례의 장마다 첫 줄)}. 빈 장이 있거나, 구분 줄 없이 제목으로 갈리는데 제목 없는 장이 있으면 {error: 'edge'}, 다 지우면 {error: 'only'}
+ */
+export function arrangeSlides(lines, spans, order) {
+  if (!order.length) return { error: 'only' };
+  const seg = spans.map((s) => trimmed(lines, s));
+  if (seg.some(([a]) => blank(lines[a - 1]))) return { error: 'edge' };
+  const gaps = seg.slice(1).map(([a], i) => lines.slice(seg[i][1], a - 1));
+  const ruled = gaps.every((g) => g.some((s) => RULE_LINE.test(s)));
+  if (!ruled && !order.every((i) => /^#{1,6}\s/.test(lines[seg[i][0] - 1]))) return { error: 'edge' };
+  const out = lines.slice(0, seg[0][0] - 1);
+  const starts = [];
+  order.forEach((i, k) => {
+    if (k) out.push(...(gaps[k - 1] ?? gaps[gaps.length - 1] ?? ['', '---', '']));
+    starts.push(out.length + 1);
+    out.push(...lines.slice(seg[i][0] - 1, seg[i][1]));
+  });
+  out.push(...lines.slice(seg[seg.length - 1][1]));
+  return { lines: out, starts };
+}
+
+const HIDDEN_LINE = /^\s*<!--\s*_?hidden\s*:\s*(?:true|yes)\s*-->\s*$/i;
+
+/** 장 indices 를 숨긴다(on) · 다시 보인다 — 장의 첫 줄에 <!-- hidden: true --> 를 쓰거나 그 줄을 지운다. {lines} */
+export function setSlidesHidden(lines, spans, indices, on) {
+  const next = lines.slice();
+  for (const i of [...new Set(indices)].sort((x, y) => y - x)) {   // 뒤에서부터 — 앞 장의 줄 번호가 바뀌지 않게
+    const [a, b] = trimmed(lines, spans[i]);
+    const at = lines.slice(a - 1, b).findIndex((s) => HIDDEN_LINE.test(s));
+    if (on && at < 0) next.splice(a - 1, 0, '<!-- hidden: true -->', '');
+    else if (!on && at >= 0) next.splice(a - 1 + at, blank(next[a + at]) && a + at < b ? 2 : 1);
+  }
+  return { lines: next };
+}
+
 // ---- 칸 다루기 (D116) ----------------------------------------------------------------
 
 /** 칸 머리 줄의 꾸밈 낱말 가운데 상자의 모양을 정하는 것 — 하나만 쓴다. center 같은 나머지는 그대로 둔다 */

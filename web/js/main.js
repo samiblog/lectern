@@ -71,7 +71,9 @@ import { initCodeView } from './codeview.js';
 import { initSlides } from './slides.js';
 import { initSlideTools } from './slidetools.js';
 import { initDocCheck } from './doccheck.js';
+import { initTutor } from './tutor.js';
 import { initPresent, presenting, presentKey, startPresent } from './present.js';
+import { initSorter, sorterKey, sorterOpen, openSorter } from './sorter.js';
 import { initGather, gatherOn, toggleGather, leaveGather, leaveToFocused, leaveToDoc, focusNextTile } from './gather.js';
 import { initSpread, spreadOn, leaveSpread } from './spread.js';
 import { initTabTools } from './tabtools.js';
@@ -330,6 +332,10 @@ function bindKeys() {
       presentKey(e);
       return;
     }
+    if (sorterOpen() && !inTerminal(e)) {   // 장 모아 보기 (sorter.js, D243): 고르기·옮기기·복제·숨기기·지우기·Esc
+      sorterKey(e);
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (solo && mainOnlyKey(e, mod, key)) {
@@ -463,6 +469,9 @@ function bindKeys() {
     } else if (e.altKey && !e.shiftKey && e.key === 'ArrowRight') {
       e.preventDefault();
       forward();
+    } else if (mod && e.shiftKey && !e.altKey && e.code === 'KeyG' && !typing(e)) {   // 장 모아 보기 (D243)
+      e.preventDefault();
+      openSorter();
     } else if (e.key === 'F5' && e.shiftKey && !mod) {   // 발표 — 지금 보는 슬라이드부터 (Lectern 슬라이드를 슬라이드로 볼 때, D59)
       e.preventDefault();
       startPresent();
@@ -524,7 +533,7 @@ function bindKeys() {
   });
   // 마우스 뒤로/앞으로 버튼
   window.addEventListener('mouseup', (e) => {
-    if (inTerminal(e) || gatherOn() || presenting()) return;
+    if (inTerminal(e) || gatherOn() || presenting() || sorterOpen()) return;
     if (e.button === 3) { e.preventDefault(); back(); }
     if (e.button === 4) { e.preventDefault(); forward(); }
   });
@@ -638,7 +647,9 @@ async function boot() {
   initSlides();
   initSlideTools();
   initDocCheck();
+  initTutor();   // 따라 해 보기 (D242)
   initPresent();
+  initSorter();
   initGather();
   initQuickChart();
   initTableCopy();   // 표의 [복사] (D136)

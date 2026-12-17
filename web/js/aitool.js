@@ -38,6 +38,21 @@ export const aiCli = () => aiInfo()?.cli ?? t('AI 도구', { alt: true });   // 
 export const reviewPrompt = (ref) => t('Lectern 의 다듬기 점검 안내({guide})를 읽고, 내가 쓴 {ref} 를 점검해 줘. 고치기 전에 표로 먼저 보여 줘.', { guide: S.reviewGuide, ref });
 
 /**
+ * 슬라이드 한 장의 요청 (D243 — 장 우클릭): ref 는 '@경로 12~30행' (그 장의 줄). 슬라이드 안내(S.slidesGuide)를 읽게 하고 그 장만 고치게 한다.
+ * kind: polish(다듬기) · split(두 장으로) · visual(요점을 표·차트로) · headline(제목을 결론으로). 터미널에 Enter 없이 (D51)
+ */
+export const slidePrompt = (kind, ref) => {
+  const ask = {
+    polish: () => t('{ref} 장을 다듬어 줘 — 글을 줄이고 요점을 앞에 두고, 내용과 숫자는 그대로.', { ref }),
+    split: () => t('{ref} 장이 너무 많으니 두 장으로 나눠 줘 — 장 사이에 --- 줄을 쓰고 둘째 장에도 제목을 달아.', { ref }),
+    visual: () => t('{ref} 장의 요점을 표나 차트로 바꿔 줘 — 숫자의 흐름이면 차트, 견주는 것이면 표. 숫자는 그대로.', { ref }),
+    headline: () => t("{ref} 장의 제목을 그 장이 말하는 결론 한 문장으로 바꿔 줘 (예: '매출 추이' → '매출이 3년째 늘었다'). 제목만 고쳐.", { ref }),
+  }[kind]();
+  const guide = S.slidesGuide ? t('Lectern 슬라이드 안내({guide})를 따르고, 그 장 밖은 고치지 마.', { guide: S.slidesGuide }) : t('그 장 밖은 고치지 마.');
+  return `${ask} ${guide}`;
+};
+
+/**
  * 물음을 풀어 달라는 요청 (D235): asks 는 [{path, line, text}] (풀이가 없는 것만 — asks.js 가 고른다), file 은 풀이 문서 (프로젝트 맨 위).
  * 쓰는 법(쉬운 말, 새 어려운 말을 쓰지 않기, 출처, 같은 말은 한 절, '> 물음:' 줄의 꼴)은 안내(web/help/explain.md)가 정한다 — 문서 본문과 물음 표시는 고치지 않는다
  */

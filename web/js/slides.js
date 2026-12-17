@@ -25,7 +25,7 @@ import { raw, setHtml } from './html.js';
 
 const SIZES = { '16:9': [1280, 720], '4:3': [960, 720] };
 const GLOBAL = new Set(['theme', 'style', 'headingDivider', 'size', 'math', 'title', 'description', 'author', 'image', 'keywords', 'reading',
-  'url', 'marp', 'lang', 'transition']);
+  'url', 'marp', 'lang', 'transition', 'duration']);   // duration: 발표 시간(분) — 발표자 화면의 남은 시간 (D243)
 const LOCAL = ['paginate', 'header', 'footer', 'class', 'backgroundColor', 'backgroundImage', 'backgroundPosition',
   'backgroundRepeat', 'backgroundSize', 'color', 'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress'];
 const LOCAL_SET = new Set(LOCAL);
@@ -1022,8 +1022,12 @@ export function prepareDeck(root, deck, text = '') {
 /** 다이어그램·차트를 그린 뒤 (무대에 붙어 있어 크기를 잴 수 있을 때): Mermaid 를 키우고(차트는 charts.js 가 키워 그린다) 넘침을 맞춘다 */
 export function fitDeck(root) {
   for (const svg of $$('.lec-slide pre.mermaid > svg', root)) {
+    if (svg.dataset.zoomed) continue;   // 다시 그릴 때 옮겨 온 그림 (mermaid.js — D243)은 한 번만 키운다
     const natural = parseFloat(svg.style.maxWidth);
-    if (natural) svg.style.maxWidth = `${Math.round(natural * SLIDE_ZOOM)}px`;
+    if (!natural) continue;
+    svg.dataset.natural = svg.style.maxWidth;
+    svg.dataset.zoomed = '1';
+    svg.style.maxWidth = `${Math.round(natural * SLIDE_ZOOM)}px`;
   }
   for (const section of $$('.lec-slide', root)) fitSlide(section);
 }

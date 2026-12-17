@@ -180,7 +180,7 @@ try:
             page.wait_for_timeout(400)
 
         print('[문서 — 표·그림·다이어그램·차트]')
-        open_doc('전시물.md', "() => document.querySelectorAll('#lec-view .lec-exhibit').length >= 5 && !!document.querySelector('#lec-view pre.mermaid svg') && !!document.querySelector('#lec-view pre.lec-chart svg')")
+        open_doc('전시물.md', "() => document.querySelectorAll('#lec-view .lec-exhibit').length >= 5 && !!document.querySelector('#lec-view pre.mermaid svg') && !!document.querySelector('#lec-view pre.lec-chart svg') && [...document.querySelectorAll('#lec-view img')].every((i) => i.complete && i.naturalWidth > 0)")
         boxes = page.evaluate(BOXES)
         body = page.evaluate(BODY_SIZE)
         kinds = [(x['kind'], x['cap']) for x in boxes]

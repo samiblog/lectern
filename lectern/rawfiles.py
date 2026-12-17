@@ -107,6 +107,8 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'projects': (N_('프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함 (스무 프로젝트까지)'), W_RECORD),
     'activity_claude': (N_('한 일이 Claude Code 의 기록(요청·대화 기록)을 읽는지 — 끄면 파일 날짜만'), W_AI),
     'ai_seen': (N_('AI 에 넣어 둔 것의 새 판 알림을 마지막으로 본 Lectern 판 (D221) — 새 판을 처음 켤 때 한 번 본다'), W_RECORD),
+    'practice_dir': (N_("따라 해 보기의 연습 폴더 (D242) — 과정 창의 '만들기'로 만든 폴더. 그 폴더의 .lectern/practice.json 이 없으면 쓰지 않는다"), W_RECORD),
+    'tutor_progress': (N_('따라 해 보기의 진도 (D242) — 과정마다 {at: 마친 과제 수, skip: 건너뛴 과제 번호}. 과정 창의 \'처음부터\'로 지운다'), W_RECORD),
     'print_font': (N_('인쇄·PDF 본문 글꼴 — serif(명조)·sans(고딕)'), W_PRINT),
     'print_margin': (N_('인쇄·PDF 여백 — normal·narrow·wide·custom(아래 print_margin_mm)'), W_EXPORT),
     'print_margin_mm': (N_("여백 '직접' 의 숫자 — 위·오른쪽·아래·왼쪽 mm (0~80)"), W_EXPORT),

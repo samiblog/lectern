@@ -183,6 +183,7 @@ async function showWelcome() {
     <p>${t('폴더 안의 Markdown·HTML 문서를 트리와 개요로 정리해 보여 줍니다. 폴더마다 탭으로 열려 여러 프로젝트를 오가며 볼 수 있습니다. 숨김 파일과 node_modules 같은 폴더는 제외합니다.')}</p>
     <p class="welcome-acts"><button type="button" class="primary" data-act="open">${t('폴더 열기')}</button>
       ${S.samples ? html`<button type="button" class="text-btn" data-act="samples" title="${t('Lectern 둘러보기와 문서 쓰는 법이 든 예제 프로젝트 — {path}', { path: S.samples })}">${t('예제 열기')}</button>` : ''}
+      ${S.samples && !solo ? html`<button type="button" class="text-btn" data-act="tutor" title="${t('연습 폴더에서 과정을 하나씩 따라 합니다 — 해 보면 Lectern 이 알아채 다음으로 갑니다')}">${t('따라 해 보기')}</button>` : ''}
       <button type="button" class="text-btn" data-act="help">${t('사용설명서')}<kbd>F1</kbd></button></p>
     ${recent.length ? html`<h2>${t('최근에 쓴 프로젝트')}</h2><ul>${recent.map((p) => html`<li><button type="button" data-path="${p}">
       <span class="t">${folderName(p)}</span><span class="p">${p}</span></button></li>`)}</ul>` : ''}`);
@@ -454,7 +455,8 @@ async function recentMenu(e) {
     ? [{ header: t('최근에 쓴 프로젝트') }, ...closed.map((p) => ({ label: folderName(p), hint: p, action: () => openFolder(p) }))]
     : [{ label: recent.length ? t('닫아 둔 최근 프로젝트가 없습니다') : t('최근 연 폴더가 없습니다'), action: () => {} }];
   items.push('-', { label: t('다른 폴더 열기…'), hint: 'Ctrl+O', action: chooseAndOpen });
-  if (S.samples) items.push({ label: t('예제 열기'), tip: t('Lectern 둘러보기·문서 쓰는 법'), action: openSamples });
+  if (S.samples) items.push({ label: t('예제 열기'), tip: t('Lectern 둘러보기·문서 쓰는 법'), action: openSamples },
+    { label: t('따라 해 보기…'), tip: t('연습 폴더에서 과정을 하나씩 — 해 보면 Lectern 이 알아채 다음으로'), action: () => emit('tutor') });
   showMenu(r.left, r.bottom + 4, items);
 }
 
@@ -508,6 +510,7 @@ export function initTabs() {
     const btn = e.target.closest('button');
     if (btn?.dataset.act === 'open') chooseAndOpen();
     else if (btn?.dataset.act === 'samples') openSamples();
+    else if (btn?.dataset.act === 'tutor') emit('tutor');   // 따라 해 보기 (D242 — tutor.js)
     else if (btn?.dataset.path) openFolder(btn.dataset.path);
   });
   on('changed', renderTabs);   // 숨은 탭의 '바뀜' 점

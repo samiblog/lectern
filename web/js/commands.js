@@ -3,7 +3,7 @@
 // 여러 모듈의 동작을 모으므로 main.js 만 이 모듈을 부른다 (다른 모듈이 부르면 import 순환이 생긴다). main.js 안의 동작은 initCommands 로 받는다.
 // 키 글자는 help.js 의 SHORTCUTS 와 같게 적는다 (단축키 표가 기준).
 
-import { S } from './store.js';
+import { S, emit } from './store.js';
 import { setCommands, openPalette } from './palette.js';
 import { openFind, openReplace } from './find.js';
 import { openSearch } from './search.js';
@@ -30,6 +30,7 @@ import { clipHere, clipHereTo } from './docmenu.js';
 import { openBox } from './basket.js';
 import { loadClips, curBox } from './clipstore.js';
 import { startPresent } from './present.js';
+import { openSorter } from './sorter.js';
 import { toggleManual, toggleShortcuts, manualToWindow } from './help.js';
 import { ask, askPrompt, canAsk } from './askai.js';
 import { openSettings } from './settings.js';
@@ -100,6 +101,7 @@ function list(local) {
         else toast(t("담은 것이 없습니다. 문서의 절·표·그림·차트 등을 우클릭해 '담기'를 고르거나 Alt+C 를 누르세요"));
       }],
       [t('발표 — 지금 보는 슬라이드부터'), 'Shift+F5', or(() => (S.pane?.view.classList.contains('lec-deck') ? startPresent() : false), t('발표는 Lectern 슬라이드를 볼 때 씁니다'))],
+      [t('장 모아 보기 — 슬라이드의 장들을 작은 그림으로 (끌어서 차례 바꾸기)'), 'Ctrl+Shift+G', () => openSorter()],
     ]],
     [t('메모·한 일·터미널'), [
       [t('메모 열기·닫기'), 'Alt+M', toggleNotes, true],
@@ -111,7 +113,8 @@ function list(local) {
     ]],
     [t('도움말·설정'), [
       [t('사용설명서'), 'F1', toggleManual],
-      [t('사용설명서를 새 창에서 열기'), '', () => manualToWindow(), true],   // D181 — 설명서를 보는 중이면 읽던 장, 아니면 맨 앞
+      [t('사용설명서를 새 창에서 열기'), '', () => manualToWindow(), true],
+      [t('따라 해 보기 — 연습 폴더에서 과정을 하나씩'), '', () => emit('tutor'), true],   // D242   // D181 — 설명서를 보는 중이면 읽던 장, 아니면 맨 앞
       [t('AI 에게 사용법 묻기 — 지금 상황을 붙여 터미널에'), '', or(() => (canAsk() ? ask(askPrompt()) : false), t('이 프로젝트에는 터미널이 없습니다 — 보기만 하는 프로젝트'))],   // D241
       [t('단축키 표'), 'Ctrl+/', toggleShortcuts],
       [t('설정'), 'Ctrl+,', () => openSettings(), true],

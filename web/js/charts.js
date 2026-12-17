@@ -519,7 +519,77 @@ function showSource(node, message) {
 
 // 문서 폭을 따르는 그림(fluid)은 폭이 바뀌면 다시 그린다 — 화면 밖 무대에서 그린 폭과 목차가 나온 뒤의 폭이 다르고,
 // 사이드바·터미널·창 크기에 따라서도 바뀐다. 줄여서 보이면 글자가 작아지므로 그 폭으로 새로 그린다
-const drawn = new WeakMap();   // pre.lec-chart → {ctx, width, seq, timer}
+const drawn = new WeakMap();   // pre.lec-chart → {ctx, width, seq, timer, key, fluid}
+
+/**
+ * 다시 그릴 때 그대로 쓸 수 있는 그림의 열쇠 (D243): 종류·원문·색·폭·칸 높이가 같으면 같은 그림이 나온다.
+ * 파일을 읽는 차트("url" — 그 파일이 바뀌었을 수 있다)는 늘 새로 그린다
+ */
+function reuseKey(kind, src, { colorsNo, pal, width, fit, zoom, look, sig }) {
+  if (/"url"\s*:/.test(src)) return '';
+  return `${kind}|${colorsNo}|${look}|${zoom}|${Math.round(width)}|${Math.round(fit)}|${sig}|${JSON.stringify(pal)}|${JSON.stringify(colors())}\n${src}`;
+}
+
+/** 슬라이드 한 장의 글 (그림 · 노트는 빼고) — 장의 글이 같으면 넘침 맞춤도 같다 */
+function slideSig(node) {
+  const section = node.closest('.lec-slide');
+  if (!section) return '';
+  const walk = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  let s = '';
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement?.closest('pre.lec-chart, pre.mermaid, .lec-slide-notes')) s += n.nodeValue;
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  return `${s.length}:${h}`;
+}
+
+/** 칸(view)에 이미 그린 차트 — 열쇠 → 그림들. 다시 그릴 때 renderCharts 의 ctx.reuse 로 넘긴다 */
+export function drawnCharts(view) {
+  const out = new Map();
+  for (const n of view.querySelectorAll('pre.lec-chart.chart-ok')) {
+    const key = drawn.get(n)?.key;   // 화면에 있는 것만 (무대 밖)
+    if (!key) continue;
+    if (!out.has(key)) out.set(key, []);
+    out.get(key).push(n);
+  }
+  return out;
+}
+
+/**
+ * 새 블록 자리에 같은 열쇠의 그린 차트를 복제해 놓는다 — 화면의 것은 그대로 두어(다시 그리는 동안 빈자리가 생기지 않게) 바꿔 끼울 때 사라진다.
+ * class·data(줄 범위 등)는 새 블록의 것으로, 도구·누르기·폭 따라 다시 그리기는 새로. 놓았으면 true
+ */
+function reuseChart(node, key, ctx) {
+  const old = key && ctx.reuse?.get(key)?.shift();
+  const was = old && drawn.get(old);
+  if (!was) return false;
+  const copy = /** @type {HTMLElement} */ (old.cloneNode(true));
+  for (const el of copy.querySelectorAll(':scope > .lec-chart-tools, :scope > .lec-chart-data')) el.remove();
+  for (const a of [...copy.attributes]) if (a.name === 'class' || a.name.startsWith('data-')) copy.removeAttribute(a.name);
+  for (const a of node.attributes) if (a.name === 'class' || a.name.startsWith('data-')) copy.setAttribute(a.name, a.value);
+  if (old.dataset.fitHeight) copy.dataset.fitHeight = old.dataset.fitHeight;   // 청한 높이로 그린 그림 — slides.js 가 같은 높이를 다시 청하지 않게
+  if (old.dataset.diagramStyle) copy.dataset.diagramStyle = old.dataset.diagramStyle;   // Graphviz 의 도해 스타일은 그린 뒤에 적는다 — 열쇠에 든 것과 같다
+  node.replaceWith(copy);
+  drawn.set(copy, { ctx, seq: 0, width: was.width, key: was.key, fluid: was.fluid });
+  wire(copy, was.fluid);
+  addChartTools(copy, ctx, parseSpec);
+  return true;
+}
+
+/** 그린 차트에 한 번: 누르면 크게 보기, 폭 따라 다시 그리기, 슬라이드의 높이 청하기 */
+function wire(node, fluid) {
+  node.classList.add('chart-ok');
+  node.title = t('누르면 크게 봅니다');
+  node.addEventListener('click', (e) => {
+    if (e.target.closest?.('.lec-chart-tools, .lec-chart-data')) return;
+    openLightbox(node.querySelector(':scope > svg').cloneNode(true));
+  });
+  if (fluid) watchWidth(node);
+  // 슬라이드의 넘침 맞춤이 높이를 청하면 다시 그린다 — slides.js 는 이 모듈을 부르지 않는다 (차례가 돈다)
+  node.addEventListener('lec-chart-refit', () => {
+    const it = drawn.get(node);
+    if (it && node.isConnected) draw(node, it.ctx);
+  });
+}
 let resizer = null;
 
 function watchWidth(node) {
@@ -561,7 +631,14 @@ async function draw(node, ctx) {
   // 칸의 자식만 빼면 차트가 든 전시물을 통째로 '다른 것'으로 세어 남은 높이가 0 이 됐다
   const used = cell ? [...cell.children].reduce((sum, el) => sum + box(el), px(getComputedStyle(cell), 'paddingTop', 'paddingBottom')) - box(node) : 0;
   const asked = slide ? Number(node.dataset.fitHeight) || 0 : 0;
-  const fit = asked ? asked / zoom : cell ? Math.max(chartFloor(cell), cell.clientHeight - used - 8) / zoom : 0;
+  const base = cell ? Math.max(chartFloor(cell), cell.clientHeight - used - 8) / zoom : 0;
+  const fit = asked ? asked / zoom : base;
+  // 다시 쓰는 열쇠 (D243)는 청한 높이(asked)가 아니라 칸이 주는 높이와 장의 글로 — 청한 높이는 그린 뒤 slides.js 가 정하니, 새 블록은 아직 모른다.
+  // 같은 원문 · 같은 장의 글이면 맞춤도 같으니 그린 것(청한 높이로 그린 것까지)을 그대로 쓴다
+  // Graphviz 의 도해 스타일은 그린 뒤에 입히지만 여기서 한 번 정한다 — 그리는 사이에 설정이 바뀌어도 열쇠 · 번호 · 모양이 같은 값이게
+  const dotStyle = kind === 'dot' ? styleOf(src, 'dot', ctx.marks) : 0;
+  const key = reuseKey(kind, src, { colorsNo, pal, width, fit: base, zoom, look: dotStyle, sig: slide ? slideSig(node) : '' });
+  if (!drawn.has(node) && reuseChart(node, key, ctx)) return;
   const info = drawn.get(node) || { ctx, seq: 0 };
   const seq = ++info.seq;
   let out;
@@ -604,7 +681,7 @@ async function draw(node, ctx) {
   addChartTools(node, ctx, parseSpec);   // [표]·[복사] (D136) — 칸의 안을 바꿔 끼웠으니 다시
   if (kind === 'dot') {
     paintGraph(el, { ...colors(), border: palette(colorsNo).border });   // 글자 폭을 재지 않으므로 붙인 뒤 어디서든 (테두리는 색 조합의 색 — D213)
-    const style = styleOf(src, 'dot', ctx.marks);
+    const style = dotStyle;
     node.dataset.diagramStyle = String(style);
     try {
       decorateDot(el, style, colorsNo);   // 강조 표시·묶음·단계 색·제목 상자 (D212)
@@ -612,31 +689,21 @@ async function draw(node, ctx) {
       console.warn('diagram style', e);
     }
   }
-  if (!drawn.has(node)) {
-    node.classList.add('chart-ok');
-    node.title = t('누르면 크게 봅니다');
-    node.addEventListener('click', (e) => {
-      if (e.target.closest?.('.lec-chart-tools, .lec-chart-data')) return;
-      openLightbox(node.querySelector(':scope > svg').cloneNode(true));
-    });
-    if (out.fluid) watchWidth(node);
-    // 슬라이드의 넘침 맞춤이 높이를 청하면 다시 그린다 — slides.js 는 이 모듈을 부르지 않는다 (차례가 돈다)
-    node.addEventListener('lec-chart-refit', () => {
-      const it = drawn.get(node);
-      if (it && node.isConnected) draw(node, it.ctx);
-    });
-  }
+  if (!drawn.has(node)) wire(node, out.fluid);
   info.width = width;
+  info.key = key;
+  info.fluid = !!out.fluid;
   drawn.set(node, info);
   node.dispatchEvent(new Event('lec-chart-drawn'));
 }
 
 /**
  * root 안의 pre.lec-chart 를 그림으로 바꾼다. root 는 화면(문서 트리)에 붙어 있어야 폭을 잰다 (doc.js 의 무대).
- * ctx: {tab, path — 문서, sanitize — doc.js 의 sanitizeHtml, resolveRef — doc.js 의 것, marks — 문서의 기본 도해 스타일·색 조합 (D213, 없어도 된다)}
+ * ctx: {tab, path — 문서, sanitize — doc.js 의 sanitizeHtml, resolveRef — doc.js 의 것, marks — 문서의 기본 도해 스타일·색 조합 (D213, 없어도 된다),
+ *   reuse — 다시 그릴 때 그대로 쓸 그림 (drawnCharts — D243, 없어도 된다)}
  */
 export async function renderCharts(root, ctx) {
-  for (const node of root.querySelectorAll('pre.lec-chart')) {
+  for (const node of root.querySelectorAll('pre.lec-chart:not(.chart-ok)')) {
     node.dataset.source = node.textContent;
     await draw(node, ctx);
   }

@@ -20,7 +20,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
@@ -1014,6 +1014,51 @@ def create_app(state: AppState) -> Flask:
             return jsonify(path=editing.make_folder(project.root, parent, name, project.exclude))
         except editing.EditError as exc:
             return jsonify(error=exc.message), exc.status
+
+    def practice_folder() -> str:
+        """설정의 연습 폴더 — 표시 파일이 있을 때만 (D242)"""
+        folder = state.config.get('practice_dir')
+        return folder if isinstance(folder, str) and folder and practice.is_practice(folder) else ''
+
+    @app.get('/api/practice')
+    def api_practice() -> Any:
+        """따라 해 보기의 연습 폴더 (D242). {dir: 만든 연습 폴더(없으면 ''), parent: 처음 권하는 자리, name: 처음 권하는 이름}.
+        원격 모드는 메인 폴더(없으면 열 수 있는 첫 폴더)를 권한다"""
+        if state.mode == 'remote':
+            roots = state.remote_roots()
+            parent = state.config.get('remote_home') or (roots[0] if roots else '')
+        else:
+            parent = str(practice.default_parent())
+        return jsonify(dir=practice_folder(), parent=parent, name=t('Lectern 연습'))
+
+    @app.post('/api/practice/create')
+    def api_practice_create() -> Any:
+        """{parent, name} — 연습 폴더를 만들고 예제를 복사한다 (D242 — 사용자가 과정 창에서 '만들기'를 누를 때만, 덮어쓰지 않음). {dir}"""
+        data = body()
+        parent, name = data.get('parent'), data.get('name')
+        if not isinstance(parent, str) or not isinstance(name, str):
+            abort(400)
+        if state.mode == 'remote' and remote.allowed(parent, state.remote_roots(), config_dir()) is None:
+            return jsonify(error=t('원격에서 열 수 있는 폴더 안에만 연습 폴더를 만듭니다 — 집 PC 의 원격 설정 remote_roots 를 보세요')), 403
+        try:
+            made = practice.create(parent, name)
+        except practice.PracticeError as exc:
+            return jsonify(error=str(exc)), exc.status
+        state.config.set_practice(str(made))
+        return jsonify(dir=str(made))
+
+    @app.post('/api/practice/reset')
+    def api_practice_reset() -> Any:
+        """{course, missing} — 연습 폴더에서 그 과정의 파일(과정 문서의 files:)만 처음 것으로 되돌린다 (D242 — 사용자가 물음에 그렇다고
+        할 때). missing: 없는 파일만 채운다 (과정을 시작할 때). {files}"""
+        data = body()
+        course = data.get('course')
+        if not isinstance(course, str):
+            abort(400)
+        try:
+            return jsonify(files=practice.reset(practice_folder(), course, missing=data.get('missing') is True))
+        except practice.PracticeError as exc:
+            return jsonify(error=str(exc)), exc.status
 
     @app.post('/api/files/copy')
     def api_files_copy() -> Any:
