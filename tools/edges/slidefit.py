@@ -1,5 +1,6 @@
 """슬라이드의 넘침 맞춤 (D188): 넘친 글은 바닥 크기까지 줄이고, 차트는 그림을 줄이지 않고 그 자리 크기로 다시 그린다.
-같은 줄의 같은 꾸밈 칸은 같은 배율, 바닥에서도 넓은 코드는 줄을 접는다, 줄여도 나아지지 않으면 그대로, 줄인 것은 점검 목록에만 (틀에 표시 없음)"""
+같은 줄의 같은 꾸밈 칸은 같은 배율, 바닥에서도 넓은 코드는 줄을 접는다, 줄여도 나아지지 않으면 그대로, 줄인 것은 점검 목록에만 (틀에 표시 없음).
+D240: 칸의 차트는 200px 까지는 글보다 먼저 줄지 않는다 (글이 먼저 줄고, 바닥에서도 넘치면 차트를 120px 까지). 납작하거나 좁은 차트·그림을 먹는 범례는 점검에"""
 import json
 import tempfile
 import traceback
@@ -23,6 +24,10 @@ PLOTLY = ('{"data": [{"x": ["2022", "2023"], "y": [30, 34], "name": "국내", "t
           '"layout": {"yaxis": {"title": {"text": "매출"}}}}')
 TINY = VL % ('"container"', ', "config": {"axis": {"labelFontSize": 5, "titleFontSize": 5}, "legend": {"labelFontSize": 5, "titleFontSize": 5}}')
 FLUID = (VL % ('"container"', '')).replace(', "height": 360', '')
+short = lambda n: '\n'.join(f'- 매출이 늘었고 고객이 늘었다 ({i + 1})' for i in range(n))
+REGIONS = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도']
+PIE = json.dumps({'width': 'container', 'data': {'values': [{'k': n, 'v': i + 3} for i, n in enumerate(REGIONS)]}, 'mark': 'arc',
+                  'encoding': {'theta': {'field': 'v', 'type': 'quantitative'}, 'color': {'field': 'k', 'type': 'nominal', 'title': '지역'}}}, ensure_ascii=False)
 DOCS = {
     '두카드': f'<!-- layout: two -->\n\n## 제목\n\n::: a card\n### 성과\n{bul(8)}\n:::\n\n::: b card\n### 과제\n{bul(6)}\n:::\n',
     '많이넘침': f'<!-- layout: two -->\n\n## 제목\n\n::: a card\n{bul(14)}\n:::\n\n::: b card\n짧은 글\n:::\n',
@@ -42,6 +47,13 @@ DOCS = {
     '작은차트글자': f'## 제목\n\n{F}vega-lite\n{TINY}\n{F}\n',
     '좁은칸범례': (f'<!-- grid: t t t / a b c -->\n\n## 제목\n\n::: a\n{F}vega-lite\n{FLUID}\n{F}\n:::\n\n'
                f'::: b\n{F}plotly\n{PLOTLY}\n{F}\n:::\n\n::: c\n글\n:::\n'),
+    # D240: 큰 칸에 글이 많아도 차트는 200px 까지 지키고 글을 조금 줄인다 (칸 높이의 절반을 지키면 글이 바닥까지 줄었다)
+    '큰칸차트': f'<!-- layout: two -->\n\n## 제목\n\n::: a\n{short(9)}\n\n{F}vega-lite\n{FLUID}\n{F}\n:::\n\n::: b\n{short(3)}\n:::\n',
+    '글적은차트': f'<!-- layout: two -->\n\n## 제목\n\n::: a\n{short(3)}\n\n{F}vega-lite\n{FLUID}\n{F}\n:::\n\n::: b\n{short(3)}\n:::\n',
+    '네칸차트': f'<!-- layout: quad -->\n\n## 제목\n\n::: a\n### 매출\n{short(3)}\n\n{F}vega-lite\n{FLUID}\n{F}\n:::\n\n::: b\n글\n:::\n\n::: c\n글\n:::\n\n::: d\n글\n:::\n',
+    '다섯열차트': f'<!-- grid: t t t t t / a b c d e -->\n\n## 제목\n\n::: a\n{F}vega-lite\n{FLUID}\n{F}\n:::\n\n' + ''.join(f'::: {c}\n글\n:::\n\n' for c in 'bcde'),
+    '범례큰차트': f'<!-- layout: three -->\n\n## 제목\n\n::: a\n{F}vega-lite\n{PIE}\n{F}\n:::\n\n::: b\n글\n:::\n\n::: c\n글\n:::\n',
+    '범례두칸': f'<!-- layout: two -->\n\n## 제목\n\n::: a\n{F}vega-lite\n{PIE}\n{F}\n:::\n\n::: b\n글\n:::\n',
 }
 for name, body in DOCS.items():
     (proj / f'{name}.md').write_text(HEAD + body, encoding='utf-8', newline='\n')
@@ -182,6 +194,36 @@ def run():
         check('좁은 칸의 Vega-Lite 범례는 아래로', legend['vega'][0] < 0.3 and legend['vega'][1] > 0.6, legend)
         check('좁은 칸의 Plotly 범례는 아래로', legend['plotly'][0] < 0.3 and legend['plotly'][1] > 0.6, legend)
         check('좁은 칸 차트의 글자도 14pt 이상', all(x >= 14 for x in legend['pt']), legend)
+        check('— 범례가 두 개뿐이면 범례 점검은 없다', not any('범례' in x for x in info()['issues']), info())
+
+        print('[D240: 칸의 차트는 200px 까지 글보다 먼저 줄지 않는다]')
+        CHART_H = f"""(() => {{ const s = {SLIDE}; const k = s.getBoundingClientRect().width / s.offsetWidth || 1;
+          return Math.round(s.querySelector('pre.lec-chart > svg').getBoundingClientRect().height / k); }})()"""
+        LI = f"(() => [...{SLIDE}.querySelectorAll('.lec-cell')].map((c) => ({PT})(c.querySelector('li'))))()"
+        show('큰칸차트')
+        page.wait_for_timeout(800)   # 다시 그리기를 청했으면 그 뒤까지
+        h, got, li = page.evaluate(CHART_H), info(), page.evaluate(LI)
+        check('글이 많은 큰 칸에서도 차트는 200px 남짓', 195 <= h <= 230, h)
+        check('— 글은 조금만 줄인다 (바닥 14pt 까지 내려가지 않는다)', li and 15 <= li[0] < 18, li)
+        check('— 같은 줄의 칸도 같은 크기', len(li) == 2 and li[0] == li[1], li)
+        check('— 넘침·점검이 없다', not got['issues'] and not got['over'], got)
+        show('글적은차트')
+        h, got, li = page.evaluate(CHART_H), info(), page.evaluate(LI)
+        check('글이 적으면 차트는 남은 높이를 다 쓰고 글은 그대로', h > 300 and li == [18, 18] and not got['fitted'], (h, li, got))
+        show('네칸차트')
+        page.wait_for_timeout(800)
+        h, got = page.evaluate(CHART_H), info()
+        check('네 칸의 작은 칸에 소제목·글과 차트 — 글을 바닥까지 줄인 뒤에야 차트를 120px 까지', 118 <= h < 150, h)
+        check('— 납작한 차트가 점검에 나온다', any('차트가 납작합니다' in x and '기준 150px' in x for x in got['issues']), got)
+        show('다섯열차트')
+        got = info()
+        check('좁은 열의 차트가 점검에 나온다', any('차트가 좁습니다' in x and '기준 240px' in x for x in got['issues']), got)
+        show('범례큰차트')
+        got = info()
+        check('세 칸의 열두 항목 범례 — 범례가 그림을 먹는다고 점검에', any('범례가 그림의' in x for x in got['issues']), got)
+        show('범례두칸')
+        got = info()
+        check('같은 차트도 두 칸이면 범례 점검이 없다', not any('범례' in x for x in got['issues']), got)
 
         print('[md 문서의 차트는 그대로]')
         show('문서차트')

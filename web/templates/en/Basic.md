@@ -254,3 +254,60 @@ Write where to look in the table
 <!-- template: Title only -->
 
 ## Write the title
+
+---
+
+<!-- template: Big chart and points -->
+
+<!-- layout: two-left -->
+
+## Say what the chart shows
+
+::: a
+```vega-lite
+{
+  "width": "container",
+  "data": {"values": [{"item": "A", "value": 3}, {"item": "B", "value": 5}, {"item": "C", "value": 4}, {"item": "D", "value": 6}]},
+  "mark": "bar",
+  "encoding": {
+    "x": {"field": "item", "type": "nominal", "title": null, "axis": {"labelAngle": 0}},
+    "y": {"field": "value", "type": "quantitative", "title": null}
+  }
+}
+```
+:::
+
+::: b card
+### Points
+
+- Write the first point
+- Write the second point
+- Write the third point
+:::
+
+---
+
+<!-- template: One chart -->
+
+<!-- grid: t / a / b -->
+<!-- rows: auto 1fr auto -->
+
+## Say what the chart shows
+
+::: a
+```vega-lite
+{
+  "width": "container",
+  "data": {"values": [{"month": "Jan", "value": 3}, {"month": "Feb", "value": 5}, {"month": "Mar", "value": 4}, {"month": "Apr", "value": 6}, {"month": "May", "value": 7}, {"month": "Jun", "value": 6}]},
+  "mark": {"type": "line", "point": true},
+  "encoding": {
+    "x": {"field": "month", "type": "ordinal", "title": null, "sort": null, "axis": {"labelAngle": 0}},
+    "y": {"field": "value", "type": "quantitative", "title": null}
+  }
+}
+```
+:::
+
+::: b accent
+Write the conclusion in one line
+:::

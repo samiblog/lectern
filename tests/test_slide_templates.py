@@ -36,9 +36,10 @@ def make_style(config, name='회사'):
 
 
 @pytest.mark.parametrize('lang, name', [('ko', '기본'), ('en', 'Basic')])
-def test_builtin_group_has_twelve_named_templates(lang, name):
+def test_builtin_group_has_fourteen_named_templates(lang, name):
+    """12개에 차트를 큰 칸에 두는 둘(D240)을 끝에 — 앞의 번호는 그대로"""
     items = slidetemplates.parse_group((ROOT / 'web' / 'templates' / lang / f'{name}.md').read_text(encoding='utf-8'))
-    assert [x['number'] for x in items] == list(range(1, 13))
+    assert [x['number'] for x in items] == list(range(1, 15))
     for x in items:
         assert x['name'] and x['text'].endswith('\n') and '<!-- template:' not in x['text'], x['name']
 

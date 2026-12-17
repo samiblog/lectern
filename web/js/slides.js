@@ -10,7 +10,7 @@
 // - Lectern 이 더한 것 (D96): 칸 ::: 이름 낱말…  … :::(cellRule), 배치 layout·grid·cols·rows, 글자 크기 text, 작은 머리글 eyebrow, 장별 CSS <style scoped>.
 //   글자 크기는 스타일과 상관없이 pt 로 정해져 있다 (base.css 의 --t-*) — 1280px 슬라이드는 PowerPoint 와이드 화면과 같은 크기다.
 // - 넘치면: 그림·다이어그램을 남은 높이에 맞춰 줄이고 차트는 그 높이로 다시 그린다(fitSlide). 그래도 넘치면 글을 바닥 크기까지 줄이고(D188),
-//   그래도 넘치면 글은 잘리고 틀에 '넘침' 표시.
+//   그래도 넘치면 글은 잘리고 틀에 '넘침' 표시. 칸의 차트는 200px(chartFloor)까지만 글보다 먼저 줄고, 그 아래는 글을 88% 까지 줄인 뒤에 (D240).
 //   넘침과 잘못 쓴 칸(checkSlide)은 장마다 wrap.dataset.issues 에 모은다 — 상태줄의 '점검'(slidetools.js)이 읽는다.
 // - 상태줄의 '문서로 보기'로 보통 문서처럼, '발표'(Shift+F5)는 present.js. 인쇄하면 한 장에 한 쪽 (base.css 의 @page lec-slide).
 
@@ -34,6 +34,23 @@ const LOCAL_SET = new Set(LOCAL);
 const PER_SLIDE = ['layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress'];
 const SAFE_CSS = /^[#\w\s(),.%+-]{1,120}$/;   // 색·크기·그라데이션 — 따옴표·세미콜론·url() 은 받지 않는다
 const FIGS = 'pre.mermaid > svg, .lec-chart svg:not(svg svg), img';
+/** 칸의 차트를 줄이는 마지막 높이(슬라이드 px) — 그보다 낮으면 읽을 수 없다 (D188) */
+const CHART_MIN = 120;
+
+/** 칸의 차트가 글보다 먼저 줄지 않는 높이(슬라이드 px, D240) — 장 높이의 1/4 남짓. 이보다 낮으면 축과 막대가 납작해진다 */
+const CHART_SOFT = 200;
+/** 차트를 지키려고 글을 먼저 줄이는 한도 (D240) — 본문 18pt 가 16pt 남짓. 그 아래는 차트를 CHART_MIN 까지 줄인 뒤에 */
+const TEXT_FIRST = 0.88;
+
+/**
+ * 칸의 차트가 글보다 먼저 줄지 않는 높이 — CHART_SOFT, 칸이 작으면 칸의 3/4 까지만 (CHART_MIN 아래로는 아니다).
+ * 차트는 처음부터 이 높이 이상으로 그리고(charts.js), 넘치면 글을 TEXT_FIRST 까지 줄인 뒤에야 CHART_MIN 까지 줄인다 (fitCells).
+ * 칸 높이의 절반으로 잡으면 큰 칸(554px)에서 글이 바닥까지 줄고 같은 줄의 칸까지 따라 줄었다 — 차트 180→247px 에 글 18→14pt
+ * @param {HTMLElement} cell
+ */
+export function chartFloor(cell) {
+  return Math.round(Math.max(CHART_MIN, Math.min(CHART_SOFT, cell.clientHeight * 0.75)));
+}
 /** 슬라이드 안의 다이어그램·차트를 키우는 배율 — 그 글자(12~16px)가 슬라이드 글자(본문 × 1.8)와 어울리게. charts.js 도 쓴다 */
 export const SLIDE_ZOOM = 1.7;
 
@@ -451,9 +468,12 @@ function sizeImages(section) {
 }
 
 // ---- 넘침 맞춤 (D188) ----------------------------------------------------------------------------------
-// 넘치면 ① 그림·다이어그램을 남은 높이로 줄이고, 차트는 줄이지 않고 그 높이로 다시 그린다 (그림을 줄이면 차트 글자까지 작아진다)
-// ② 그래도 넘치면 글을 바닥 크기까지 줄인다 — PowerPoint 의 '넘치면 글자 줄이기'. 장 제목은 그대로. 바닥에서도 코드가 넓으면 줄을 접는다
-// ③ 그래도 넘치면 잘리고 점검에 남는다. 같은 줄의 같은 꾸밈 칸은 가장 많이 줄인 칸에 맞춘다 (카드마다 글자 크기가 다르지 않게)
+// 넘치면 ① 그림·다이어그램을 남은 높이로 줄이고, 차트는 줄이지 않고 그 높이로 다시 그린다 (그림을 줄이면 차트 글자까지 작아진다).
+//   칸의 차트는 chartFloor(200px, 작은 칸은 칸의 3/4)까지만 (D240 — 글은 제 크기인데 차트만 납작해지지 않게)
+// ② 그래도 넘치면 글을 바닥 크기까지 줄인다 — PowerPoint 의 '넘치면 글자 줄이기'. 장 제목은 그대로. 바닥에서도 코드가 넓으면 줄을 접는다.
+//   차트가 있는 칸은 글을 먼저 TEXT_FIRST 까지만 줄이고, 그래도 넘치면 차트를 CHART_MIN 까지 줄인 뒤에 바닥까지 (D240 — 둘이 나눠 진다).
+//   같은 줄의 같은 꾸밈 칸은 가장 많이 줄인 칸에 맞춘다 (카드마다 글자 크기가 다르지 않게)
+// ③ 그래도 넘치면 잘리고 점검에 남는다
 
 const SHRINK = ['sub', 'body', 'box', 'table', 'code'];
 // 바닥 크기(pt) — 점검의 기준(checkSmall)과 같다. 읽는 자료(맨 앞 설정 reading: true)는 낮다
@@ -612,9 +632,10 @@ function fitCells(section) {
   for (const cell of cells) {
     let over = downOf(cell);
     if (over > 1) {
+      const soft = chartFloor(cell);
       for (const el of $$(FIGS, cell).sort((x, y) => height(y) - height(x))) {
         const h = height(el);
-        const want = Math.max(el.closest('pre.lec-chart') ? 120 : 48, h - over - 2);   // 차트는 120px 아래면 읽을 수 없다 — 글을 줄인다
+        const want = Math.max(el.closest('pre.lec-chart') ? soft : 48, h - over - 2);   // 차트는 200px 아래로는 글을 먼저 줄인다 (D240)
         if (want >= h - 1) continue;
         shrinkFigure(el, want, section);
         over = downOf(cell);
@@ -623,7 +644,27 @@ function fitCells(section) {
     }
     if (cell.parentElement !== section) continue;   // 칸 안의 칸은 바깥 칸을 따른다
     const base = sizesOf(cell, [cell]);
-    tops.push({ cell, base, k: fitText([cell], () => Math.max(downOf(cell), sideOf([cell])), base, floor, true) });
+    const overOf = () => Math.max(downOf(cell), sideOf([cell]));
+    const charts = $$(FIGS, cell).filter((x) => x.closest('pre.lec-chart'));
+    if (!charts.length) {
+      tops.push({ cell, base, k: fitText([cell], overOf, base, floor, true) });
+      continue;
+    }
+    // D240: 차트가 있는 칸은 ② 글을 TEXT_FIRST 까지만 줄이고 ③ 그래도 넘치면 차트를 CHART_MIN 까지, ④ 그다음에 글을 바닥까지 —
+    // 글을 바로 바닥까지 줄이면 차트 몇십 px 에 글이 18→14pt 가 됐다. 차트를 줄이면 다시 그려 장을 다시 맞춘다
+    const mid = Object.fromEntries(Object.entries(base).map(([kind, size]) => [kind, Math.max(floor[kind], size * TEXT_FIRST)]));
+    let k = fitText([cell], overOf, base, mid, true);
+    if (downOf(cell) > 1) {
+      for (const el of charts.sort((x, y) => height(y) - height(x))) {
+        const h = height(el);
+        const want = Math.max(CHART_MIN, h - downOf(cell) - 2);
+        if (want >= h - 1) continue;
+        shrinkFigure(el, want, section);
+        if (downOf(cell) <= 1) break;
+      }
+    }
+    if (overOf() > 1) k = fitText([cell], overOf, base, floor, true);
+    tops.push({ cell, base, k });
   }
   const look = (cell) => [...cell.classList].filter((c) => !CELL_STATE.has(c)).sort().join(' ');
   for (const it of tops) {
@@ -755,6 +796,35 @@ function checkCharts(section, add) {
     if (!sizes.length) continue;
     const pt = Math.round(Math.min(...sizes) * k * 0.75 * 10) / 10;
     if (pt < min) add(t('차트 글자가 {n}pt 로 작습니다 (기준 {min}pt)', { n: pt, min }), svg.closest('[data-lines]') || undefined);
+  }
+  checkNarrow(section, add);
+}
+
+// 좁은 차트 (D240): 장 위의 크기(슬라이드 px)가 이보다 작으면 축·막대를 읽기 어렵다. 범례는 그림의 이 비율을 넘으면 그래프 자리를 먹는다
+const NARROW_H = 150;
+const NARROW_W = 240;
+/** 원·도넛 차트는 축이 없어 작아도 읽힌다 — 예제 대시보드의 도넛(폭 226px·높이 123px)이 멀쩡했다. 둘 다 이 아래일 때만 */
+const NARROW_ROUND = 100;
+const LEGEND_SHARE = 0.4;
+
+/** 칸의 차트가 납작하거나 좁은지, 범례가 그림을 먹는지 — 글자 크기(checkCharts)와 따로 본다. 범례는 표시가 있는 Vega(-Lite)·Plotly 만 */
+function checkNarrow(section, add) {
+  const scale = section.getBoundingClientRect().width / section.offsetWidth || 1;
+  for (const svg of $$('pre.lec-chart > svg', section)) {
+    if (svg.closest('.lec-slide-bg') || !svg.closest('.lec-cell')) continue;   // 칸 없는 장의 차트는 장의 30% 아래로 줄지 않는다 (fitFlow)
+    const box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) continue;
+    const at = svg.closest('[data-lines]') || undefined;
+    const [w, h] = [Math.round(box.width / scale), Math.round(box.height / scale)];
+    const round = !!svg.querySelector('.mark-arc, .pielayer');   // Vega 의 arc 표시 · Plotly 의 pie
+    const [minH, minW] = round ? [NARROW_ROUND, NARROW_ROUND] : [NARROW_H, NARROW_W];
+    if (h < minH) add(t('차트가 납작합니다 (높이 {n}px, 기준 {min}px)', { n: h, min: minH }), at);
+    else if (w < minW) add(t('차트가 좁습니다 (폭 {n}px, 기준 {min}px)', { n: w, min: minW }), at);
+    const legend = svg.querySelector('.role-legend, g.legend');
+    if (!legend) continue;
+    const r = legend.getBoundingClientRect();
+    const share = (r.width * r.height) / (box.width * box.height);
+    if (share > LEGEND_SHARE) add(t('차트의 범례가 그림의 {n}% 를 차지합니다', { n: Math.round(share * 100) }), at);
   }
 }
 
@@ -969,6 +1039,7 @@ export function applyScale(view) {
     return;
   }
   view.style.setProperty('--slide-scale', String(frame.clientWidth / section.offsetWidth));
+  emit('slide-scale', view);   // 상태줄의 '화면 N%' (slidetools.js, D240)
 }
 
 let resizer = null;

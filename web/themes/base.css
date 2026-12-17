@@ -478,8 +478,9 @@
 .md-body .doc-missing h1 { border: 0; font-size: 1.3em; color: var(--md-fg); overflow-wrap: anywhere; }
 
 /* 발표 문서 (slides.js, D59): 슬라이드마다 본문 폭의 틀(16:9·4:3), 안의 슬라이드(1280×720 등)는 --slide-scale 로 줄여 보인다.
-   슬라이드 안의 글자는 스타일의 본문 크기 × 1.8 (px 로 적은 코드·표 글자도 같은 비율 — --md-scale) */
-.md-body.lec-deck { max-width: calc(1060px * var(--md-scale, 1)); }
+   슬라이드 안의 글자는 스타일의 본문 크기 × 1.8 (px 로 적은 코드·표 글자도 같은 비율 — --md-scale).
+   틀의 폭은 툴바의 문서 폭(--md-wide)도 따른다 — '폭 가득' 이면 칸 폭 전체 (D240) */
+.md-body.lec-deck { max-width: calc(1060px * var(--md-scale, 1) * var(--md-wide, 1)); }
 .lec-deck .lec-slide-wrap.lec-hidden .lec-slide-frame { opacity: .55; }
 .lec-deck .lec-slide-wrap.lec-hidden::before { content: attr(data-hidden-label); display: block; margin-bottom: 4px; font: 12px var(--ui-font, sans-serif); color: var(--md-muted); }
 .lec-deck .lec-slide-wrap { margin: 0 0 30px; scroll-margin-top: 14px; isolation: isolate; }   /* 문서의 z-index 가 앱의 메뉴를 덮지 않게 */

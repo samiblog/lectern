@@ -199,7 +199,7 @@ A body line is 35px, a subheading line 50px and a table row 40px. At 18pt a line
 - `eyebrow` sits in the empty space above the title and does not reduce the cell height.
 - Changing the text size changes these in proportion. At 12pt a table row is 35px.
 - Keep slides short. Short lists beat paragraphs.
-- On overflow, diagrams and images shrink to fit the cell first, and charts are redrawn for the space left. If it still overflows, text shrinks down to the floor size. Cells in the same row with the same look (two cards, say) shrink to the same size. The slide title does not shrink.
+- On overflow, diagrams and images shrink to fit the cell first, and charts are redrawn for the space left. A chart in a cell shrinks before the text only down to 200px high. If it still overflows, text shrinks down to the floor size, and after that the chart shrinks down to 120px. Cells in the same row with the same look (two cards, say) shrink to the same size. The slide title does not shrink.
 
 ## 6. Charts and images
 
@@ -216,7 +216,18 @@ Write charts as code blocks: `vega-lite`, `echarts`, `plotly`, `dot`, `mermaid`.
 - Only `vega-lite` reads `data.url`. For `echarts` and `plotly`, put the values in the settings.
 - The ECharts legend defaults to the bottom. Move it up with `"legend": {"top": 0}` or keep `grid.bottom` at 56 or more.
 - A donut's `innerRadius` is in px. In a small cell it turns into a thin ring, so keep it near a sixth of the cell height.
-- Inside a cell, `vega-lite` draws axes and legends to fit the cell. Lots of text in the same cell makes the chart shorter.
+- Inside a cell, `vega-lite` draws axes and legends to fit the cell. With lots of text in the same cell, the text shrinks first (section 5).
+
+Pick the place for a chart like this. A chart in a narrow or low cell shows up in Check as 'The chart is flat' or 'The chart is narrow'. Pie and donut charts have no axes and are fine down to 100px — in a small cell a donut works better than bars or lines.
+
+| Cell | Chart |
+|---|---|
+| 450px wide and 390px high or more — `two` a and b, `two-left` a, `two-right` b, `left-stack` a, `right-stack` b, `kpi` e, `kpi-two` d | Yes. Keep the text in the same cell to 3 lines |
+| 270px-high cells — `quad`, `stack`, `left-stack` b and c, `right-stack` a and c | The chart only. A subheading or text next to it makes the chart flat |
+| Cells about 380px wide — `three`, `two-left` b, `two-right` a, `kpi-two` e | Only charts with fewer than five items. The legend moves below and eats the chart |
+| `kpi` number cells, grids with five or more columns | No. Use a number or a short table |
+
+- When a chart needs text with it, put the chart in the big cell and the text in the cell next to it — the 'Big chart and points' template (`two-left`). For a slide that one chart carries, use 'One chart' (a chart cell and a one-line conclusion).
 - In a narrow cell (under 450px wide) the `vega-lite` and `plotly` legend goes below the chart. A legend position written in the settings is kept. Without a `margin` in the settings, `plotly` keeps the margins small and grows them to fit the axis labels.
 - In `vega-lite`, write the axis number format as `",d"`. A bare `","` gives `1.5e+4`.
 - `center` on a cell also works for charts and diagrams.
@@ -288,6 +299,9 @@ Lectern collects overflow and mistakes under 'Check' in the status bar. When the
 | Cell a runs off the slide | Keep x+width within 1224 and y+height within 660 |
 | The table is small at 10pt (limit 12pt) | Cut text or split the slide; for a reading document use `reading: true` |
 | The chart text is small at 9pt (limit 12pt) | Remove a small font size from the settings. In a small cell, move the chart to a wider cell or cut the text in the same cell |
+| The chart is flat (height 120px, limit 150px) | Move the text in the same cell to the next cell or the notes. In a low cell, move the chart to a taller cell (`two-left` a, say) |
+| The chart is narrow (width 219px, limit 240px) | Move the chart to a wider cell or use fewer columns |
+| The chart legend takes up 49% of the chart | Move it to a wider cell or group the items (the five biggest and 'Other'). Turn a pie with many items into a bar chart |
 | There is no cell x for this link | Fix the cell name in `links` |
 | Cell z is not in the layout | Use a cell name from the layout |
 | Cell c is empty | Fill it or change the layout |

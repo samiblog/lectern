@@ -60,7 +60,7 @@
 | lineops.js | 줄 구조 편집의 계산 (D83, DOM 없음) — 원문 줄 배열 → 바뀐 줄 배열 또는 `{error}`: 새 줄(`planNew`·`insertLine`), 나누기·합치기(`splitLine`·`joinLine`), 복제(`duplicateLine`), 레벨(`indentItem`·`outdentItem`), 옮기기(`moveLines`), 지우기(`deleteLines`), 저장할 범위(`diffRange`) |
 | linefind.js | 밀린 줄 찾기 (D76, DOM 없음) — `locateLines`: 그 자리, 아니면 앞뒤 300줄 안에서 같은 줄들이 하나뿐일 때 그 자리 |
 | linenums.js | 줄 번호 (D80) — 툴바 `#lec-btn-lines`·Alt+L(설정 line_numbers), 칸마다 스크롤 상자에 덮개 `.lec-gutter`, `collectUnits` 의 단위마다 원문 줄 번호, md 문서만 |
-| docwidth.js | 툴바의 문서 폭 [좁게][폭 100%][넓게] (D68 — 설정 doc_width, CSS 변수 --md-wide 를 md 본문 max-width 에 곱함, '가득' = 칸 폭) |
+| docwidth.js | 툴바의 문서 폭 [좁게][폭 100%][넓게] (D68 — 설정 doc_width, CSS 변수 --md-wide 를 md 본문과 슬라이드 보기(D240)의 max-width 에 곱함, '가득' = 칸 폭) |
 | toolbarfit.js | 툴바를 한 줄에 (D230) — 폭 기준(@media)으로도 넘치면(원격 모드의 '원격' 표시·다른 글꼴) 넘치는 만큼만 fit-1 이름 빼기 → fit-2 좁히기 → fit-3 옆으로 넘기기, 폭이 바뀔 때마다 다시 잰다 (ResizeObserver) |
 | tablefit.js | 표 열 너비 — 모든 열 맞추기(D173 — 열마다 가장 긴 낱말 폭부터, 후보 다섯: 표가 가장 낮아지게·열 평균 비례·그 제곱근·두 낱말 폭, table-layout: fixed)와 첫 열 넓히기(D68)를 그려 보고 나은 것 (10% 넘게 높은 것은 빼고, 옆 스크롤은 마지막 수단) (`fitTables(view)` — doc.js 가 바꿔 끼운 뒤, 표 상자의 ResizeObserver·text-size 로 다시, 단계마다 모든 표를 한꺼번에) |
 | tablefitplan.js | 표 열 너비의 계산 (D173, DOM 없음) — 잰 값으로 열 폭 후보를 짓고(`plan`·`planAvg`·`planPair`·`scrollPlan`) 그려 잰 나쁨으로 고른다(`choose`). 규칙 시험 `tools/edges/tablefit_cases.js` 가 node 에서 임의의 표로 본다 |
@@ -103,7 +103,7 @@
 | slideops.js | 슬라이드의 원문 계산 (D96, DOM 없음): 칸 머리 줄·글자 크기 지시어, 장 더하기·복제·옮기기·지우기 |
 | csssafe.js | 문서가 준 CSS 거르기 (D96): 브라우저 해석기로 읽고 정규화한 규칙만 슬라이드 틀 안에 가둔다 — 바깥 요청·앱을 건드리는 선택자·고정 위치를 뺀다 |
 | slidelint.js | 슬라이드 점검의 앞단 (D96): 닫지 않은 주석·코드, 칸·구분 줄로 읽지 못한 줄, 지시어·칸 머리의 오타, 잘못된 격자, 바탕과 비슷한 글자, 옆으로 잘린 코드, 없는 그림 |
-| slidetools.js | 슬라이드 도구 (D96): 상태줄의 구조 보기(숨은 줄 꼬리표)와 점검(넘침·잘못 쓴 칸 목록, 넘쳐서 글을 줄인 곳 — D188) |
+| slidetools.js | 슬라이드 도구 (D96): 상태줄의 구조 보기(숨은 줄 꼬리표)와 점검(넘침·잘못 쓴 칸 목록, 넘쳐서 글을 줄인 곳 — D188), 화면 N%(장을 줄여 보이는 비율과 크게 보는 길 — D240) |
 | doclint.js | md 문서 점검의 계산 (D190, DOM 없음) — 원문 줄 → `[{line, group(A 깨진 틀·B 보고서의 틀·C 글버릇), code, args, fix?}]` (`lintDoc`). 문구는 code 로만 — 화면이 옮긴다. fix 는 그 줄이 점검할 때와 같을 때만 고친다. Lectern 슬라이드는 보지 않는다. 표 점검·임의 시험은 tools/edges/lint_cases.js |
 | hang.js | 번호·글머리 글자로 시작하는 제목·문단·목록 항목의 내어쓰기 (D191) — 머리 글자 읽기(`hangPrefix`·`blockHang`)와 평균 폭 어림(`hangEm`), 그린 뒤 `lec-hang`·`--lec-hang` 달기(`markHangs`, 슬라이드는 하지 않음), 칸에서 잰 폭 `--lec-hang-fit`(`fitHangs`) |
 | marklist.js | 글머리 글자 목록 (D192) — 줄 맨 앞의 □·ㅁ, ○·ㅇ, -, · 를 목록으로 읽는 markdown-it 플러그인(`marklistPlugin` — 블록 규칙과 수준), 머리 글자의 차례(`markOf`·`RANKS`). markdown.js·doclint.js 가 쓴다 |

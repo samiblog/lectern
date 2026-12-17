@@ -2780,5 +2780,20 @@ export default {
 "Enter 없이 넣기 — 터미널에서 이어 친다 (Tab 완성·@ 파일 찾기)": "Put in without Enter — carry on typing in the terminal (Tab completion, @ file search)",
 "터미널로 (Claude Code 멈추기) — 칸의 글은 그대로": "Goes to the terminal (stops Claude Code) — the text in the box stays",
 "빈 칸이면 그 키를 터미널로 — 선택 창 고르기, 셸의 지난 명령": "In an empty box, the key goes to the terminal — picking in a choice list, the shell's previous commands",
-"입력창에서 보낸 글 다시 불러오기": "Bring back text sent from the input box"
+"입력창에서 보낸 글 다시 불러오기": "Bring back text sent from the input box",
+"차트가 납작합니다 (높이 {n}px, 기준 {min}px)": "The chart is flat (height {n}px, limit {min}px)",
+"차트가 좁습니다 (폭 {n}px, 기준 {min}px)": "The chart is narrow (width {n}px, limit {min}px)",
+"차트의 범례가 그림의 {n}% 를 차지합니다": "The chart legend takes up {n}% of the chart",
+"화면 {n}%": "Screen {n}%",
+"슬라이드를 화면에 {n}% 로 줄여 보입니다 — 작은 글은 읽기 어렵습니다. 눌러서 크게 보는 길을 고릅니다": "Slides are shown at {n}% of their size — small text is hard to read. Click to pick a way to see them larger",
+"슬라이드를 화면에 {n}% 로 줄여 보입니다 — 눌러서 크게 보는 길을 고릅니다": "Slides are shown at {n}% of their size — click to pick a way to see them larger",
+"슬라이드를 화면에 {n}% 로 보입니다": "Slides are shown at {n}%",
+"문서 폭 가득": "Full document width",
+"툴바의 문서 폭을 가득으로 — 장이 칸 폭만큼 커집니다 (md 문서도 함께)": "Sets the toolbar's document width to full — slides grow to the width of the pane (md documents too)",
+"사이드바 숨기기": "Hide sidebar",
+"목차 숨기기": "Hide contents",
+"터미널 감추기": "Hide terminal",
+"셸은 그대로 돕니다": "The shell keeps running",
+"슬라이드 창에서 크게 봅니다 — 터미널은 이 창에 남습니다": "See the slides larger in a slide window — the terminal stays in this window",
+"지금 보는 장부터 창 전체에 한 장씩": "From the current slide, one slide at a time across the window"
 };

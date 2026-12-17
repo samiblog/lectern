@@ -16,7 +16,7 @@ import { docUrl } from './util.js';
 import { mermaidTheme } from './theme.js';
 import { styleOf, colorsOf, dotAttributes, decorateDot, chartPalette, defaultColors, palette } from './diagramstyles.js';
 import { openLightbox } from './ui.js';
-import { SLIDE_ZOOM } from './slides.js';
+import { SLIDE_ZOOM, chartFloor } from './slides.js';
 import { t } from './i18n.js';
 import { addChartTools } from './chartdata.js';
 
@@ -551,7 +551,8 @@ async function draw(node, ctx) {
   // Lectern 슬라이드의 슬라이드(D59)에서는 좁게 그려 키운다 — 차트 글자가 슬라이드 글자와 어울리게 (slides.js 의 SLIDE_ZOOM)
   const slide = !!node.closest('.lec-slide');
   const zoom = slide ? SLIDE_ZOOM : 1;
-  // 높이가 정해진 칸(배치·자리 칸) 안이면 차트를 칸의 남은 높이에 맞춘다 (남은 것이 없어도 120px — 넘치면 slides.js 가 글을 줄인다).
+  // 높이가 정해진 칸(배치·자리 칸) 안이면 차트를 칸의 남은 높이에 맞춘다. 남은 것이 적어도 200px(chartFloor — D240)로 그린다 —
+  // 넘치면 slides.js 가 글을 먼저 바닥 크기까지 줄이고, 그래도 넘치면 높이를 청한다 (글은 제 크기인데 차트만 납작해지지 않게).
   // 장이 넘쳐 slides.js 가 높이를 청했으면(data-fit-height) 그 높이로 — 그림을 줄이면 글자까지 작아진다 (D188)
   const cell = node.closest('.lec-slide.lec-grid > .lec-cell, .lec-cell.lec-at');
   const px = (st, ...keys) => keys.reduce((sum, k) => sum + (parseFloat(st[k]) || 0), 0);
@@ -560,7 +561,7 @@ async function draw(node, ctx) {
   // 칸의 자식만 빼면 차트가 든 전시물을 통째로 '다른 것'으로 세어 남은 높이가 0 이 됐다
   const used = cell ? [...cell.children].reduce((sum, el) => sum + box(el), px(getComputedStyle(cell), 'paddingTop', 'paddingBottom')) - box(node) : 0;
   const asked = slide ? Number(node.dataset.fitHeight) || 0 : 0;
-  const fit = asked ? asked / zoom : cell ? Math.max(120, cell.clientHeight - used - 8) / zoom : 0;
+  const fit = asked ? asked / zoom : cell ? Math.max(chartFloor(cell), cell.clientHeight - used - 8) / zoom : 0;
   const info = drawn.get(node) || { ctx, seq: 0 };
   const seq = ++info.seq;
   let out;

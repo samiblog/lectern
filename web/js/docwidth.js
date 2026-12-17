@@ -1,6 +1,7 @@
 // 문서 폭 (툴바의 ↔ 버튼, D68): md 문서 본문의 단 폭을 넓히고 줄인다. 스타일이 정한 폭(--md-width × 글자 크기)이 100% 이고,
 // '가득'은 칸 폭 전체. 글자 크기는 그대로다 (줄이 길어지거나 짧아진다). 값은 설정 doc_width 에 저장되어 다음 실행에도 쓰인다.
-// md 문서와 스타일 없는 html 은 CSS 변수 --md-wide (base.css — htmldoc.js 가 iframe 에도). 코드 화면·Lectern 슬라이드·스타일 있는 html 은 그대로.
+// md 문서와 스타일 없는 html 은 CSS 변수 --md-wide (base.css — htmldoc.js 가 iframe 에도). Lectern 슬라이드는 장의 폭이 넓어진다 (D240 — 글자는
+// 장과 함께 커진다). 코드 화면·스타일 있는 html 은 그대로.
 
 import { S, emit, on } from './store.js';
 import { saveConfig } from './api.js';
@@ -31,6 +32,14 @@ function setWidth(w) {
     render();
   });
   emit('doc-width', w);
+}
+
+/** '폭 가득' 인지 — 슬라이드 상태줄의 '화면 N%' 메뉴 (slidetools.js, D240) */
+export const isFullWidth = () => docWidth() >= FULL;
+
+/** '폭 가득' 으로 — 슬라이드 상태줄의 '화면 N%' 메뉴 */
+export function widenFull() {
+  if (!isFullWidth()) setWidth(FULL);
 }
 
 /** 한 단계 넓게(+1)·좁게(-1). 설정 파일에 단계 사이 값을 적었어도 가까운 단계로 */
