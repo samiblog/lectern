@@ -168,7 +168,7 @@ try:
             type_in_terminal(page, '표의 숫자가 자료와 맞는지 보려면?')
             until(page, lambda: count(page, 'GOT') == 1, ms=10000)
             got = last(page, 'GOT') or ''
-            check('AI 가 받은 글 — 지금 상황 뒤에 물음', '물음:표의숫자가자료와맞는지보려면?' in got and '문서:보고서.md(md문서)' in got, got)
+            check('AI 가 받은 글 — 지금 상황 뒤에 물음', '물음:표의숫자가자료와맞는지보려면?' in got and '문서:보고서.md(Lectern문서)' in got, got)
             check('— 터미널은 열려 있다고 (오른쪽)', '터미널:오른쪽' in got, got)
             check('— 앞머리는 길잡이 스킬', 'lectern-guide스킬이있으면' in (last(page, 'HEAD') or ''), last(page, 'HEAD'))
             check('셸의 LECTERN_DIR — 설명서 · 예제 · 스킬이 있는 Lectern 폴더', last(page, 'DIR') == ''.join(str(ROOT).split()), last(page, 'DIR'))
