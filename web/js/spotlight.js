@@ -898,7 +898,7 @@ function updateButton() {
   else if (lit()) btn.title = `${t('하이라이트 끄기')} (Esc)\n${keys}`;
   else if (hasChapters) btn.title = `${t('장 하이라이트 켜기')} — ${t('켜면 ↑·↓·PageUp·PageDown 으로 앞뒤 장 (Esc 로 끄기)')}\n${keys}`;
   else if (usable) btn.title = `${t('현재 줄 하이라이트')} (Ctrl+Enter)\n${keys}`;
-  else btn.title = t('하이라이트: Markdown 문서와 코드 화면에서 쓸 수 있습니다');
+  else btn.title = t('하이라이트: Lectern 문서와 코드 화면에서 쓸 수 있습니다');
   // 옆의 ∧∨: 장 하이라이트 중에만, 첫 장·마지막 장에서는 그쪽으로 못 간다
   const chapterOn = spotlightOn();
   $('#lec-spot-prev').disabled = !chapterOn || current <= 0;

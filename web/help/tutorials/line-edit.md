@@ -3,6 +3,7 @@ title: 한 줄 편집
 minutes: 10
 group: basic
 manual: 4.2
+guide: 08
 start: 따라-해-보기/한-줄-편집-연습.md
 files: [따라-해-보기/한-줄-편집-연습.md]
 ---

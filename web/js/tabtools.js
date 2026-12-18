@@ -112,7 +112,7 @@ async function openActivityTab() {
 
 function openStyle() {
   if (shown('#lec-st-mdstyle')) emit('md-style');   // 상태줄의 그 단추가 보일 때가 고를 수 있는 때 (mdstyle.js)
-  else toast(t('md 문서 스타일은 md 문서에서 고릅니다 — 왼쪽에서 md 문서를 여세요'));
+  else toast(t('Lectern 문서 스타일은 Lectern 문서에서 고릅니다 — 왼쪽에서 Lectern 문서를 여세요'));
 }
 
 // ---- 내보내기 --------------------------------------------------------------------

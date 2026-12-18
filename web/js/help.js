@@ -19,6 +19,7 @@ import { solo, soloQuery } from './solo.js';
 import { showMenu } from './ui.js';
 import { ask, askPrompt, canAsk, tryPrompt } from './askai.js';
 import { aiName } from './aitool.js';
+import { loadCourses } from './tutordata.js';
 
 /** 이 창이 사용설명서 창인지 (D181) */
 export const helpWindow = !!solo?.help;
@@ -65,10 +66,10 @@ export const SHORTCUTS = [
     ['F6 / Shift+F6', t('초점을 문서 → 터미널 1·2·3… → 사이드바 차례로 옮기기 / 거꾸로 (터미널 안에서도, 닫혀 있으면 열면서 1번으로)')],
     ['F7 / Shift+F7', t('다음 / 이전 바뀐 곳 — 밖에서 고쳐져 자동으로 다시 그려진 블록 (상태줄의 \'바뀐 곳 N곳\'과 같음, 현재 줄도 그리로)')],
     ['Alt+O', t('목차 보이기·숨기기 (탭 막대의 [목차])')],
-    ['Alt+L', t('Markdown 문서의 줄 번호 보이기·감추기')],
+    ['Alt+L', t('Lectern 문서의 줄 번호 보이기·감추기')],
     ['Alt+H', t('장 하이라이트 켜기·끄기 — 고른 줄이 있으면 그 줄의 하이라이트, 장이 없는 문서·코드 화면에서는 Ctrl+Enter 와 같음')],
-    ['Ctrl+Shift+[ / Ctrl+Shift+]', t('현재 줄이 든 절 접기 / 펴기 (md 문서 — 제목 왼쪽의 화살표를 눌러도)')],
-    ['Ctrl+Alt+[ / Ctrl+Alt+]', t('모두 접기 / 모두 펴기 (md 문서 — 여백 우클릭 메뉴와 같음, 현재 줄은 그 절의 제목으로)')],
+    ['Ctrl+Shift+[ / Ctrl+Shift+]', t('현재 줄이 든 절 접기 / 펴기 (Lectern 문서 — 제목 왼쪽의 화살표를 눌러도)')],
+    ['Ctrl+Alt+[ / Ctrl+Alt+]', t('모두 접기 / 모두 펴기 (Lectern 문서 — 여백 우클릭 메뉴와 같음, 현재 줄은 그 절의 제목으로)')],
     ['Alt+M', t('이 프로젝트의 메모 열기·닫기')],
     ['Alt+W', t('한 일 — Lectern 에서 연 프로젝트에서 만들고 고친 문서와 Claude 에게 시킨 일, 날짜별로')],
     [t('달력 (날짜 칸·Ctrl+;)'), t('←→ 하루, ↑↓ 한 주, PageUp·PageDown 한 달, Home·End 그 주의 처음·끝, T 오늘, Enter 고르기, Esc 그만두기')],
@@ -133,13 +134,13 @@ export const SHORTCUTS = [
     ['Shift+←', t('고른 줄의 위치(@경로 a~b행) 복사')],
     ['Ctrl+C', t('고른 줄의 원문 복사 (고른 글이 없을 때)')],
   ], 'lines'],
-  [t('쓰기·넣기·바꾸기 (md 문서)'), [
-    ['Ctrl+H', t('찾아 바꾸기 (md 문서)')],
+  [t('쓰기·넣기·바꾸기 (Lectern 문서)'), [
+    ['Ctrl+H', t('찾아 바꾸기 (Lectern 문서)')],
     ['Enter / F2', t('현재 줄을 한 줄 편집 (여러 줄을 골랐으면 Esc 로 풀고)')],
     ['Shift+Enter / Ctrl+Shift+Enter', t('현재 줄의 아래 / 위에 새 줄 — 칸 안과 같은 키')],
-    ['Ctrl+Shift+;', t('현재 줄 끝에 특수 문자 — 문장 부호·화살표·단위·원 숫자 (md 문서)')],
-    ['/', t('현재 줄 아래에 넣기 창 — 표·강조글·그림 같은 구성 요소 (md 문서. vi 키를 켰으면 Ctrl+Shift+/)')],
-    ['.', t('현재 줄·고른 줄의 바꾸기 창 — 제목·목록·강조글로, 목록 전체를, 표·코드로 (md 문서)')],
+    ['Ctrl+Shift+;', t('현재 줄 끝에 특수 문자 — 문장 부호·화살표·단위·원 숫자 (Lectern 문서)')],
+    ['/', t('현재 줄 아래에 넣기 창 — 표·강조글·그림 같은 구성 요소 (Lectern 문서. vi 키를 켰으면 Ctrl+Shift+/)')],
+    ['.', t('현재 줄·고른 줄의 바꾸기 창 — 제목·목록·강조글로, 목록 전체를, 표·코드로 (Lectern 문서)')],
     [t('아래의 바꾸는 키'), t('여러 줄을 골랐으면 한 번에, 현재 줄 하나면 두 번 — 처음은 그 줄을 잡기만 하고 한 번 더 누르면 바꿈 (Esc 로 그만두기)')],
     ['Alt+↑ / Alt+↓', t('고른 줄을 위 / 아래로 옮기기 — 목록은 하위 항목과 함께')],
     ['1~6 / 0 · P', t('고른 줄을 제목 1~6 / 문단으로 — 같은 키를 다시 누르면 문단 (한글 입력 상태에서도. vi 키를 켜면 고른 줄의 숫자는 횟수 — H 나 Ctrl+Alt+1~6)')],
@@ -460,10 +461,34 @@ function pathHtml(d) {
   return html`<nav class="help-path" aria-label="${t('경로')}"><span>${t('사용설명서')}</span>${chain.map((p) => html` › <a href="#" data-doc="${p.file}">${label(p)}</a>`)} › <span class="here">${label(d)}</span></nav>`;
 }
 
-/** 쪽 끝의 '이 쪽을 AI 와 해 보기' (D241) — 이 쪽의 기능을 사례로 보여 달라는 요청 글을 터미널에. 터미널이 없으면 없다 */
+let tutorList = null;   // 따라 해 보기의 과정 (D244) — 맨 앞 설정 manual 이 이 쪽인 과정마다 쪽 끝에 '따라 해 보기: 과정'
+
+/**
+ * 쪽 끝의 '이 쪽을 AI 와 해 보기' (D241 — 이 쪽의 기능을 사례로 보여 달라는 요청 글을 터미널에, 터미널이 없으면 없다)와
+ * '따라 해 보기: 과정' (D244 — 맨 앞 설정 manual 이 이 쪽인 과정마다, 연습 폴더에서)
+ */
 function tryHtml(d) {
-  if (!d.num || !canAsk()) return '';
-  return html`<p class="help-try"><button type="button" class="text-btn" data-try title="${t('이 쪽의 기능을 {ai} 가 사례로 보여 줍니다 — 요청 글을 터미널에 넣습니다 (Enter 는 사람이)', { ai: aiName() })}">${t('이 쪽을 AI 와 해 보기')}</button></p>`;
+  if (!d.num) return '';
+  const list = (tutorList || []).filter((c) => c.manual === d.num);
+  const ai = canAsk();
+  if (!ai && !list.length) return '';
+  return html`<p class="help-try">${ai ? html`<button type="button" class="text-btn" data-try title="${t('이 쪽의 기능을 {ai} 가 사례로 보여 줍니다 — 요청 글을 터미널에 넣습니다 (Enter 는 사람이)', { ai: aiName() })}">${t('이 쪽을 AI 와 해 보기')}</button>` : ''}${list.map((c) => html`<button type="button" class="text-btn" data-tutor="${c.id}" title="${t('연습 폴더에서 이 과정을 하나씩 따라 합니다 — 해 보면 Lectern 이 알아채 다음 과제로 갑니다')}">${t('따라 해 보기: {name}', { name: c.title })}</button>`)}</p>`;
+}
+
+/** 쪽 끝의 '따라 해 보기: 과정' — 과정은 메인 창에서 (사용설명서 창·독립창이면 메인 창에 맡긴다) */
+async function toTutor(id) {
+  if (!solo) {
+    closeManual();
+    closeShortcuts();
+    emit('tutor', id);
+    return;
+  }
+  try {
+    const r = await postJSON('/api/window-send', { to: '', type: 'tutor', path: id });
+    toast(r.ok ? t('메인 창에서 따라 해 보기를 엽니다') : t('메인 창이 없어 열지 못했습니다'), r.ok ? '' : 'error');
+  } catch (e) {
+    toast(t('메인 창으로 보내지 못했습니다: {error}', { error: e.message }), 'error');
+  }
 }
 
 /** 맨 아래 이전·다음 */
@@ -482,6 +507,8 @@ async function showDoc(d, { anchor = '' } = {}) {
     .replace('<!-- 단축키 표 -->', shortcutsMarkdown())   // i18n-ok (두 설명서에 같은 자리 표시)
     .replace('<!-- 하위 문서 -->', childrenMarkdown(d));   // i18n-ok (자리 표시)
   const { html: markup } = renderMarkdown(body, { math: false });
+  tutorList ??= await loadCourses(LANG).catch(() => null);   // 처음 한 번 (받지 못하면 다음 쪽에서 다시)
+  if (cur !== d) return;   // 받는 사이에 다른 쪽으로
   setHtml(view(), [pathHtml(d), raw(window.DOMPurify.sanitize(markup)), tryHtml(d), footHtml(d)]);
   $('#lec-help-ask').hidden = !canAsk();
   for (const a of $$('a[href]', view())) {   // 예제로 가는 링크 (예제 프로젝트의 그 문서를 연다)
@@ -753,6 +780,11 @@ export function initHelp() {
   view().addEventListener('click', (e) => {
     if (e.target.closest('button[data-try]')) {   // 이 쪽을 AI 와 해 보기 (D241)
       if (cur) askFrom(tryPrompt(cur));
+      return;
+    }
+    const tb = e.target.closest('button[data-tutor]');
+    if (tb) {   // 따라 해 보기: 과정 (D244)
+      toTutor(tb.dataset.tutor);
       return;
     }
     const a = e.target.closest('a[data-doc], a[href]');

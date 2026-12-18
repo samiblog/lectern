@@ -228,7 +228,7 @@ LME 가격 ($/t)
 
 - `vega-lite`: `"width": "container"` 를 쓰고 `height` 는 쓰지 않는다. 값은 `data.url` 이나 문서 안의 `data.values` 로 준다.
 - `echarts`: ECharts 의 option 을 JSON 으로 쓴다. `height`·`width` 는 쓰지 않는다.
-- 차트 설정에 숫자로 적은 폭·높이는 슬라이드에서 비율로만 쓰인다. 폭은 칸에 맞추고, 높이는 칸의 남은 높이나 그 비율로 그린다. md 문서에서는 적은 대로 그린다.
+- 차트 설정에 숫자로 적은 폭·높이는 슬라이드에서 비율로만 쓰인다. 폭은 칸에 맞추고, 높이는 칸의 남은 높이나 그 비율로 그린다. Lectern 문서에서는 적은 대로 그린다.
 - `plotly`: `{"data": […], "layout": {…}}` JSON 으로 쓴다. 지도 종류는 쓰지 않는다.
 - 설정은 JSON 값만 쓴다. 함수는 안 된다.
 - `data.url` 은 `vega-lite` 만 읽는다. `echarts`·`plotly` 는 값을 설정에 쓴다.

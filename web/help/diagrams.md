@@ -123,7 +123,7 @@ digraph 흐름 {
 
 ## 7. 방향 (가로·세로)
 
-방향은 번호가 아니라 그림의 첫 줄이 정한다 — Mermaid `flowchart LR`(가로)·`flowchart TD`(세로), Graphviz `rankdir=LR`(가로, 없으면 세로). md 문서의 폭은 약 800px 이라 가로로 길면 그림이 줄어 글자가 작아진다 (상자 여섯 개를 가로로 놓으면 글자가 본문의 60% 쯤).
+방향은 번호가 아니라 그림의 첫 줄이 정한다 — Mermaid `flowchart LR`(가로)·`flowchart TD`(세로), Graphviz `rankdir=LR`(가로, 없으면 세로). Lectern 문서의 폭은 약 800px 이라 가로로 길면 그림이 줄어 글자가 작아진다 (상자 여섯 개를 가로로 놓으면 글자가 본문의 60% 쯤).
 
 | 상자 | 방향 |
 |---|---|

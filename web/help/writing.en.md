@@ -13,10 +13,11 @@ Either way, before writing, say whether the file exists now and whether it alrea
 
 ## 1. What Lectern shows
 
-- Documents: Markdown (`.md`) and HTML (`.html`). Other files appear in the sidebar's 'Code' list (source and settings) or 'Files' list (CSV, PDF, Excel, images and so on); code is shown read-only with line numbers and language colors.
+- **Lectern document**: the document format at the core of Lectern — plain Markdown with the marks in this guide (captions · note and source lines · callouts · boxes · charts · diagram style lines · contents lines and so on), in a file that is still `.md`. When a person says 'as a Lectern document', they mean an `.md` written by this guide. Lectern slides (`marp: true`) and research maps (`lectern: research`) are Lectern documents too. Other apps show these marks as text, so results for other people are made with Lectern's export (html · PDF · Word · pptx).
+- Documents: Lectern documents (`.md`) and HTML (`.html`). Other files appear in the sidebar's 'Code' list (source and settings) or 'Files' list (CSV, PDF, Excel, images and so on); code is shown read-only with line numbers and language colors.
 - Hidden: files and folders whose names start with `.`, Windows hidden and system files, symbolic links and junctions, folders without documents, and excluded folders (`node_modules`, `__pycache__`, `venv`, `env`, `dist`, `build`, `target`, `site-packages`, `htmlcov`).
 - HTML inside app source folders (`src`, `public`, `static`, `templates`, `web`, `www`, `frontend`, `out`) is not treated as a document — those are web app screens, not reports. Put HTML reports for people in another folder such as `reports/`.
-- Lectern is a viewer. It does not create or delete documents. In edit mode people can change UTF-8 text files up to 2 MB.
+- Lectern is an app where people read and edit. It does not create or change documents on its own — only when a person chooses does it edit that file (line edit · full editor, up to 2 MB), create a new document or send one to the recycle bin.
 - When a file changes, Lectern redraws within a second or two and briefly marks the changed blocks. Editing the same document in small steps is fine.
 
 ## 2. Files and titles
@@ -209,9 +210,9 @@ Keys not to write (they set colors, backgrounds or fonts and block the number th
 ```
 ~~~~
 
-## md document style
+## Lectern document style
 
-When asked to make an md document style, write one `name.json` file to `md-styles` in the Lectern settings folder (`%APPDATA%\\Lectern\\md-styles`). Never overwrite a file. All of Lectern shares it.
+When asked to make a Lectern document style, write one `name.json` file to `md-styles` in the Lectern settings folder (`%APPDATA%\\Lectern\\md-styles`). Never overwrite a file. All of Lectern shares it.
 
 ```json
 {"kind": "prose", "marks": ["제{1}장", "제{1}절", "{1}.", "{가}.", "{1})", "{가})"]}
@@ -254,7 +255,7 @@ Lines 3-3 of that document, exactly as they are
 
 ## Research maps — `lectern: research`
 
-One piece of research is one **map document** — an ordinary md document with `lectern: research` in its front matter. A project can have several; name and place are free. It is a map that keeps the work on track from a question through research, analysis and synthesis to a report, following the diamond research method (define narrowly, build wide, cut precisely). Lectern only shows the map and tells whether its links are alive; the AI writes the map and synthesizes when the person asks.
+One piece of research is one **map document** — a Lectern document with `lectern: research` in its front matter. A project can have several; name and place are free. It is a map that keeps the work on track from a question through research, analysis and synthesis to a report, following the diamond research method (define narrowly, build wide, cut precisely). Lectern only shows the map and tells whether its links are alive; the AI writes the map and synthesizes when the person asks.
 
 ```markdown
 ---
@@ -295,7 +296,7 @@ question: How does the spread of AI change Korea's export structure?
 ## 6. HTML documents
 
 - Their own styles (`<style>`) show as they are. Without styles, Lectern applies its document style.
-- **Scripts do not run.** JavaScript charts (Chart.js, Plotly HTML exports and so on) stay blank. Draw charts as static SVG, or make them with chart code blocks in a Markdown document.
+- **Scripts do not run.** JavaScript charts (Chart.js, Plotly HTML exports and so on) stay blank. Draw charts as static SVG, or make them with chart code blocks in a Lectern document.
 - Internet CSS, fonts and scripts are blocked. Keep styles inside the document.
 - `<title>` is the title, `<meta name="description">` the summary, and `h1`–`h4` the contents. An `id` on `h2` makes a section link.
 - Link documents and images with relative paths (`../research/x.md#outlook`) — they open inside Lectern.

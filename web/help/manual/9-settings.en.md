@@ -19,7 +19,7 @@
 | Settings in the settings window | All of Lectern — every folder and window. They are not kept per folder |
 | Other windows | Open separate windows and slide windows follow within a second or two. The same happens when you edit the settings file in an editor and save it |
 | View settings changed only in a separate window (text size and so on) | Stay in that window only. They follow when another window changes that setting |
-| md document style · notes · the last place you read | Belong to that folder or document |
+| Lectern document style · notes · the last place you read | Belong to that folder or document |
 | **Teach Claude Code about Lectern** under 'AI tool' | Not Lectern settings but files of the AI tool (Claude Code and others) |
 
 ## General
@@ -27,9 +27,10 @@
 | Setting | What you choose |
 |---|---|
 | Language (the title reads `언어 · Language` in both languages) | Auto (Windows display language) · 한국어 · English. Changing it reloads the window (open tabs and terminals stay) |
+| Show a tip at startup | On (default): each time Lectern starts, one tip appears at the bottom right of the document area — same as 'Show a tip at startup' on the tip card ([Getting started](1-getting-started.en.md#tips-at-startup)) |
 | Resume where I left off | Opening a folder returns to the document and position you last viewed |
 | Expand top-level folders | Expands the first level of folders in the tree when a folder opens |
-| Show document titles in lists | Off (default): md documents show their file names, and the title when you point at them. Same as the sidebar 'Titles' button; document tabs, Open document, Recent changes, Search and folder overviews follow it |
+| Show document titles in lists | Off (default): Lectern documents show their file names, and the title when you point at them. Same as the sidebar 'Titles' button; document tabs, Open document, Recent changes, Search and folder overviews follow it |
 | Subgroups under 'Documents' in the sidebar | Which of PDF, Word, PowerPoint, Excel·CSV and Hangul (HWP) to move under 'Documents' — none at first ('Documents' holds only md and html; the rest stay in 'Other files'). Kinds turned on leave 'Other files' ([Sidebar](2.4-sidebar.en.md)) |
 
 ## View
@@ -127,7 +128,7 @@ Settings are kept in `%APPDATA%\Lectern`. They stay when you uninstall Lectern, 
 | `config.json` | Lectern's settings — Lectern writes it when you change things in Settings or the toolbar | Advanced **Open settings file** |
 | `cache` | Remembered titles — for each project, the titles of documents and whether each is slides | Rebuilt if you delete it |
 | `styles` | My styles (CSS) | View **Open style folder** |
-| `md-styles` | My styles for md documents | **Open style folder** in the md document style window |
+| `md-styles` | My styles for Lectern documents | **Open style folder** in the Lectern document style window |
 | `templates` | My template sets for Lectern slides | **Open templates folder** in the template gallery — opens in a Lectern tab |
 | `pptx-styles` | pptx styles | **Open library folder** in the 'Convert to pptx' window |
 | `layouts` | My page layouts | Print and export **Open layouts folder** |

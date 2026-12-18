@@ -232,8 +232,8 @@ try:
         check('고르지 않으면 파일은 바뀌지 않는다', (proj / '보고서.md').read_text(encoding='utf-8').startswith('# 보고서\n\n## 요약\n\n첫 문단을 고쳤습니다.'))
         open_doc(page, '발표.md', '발표')
         page.click('#lec-btn-style')
-        until(page, lambda: 'md 문서에서 고릅니다' in page.evaluate(TOAST))
-        check('Lectern 슬라이드: 창 없이 까닭을 알린다', page.evaluate("() => document.querySelector('#lec-mdstyle').hidden") and 'md 문서에서 고릅니다' in page.evaluate(TOAST), page.evaluate(TOAST))
+        until(page, lambda: 'Lectern 문서에서 고릅니다' in page.evaluate(TOAST))
+        check('Lectern 슬라이드: 창 없이 까닭을 알린다', page.evaluate("() => document.querySelector('#lec-mdstyle').hidden") and 'Lectern 문서에서 고릅니다' in page.evaluate(TOAST), page.evaluate(TOAST))
 
         print('[AI 요청 — 고르면 터미널에 넣는다, Enter 는 누르지 않는다]')
         page.evaluate("() => import('/static/js/store.js').then((m) => { window.__pasted = []; m.on('term-paste', (d) => window.__pasted.push(typeof d === 'string' ? d : d.text)); })")

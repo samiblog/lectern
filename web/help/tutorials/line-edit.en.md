@@ -3,6 +3,7 @@ title: Line editing
 minutes: 10
 group: basic
 manual: 4.2
+guide: 08
 start: tutorial/line-edit-practice.md
 files: [tutorial/line-edit-practice.md]
 ---

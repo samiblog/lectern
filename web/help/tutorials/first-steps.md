@@ -3,6 +3,7 @@ title: 첫걸음
 minutes: 5
 group: basic
 manual: 2
+guide: 01
 start: README.md
 ---
 

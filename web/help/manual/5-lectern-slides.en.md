@@ -1,8 +1,8 @@
 # Lectern slides
 
-> View an md document with `marp: true` in its front matter as slides with a different layout on each, write on them in place, present them, and export them to pptx.
+> View a Lectern document with `marp: true` in its front matter as slides with a different layout on each, write on them in place, present them, and export them to pptx.
 
-Lectern tells three things apart — **md document** (ordinary Markdown), **Lectern slides** (md with `marp: true` — an orange icon in the left list) and **pptx** (a PowerPoint file).
+Lectern tells three things apart — **Lectern document** (Lectern's Markdown format — [Lectern documents](1.2-lectern-documents.en.md)), **Lectern slides** (a Lectern document with `marp: true` in its front matter — an orange icon in the left list) and **pptx** (a PowerPoint file).
 
 | Step | What to do | Keys | Documents in this chapter |
 |---|---|---|---|

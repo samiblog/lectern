@@ -3,6 +3,7 @@
   "docs": [
     { "file": "1-getting-started.en.md", "title": "Getting started" },
     { "file": "1.1-tutorials.en.md", "title": "Tutorials" },
+    { "file": "1.2-lectern-documents.en.md", "title": "Lectern documents" },
     { "file": "2-the-screen.en.md", "title": "The screen" },
     { "file": "2.1-toolbar.en.md", "title": "Toolbar" },
     { "file": "2.2-project-tabs.en.md", "title": "Project tabs" },

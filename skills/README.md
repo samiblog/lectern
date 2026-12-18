@@ -4,9 +4,9 @@ AI 도구가 쓰는 스킬 네 개가 들어 있습니다 (SKILL.md 형식 — C
 
 | 스킬 | 하는 일 |
 |---|---|
-| `pptx-to-lectern` | pptx 를 Lectern 슬라이드로 옮긴다. pptx 를 참고해서 md 문서를 슬라이드로 만든다 |
+| `pptx-to-lectern` | pptx 를 Lectern 슬라이드로 옮긴다. pptx 를 참고해서 Lectern 문서를 슬라이드로 만든다 |
 | `lectern-to-pptx` | Lectern 슬라이드를 스타일을 살려 pptx 로 만든다 |
-| `lectern-to-docx` | md 문서(보고서·연구 문서)를 Word(docx)로 만든다. 회사 Word 양식(.dotx)을 빌릴 수 있다 |
+| `lectern-to-docx` | Lectern 문서(보고서·연구 문서)를 Word(docx)로 만든다. 회사 Word 양식(.dotx)을 빌릴 수 있다 |
 | `lectern-guide` | Lectern 사용법 길잡이. 사용설명서를 읽고 답하고, 그 쪽을 Lectern 의 설명서 창에 띄운다. 일을 마친 뒤 맞는 기능을 한 줄로 권한다 |
 
 ## 설치
@@ -136,7 +136,7 @@ pptx 에서 옮겨 온 @보고서.md 를 고쳤어. 고친 쪽만 반영해서 �
 pptx 로 내보낸 7쪽 표가 넘쳐. @발표.md 는 두고 pptx 만 고칠 방법을 알려 줘.
 ```
 
-### md 문서 → Word
+### Lectern 문서 → Word
 
 ```text
 @reports/3분기-구리-구매-전략.md 를 Word 로 만들어 줘. 같은 폴더에 같은 이름으로.
@@ -147,7 +147,7 @@ pptx 로 내보낸 7쪽 표가 넘쳐. @발표.md 는 두고 pptx 만 고칠 방
 ```
 
 ```text
-reports 폴더의 md 문서를 모두 Word 로 만들어서 reports/word 폴더에 둬. 그리지 못한 차트가 있으면 알려 줘.
+reports 폴더의 Lectern 문서를 모두 Word 로 만들어서 reports/word 폴더에 둬. 그리지 못한 차트가 있으면 알려 줘.
 ```
 
 ## 알아 둘 점

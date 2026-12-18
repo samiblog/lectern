@@ -38,6 +38,7 @@ import { openRaw } from './rawview.js';
 import { solo } from './solo.js';
 import { toast } from './util.js';
 import { t } from './i18n.js';
+import { showTip } from './tips.js';
 
 const docOrCode = () => S.view?.type === 'doc' || S.view?.type === 'code';
 /** 할 수 없는 곳이면(false 를 돌려주면) 까닭을 알린다 */
@@ -64,7 +65,7 @@ function list(local) {
     ]],
     [t('찾기·옮기기'), [
       [t('지금 화면에서 찾기'), 'Ctrl+F', () => (docOrCode() ? openFind() : focusFilter())],
-      [t('찾아 바꾸기 (md 문서)'), 'Ctrl+H', or(() => openReplace(), t('찾아 바꾸기는 고칠 수 있는 md 문서에서 씁니다'))],
+      [t('찾아 바꾸기 (Lectern 문서)'), 'Ctrl+H', or(() => openReplace(), t('찾아 바꾸기는 고칠 수 있는 Lectern 문서에서 씁니다'))],
       [t('모든 문서·코드에서 찾기'), 'Ctrl+Shift+F', openSearch],
       [t('줄로 가기'), 'Ctrl+G', or(() => (docOrCode() ? openPalette({ query: ':' }) : false), t('줄로 가기는 문서·코드 화면에서 씁니다'))],
       [t('다음 바뀐 곳'), 'F7', or(() => stepChange(1), t('바뀐 곳은 문서·코드 화면에서 봅니다'))],
@@ -74,9 +75,9 @@ function list(local) {
       [t('사이드바 보이기·숨기기'), 'Ctrl+B', local.toggleSidebar],
       [t("사이드바 '파일' 탭의 목록으로"), 'Ctrl+Shift+E', local.focusFiles],
       [t('목차 보이기·숨기기'), 'Alt+O', local.toggleToc],
-      [t('모두 접기'), 'Ctrl+Alt+[', or(() => foldAllHere(true), t('접을 수 있는 제목이 있는 md 문서에서 씁니다'))],
-      [t('모두 펴기'), 'Ctrl+Alt+]', or(() => foldAllHere(false), t('접을 수 있는 제목이 있는 md 문서에서 씁니다'))],
-      [t('줄 번호 보이기·감추기'), 'Alt+L', or(toggleLineNumbers, t('줄 번호는 Markdown 문서에서 봅니다'))],
+      [t('모두 접기'), 'Ctrl+Alt+[', or(() => foldAllHere(true), t('접을 수 있는 제목이 있는 Lectern 문서에서 씁니다'))],
+      [t('모두 펴기'), 'Ctrl+Alt+]', or(() => foldAllHere(false), t('접을 수 있는 제목이 있는 Lectern 문서에서 씁니다'))],
+      [t('줄 번호 보이기·감추기'), 'Alt+L', or(toggleLineNumbers, t('줄 번호는 Lectern 문서에서 봅니다'))],
       [t('장 하이라이트 켜기·끄기'), 'Alt+H', or(spotButton, t('장 하이라이트는 문서를 볼 때 씁니다'))],
       [t('모두 펼치기 — 열린 문서 탭들과 터미널을 창 전체에'), '', toggleSpread, true],
       [t('문서 글자 키우기'), 'Ctrl+=', () => stepText(1)],
@@ -87,7 +88,7 @@ function list(local) {
     ]],
     [t('쓰기·내보내기'), [
       [t('편집 모드 열기·닫기'), 'Ctrl+E', toggleEditor],
-      [t('넣기 — 현재 줄 아래에 표·그림·강조글 같은 구성 요소'), '/', or(putKey, t('넣기는 md 문서에서 씁니다 — 문서를 열고 넣을 자리의 줄을 누른 뒤 [넣기]나 / 를 누릅니다'))],
+      [t('넣기 — 현재 줄 아래에 표·그림·강조글 같은 구성 요소'), '/', or(putKey, t('넣기는 Lectern 문서에서 씁니다 — 문서를 열고 넣을 자리의 줄을 누른 뒤 [넣기]나 / 를 누릅니다'))],
       [t('인쇄·PDF'), '', printButton],
       [t('문서 점검 — 깨진 틀·보고서의 틀 목록'), '', openDocCheck],   // D190
       [t('모아 보기 — 프로젝트의 표·그림 등을 문서 탭에 펼치기'), '', () => openParts({ path: '' })],   // D196
@@ -114,7 +115,8 @@ function list(local) {
     [t('도움말·설정'), [
       [t('사용설명서'), 'F1', toggleManual],
       [t('사용설명서를 새 창에서 열기'), '', () => manualToWindow(), true],
-      [t('따라 해 보기 — 연습 폴더에서 과정을 하나씩'), '', () => emit('tutor'), true],   // D242   // D181 — 설명서를 보는 중이면 읽던 장, 아니면 맨 앞
+      [t('따라 해 보기 — 연습 폴더에서 과정을 하나씩'), '', () => emit('tutor'), true],   // D242
+      [t('팁 보기 — 팁을 하나씩'), '', () => showTip(), true],   // D245   // D181 — 설명서를 보는 중이면 읽던 장, 아니면 맨 앞
       [t('AI 에게 사용법 묻기 — 지금 상황을 붙여 터미널에'), '', or(() => (canAsk() ? ask(askPrompt()) : false), t('이 프로젝트에는 터미널이 없습니다 — 보기만 하는 프로젝트'))],   // D241
       [t('단축키 표'), 'Ctrl+/', toggleShortcuts],
       [t('설정'), 'Ctrl+,', () => openSettings(), true],

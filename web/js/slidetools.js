@@ -108,7 +108,7 @@ function openZoom() {
   /** @type {MenuItem[]} */
   const items = [{ header: t('슬라이드를 화면에 {n}% 로 보입니다', { n: Math.round(scaleOf(pane) * 100) }) }];
   if (!isFullWidth() && cappedByWidth(pane)) {
-    items.push({ label: t('문서 폭 가득'), tip: t('툴바의 문서 폭을 가득으로 — 장이 칸 폭만큼 커집니다 (md 문서도 함께)'), action: widenFull });
+    items.push({ label: t('문서 폭 가득'), tip: t('툴바의 문서 폭을 가득으로 — 장이 칸 폭만큼 커집니다 (Lectern 문서도 함께)'), action: widenFull });
   }
   if (!root.classList.contains('sidebar-off')) items.push({ label: t('사이드바 숨기기'), hint: 'Ctrl+B', action: () => $('#lec-btn-sidebar').click() });
   if (!root.classList.contains('toc-off') && !narrowWindow.matches) items.push({ label: t('목차 숨기기'), hint: 'Alt+O', action: () => $('#lec-btn-toc').click() });

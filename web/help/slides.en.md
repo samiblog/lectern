@@ -209,7 +209,7 @@ Write charts as code blocks: `vega-lite`, `echarts`, `plotly`, `dot`, `mermaid`.
 
 - `vega-lite`: use `"width": "container"` and leave out `height`. Give values with `data.url` or `data.values` in the document.
 - `echarts`: an ECharts option as JSON. Leave out `height` and `width`.
-- A width and height written as numbers in chart settings only set the proportions on a slide. The width follows the cell, and the height is the height left in the cell or that proportion. In an md document they are used as written.
+- A width and height written as numbers in chart settings only set the proportions on a slide. The width follows the cell, and the height is the height left in the cell or that proportion. In a Lectern document they are used as written.
 - `plotly`: `{"data": […], "layout": {…}}` as JSON. No map types.
 - Settings are JSON values only. Functions do not work.
 - In a `vega-lite` `layer`, repeat the axis `scale` and `sort` on every layer. On one layer alone they do not apply. Give the order as an array (`"sort": ["Jan", "Feb"]`).
@@ -350,7 +350,7 @@ The user picks templates in the gallery, slide by slide. One Lectern slides file
 
 ## 12. Working with PowerPoint
 
-When the user asks to move a pptx into Lectern slides, to build slides from a md document using a pptx as a reference, or to export slides to pptx, use the skills `pptx-to-lectern` and `lectern-to-pptx` (the SKILL.md format that Claude Code, Codex, Antigravity and OpenCode share). They are in `skills/` in the Lectern program folder (`_internal\skills` when installed).
+When the user asks to move a pptx into Lectern slides, to build slides from a Lectern document using a pptx as a reference, or to export slides to pptx, use the skills `pptx-to-lectern` and `lectern-to-pptx` (the SKILL.md format that Claude Code, Codex, Antigravity and OpenCode share). They are in `skills/` in the Lectern program folder (`_internal\skills` when installed).
 
 If the skills are not installed yet, ask the user first. If they agree, copy both folders to your personal skills folder (`~/.claude/skills/` for Claude Code, `~/.agents/skills/` for Codex, `~/.gemini/config/skills/` for Antigravity, `~/.config/opencode/skills/` for OpenCode). If not, read `SKILL.md` in that folder and run its scripts from there.
 

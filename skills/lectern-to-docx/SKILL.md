@@ -1,11 +1,11 @@
 ---
 name: lectern-to-docx
-description: Lectern 의 md 문서(보고서·연구 문서)를 Word(docx)로 만든다. 사용자가 md 문서를 워드·docx·한글 오피스에서 열 파일로 바꿔 달라고 하거나, 회사·기관의 Word 양식(.dotx·.docx)으로 보고서를 내야 한다고 하거나, Lectern 에서 쓴 문서를 Word 로 보내 달라고 할 때 반드시 쓴다. Lectern 슬라이드(marp: true)는 lectern-to-pptx 를 쓴다.
+description: Lectern 문서(Lectern 의 Markdown 문서 — 보고서·연구 문서)를 Word(docx)로 만든다. 사용자가 Lectern 문서나 md 문서를 워드·docx·한글 오피스에서 열 파일로 바꿔 달라고 하거나, 회사·기관의 Word 양식(.dotx·.docx)으로 보고서를 내야 한다고 하거나, Lectern 에서 쓴 문서를 Word 로 보내 달라고 할 때 반드시 쓴다. Lectern 슬라이드(marp: true)는 lectern-to-pptx 를 쓴다.
 ---
 
-# Lectern md 문서 → Word (docx)
+# Lectern 문서 → Word (docx)
 
-Lectern 에서 쓴 md 문서를 Word 에서 고칠 수 있는 docx 로 만든다. 글은 글로, 표는 Word 표로, 각주는 Word 각주로, 캡션은 번호 필드로 넣는다. 차트·다이어그램·수식만 그림(PNG)이 된다 (D146).
+Lectern 에서 쓴 Lectern 문서(`.md`)를 Word 에서 고칠 수 있는 docx 로 만든다. 글은 글로, 표는 Word 표로, 각주는 Word 각주로, 캡션은 번호 필드로 넣는다. 차트·다이어그램·수식만 그림(PNG)이 된다 (D146).
 
 ## 양식
 

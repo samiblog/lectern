@@ -1,7 +1,8 @@
 # Lectern — Claude Code 작업 지침
 
 Lectern(렉턴, 독서대)은 Markdown을 중심으로 AI와 함께 작업하는 통합 리서치 환경(Integrated Research Environment)을 지향한다. 지금은 Windows용 로컬 앱이다. 장기 지향점은 마름모형 리서치 방법의 구조화이고 지금은 구현하지 않는다 (`docs/VISION.md`, D87). 지금의 중심은 Claude Code·Claude가 프로젝트 폴더에 만든 문서와 자료를 **기계가 아닌 사람이** 읽고 살피고 그 자리에서 고치는 것이다.
-Markdown(`.md`)과 HTML(`.html`) 문서, PDF 를 본다. HTML은 문서로 보기만 하고 스크립트는 돌리지 않는다 (D27). PDF 도 보기만 한다 — pdf.js 로 그리고 PDF 안의 스크립트는 돌리지 않는다 (D201). 문서 형식은 서버가 `scanner.DOC_TYPES`, 화면이 `util.js` 의 `isMd`·`isHtml`·`isPdf` 로 정한다 (형식을 더하면 둘 다).
+Lectern 의 핵심은 **Lectern 문서**다 — 보통 Markdown(`.md`)에 Lectern 이 더 읽는 표시(캡션·강조글·박스글·차트·도해 스타일 줄 등)를 더한 형식이고, Lectern 슬라이드(`marp: true`)·리서치 지도(`lectern: research`)도 그 갈래다. 다른 앱에서는 Lectern 의 표시가 글자로 남는다 (D246 — 설명서 1.2).
+Lectern 문서(`.md`)와 HTML(`.html`) 문서, PDF 를 본다. HTML은 문서로 보기만 하고 스크립트는 돌리지 않는다 (D27). PDF 도 보기만 한다 — pdf.js 로 그리고 PDF 안의 스크립트는 돌리지 않는다 (D201). 문서 형식은 서버가 `scanner.DOC_TYPES`, 화면이 `util.js` 의 `isMd`·`isHtml`·`isPdf` 로 정한다 (형식을 더하면 둘 다).
 구성: Python(pywebview 창 + Flask 로컬 서버, waitress 로 띄움 — D82) + 빌드 단계 없는 순수 JS(ES modules).
 
 현재 버전 0.127.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
@@ -72,7 +73,7 @@ lectern/
   numcheck.py           숫자 대조 — 표 아래 '자료:' 줄의 csv·엑셀과 표의 숫자 (/api/numcheck, D238 — 읽기만)
   aistatus.py           AI 설정의 지금 상태 — 개인 폴더·열린 프로젝트의 정해진 파일만 읽기만 (/api/ai-status, D159 — 스킬·규칙·출력 스타일·outputStyle 값)
   rawfiles.py           설정 원문 보기 — Lectern 설정과 AI 도구에 건네는 것을 원문 그대로, 열쇠마다의 설명 줄을 끼워 (/api/raw, D160 — 읽기만)
-  mdstyles.py           md 문서의 내 스타일 — 설정 폴더 md-styles (/api/md-styles, D103)
+  mdstyles.py           Lectern 문서 스타일의 내 스타일 — 설정 폴더 md-styles (/api/md-styles, D103)
   mydiagrams.py         내 도해 스타일·내 색 조합 — 설정 폴더 diagram-styles\*.json 을 정해진 열쇠·범위만 걸러 읽기만 (/api/diagram-styles, D215 — 모양 11~·색 9~)
   slidetemplates.py     Lectern 슬라이드 템플릿 — 파일 하나가 묶음, 장 하나가 템플릿. 기본 묶음과 설정 폴더 templates (/api/slide-templates, D101)
   pptxexport.py         pptx 로 전환 — 설정 폴더 pptx-styles 목록, lectern-skill.exe 로 새 pptx (/api/pptx-styles, /api/pptx-export, D102)
@@ -132,7 +133,7 @@ JS 모듈이 하는 일은 `docs/MODULES.md` 의 표에 있다.
 - 앱의 데이터 모양은 `tools/types/lectern.d.ts` 에 적는다 (`tsc` 가 개발할 때만 읽는다). 새 import 순환을 만들지 않는다 (시험이 잡는다).
 - 앱 DOM id는 `lec-` 접두사를 붙인다. 문서 제목 앵커 id와 겹치지 않게 하기 위해서다. 문서 안 요소는 `#lec-view` 범위 안에서만 찾는다.
 - UI 문구는 한국어로 쓰고 `t()` 로 감싼다 (JS 는 `t('…')`, 템플릿 글자 안이면 `${t('…')}`, 값은 `t('문서 {n}개', { n })` — Python 은 `i18n.t`). 영어는 `web/js/lang/en.js`·`lectern/i18n.py` 의 `EN` 에 같이 넣는다 (`tests/test_i18n.py` 가 감싸지 않은 한국어와 빠진 영어를 잡는다, D46). 한국어 문구는 짧은 평서문. 오류 메시지는 무엇이 안 됐고 어떻게 하면 되는지 말한다 ('F5 를 누르면 다시 불러옵니다'처럼 — 'F5 로 다시 불러옵니다'는 저절로 되는 것처럼 읽힌다).
-- 같은 것은 같은 이름으로 (v0.13.1 점검): md 문서·Lectern 슬라이드·pptx 를 구분해 쓴다 — 'Lectern 슬라이드'가 공식 용어이고 '발표 문서'로 부르지 않는다 (영어 Lectern slides), 그림(이미지 아님 — 인터넷 그림), 강조글(콜아웃·인용 상자 — `> [!NOTE]`. 0.70 까지는 '박스글'이라 불렀다), 박스글(본문과 따로 읽는 글 상자 — `<!-- box -->`, D126. 안쪽 이름은 textbox, 강조글의 안쪽 이름은 box), 누르기(클릭 아님), 거르기, 장 하이라이트·하이라이트 해제, '자료' 목록(사이드바 '파일' 탭 안의 문서도 코드도 아닌 파일 — D48, 안쪽 이름은 others·files), 터미널 모음, 모아 보기, 근거함(담은 조각을 쌓는 곳 — 리서치의 근거, 안의 것은 조각, 담는 곳은 '지금 근거함', 리서치에 딸리지 않은 것은 '분류 전', D197·D220 — 0.113 까지는 담기함). 툴바의 Ctrl+P 버튼은 '문서 열기'(이름·제목으로 열기)이고, '검색'은 본문 검색, '문서에서 찾기'는 Ctrl+F 다. 말줄임은 '…' 한 글자.
+- 같은 것은 같은 이름으로 (v0.13.1 점검): Lectern 문서·Lectern 슬라이드·pptx 를 구분해 쓴다 — 'Lectern 문서'는 Lectern 의 Markdown 형식으로 쓴 문서이고 (영어 Lectern document, D246 — 0.127 까지는 'md 문서'), 'md' 는 파일 형식(확장자)을 말할 때만. 'Lectern 슬라이드'는 맨 앞 설정에 `marp: true` 인 Lectern 문서로 '발표 문서'로 부르지 않는다 (영어 Lectern slides) — 슬라이드와 견주는 자리의 'Lectern 문서'는 슬라이드가 아닌 것, 그림(이미지 아님 — 인터넷 그림), 강조글(콜아웃·인용 상자 — `> [!NOTE]`. 0.70 까지는 '박스글'이라 불렀다), 박스글(본문과 따로 읽는 글 상자 — `<!-- box -->`, D126. 안쪽 이름은 textbox, 강조글의 안쪽 이름은 box), 누르기(클릭 아님), 거르기, 장 하이라이트·하이라이트 해제, '자료' 목록(사이드바 '파일' 탭 안의 문서도 코드도 아닌 파일 — D48, 안쪽 이름은 others·files), 터미널 모음, 모아 보기, 근거함(담은 조각을 쌓는 곳 — 리서치의 근거, 안의 것은 조각, 담는 곳은 '지금 근거함', 리서치에 딸리지 않은 것은 '분류 전', D197·D220 — 0.113 까지는 담기함). 툴바의 Ctrl+P 버튼은 '문서 열기'(이름·제목으로 열기)이고, '검색'은 본문 검색, '문서에서 찾기'는 Ctrl+F 다. 말줄임은 '…' 한 글자.
 - API를 추가·변경하면 `docs/ARCHITECTURE.md` 의 API 표를 같이 고친다. 설계 판단은 `docs/DECISIONS.md` 에 한 항목으로 남긴다.
 - 단축키는 `help.js` 의 `SHORTCUTS` 하나에 적는다 (단축키 표와 설명서의 '단축키' 장이 이것으로 만들어진다). 묶음마다 단축키 표의 탭을 달고, 첫 탭 '자주 쓰는 것'(`FIRST_KEYS`)은 예제 가이드 15 의 스무 가지와 같게 둔다 (D157).
 

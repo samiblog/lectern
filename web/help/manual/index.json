@@ -3,6 +3,7 @@
   "docs": [
     { "file": "1-시작하기.md", "title": "시작하기" },
     { "file": "1.1-따라-해-보기.md", "title": "따라 해 보기" },
+    { "file": "1.2-Lectern-문서.md", "title": "Lectern 문서" },
     { "file": "2-화면.md", "title": "화면" },
     { "file": "2.1-툴바.md", "title": "툴바" },
     { "file": "2.2-프로젝트-탭.md", "title": "프로젝트 탭" },

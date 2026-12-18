@@ -65,7 +65,7 @@ function updateButton() {
   btn.disabled = !able;
   btn.classList.toggle('on', able && wanted());
   btn.setAttribute('aria-pressed', String(able && wanted()));
-  btn.title = able ? t('줄 번호 보이기/감추기 (Alt+L)') : t('줄 번호는 Markdown 문서에서 씁니다 — 코드 화면에는 늘 있습니다');
+  btn.title = able ? t('줄 번호 보이기/감추기 (Alt+L)') : t('줄 번호는 Lectern 문서에서 씁니다 — 코드 화면에는 늘 있습니다');
 }
 
 function apply() {

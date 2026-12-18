@@ -72,6 +72,7 @@ import { initSlides } from './slides.js';
 import { initSlideTools } from './slidetools.js';
 import { initDocCheck } from './doccheck.js';
 import { initTutor } from './tutor.js';
+import { initTips, startupTip } from './tips.js';
 import { initPresent, presenting, presentKey, startPresent } from './present.js';
 import { initSorter, sorterKey, sorterOpen, openSorter } from './sorter.js';
 import { initGather, gatherOn, toggleGather, leaveGather, leaveToFocused, leaveToDoc, focusNextTile } from './gather.js';
@@ -171,7 +172,7 @@ async function toggleToc() {
 /** 목차를 보이려는데 이 문서에 목차가 없으면 알린다 — 단추가 듣지 않는 것처럼 보이지 않게 (D208) */
 function emptyTocNote() {
   if ($('#lec-toc').firstChild || !S.view || S.view.type === 'overview') return;
-  toast(t('이 문서에는 목차로 보일 것이 없습니다 — md 문서는 제목(#), PDF 는 책갈피가 있을 때 보입니다'));
+  toast(t('이 문서에는 목차로 보일 것이 없습니다 — Lectern 문서는 제목(#), PDF 는 책갈피가 있을 때 보입니다'));
 }
 
 /** F5: 선택된 탭의 트리를 새로 훑고 화면을 다시 그린다 (처음 열 때 읽지 못한 탭이면 다시 연다) */
@@ -325,7 +326,7 @@ function bindKeys() {
   document.addEventListener('copy', noteCopy);   // 고른 글을 복사하면 알림 (D151)
   $('#lec-sidebar')?.addEventListener('focusin', (e) => { sideFocus = e.target; });   // F6 이 사이드바로 돌아갈 곳 (D162)
   $('#lec-btn-put')?.addEventListener('click', () => {   // 탭 막대의 [넣기] (D154) — 현재 줄 아래에 넣기 창, / 와 같다
-    if (!putKey()) toast(t('넣기는 md 문서에서 씁니다 — 문서를 열고 넣을 자리의 줄을 누른 뒤 [넣기]나 / 를 누릅니다'));
+    if (!putKey()) toast(t('넣기는 Lectern 문서에서 씁니다 — 문서를 열고 넣을 자리의 줄을 누른 뒤 [넣기]나 / 를 누릅니다'));
   });
   document.addEventListener('keydown', (e) => {
     if (presenting()) {   // 발표 중(present.js, D59): 키는 모두 발표의 것 — 넘기기·노트·전체 화면·Esc
@@ -648,6 +649,7 @@ async function boot() {
   initSlideTools();
   initDocCheck();
   initTutor();   // 따라 해 보기 (D242)
+  initTips();    // 시작할 때 팁 (D245)
   initPresent();
   initSorter();
   initGather();
@@ -677,6 +679,7 @@ async function boot() {
   await loadTabs();
   startWatch();
   if (!solo) setTimeout(checkAiNotice, 1500);   // 새 판을 처음 켤 때 한 번 — AI 에 넣어 둔 것 가운데 맞출 것 (D221). 시작을 늦추지 않게 뒤에서
+  if (!solo) setTimeout(startupTip, 2500);   // 켤 때마다 팁 하나 (D245 — 설정 startup_tips). 과정을 이어 하는 중이면 보이지 않는다
 }
 
 boot();

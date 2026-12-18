@@ -3,6 +3,7 @@ title: First steps
 minutes: 5
 group: basic
 manual: 2
+guide: 01
 start: README.en.md
 ---
 

@@ -51,7 +51,24 @@ flowchart LR
 | User guide (this document) | **F1** — in its own window | To look up how a feature works |
 | Keyboard shortcuts | **Ctrl+/** · **?** in the toolbar | To see just the keys quickly |
 | Find a command | **Ctrl+Shift+P** | To type a name, find a feature and run it right away — its shortcut shows beside it |
+| Lectern documents | [Lectern documents](1.2-lectern-documents.en.md) in this guide | The document format at the core of Lectern — to see how each mark looks in Lectern and in other apps |
 | Example guide | **Shift+F1** — in its own window | To follow along with a real project |
 | Tutorials | **Tutorials** on the start screen · the tab bar's **∨** | To learn by doing one task at a time in a practice folder — Lectern notices what you did |
+| Tips | Automatically at startup · **Show tips** in Find a command | To pick up features one at a time — the next tip each start |
+
+## Tips at startup
+
+A moment after Lectern starts, one tip appears at the bottom right of the document area. Each start shows the next tip; the first one is the tutorials.
+
+| Button | What it does |
+|---|---|
+| **See in the manual** | Opens the manual page about that tip |
+| **Tutorials** | Opens the course for that feature (tips with a course only) |
+| **Next tip** | Shows the next tip — the next start continues after it |
+| **Show a tip at startup** | Turn it off and no tip appears from then on. Turn it back on in Settings › General |
+| **×** · **Esc** | Close |
+
+- No tip appears while a tutorial task card is open, or in a separate window.
+- With tips off, **Show tips — one at a time** in Find a command (**Ctrl+Shift+P**) still shows them.
 
 <!-- 하위 문서 -->

@@ -6,7 +6,8 @@
 //   title: 첫걸음
 //   minutes: 5
 //   group: basic          (basic — 손으로 · ai — AI 와 함께)
-//   manual: 2             (설명서 쪽)
+//   manual: 2             (설명서 쪽 — 그 쪽 끝에 '이 쪽 따라 해 보기', D244)
+//   guide: [04, 05]       (예제 가이드 번호 — 그 가이드를 볼 때 상태줄에 '따라 해 보기: 과정', D244. 하나면 guide: 08)
 //   start: README.md      (과정을 열 때 여는 문서 — 연습 폴더 기준)
 //   files: [README.md]    ('처음 상태로' 가 되돌리는 파일 — 서버가 이 줄을 읽는다, practice.py)
 //   requests: 3           (AI 도구에 보내는 요청 수 — 과정 창에 미리 보인다. 없으면 '넣기' 수)
@@ -34,17 +35,20 @@ const KEYS = {
 /** 맨 앞 설정 (key: value, [a, b] 목록, 숫자) — 과정 문서에 쓰는 꼴만 */
 export function readFront(text) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
-  if (!m) return { front: {}, body: text };
+  if (!m) return { front: {}, body: text, raw: {} };
   /** @type {Record<string, string | number | string[]>} */
   const front = {};
+  /** @type {Record<string, string>} */
+  const raw = {};   // 적힌 글 그대로 — 설명서 쪽 '3.10' 을 숫자 3.1 로 읽지 않게
   for (const line of m[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z_][\w-]*)\s*:\s*(.*?)\s*$/.exec(line);
     if (!kv) continue;
     const v = kv[2];
+    raw[kv[1]] = v.replace(/^["']|["']$/g, '');
     front[kv[1]] = /^\[.*\]$/.test(v) ? v.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean)
       : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v.replace(/^["']|["']$/g, '');
   }
-  return { front, body: text.slice(m[0].length) };
+  return { front, body: text.slice(m[0].length), raw };
 }
 
 /** 확인 한 줄 → {kind, args} ('open research/a.md' → {kind: 'open', args: ['research/a.md']}). 정규식 인자는 나누지 않는다 */
@@ -64,7 +68,7 @@ export function parseCheck(src) {
 
 /** 과정 문서 → {id, title, minutes, group, manual, start, files, ai, intro, steps:[{n, section, text, checks, hint, show, put, open}]} */
 export function parseCourse(text, id = '') {
-  const { front, body } = readFront(String(text).replace(/\r\n?/g, '\n'));
+  const { front, body, raw } = readFront(String(text).replace(/\r\n?/g, '\n'));
   const lines = body.split('\n');
   const steps = [];
   const intro = [];
@@ -98,7 +102,8 @@ export function parseCourse(text, id = '') {
     title,
     minutes: Number(front.minutes) || 0,
     group: front.group === 'ai' ? 'ai' : 'basic',
-    manual: front.manual != null ? String(front.manual) : '',
+    manual: raw.manual || '',
+    guides: (Array.isArray(front.guide) ? front.guide : front.guide != null ? [front.guide] : []).map(String).filter((g) => /^\d{1,2}$/.test(g)).map((g) => g.padStart(2, '0')),
     start: front.start ? String(front.start) : '',
     files,
     ai: Number(front.requests) || steps.filter((s) => s.put).length,   // AI 요청 수 (과정 창에 미리 보인다 — 맨 앞 설정 requests, 없으면 '요청 넣기' 수)
@@ -141,4 +146,43 @@ export function keyName(e) {
   else if (k && k.length === 1) k = k.toUpperCase();
   if (!['Control', 'Alt', 'Shift', 'Meta'].includes(k)) parts.push(k);
   return parts.join('+');
+}
+
+/** 추천 길 (D244) — 처음 쓰는 사람에게 권하는 다섯 과정. AI 과정을 앞쪽에 둔다 (사용자 대부분이 AI 와 쓴다 — D242) */
+export const FIRST = ['first-steps', 'ai-first', 'point-and-ask', 'reading', 'ask-explain'];
+
+/**
+ * 다음에 권할 과정 (마침 카드 · 과정 창의 '다음 추천') — 추천 길에서 아직 마치지 않은 첫 과정, 다 마쳤으면 지금 과정과 같은 묶음,
+ * 그다음 아무 과정. 지금 과정과 마친 과정(done)은 빼고 index.json 차례로. 다 마쳤으면 null
+ */
+export function nextCourse(courses, done, current = null) {
+  const open = courses.filter((c) => c !== current && !done(c));
+  return FIRST.map((id) => open.find((c) => c.id === id)).find(Boolean)
+    || (current && open.find((c) => c.group === current.group)) || open[0] || null;
+}
+
+/** 예제 가이드 문서의 경로('guide/02-읽기-기능.md') → 가이드 번호 '02' (아니면 '') */
+export function guideNumber(path) {
+  const m = /^guide\/(\d{2})-[^/]+\.md$/.exec(String(path || ''));
+  return m ? m[1] : '';
+}
+
+const DIR = '/static/help/tutorials/';
+let loaded = null;
+
+/** 과정 목록 (index.json 차례 — 영어 화면은 ….en.md 가 있으면 그것). 창마다 한 번 받는다 */
+export function loadCourses(lang) {
+  loaded ??= (async () => {
+    const ids = await (await fetch(`${DIR}index.json`, { cache: 'no-store' })).json();
+    const list = await Promise.all(ids.map(async (id) => {
+      let r = lang === 'en' ? await fetch(`${DIR}${id}.en.md`, { cache: 'no-store' }) : null;
+      if (!r?.ok) r = await fetch(`${DIR}${id}.md`, { cache: 'no-store' });
+      return r.ok ? parseCourse(await r.text(), id) : null;
+    }));
+    return list.filter(Boolean);
+  })().catch((e) => {
+    loaded = null;   // 다음에 다시 받는다
+    throw e;
+  });
+  return loaded;
 }

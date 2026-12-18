@@ -2,7 +2,7 @@
 
 The order for learning Lectern slides, from the top. The full guide is the 'Lectern slides' chapter of the **F1** manual.
 
-New to slides? Read the guide [guide/09-Lectern-슬라이드.md](../guide/09-Lectern-슬라이드.md) first (in Korean) — the content of these samples written out as a plain md document: skeleton, cells, layouts, text size, amount per slide and directives, then editing, presenting and converting to pptx. It ends with links back to these samples. The full order of the samples is on [the first page](../README.en.md).
+New to slides? Read the guide [guide/09-Lectern-슬라이드.md](../guide/09-Lectern-슬라이드.md) first (in Korean) — the content of these samples written out as a Lectern document that is not slides: skeleton, cells, layouts, text size, amount per slide and directives, then editing, presenting and converting to pptx. It ends with links back to these samples. The full order of the samples is on [the first page](../README.en.md).
 
 > [!TIP]
 > The installed samples are read-only. To follow along, make new Lectern slides in your own project with **New** (Ctrl+N), or copy this folder and open the copy.
@@ -38,7 +38,7 @@ Pick the one that fits. Open the finished deck, then follow its process document
 | Explain technology to developers | [07 Tech seminar](상황별/07-기술-세미나.md) | [Process](상황별/과정/07-기술-세미나-과정.md) | Code length, formulas, sequence diagrams |
 | Tell a story in pictures | [08 Photo record](상황별/08-사진-기록.md) | [Process](상황별/과정/08-사진-기록-과정.md) | Backgrounds and filters, text over pictures, what Check cannot see |
 | Show a year's schedule | [09 Roadmap](상황별/09-로드맵.md) | [Process](상황별/과정/09-로드맵-과정.md) | A hand-drawn `grid`, dependencies, checkboxes |
-| Turn an md document into Lectern slides | [10 From document to slides](상황별/10-문서에서-발표로.md) | [Process](상황별/과정/10-문서에서-발표로-과정.md) | Picking the message, cutting the source, linking sources |
+| Turn a Lectern document into Lectern slides | [10 From document to slides](상황별/10-문서에서-발표로.md) | [Process](상황별/과정/10-문서에서-발표로-과정.md) | Picking the message, cutting the source, linking sources |
 
 Every process document has the same seven steps.
 

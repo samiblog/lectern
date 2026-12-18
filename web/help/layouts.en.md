@@ -1,6 +1,6 @@
 # Writing Lectern page layouts
 
-This guide is for AI tools (Claude Code and others) that make a Lectern **page layout**. A page layout is the output template applied when an md document is exported as PDF or html. The text stays in the md document; the layout decides the cover, headers, page size, fonts and colours (D145).
+This guide is for AI tools (Claude Code and others) that make a Lectern **page layout**. A page layout is the output template applied when a Lectern document is exported as PDF or html. The text stays in the Lectern document; the layout decides the cover, headers, page size, fonts and colours (D145).
 
 People pick one from the **Layout** list in the Export window (right-click a document, 'Save as PDF…' or 'Save as html…'). Writing `layout: layout id` in the document's front matter selects it from the start.
 

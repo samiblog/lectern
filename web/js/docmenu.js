@@ -302,7 +302,7 @@ function hereSnippet() {
   const at = (where, snip) => ({ snip, rect: where.getBoundingClientRect() });
   const cur = S.pane?.current;
   if (cur?.type !== 'doc' || !isMd(cur.path) || S.pane.editor || S.pane.source?.path !== cur.path) {
-    toast(t('md 문서를 읽는 화면에서 담습니다 — 고른 글, 고른 줄, 현재 줄의 블록'));
+    toast(t('Lectern 문서를 읽는 화면에서 담습니다 — 고른 글, 고른 줄, 현재 줄의 블록'));
     return null;
   }
   doc = S.pane.source;
@@ -523,7 +523,7 @@ function writingItems() {
 function docItems(views = []) {
   /** @type {MenuItem[]} */
   const folds = hasFolds() ? [{ label: t('모두 접기'), action: () => foldAll(true) }, { label: t('모두 펴기'), action: () => foldAll(false) }] : [];
-  return menuGroups([{ header: doc.path }], pathMenuItems(doc.path, true), [...(canStyle() ? [{ label: t('md 문서 스타일…'), tip: t('문서 방식과 머리글 모양을 고릅니다'), action: () => emit('md-style') }] : []), { label: t('이 문서 편집'), hint: 'Ctrl+E', action: () => emit('edit') }],
+  return menuGroups([{ header: doc.path }], pathMenuItems(doc.path, true), [...(canStyle() ? [{ label: t('Lectern 문서 스타일…'), tip: t('문서 방식과 머리글 모양을 고릅니다'), action: () => emit('md-style') }] : []), { label: t('이 문서 편집'), hint: 'Ctrl+E', action: () => emit('edit') }],
     writingItems(), [...folds, ...views], printItems());
 }
 

@@ -232,8 +232,8 @@ try:
         page.evaluate("() => { const v = document.querySelector('#lec-view'); v.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: v.getBoundingClientRect().left + 3, clientY: 300 })); }")
         page.wait_for_timeout(300)
         items = page.evaluate("() => document.querySelector('#lec-menu').hidden ? [] : [...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent.trim())")
-        check("'인쇄 / PDF로 저장…' 만 있고 'md 문서 스타일…' 은 없다 (칸에 앞 md 문서의 경로가 남아 있어도)",
-              '인쇄 / PDF로 저장…' in items and 'md 문서 스타일…' not in items, items)
+        check("'인쇄 / PDF로 저장…' 만 있고 'Lectern 문서 스타일…' 은 없다 (칸에 앞 md 문서의 경로가 남아 있어도)",
+              '인쇄 / PDF로 저장…' in items and 'Lectern 문서 스타일…' not in items, items)
         page.keyboard.press('Escape')
 
         print('[글쓰기 스타일 — 설정 창의 요청 글]')

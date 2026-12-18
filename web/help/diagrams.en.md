@@ -123,7 +123,7 @@ digraph flow {
 
 ## 7. Direction (horizontal and vertical)
 
-The direction comes from the diagram's first line, not from a number — Mermaid `flowchart LR` (horizontal) or `flowchart TD` (vertical), Graphviz `rankdir=LR` (horizontal; vertical without it). An md document is about 800px wide, so a long horizontal diagram shrinks and its text gets small (six boxes side by side end up at about 60% of the body text).
+The direction comes from the diagram's first line, not from a number — Mermaid `flowchart LR` (horizontal) or `flowchart TD` (vertical), Graphviz `rankdir=LR` (horizontal; vertical without it). A Lectern document is about 800px wide, so a long horizontal diagram shrinks and its text gets small (six boxes side by side end up at about 60% of the body text).
 
 | Boxes | Direction |
 |---|---|

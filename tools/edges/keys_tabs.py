@@ -53,7 +53,7 @@ try:
 
         print('[탭 바꾸기]')
         page.locator('#lec-keys-tabs button', has_text='쓰기·바꾸기').click()
-        check('누르면 그 탭 — 쓰기·넣기·바꾸기 묶음만', on_tab() == '쓰기·바꾸기' and page.locator('#lec-keys-list .keys-group:visible h3').all_inner_texts() == ['쓰기·넣기·바꾸기 (md 문서)'])
+        check('누르면 그 탭 — 쓰기·넣기·바꾸기 묶음만', on_tab() == '쓰기·바꾸기' and page.locator('#lec-keys-list .keys-group:visible h3').all_inner_texts() == ['쓰기·넣기·바꾸기 (Lectern 문서)'])
         check('— 바꾸기 창 . 과 두 번 누르는 키', {'.', 'Delete', 'Alt+↑/Alt+↓'} <= set(keys()), keys())
         page.keyboard.press('ArrowRight')
         check('탭 단추에서 → — 다음 탭 (한 줄 편집)', on_tab() == '한 줄 편집' and page.evaluate("document.activeElement?.dataset.tab") == 'cell', on_tab())

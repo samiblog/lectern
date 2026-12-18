@@ -209,7 +209,7 @@ async function saveFromDoc() {
 
 /** 번호 모양이 복잡하면 Claude 에게 맡긴다 — 요청 글만 터미널에 넣는다 (Enter 는 사용자가) */
 function askStyle() {
-  const text = t("@{path} 의 머리글을 보고 md 문서 스타일을 만들어 줘. {guide} 의 'md 문서 스타일' 장대로 {dir} 에 파일 하나로 써. 스타일 이름: ", { path: asked.path, guide: S.writingGuide, dir: folder });
+  const text = t("@{path} 의 머리글을 보고 Lectern 문서 스타일을 만들어 줘. {guide} 의 'Lectern 문서 스타일' 장대로 {dir} 에 파일 하나로 써. 스타일 이름: ", { path: asked.path, guide: S.writingGuide, dir: folder });
   closeMdStyle();
   emit('term-paste', text);
 }

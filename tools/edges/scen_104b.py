@@ -146,7 +146,7 @@ try:
         page.wait_for_timeout(1200)
         page.locator('#lec-content').focus()
         page.keyboard.press('Alt+Shift+c')
-        expect(page, 'html 문서에서는 담지 못한다고 알린다', lambda: 'md 문서를 읽는 화면에서' in page.evaluate(TOAST), lambda: page.evaluate(TOAST))
+        expect(page, 'html 문서에서는 담지 못한다고 알린다', lambda: 'Lectern 문서를 읽는 화면에서' in page.evaluate(TOAST), lambda: page.evaluate(TOAST))
         page.evaluate(OPEN, '발표.md')
         page.wait_for_selector('#lec-view :text("둘째 장")', timeout=20000)
         page.wait_for_timeout(400)

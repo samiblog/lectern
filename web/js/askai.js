@@ -35,7 +35,7 @@ function docText() {
         : S.tab?.fileMap?.get(cur.path)?.research ? t('리서치 지도')
           : /\.pdf$/i.test(cur.path) ? 'PDF'
             : /\.(csv|tsv|xlsx?|txt)$/i.test(cur.path) ? t('자료')
-              : /\.html?$/i.test(cur.path) ? t('HTML 문서') : t('md 문서');
+              : /\.html?$/i.test(cur.path) ? t('HTML 문서') : t('Lectern 문서');
   const editing = pane.editor ? t(' · 전체 편집 중') : '';
   return `${cur.path} (${kind}${editing})`;
 }

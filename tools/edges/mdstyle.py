@@ -210,7 +210,7 @@ try:
         print('[우클릭]')
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_timeout(200)
-        check('문서 메뉴에 있다', 'md 문서 스타일' in page.locator('#lec-menu').inner_text(), page.locator('#lec-menu').inner_text()[:200])
+        check('문서 메뉴에 있다', 'Lectern 문서 스타일' in page.locator('#lec-menu').inner_text(), page.locator('#lec-menu').inner_text()[:200])
         page.keyboard.press('Escape')
 
         print('[쓰지 못하는 곳]')

@@ -4,6 +4,7 @@ minutes: 8
 group: ai
 requests: 1
 manual: 7.1
+guide: 03
 start: reports/3분기-구리-구매-전략.md
 files: [reports/3분기-구리-구매-전략.md]
 ---

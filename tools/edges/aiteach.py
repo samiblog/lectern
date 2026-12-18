@@ -151,7 +151,7 @@ try:
         subs = page.evaluate("() => [...document.querySelectorAll('#lec-settings .set-sec[data-set=ai] .set-sub')].map((h) => h.textContent)")
         check('작은 제목 — Lectern 설정·알려 주기·만들게 하는 것·읽는 기록', subs == ['Lectern 설정', 'Claude Code 에 Lectern 알려 주기', '만들게 하는 것', 'Lectern 이 읽는 AI 기록'], subs)
         makes = page.evaluate("() => [...document.querySelectorAll('.ai-makes li')].map((li) => li.firstElementChild.textContent)")
-        check('입구 다섯', makes == ['내 스타일', '지면 틀', '내 도해 스타일 · 내 색 조합', '새 글쓰기 스타일', 'md 문서 스타일 · 슬라이드 템플릿'], makes)
+        check('입구 다섯', makes == ['내 스타일', '지면 틀', '내 도해 스타일 · 내 색 조합', '새 글쓰기 스타일', 'Lectern 문서 스타일 · 슬라이드 템플릿'], makes)
         page.click('.ai-makes button[data-go="lec-layouts-title"]')
         expect(page, "지면 틀 — '인쇄·내보내기' 분류의 그 칸", lambda: page.evaluate(FLASH) == 'lec-layouts-title' and page.evaluate(NAV) == 'print')
         open_ai(page)

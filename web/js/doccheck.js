@@ -209,7 +209,7 @@ export function openDocCheck() {
   const pane = S.pane;
   const issues = issuesNow();
   if (!issues.length) {
-    toast(docView(pane) ? t('이 문서에는 점검할 곳이 없습니다') : t('문서 점검은 md 문서에서 합니다 (Lectern 슬라이드는 상태줄의 점검)'));
+    toast(docView(pane) ? t('이 문서에는 점검할 곳이 없습니다') : t('문서 점검은 Lectern 문서에서 합니다 (Lectern 슬라이드는 상태줄의 점검)'));
     return;
   }
   /** @type {MenuItem[]} */

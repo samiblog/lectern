@@ -1911,7 +1911,7 @@ function showSource() {
   const path = view && pathIn(view);
   const btn = $('#lec-st-source');
   btn.hidden = !path || !isMd(path) || !!S.tab?.readonly;
-  btn.textContent = view && isCodeView(view) ? t('md 문서로 보기') : t('원문 줄 보기');
+  btn.textContent = view && isCodeView(view) ? t('Lectern 문서로 보기') : t('원문 줄 보기');
 }
 
 /** 줄 line 이 든 블록을 펼치고 첫 줄을 연다 (D112) */

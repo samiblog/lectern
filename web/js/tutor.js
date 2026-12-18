@@ -12,19 +12,20 @@ import { getJSON, postJSON, saveConfig, remoteMode, native } from './api.js';
 import { $, $$, toast, blockedReadOnly } from './util.js';
 import { html, raw, setHtml } from './html.js';
 import { t, LANG } from './i18n.js';
-import { parseCourse, compare, progressOf, keyName } from './tutordata.js';
+import { compare, progressOf, keyName, loadCourses as fetchCourses, FIRST, nextCourse, guideNumber } from './tutordata.js';
 import { openFolder, selectTab } from './tabs.js';
 import { pickFolder } from './folderpick.js';
 import { terminalOpen, termsOf, terminalBusy } from './terminal.js';
 import { askPrompt } from './askai.js';
 import { solo } from './solo.js';
+import { clipsOf, loadClips } from './clipstore.js';
 
-const DIR = '/static/help/tutorials/';
 const box = () => $('#lec-tutor');
 const card = () => $('#lec-tutor-card');
 
 let courses = null;    // 과정 목록 (index.json 차례) — 처음 열 때 받는다
 let practice = { dir: '', parent: '', name: '' };   // GET /api/practice
+let practiceKnown = false;   // 한 번 받았다 — 가이드의 상태줄 단추가 연습 폴더인지 알려고 (과정 창을 열기 전에도)
 let run = null;        // 하는 중인 과정 {course, i, done, since, events, pastes, saved, clicks, keys, snap, files, busy}
 let tickTimer = 0;
 let pending = 0;       // 확인을 미뤄 둔 타이머 (이벤트가 몰릴 때 한 번만)
@@ -42,18 +43,12 @@ const inline = (text) => raw(window.DOMPurify.sanitize(window.markdownit({ html:
 
 /** 과정 목록을 받는다 (영어 화면은 ….en.md 가 있으면 그것) */
 async function loadCourses() {
-  if (courses) return courses;
-  const ids = await (await fetch(`${DIR}index.json`, { cache: 'no-store' })).json();
-  const list = await Promise.all(ids.map(async (id) => {
-    let r = LANG === 'en' ? await fetch(`${DIR}${id}.en.md`, { cache: 'no-store' }) : null;
-    if (!r?.ok) r = await fetch(`${DIR}${id}.md`, { cache: 'no-store' });
-    return r.ok ? parseCourse(await r.text(), id) : null;
-  }));
-  courses = list.filter(Boolean);
+  courses ??= await fetchCourses(LANG);
   return courses;
 }
 
 const progress = (c) => progressOf(S.config.tutor_progress, c.id, c.steps.length);
+const finished = (c) => progress(c).at >= c.steps.length;
 
 function saveProgress(c, at, skip) {
   const all = { ...(S.config.tutor_progress || {}) };
@@ -71,6 +66,7 @@ export async function openTutor() {
   }
   try {
     [practice] = await Promise.all([getJSON('/api/practice'), loadCourses()]);
+    practiceKnown = true;
   } catch (e) {
     toast(t('따라 해 보기를 열지 못했습니다: {error}', { error: e.message }), 'error');
     return;
@@ -84,6 +80,19 @@ function closeTutor() {
   box().hidden = true;
 }
 
+/** 과정 창 맨 위의 추천 길 (D244) — 처음이면 이 다섯, 다 마쳤으면 다음 추천 하나 */
+function pathHtml() {
+  const first = FIRST.map((id) => courses.find((c) => c.id === id)).filter(Boolean);
+  if (first.every(finished)) {
+    const next = nextCourse(courses, finished);
+    return next ? html`<div class="lec-tutor-path"><span class="h">${t('다음 추천')}</span>
+      <button type="button" class="text-btn" data-act="path" data-id="${next.id}">${next.title}</button></div>` : '';
+  }
+  const next = first.find((c) => !finished(c));
+  return html`<div class="lec-tutor-path"><span class="h">${t('처음이면 이 다섯')}</span><ol>${first.map((c) => html`<li class="${finished(c) ? 'done' : c === next ? 'next' : ''}">
+    <button type="button" class="text-btn" data-act="path" data-id="${c.id}">${c.title}</button>${finished(c) ? html`<span class="lec-tutor-ok" aria-label="${t('마침')}">✓</span>` : c === next ? html`<span class="lec-tutor-tag">${t('다음')}</span>` : ''}</li>`)}</ol></div>`;
+}
+
 function drawTutor() {
   const groups = [['basic', t('기본 — 손으로')], ['ai', t('AI 와 함께')]];
   const row = (c) => {
@@ -93,13 +102,14 @@ function drawTutor() {
     return html`<li data-id="${c.id}" class="${done ? 'done' : ''}">
       <button type="button" class="lec-tutor-go" data-act="go">
         <span class="t">${c.title}${done ? html` <span class="lec-tutor-ok" aria-label="${t('마침')}">✓</span>` : ''}</span>
-        <span class="p">${c.intro}</span>
+        <span class="p">${inline(c.intro)}</span>
         <span class="m">${t('{n}분', { n: c.minutes })} · ${t('과제 {n}개', { n: c.steps.length })}${c.ai ? ` · ${t('AI 요청 {n}번', { n: c.ai })}` : ''}${state ? ` · ${state}` : ''}</span>
       </button>
       ${p.at || done ? html`<button type="button" class="text-btn" data-act="again" title="${t('진도를 지우고 처음 과제부터 합니다')}">${t('처음부터')}</button>` : ''}
       ${c.files.length && practice.dir ? html`<button type="button" class="text-btn" data-act="reset" title="${t('이 과정에서 쓰는 파일을 예제의 처음 것으로 되돌립니다: {files}', { files: c.files.join(', ') })}">${t('처음 상태로')}</button>` : ''}
     </li>`;
   };
+  setHtml($('#lec-tutor-path'), pathHtml());
   setHtml($('#lec-tutor-list'), groups.map(([g, name]) => {
     const list = courses.filter((c) => c.group === g);
     return list.length ? html`<li class="lec-tutor-head">${name}</li>${list.map(row)}` : '';
@@ -173,18 +183,22 @@ async function startCourse(id, { again = false } = {}) {
   const tab = practiceTab();
   if (tab && S.tab !== tab) await selectTab(tab);
   const p = progress(c);
+  const at = Math.min(p.at, c.steps.length);
   run = null;   // 첫 문서를 여는 것은 첫 과제의 확인에 넣지 않는다
-  if (c.start && p.at === 0) emit('open', { type: 'doc', path: c.start });
-  run = { course: c, i: Math.min(p.at, c.steps.length), skip: p.skip };
+  // 이어 할 때도 그 과정의 문서로 — 다시 불러온 뒤 폴더 개요나 다른 문서에서 이어 해도 카드의 글이 가리키는 곳에서 (D244 사람 시나리오).
+  // 과제가 제 문서(open)를 적었으면 beginStep 이 연다
+  if (c.start && !c.steps[at]?.open && !(S.view?.type === 'doc' && S.view.path === c.start)) emit('open', { type: 'doc', path: c.start });
+  run = { course: c, i: at, skip: p.skip };
   beginStep();
 }
 
 /** 지금 과제를 새로 시작한다 — 들은 것을 비우고 파일의 처음 글을 떠 둔다 */
 function beginStep() {
   if (!run) return;
-  Object.assign(run, { since: Date.now(), events: new Map(), pastes: [], saved: [], clicks: [], keys: [], snap: new Map(), files: new Map(), busy: false, passed: false });
+  Object.assign(run, { since: Date.now(), events: new Map(), pastes: [], saved: [], clicks: [], keys: [], snap: new Map(), files: new Map(), busy: 0, clipBase: null, passed: false });
   const step = run.course.steps[run.i];
   if (step) {
+    if (step.checks.some((ch) => ch.kind === 'clipped')) countClipsLater(run);
     if (step.open && !(S.view?.type === 'doc' && S.view.path === step.open)) emit('open', { type: 'doc', path: step.open });
     for (const ch of step.checks) {
       if (ch.kind === 'changed' || ch.kind === 'edited') snapshot(ch.args[0]);
@@ -192,6 +206,21 @@ function beginStep() {
   }
   drawCard();
   schedule(400);
+}
+
+/** 담은 조각의 수 — 이 프로젝트의 모든 근거함 (읽지 않았으면 null) */
+function clipCount() {
+  const tab = practiceTab();
+  if (!tab) return null;
+  const st = clipsOf(tab);
+  return st.loaded ? st.boxes.reduce((n, b) => n + (b.items?.length || 0), 0) : null;
+}
+
+/** 과제를 시작할 때의 조각 수 — 근거함을 다 읽은 뒤에 센다 (읽기만 해도 'clips' 이벤트가 나므로 그것으로는 담은 것을 알 수 없다) */
+function countClipsLater(r) {
+  const tab = practiceTab();
+  if (!tab) return;
+  loadClips(tab).then(() => { if (run === r && r.clipBase == null) r.clipBase = clipCount(); }).catch(() => {});
 }
 
 async function snapshot(path) {
@@ -227,6 +256,7 @@ async function passes({ kind, args }) {
   switch (kind) {
     case 'open': return S.view?.type === 'doc' && S.view.path === a;
     case 'overview': return S.view?.type === 'overview' && (S.view.path || '') === (a || '');
+    case 'view': return S.view?.type === a && (b == null || (S.view.path || '') === b);   // 문서가 아닌 화면 — parts(모아 보기)·clips(근거함)·activity(한 일)… (D244)
     case 'event': return a.split('|').some((name) => (run.events.get(name) || 0) >= Number(b || 1));   // 'manual-page|help-jump' — 어느 것이든
     case 'paste': return run.pastes.some((x) => re(a).test(x.text));
     case 'pastes': return run.pastes.length >= Number(a || 1);
@@ -241,12 +271,16 @@ async function passes({ kind, args }) {
     case 'search': return !$('#lec-search').hidden && $('#lec-search-input').value.includes(a);
     case 'terminal': return terminalOpen() && !!S.tab?.term;
     case 'terminals': return termsOf(S.tab).filter((x) => x.alive !== false).length >= Number(a || 1);
-    case 'busy': return run.busy;
+    case 'busy': return run.busy >= Number(a || 1);   // AI 도구가 도는 터미널 수 ('busy 2' — 둘 다, D244)
     case 'dom': return shown(a);
     case 'nodom': return !shown(a);
-    case 'text': return [...document.querySelectorAll(a)].some((el) => visible(el) && re(args.slice(1).join(' ')).test(el.textContent));
+    case 'text': return [...document.querySelectorAll(a)].some((el) => visible(el) && re(args.slice(1).join(' ')).test(el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? el.value : el.textContent));   // 글 칸은 쓴 글 (메모 — D244)
     case 'lint': return compare(countOf('#lec-st-lint'), a, b);
     case 'asks': return compare(countOf('#lec-st-ask'), a, b);
+    case 'clipped': {   // 과제를 시작한 뒤 담은 조각 수 ('clipped 2' — 둘 더, D244)
+      const n = clipCount();
+      return run.clipBase != null && n != null && n - run.clipBase >= Number(a || 1);
+    }
     case 'contains': return re(b).test((await fileText(a)) ?? '');
     case 'lacks': {
       const text = await fileText(a);
@@ -275,7 +309,7 @@ async function evaluate() {
   if (!step || !step.checks.length || !onPracticeTab()) return;
   evaluating = true;
   try {
-    if (step.checks.some((ch) => ch.kind === 'busy')) run.busy = (await Promise.all(termsOf(S.tab).map((term) => terminalBusy(term).catch(() => false)))).some(Boolean);   // 어느 터미널에서든 AI 도구가 돈다
+    if (step.checks.some((ch) => ch.kind === 'busy')) run.busy = (await Promise.all(termsOf(S.tab).map((term) => terminalBusy(term).catch(() => false)))).filter(Boolean).length;   // 어느 터미널에서든 AI 도구가 돈다 — 그 수
     let ok = true;
     for (const ch of step.checks) {
       if (!await passes(ch)) {
@@ -328,7 +362,7 @@ function drawCard() {
   el.hidden = false;
   el.classList.toggle('folded', !!run.folded);
   if (!step) {   // 다 했다
-    const next = courses.find((x) => x !== c && progress(x).at < x.steps.length && x.group === c.group) || courses.find((x) => x !== c && progress(x).at < x.steps.length);
+    const next = nextCourse(courses, finished, c);   // 추천 길 → 같은 묶음 → 아무 과정 (D244)
     setHtml(el, html`<div class="lec-tutor-top"><b>${c.title}</b><span class="tb-spacer"></span>
         <button type="button" class="icon-btn small" data-act="stop" title="${t('닫기')}"><svg><use href="#i-close"/></svg></button></div>
       <p class="lec-tutor-text">${t('과정을 마쳤습니다.')}${run.skip.length ? ` ${t('건너뛴 과제 {n}개는 과정 창에서 처음부터 다시 할 수 있습니다.', { n: run.skip.length })}` : ''}</p>
@@ -437,10 +471,63 @@ function listen(event, data) {
   schedule();
 }
 
+// ── 다른 곳에서 들어오기 (D244) ─────────────────────────
+
+/** 과정 하나로 바로 — 설명서 쪽 끝의 '이 쪽 따라 해 보기' · 가이드의 상태줄. 연습 폴더가 없으면 과정 창에서 만들 자리를 묻는다 */
+async function openCourse(id) {
+  await openTutor();
+  if (typeof id === 'string' && !box().hidden && courses?.some((c) => c.id === id)) await startCourse(id);
+}
+
+let guideCourse = null;   // 지금 보는 예제 가이드에 맞는 과정
+
+/** 예제 가이드를 볼 때 상태줄의 '따라 해 보기: 과정' — 가이드 창(독립창)에서도 보이고, 누르면 메인 창에 맡긴다 */
+async function drawGuideButton() {
+  const btn = $('#lec-st-tutor');
+  if (!btn) return;
+  if (!practiceKnown && S.view?.type === 'doc' && guideNumber(S.view.path)) {   // 연습 폴더에도 예제의 가이드가 있다 — 그 자리를 한 번 받는다
+    practiceKnown = true;
+    try {
+      practice = await getJSON('/api/practice');
+    } catch { /* 연습 폴더를 모르면 예제 프로젝트에서만 */ }
+  }
+  const here = () => (S.view?.type === 'doc' && S.tab && ((S.samples && samePath(S.tab.root, S.samples)) || (practice.dir && samePath(S.tab.root, practice.dir))) ? guideNumber(S.view.path) : '');
+  const n = here();
+  let found = null;
+  if (n) {
+    try {
+      found = (await loadCourses()).find((c) => c.guides.includes(n)) || null;
+    } catch { /* 과정 목록을 받지 못하면 단추가 없다 */ }
+  }
+  if (here() !== n) return;   // 받는 사이에 다른 문서로 — 그 문서의 것이 그린다
+  guideCourse = found;
+  btn.hidden = !found;
+  if (found) $('span', btn).textContent = t('따라 해 보기: {name}', { name: found.title });
+}
+
+async function guideClick() {
+  const c = guideCourse;
+  if (!c) return;
+  if (!solo) {
+    openCourse(c.id);
+    return;
+  }
+  try {
+    const r = await postJSON('/api/window-send', { to: '', type: 'tutor', path: c.id });
+    toast(r.ok ? t('메인 창에서 따라 해 보기를 엽니다') : t('메인 창이 없어 열지 못했습니다'), r.ok ? '' : 'error');
+  } catch (e) {
+    toast(t('메인 창으로 보내지 못했습니다: {error}', { error: e.message }), 'error');
+  }
+}
+
 export function initTutor() {
-  if (solo) return;
+  on('rendered', (pane) => { if (pane === S.pane) drawGuideButton(); });
+  on('view', drawGuideButton);
+  on('tab', drawGuideButton);
+  $('#lec-st-tutor')?.addEventListener('click', guideClick);
+  if (solo) return;   // 과정은 메인 창에서 (연습 폴더는 메인 창의 탭이다)
   onAny(listen);
-  on('tutor', () => openTutor());
+  on('tutor', (id) => openCourse(id));
   on('tab', () => schedule(50));
   on('term-panel', () => requestAnimationFrame(place));
   new ResizeObserver(() => requestAnimationFrame(place)).observe($('#lec-panes'));   // 목차·터미널·사이드바가 열리고 닫혀도
@@ -464,7 +551,8 @@ export function initTutor() {
     const li = e.target.closest('li[data-id]');
     if (!btn) return;
     const c = li && courses.find((x) => x.id === li.dataset.id);
-    if (btn.dataset.act === 'go' && c) startCourse(c.id);
+    if (btn.dataset.act === 'path' && btn.dataset.id) startCourse(btn.dataset.id);   // 추천 길 (D244)
+    else if (btn.dataset.act === 'go' && c) startCourse(c.id);
     else if (btn.dataset.act === 'again' && c) startCourse(c.id, { again: true });
     else if (btn.dataset.act === 'reset' && c) resetCourse(c);
   });

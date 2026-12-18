@@ -1725,7 +1725,7 @@ body:has(#lec-term:not([hidden]) #lec-term-compose:not([hidden])) #lec-toast { b
 #lec-help-toc a:hover { background: var(--ui-hover); }
 #lec-help-toc a.active { background: var(--ui-active-bg); color: var(--ui-active-fg); font-weight: 600; }
 .help-nav-foot { flex: none; display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 10px 12px; border-top: 1px solid var(--ui-border); }
-.help-body .help-try { margin-top: 32px; }   /* 이 쪽을 AI 와 해 보기 (D241) */
+.help-body .help-try { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 32px; }   /* 이 쪽을 AI 와 해 보기 (D241) · 따라 해 보기: 과정 (D244) */
 .help-body .help-try .text-btn { height: 32px; }
 /* 차례 감추기 (Ctrl+B — 사용설명서를 연 동안): 차례가 없으면 본문 왼쪽 위에 다시 보이는 단추 */
 #lec-help.nav-off .help-nav { display: none; }
@@ -2134,6 +2134,15 @@ html[data-mode="remote"] .pc-only { display: none !important; }
 .lec-tutor-row { display: flex; align-items: center; gap: 8px; padding: 6px 16px 0; font-size: 13px; }
 .lec-tutor-row label { flex: none; width: 64px; color: var(--ui-muted); }
 .lec-tutor-row input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-bg); color: inherit; }
+#lec-tutor-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 6px; padding: 8px 10px; border-bottom: 1px solid var(--ui-border); font-size: 13px; }
+#lec-tutor-path:empty { display: none; }
+#lec-tutor-path .h { color: var(--ui-muted); font-size: 12px; font-weight: 650; }
+#lec-tutor-path ol { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0; padding: 0; list-style: none; counter-reset: lec-path; }
+#lec-tutor-path li { display: flex; align-items: center; gap: 3px; counter-increment: lec-path; }
+#lec-tutor-path li + li::before { content: '→'; color: var(--ui-faint); margin-right: 2px; }
+#lec-tutor-path li.done .text-btn { color: var(--ui-muted); }
+#lec-tutor-path li.next .text-btn { font-weight: 650; }
+.lec-tutor-tag { padding: 0 5px; border-radius: 8px; background: var(--ui-accent); color: var(--ui-bg); font-size: 11px; }
 #lec-tutor-list { list-style: none; margin: 0; padding: 6px; max-height: 58vh; overflow: auto; }
 #lec-tutor-list li { display: flex; align-items: center; gap: 4px; border-radius: 6px; }
 #lec-tutor-list li.lec-tutor-head { padding: 10px 10px 2px; color: var(--ui-muted); font-size: 12px; font-weight: 650; }
@@ -2149,6 +2158,19 @@ html[data-mode="remote"] .pc-only { display: none !important; }
   box-shadow: 0 10px 30px rgb(15 25 40 / .2); font-size: 13.5px; line-height: 1.55;
 }
 #lec-tutor-card.away { opacity: .75; }
+#lec-tip {   /* 시작할 때 팁 (D245) — 과제 카드와 같은 자리, 더 작게 */
+  position: fixed; z-index: 44; right: 16px; bottom: 44px; width: min(330px, calc(100vw - 32px)); padding: 8px 12px 8px;
+  background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(15 25 40 / .18); font-size: 13px; line-height: 1.55;
+}
+.lec-tip-top { display: flex; align-items: center; gap: 6px; }
+.lec-tip-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ui-accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lec-tip-n { color: var(--ui-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lec-tip-text { margin: 4px 0 4px; }
+.lec-tip-keys { margin: 0 0 6px; color: var(--ui-faint); }
+.lec-tip-keys kbd { font-size: 12px; }
+.lec-tip-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lec-tip-start { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--ui-muted); font-size: 12px; }
 #lec-tutor-card.passed { border-left-color: var(--ui-ok, #2e8b57); }
 #lec-tutor-card.folded > :not(.lec-tutor-top) { display: none; }
 .lec-tutor-top { display: flex; align-items: center; gap: 8px; }

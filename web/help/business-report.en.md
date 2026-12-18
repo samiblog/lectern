@@ -69,7 +69,7 @@ People who receive a report read neither code nor folders.
 
 - Read only the conclusion group at the top, as the approver. If that alone does not tell you what to decide, fix it. Then reread from the start and fix items without support, numbers that do not add up and mixed sentence forms. Go over the text once more with the two habit lists above.
 - Then say briefly in the chat answer what you checked and what is left open (unverified figures, questions to settle before approval).
-- Follow this project's CLAUDE.md or AGENTS.md, or the Lectern writing guide, for Lectern formatting (heading levels, tables, captions, footnotes), and use only as much as the report needs. Heading numbers (1., a.) can be added with Lectern's md document style "Outline".
+- Follow this project's CLAUDE.md or AGENTS.md, or the Lectern writing guide, for Lectern formatting (heading levels, tables, captions, footnotes), and use only as much as the report needs. Heading numbers (1., a.) can be added with Lectern's Lectern document style "Outline".
 
 ## When answering
 

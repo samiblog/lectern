@@ -238,7 +238,7 @@ function skeleton() {
     <input class="parts-filter" type="search" spellcheck="false" autocomplete="off" aria-label="${t('거르기')}">
     <button type="button" class="icon-btn small toggle parts-order"></button>
     <span class="tb-spacer"></span>
-    <button type="button" class="parts-send" data-act="doc" title="${t('보이는 것을 문서 차례대로 새 Markdown 문서 하나에 — 경로를 정하면 만듭니다')}">${t('새 문서로')}</button>
+    <button type="button" class="parts-send" data-act="doc" title="${t('보이는 것을 문서 차례대로 새 Lectern 문서 하나에 — 경로를 정하면 만듭니다')}">${t('새 문서로')}</button>
     <button type="button" class="parts-send" data-act="ai" title="${t('보이는 것의 위치(@경로 줄)를 터미널에 넣습니다 — 이어서 할 말을 적으세요 (Enter 는 누르지 않음)')}">${t('{cli} 에', { cli: aiCli() })}</button>
     <p class="parts-info"></p>
   </div>`, html`<div class="parts-list" role="list" aria-label="${t('모아 본 구성 요소')}"></div>`];

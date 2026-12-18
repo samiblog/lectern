@@ -113,6 +113,9 @@ DEFAULTS: dict[str, Any] = {
     # 따라 해 보기 (D242 — tutor.js, lectern/practice.py)
     'practice_dir': '',       # 연습 폴더 — 과정 창의 '만들기'로 만든 폴더 (서버가 적는다. 표시 파일 .lectern/practice.json 이 있을 때만 쓴다)
     'tutor_progress': {},     # 과정마다의 진도 {과정: {at: 마친 과제 수, skip: [건너뛴 과제 번호]}}
+    # 시작할 때 팁 (D245 — tips.js, 팁은 web/help/tips.json)
+    'startup_tips': True,     # Lectern 을 켤 때 팁 하나 — 카드의 '시작할 때 팁 보이기' 와 설정 › 일반
+    'tip_next': 0,            # 다음에 보일 팁의 차례 (0부터) — Lectern 이 기록, 보일 때마다 하나씩
     # 원격 모드 (D229 — app.py --remote, lectern/remote.py). 파일에서만 바꾼다 (화면에서 바꾸지 못한다 — CLIENT_KEYS 에 없다).
     # 원격 모드는 설정 폴더 안의 remote\config.json 을 따로 쓴다 — 창으로 쓰는 Lectern 의 탭·위치와 섞이지 않게
     'remote_host': '',        # 공개 주소의 이름 (예: lectern.example.com) — 이 Host 로 온 요청만 받고, POST 의 Origin 은 https://이 이름
@@ -140,7 +143,7 @@ CLIENT_KEYS = frozenset({'language', 'theme', 'slide_theme', 'pptx_style', 'rece
                          'terminal_follow_style', 'terminal_font_size', 'terminal_composer', 'toc_hidden_parts', 'search_docs', 'search_code', 'search_others',
                          'recent_docs', 'recent_code', 'recent_others', 'csv_stats', 'table_align', 'md_breaks', 'vi_keys', 'doc_check', 'doc_check_style', 'editor_keys', 'activity_claude', 'print_font', 'print_margin', 'print_margin_mm', 'print_header', 'print_page_numbers', 'ai_tool',
                          'ai_scope_guide', 'ai_scope_skills', 'ai_style_where', 'ai_style', 'ai_seen', 'ai_suggest',
-                         'tutor_progress'})
+                         'tutor_progress', 'startup_tips', 'tip_next'})
 
 # null 도 되는 키 (나머지는 기본값과 같은 형식이어야 한다)
 NULLABLE = frozenset({'last_folder', 'editor', 'sidebar_width', 'toc_width', 'terminal_shell', 'terminal_width',
@@ -203,6 +206,8 @@ def value_ok(key: str, value: Any) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and TERM_FONT[0] <= value <= TERM_FONT[1]
     if key in ('last_folder', 'editor', 'terminal_shell'):
         return isinstance(value, str)
+    if key == 'tip_next':   # 팁의 차례 (D245) — 팁이 줄면 화면이 나머지로 맞춘다
+        return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999
     if key == 'tutor_progress':   # {과정 이름: {at: 0 이상, skip: [1 이상]}} — 과정 이름은 소문자·숫자·- (D242)
         return isinstance(value, dict) and len(value) <= 200 and all(
             isinstance(k, str) and re.fullmatch(r'[a-z0-9-]{1,60}', k) and isinstance(v, dict)

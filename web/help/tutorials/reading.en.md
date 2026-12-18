@@ -3,6 +3,7 @@ title: Reading
 minutes: 10
 group: basic
 manual: 3
+guide: 02
 start: research/구리-시장-동향.md
 ---
 

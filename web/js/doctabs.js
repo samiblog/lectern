@@ -335,6 +335,10 @@ async function receive({ type, path, top, term, n, note, p, stay, hash, line, to
     emit('open-sample', path || null);
     return;
   }
+  if (type === 'tutor') {   // 사용설명서·가이드 창의 '따라 해 보기' (D244) — path 는 과정 이름
+    emit('tutor', path || null);
+    return;
+  }
   if (type === 'help') {   // 사용설명서 창이 이미 떠 있다 — 그 장으로 (D181, windows.py)
     emit('help-jump', hash || '');
     return;

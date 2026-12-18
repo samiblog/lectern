@@ -1,6 +1,6 @@
 # Export
 
-> md documents go out as PDF, print, html or Word; Lectern slides as PDF, pptx or presentation html. Lectern writes one file, only when you choose to save.
+> Lectern documents go out as PDF, print, html or Word; Lectern slides as PDF, pptx or presentation html. Lectern writes one file, only when you choose to save.
 
 ```mermaid
 flowchart LR
@@ -14,9 +14,9 @@ flowchart LR
 
 | Format | From | Where to open it | Result |
 |---|---|---|---|
-| PDF · print | md documents · Lectern slides | **Export** on the tab bar → **Save as PDF…** · **Print…** · right-click the body margin → **Save as PDF…** · **Print…** | The A4 report layout or a page layout — slides come out one per page |
-| One html file | md documents | Right-click → **Save as html…** | One html file with the images · charts inside |
-| Word | md documents | Right-click → **Save as Word…** | A docx to keep editing — it borrows a Word template |
+| PDF · print | Lectern documents · Lectern slides | **Export** on the tab bar → **Save as PDF…** · **Print…** · right-click the body margin → **Save as PDF…** · **Print…** | The A4 report layout or a page layout — slides come out one per page |
+| One html file | Lectern documents | Right-click → **Save as html…** | One html file with the images · charts inside |
+| Word | Lectern documents | Right-click → **Save as Word…** | A docx to keep editing — it borrows a Word template |
 | pptx | Lectern slides | **Convert to pptx** on the status bar | A new pptx next to the document |
 | Presentation html | Lectern slides | **Convert to html** on the status bar | An impress.js presentation html next to the document |
 

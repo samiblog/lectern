@@ -516,6 +516,7 @@ async function save() {
     else if (r?.path) {
       closePrint();
       toast(t('PDF 로 저장했습니다: {path}', { path: r.path }), '', 5000);
+      emit('exported-pdf');   // 따라 해 보기의 확인 (D244) — 자리·내용은 싣지 않는다
     }
   } catch (e) {
     setBusy(t('PDF 를 만들지 못했습니다: {error}', { error: e?.message || String(e) }), true);
@@ -537,6 +538,7 @@ async function saveHtml() {
       a.click();
       a.remove();
       closePrint();
+      emit('exported-html');
       return;
     }
     const r = await window.pywebview.api.save_export(dlg.tab.id, dlg.path, dlg.token, 'html');
@@ -544,6 +546,7 @@ async function saveHtml() {
     else if (r?.path) {
       closePrint();
       toast(t('html 로 저장했습니다: {path}', { path: r.path }), '', 5000);
+      emit('exported-html');
     }
   } catch (e) {
     setBusy(t('html 을 만들지 못했습니다: {error}', { error: e?.message || String(e) }), true);
@@ -565,6 +568,7 @@ async function saveDocx() {
       a.click();
       a.remove();
       closePrint();
+      emit('exported-docx');
       return;
     }
     const r = await window.pywebview.api.save_export(dlg.tab.id, dlg.path, dlg.token, 'docx');
@@ -572,6 +576,7 @@ async function saveDocx() {
     else if (r?.path) {
       closePrint();
       toast(t('Word 로 저장했습니다: {path}', { path: r.path }), '', 5000);
+      emit('exported-docx');
     }
   } catch (e) {
     setBusy(t('Word 파일을 만들지 못했습니다: {why}', { why: e?.message || String(e) }), true);

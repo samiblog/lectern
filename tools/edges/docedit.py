@@ -1414,7 +1414,7 @@ try:
         page.keyboard.press('Enter')
         page.wait_for_timeout(900)
         check('고친 줄이 저장된다', '<!-- 고친 주석 -->' in src(), src())
-        check('md 문서로 돌아가는 버튼', page.inner_text('#lec-st-source') == 'md 문서로 보기')
+        check('md 문서로 돌아가는 버튼', page.inner_text('#lec-st-source') == 'Lectern 문서로 보기')
         page.click('#lec-st-source')
         page.wait_for_selector('#lec-view h1', timeout=6000)
 

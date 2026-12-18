@@ -1,6 +1,6 @@
 ---
 name: pptx-to-lectern
-description: PowerPoint 파일(.pptx, .ppt)이나 화면에 띄워 둔 발표를 Lectern 슬라이드(Markdown 슬라이드)로 옮기고, pptx 를 양식으로 참고해 md 문서를 Lectern 슬라이드로 만든다. 사용자가 pptx·ppt·파워포인트를 Lectern 슬라이드로, md 슬라이드로 바꿔 달라고 하거나, 발표 자료를 Lectern 에서 고치고 싶다고 하거나, 파일 경로만 주고 "lectern 으로"라고 하거나, "이 pptx 를 참고해서 이 md 를 슬라이드로"라고 할 때 반드시 쓴다. 회사 DRM 이 걸린 파일도 다룬다. Lectern 슬라이드를 pptx 로 내보내는 일은 lectern-to-pptx 스킬이 한다.
+description: PowerPoint 파일(.pptx, .ppt)이나 화면에 띄워 둔 발표를 Lectern 슬라이드(Markdown 슬라이드)로 옮기고, pptx 를 양식으로 참고해 Lectern 문서(md)를 Lectern 슬라이드로 만든다. 사용자가 pptx·ppt·파워포인트를 Lectern 슬라이드로, md 슬라이드로 바꿔 달라고 하거나, 발표 자료를 Lectern 에서 고치고 싶다고 하거나, 파일 경로만 주고 "lectern 으로"라고 하거나, "이 pptx 를 참고해서 이 md 를 슬라이드로"라고 할 때 반드시 쓴다. 회사 DRM 이 걸린 파일도 다룬다. Lectern 슬라이드를 pptx 로 내보내는 일은 lectern-to-pptx 스킬이 한다.
 ---
 
 # pptx → Lectern 슬라이드
@@ -124,7 +124,7 @@ description: PowerPoint 파일(.pptx, .ppt)이나 화면에 띄워 둔 발표를
 
 ## 참고해 만들기
 
-사용자가 pptx(파일이나 화면에 띄운 것)를 참고해서 md 문서를 슬라이드로 만들어 달라고 할 때다. 내용은 md 에서, 모양은 pptx 에서 온다. pptx 의 글은 쓰지 않는다.
+사용자가 pptx(파일이나 화면에 띄운 것)를 참고해서 Lectern 문서(md)를 슬라이드로 만들어 달라고 할 때다. 내용은 md 에서, 모양은 pptx 에서 온다. pptx 의 글은 쓰지 않는다.
 
 ### 1. 양식을 읽는다
 

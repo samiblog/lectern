@@ -69,7 +69,7 @@ try:
         check('— 설명서를 읽고 짧게, 맞는 쪽 하나를 띄우라고', '설명서를 읽고 짧게 답한 뒤' in text and 'Lectern 에 띄워 줘' in text, text[:300])
         line = next((x for x in text.splitlines() if x.startswith('지금 상황: ')), '')
         check(f'지금 상황 — 판 {ver} · 창 · 한국어 화면', line.startswith(f'지금 상황: Lectern {ver} · 창 · 한국어 화면'), line)
-        check('— 문서와 보기 (md 문서)', '문서: 보고서.md (md 문서)' in line, line)
+        check('— 문서와 보기 (md 문서)', '문서: 보고서.md (Lectern 문서)' in line, line)
         check('— 터미널 자리', ' · 터미널: ' in line, line)
         check("끝은 '물음: ' — 사람이 이어 쓴다", text.endswith('\n물음: '), repr(text[-30:]))
         check('Enter 는 넣지 않는다 (요청 글에 줄 끝의 CR 없음)', '\r' not in text)

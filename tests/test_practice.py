@@ -29,7 +29,8 @@ def test_create_copies_samples_and_marks(parent):
 def test_create_english(parent, monkeypatch):
     monkeypatch.setattr(i18n, 'language', lambda: 'en')
     made = practice.create(str(parent), 'Lectern practice')
-    assert sorted(x.name for x in (made / 'tutorial').iterdir()) == ['ask-practice.md', 'check-practice.md', 'line-edit-practice.md']
+    assert sorted(x.name for x in (made / 'tutorial').iterdir()) == sorted(x.name for x in practice.files_dir('en').iterdir())
+    assert (made / 'tutorial' / 'line-edit-practice.md').is_file() and (made / 'tutorial' / 'practice-report.pdf').is_file()
     assert not (made / '따라-해-보기').exists()
     assert practice.course_files('line-edit') == ['tutorial/line-edit-practice.md'], '영어 과정 문서의 files'
 
@@ -175,3 +176,80 @@ def test_api(parent, tmp_path):
         assert c.get('/api/practice').get_json()['dir'] == '', '표시가 없어진 폴더는 연습 폴더가 아니다'
     finally:
         st.close()
+
+
+# ---- 과정 문서의 짜임 (D244 — 22과정. 화면은 tutor.js·tutordata.js 가 읽는다) -------------------------------------
+
+KINDS = {'open', 'overview', 'view', 'event', 'paste', 'pastes', 'paste-to', 'saved', 'click', 'key', 'sidebar', 'panel', 'group', 'find', 'search',
+         'terminal', 'terminals', 'busy', 'dom', 'nodom', 'text', 'lint', 'asks', 'contains', 'lacks', 'changed', 'edited', 'clipped'}
+NOTE = {'ko': ('확인', '힌트', '보여 줘', '넣기', '열기'), 'en': ('check', 'hint', 'show', 'put', 'open')}
+
+
+def _course(name: str) -> tuple[dict, list[dict]]:
+    """과정 문서 → (맨 앞 설정, 과제들 [{checks: [(kind, rest)], notes: {키: 값}}])"""
+    import re
+    text = (practice.tutorials_dir() / name).read_text(encoding='utf-8')
+    m = re.match(r'---\n(.*?)\n---\n', text, re.S)
+    assert m, f'{name}: 맨 앞 설정'
+    front = dict(re.match(r'([a-z]+):\s*(.*)$', x).groups() for x in m.group(1).splitlines() if x.strip())
+    lang = 'en' if name.endswith('.en.md') else 'ko'
+    steps = []
+    for line in text[m.end():].splitlines():
+        if line.startswith('- [ ] '):
+            steps.append({'checks': [], 'notes': {}})
+            continue
+        note = re.match(r'\s+<!-- ([^:]+): (.*) -->$', line)
+        if note and steps:
+            key, val = note.groups()
+            assert key in NOTE[lang], f'{name}: 모르는 주석 {key}'
+            if key == NOTE[lang][0]:
+                kind, _, rest = val.strip().partition(' ')
+                steps[-1]['checks'].append((kind, rest.strip()))
+            else:
+                steps[-1]['notes'][NOTE[lang].index(key)] = val
+        else:
+            assert '<!--' not in line, f'{name}: 주석은 과제 아래에 한 줄씩 — {line}'
+    return front, steps
+
+
+def test_courses_are_whole():
+    """모든 과정: 두 언어가 같은 과제·같은 확인 (값만 다름), 아는 확인만, 설명서 쪽·가이드·연습 파일이 있다"""
+    import re
+    tut = practice.tutorials_dir()
+    ids = json.loads((tut / 'index.json').read_text(encoding='utf-8'))
+    assert len(ids) == 22 and len(set(ids)) == 22
+    manual = tut.parent / 'manual'
+    pages = {re.match(r'([\d.]+)-', p.name).group(1) for p in manual.glob('*.md') if re.match(r'[\d.]+-', p.name)}
+    guides = {p.name[:2] for p in (practice.samples_dir() / 'guide').glob('[0-9][0-9]-*.md')}
+    for cid in ids:
+        ko, ko_steps = _course(f'{cid}.md')
+        en, en_steps = _course(f'{cid}.en.md')
+        assert ko['group'] == en['group'] in ('basic', 'ai'), cid
+        assert ko['minutes'] == en['minutes'] and ko.get('requests') == en.get('requests') and ko.get('manual') == en.get('manual'), cid
+        assert (ko['group'] == 'ai') == bool(ko.get('requests')), f'{cid}: AI 과정만 AI 요청 수'
+        assert ko.get('manual') in pages, f'{cid}: 설명서 쪽 {ko.get("manual")}'
+        for g in re.findall(r'\d+', ko.get('guide', '')):
+            assert g.zfill(2) in guides, f'{cid}: 가이드 {g}'
+        assert ko.get('guide') == en.get('guide'), cid
+        assert [[k for k, _ in s['checks']] for s in ko_steps] == [[k for k, _ in s['checks']] for s in en_steps], f'{cid}: 두 언어의 확인이 다르다'
+        assert [sorted(s['notes']) for s in ko_steps] == [sorted(s['notes']) for s in en_steps], f'{cid}: 두 언어의 주석이 다르다'
+        for name, front, steps in ((f'{cid}.md', ko, ko_steps), (f'{cid}.en.md', en, en_steps)):
+            assert steps, name
+            files = [f.strip() for f in front.get('files', '[]').strip('[]').split(',') if f.strip()]
+            for s in steps:
+                for kind, rest in s['checks']:
+                    assert kind in KINDS, f'{name}: 모르는 확인 {kind}'
+                    if kind in ('contains', 'lacks', 'changed', 'edited', 'open', 'saved'):
+                        path = rest.split(' ', 1)[0]
+                        made = kind == 'changed' or (kind in ('open', 'contains') and any(path == x for x in ('research/구리-발표.md', 'research/copper-deck.md', '따라-해-보기/내-문체-초안.md', 'tutorial/voice-draft.md')))
+                        assert made or practice.source_of(path), f'{name}: 없는 파일 {path}'
+                        if kind in ('contains', 'lacks'):
+                            re.compile(rest.split(' ', 1)[1])
+                            if kind == 'lacks' or path in files:
+                                assert path in files, f'{name}: 고치는 파일 {path} 은 files 에 — 처음 상태로 되돌리게'
+                    if kind in ('paste', 'text', 'find', 'search'):
+                        re.compile(rest.split(' ', 1)[-1])
+                if s['notes'].get(4):
+                    assert practice.source_of(s['notes'][4]) or s['notes'][4] in ('따라-해-보기/내-문체-초안.md', 'tutorial/voice-draft.md'), name
+            for f in files:
+                assert practice.source_of(f), f'{name}: files {f}'

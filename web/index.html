@@ -100,6 +100,7 @@
     <symbol id="i-media" viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="1.5"/><path d="m8.5 7.4 4 2.6-4 2.6z"/></symbol>
     <symbol id="i-app" viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7h15M6.5 10l2 1.7-2 1.7M10.5 13.4h3"/></symbol>
     <symbol id="i-gear" viewBox="0 0 20 20"><path d="M8.65 4.15L8.86 1.88A8.2 8.2 0 0 1 11.14 1.88L11.35 4.15A6 6 0 0 1 13.18 4.91L14.93 3.45A8.2 8.2 0 0 1 16.55 5.07L15.09 6.82A6 6 0 0 1 15.85 8.65L18.12 8.86A8.2 8.2 0 0 1 18.12 11.14L15.85 11.35A6 6 0 0 1 15.09 13.18L16.55 14.93A8.2 8.2 0 0 1 14.93 16.55L13.18 15.09A6 6 0 0 1 11.35 15.85L11.14 18.12A8.2 8.2 0 0 1 8.86 18.12L8.65 15.85A6 6 0 0 1 6.82 15.09L5.07 16.55A8.2 8.2 0 0 1 3.45 14.93L4.91 13.18A6 6 0 0 1 4.15 11.35L1.88 11.14A8.2 8.2 0 0 1 1.88 8.86L4.15 8.65A6 6 0 0 1 4.91 6.82L3.45 5.07A8.2 8.2 0 0 1 5.07 3.45L6.82 4.91A6 6 0 0 1 8.65 4.15Z"/><circle cx="10" cy="10" r="2.5"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 20 20"><path d="M8 15h4M8.5 17.3h3"/><path d="M10 2.7a5 5 0 0 0-3.1 8.9c.7.6 1.1 1.3 1.1 2.1v.3h4v-.3c0-.8.4-1.5 1.1-2.1A5 5 0 0 0 10 2.7z"/></symbol>
     <symbol id="i-help" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M7.6 7.7a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.7-.9 1.3v.5"/><path d="M10 14.4v.1"/></symbol>
   </defs>
 </svg>
@@ -123,7 +124,7 @@
     <!-- 문서 폭 (docwidth.js, D68): md 문서 본문의 단 폭 — 스타일이 정한 폭이 100%, 끝은 '가득' -->
     <div class="text-size doc-width" role="group" aria-label="문서 폭">
       <button id="lec-width-narrower" class="icon-btn step" title="문서 폭 좁게" aria-label="문서 폭 좁게"><svg><use href="#i-narrow"/></svg></button>
-      <button id="lec-width-reset" class="size-label" title="문서 폭 — md 문서 본문의 좌우 폭 (누르면 기본 폭으로)">폭 100%</button>
+      <button id="lec-width-reset" class="size-label" title="문서 폭 — Lectern 문서 본문의 좌우 폭 (누르면 기본 폭으로)">폭 100%</button>
       <button id="lec-width-wider" class="icon-btn step" title="문서 폭 넓게" aria-label="문서 폭 넓게"><svg><use href="#i-wide"/></svg></button>
     </div>
     <!-- 줄 번호 (linenums.js, D80): md 문서 왼쪽 여백의 원문 줄 번호를 보이고 감춘다 -->
@@ -163,7 +164,7 @@
     <button id="lec-btn-put" class="tabbar-btn tb-sep" title="넣기 — 현재 줄 아래에 표·그림·강조글·쪽 나눔 같은 구성 요소 (/)"><svg><use href="#i-plus"/></svg><span>넣기</span></button>
     <button id="lec-btn-edit" class="tabbar-btn" aria-pressed="false" title="편집 모드 켜기/끄기 (Ctrl+E) — 보고 있는 문서·코드를 여기서 고치기"><svg><use href="#i-edit"/></svg><span>편집</span></button>
     <button id="lec-btn-toc" class="tabbar-btn" aria-pressed="true" title="목차 보이기/숨기기"><svg><use href="#i-toc"/></svg><span>목차</span></button>
-    <button id="lec-btn-style" class="tabbar-btn" title="md 문서 스타일 — 문서 방식과 머리글 모양을 고릅니다"><svg><use href="#i-style"/></svg><span>스타일</span></button>
+    <button id="lec-btn-style" class="tabbar-btn" title="Lectern 문서 스타일 — 문서 방식과 머리글 모양을 고릅니다"><svg><use href="#i-style"/></svg><span>스타일</span></button>
     <button id="lec-btn-export" class="tabbar-btn" aria-haspopup="menu" title="내보내기 — 인쇄, PDF·html·Word 로 저장, Lectern 슬라이드는 pptx·html 로 전환"><svg><use href="#i-export"/></svg><span>내보내기</span></button>
     <button id="lec-btn-ai" class="tabbar-btn tb-sep" aria-haspopup="menu" title="AI 요청 — 이 문서에 쓸 요청 글을 골라 터미널에 넣습니다 (Enter 는 누르지 않음)"><svg><use href="#i-ai"/></svg><span>AI 요청</span></button>
     <button id="lec-btn-notes" class="tabbar-btn" aria-pressed="false" title="메모 열기/닫기 (Alt+M) — 이 프로젝트의 메모"><svg><use href="#i-note"/></svg><span>메모</span></button>
@@ -296,7 +297,7 @@
               <span id="lec-find-count"></span>
               <button id="lec-find-prev" class="icon-btn small" title="이전 (Shift+Enter)"><svg><use href="#i-up"/></svg></button>
               <button id="lec-find-next" class="icon-btn small" title="다음 (Enter)"><svg><use href="#i-down"/></svg></button>
-              <button id="lec-find-rep" class="icon-btn small" aria-pressed="false" title="찾아 바꾸기 열기·닫기 (Ctrl+H) — md 문서" hidden>바꾸기</button>
+              <button id="lec-find-rep" class="icon-btn small" aria-pressed="false" title="찾아 바꾸기 열기·닫기 (Ctrl+H) — Lectern 문서" hidden>바꾸기</button>
               <button id="lec-find-close" class="icon-btn small" title="닫기 (Esc)"><svg><use href="#i-close"/></svg></button>
             </div>
             <div id="lec-replace" class="fb" hidden>
@@ -378,7 +379,7 @@
     <button id="lec-st-slides" class="st-edit" hidden><svg aria-hidden="true"><use href="#i-slides"/></svg><span>문서로 보기</span></button>
     <button id="lec-st-present" class="st-edit" title="발표 — 창 전체에 한 장씩 (Shift+F5)" hidden><svg aria-hidden="true"><use href="#i-play"/></svg>발표</button>
     <button id="lec-st-sorter" class="st-edit" title="장 모아 보기 — 장들을 작은 그림으로, 끌어서 차례 바꾸기 (Ctrl+Shift+G)" hidden><svg aria-hidden="true"><use href="#i-slides"/></svg>장 모아 보기</button>
-    <button id="lec-st-mdstyle" class="st-edit" title="문서 방식과 머리글 모양을 고릅니다" hidden><svg aria-hidden="true"><use href="#i-edit"/></svg>md 문서 스타일</button>
+    <button id="lec-st-mdstyle" class="st-edit" title="문서 방식과 머리글 모양을 고릅니다" hidden><svg aria-hidden="true"><use href="#i-edit"/></svg>Lectern 문서 스타일</button>
     <button id="lec-st-pptx" class="st-edit" title="pptx 스타일을 골라 pptx 파일을 만듭니다" hidden><svg aria-hidden="true"><use href="#i-slides"/></svg>pptx 로 전환</button>
     <button id="lec-st-html" class="st-edit" title="impress.js 발표 html 파일을 만듭니다 — 브라우저로 엽니다" hidden><svg aria-hidden="true"><use href="#i-html"/></svg>html 로 전환</button>
     <button id="lec-st-structure" class="st-edit" title="칸·배치의 숨은 줄을 꼬리표로 보기 — 꼬리표에서 F2 로 고칩니다" hidden><svg aria-hidden="true"><use href="#i-slide"/></svg><span>구조 보기</span></button>
@@ -394,6 +395,8 @@
     <button id="lec-st-checked" class="st-edit st-checked" hidden><span></span></button>
     <!-- 근거 층 (claims.js, D237): 주장-근거 표의 주장 가운데 근거가 있는 것 -->
     <button id="lec-st-claims" class="st-edit st-claims" hidden><span></span></button>
+    <!-- 따라 해 보기 (tutor.js, D244): 예제 가이드를 볼 때 그 가이드에 맞는 과정 -->
+    <button id="lec-st-tutor" class="st-edit" title="이 가이드의 기능을 연습 폴더에서 하나씩 따라 합니다 — 해 보면 Lectern 이 알아채 다음 과제로 갑니다" hidden><svg aria-hidden="true"><use href="#i-play"/></svg><span></span></button>
     <span id="lec-st-info"></span>
     <span id="lec-st-vi" class="st-vi" hidden>vi</span>
     <span id="lec-st-here" class="st-here" hidden></span>
@@ -461,7 +464,7 @@
     <div class="newdoc-title"><label for="lec-newdoc-folder">위치</label><select id="lec-newdoc-folder"></select><button id="lec-newdoc-mkdir" type="button" title="고른 위치 안에 폴더를 만듭니다">새 폴더…</button></div>
     <div class="newdoc-title" id="lec-newdoc-header-row" hidden><label for="lec-newdoc-header">머리행</label><input id="lec-newdoc-header" type="text" spellcheck="false" autocomplete="off" placeholder="열 이름을 쉼표로 — 예: 날짜, 품목, 금액 (선택)"></div>
     <p id="lec-newdoc-msg" class="insert-msg bad" role="alert" hidden></p>
-    <div class="mdstyle-kinds"><span>종류</span><button id="lec-newdoc-md" type="button" data-kind="md">md 문서</button><button id="lec-newdoc-deck" type="button" data-kind="deck">Lectern 슬라이드</button><button id="lec-newdoc-code" type="button" data-kind="code">코드 파일</button><button id="lec-newdoc-data" type="button" data-kind="data">자료 파일</button><button id="lec-newdoc-dir" type="button" data-kind="folder">폴더</button></div>
+    <div class="mdstyle-kinds"><span>종류</span><button id="lec-newdoc-md" type="button" data-kind="md">Lectern 문서</button><button id="lec-newdoc-deck" type="button" data-kind="deck">Lectern 슬라이드</button><button id="lec-newdoc-code" type="button" data-kind="code">코드 파일</button><button id="lec-newdoc-data" type="button" data-kind="data">자료 파일</button><button id="lec-newdoc-dir" type="button" data-kind="folder">폴더</button></div>
     <div id="lec-newdoc-styles" class="mdstyle-body">
       <ul id="lec-newdoc-list" role="listbox" aria-label="스타일"></ul>
       <ul id="lec-newdoc-preview" aria-label="미리보기"></ul>
@@ -578,9 +581,10 @@
         <label translate="no"><input type="radio" name="language" value="en"><span>English</span></label>
       </div>
     </div>
+    <label class="opt"><input type="checkbox" data-key="startup_tips"><span><b>시작할 때 팁 보이기</b><small>Lectern 을 켤 때마다 팁 하나를 문서 칸 오른쪽 아래에 보입니다 — 명령 찾기의 '팁 보기' 로 언제든 봅니다</small></span></label>
     <label class="opt"><input type="checkbox" data-key="restore_last"><span><b>마지막 위치에서 시작</b><small>폴더를 열면 마지막에 보던 문서와 스크롤 위치로 엽니다</small></span></label>
     <label class="opt"><input type="checkbox" data-key="expand_first_level"><span><b>첫 단계 폴더 펼치기</b><small>폴더를 열 때 트리의 첫 단계 폴더를 펼쳐 둡니다</small></span></label>
-    <label class="opt"><input type="checkbox" data-key="show_titles"><span><b>목록에 문서 제목 보이기</b><small>끄면 md 문서를 파일 이름으로 보이고 마우스를 올리면 제목입니다 (기본). 사이드바 '제목' 단추와 같고, 문서 탭·문서 열기·최근 변경·검색·폴더 개요도 따릅니다</small></span></label>
+    <label class="opt"><input type="checkbox" data-key="show_titles"><span><b>목록에 문서 제목 보이기</b><small>끄면 Lectern 문서를 파일 이름으로 보이고 마우스를 올리면 제목입니다 (기본). 사이드바 '제목' 단추와 같고, 문서 탭·문서 열기·최근 변경·검색·폴더 개요도 따릅니다</small></span></label>
     <div class="opt-block" aria-labelledby="lec-kinds-title"><!-- D202 — tree.js 의 OPTIONAL_KINDS -->
       <span class="opt-head"><b id="lec-kinds-title">사이드바 '문서'의 하위 묶음</b><small>처음에는 '문서' 묶음에 md·html 문서만 있고 PDF·오피스 파일은 '자료' 에 있습니다. 켠 종류는 '문서' 묶음 아래 하위 묶음으로 옮겨 가고 '자료' 에서는 빠집니다 (그 파일이 없으면 보이지 않습니다). 하위 묶음의 머리줄을 우클릭해도 고릅니다</small></span>
       <div id="lec-set-kinds" class="opt-checks"></div>
@@ -614,13 +618,13 @@
       <div id="lec-mydiag" class="mydiag"></div><!-- 내 도해 스타일·내 색 조합 (D215 — 설정 폴더 diagram-styles) -->
     </div>
     <div class="opt-choice" role="radiogroup" aria-labelledby="lec-talign-title"><!-- 표 칸 맞춤 (D174 — doc.js) -->
-      <span class="opt-head"><b id="lec-talign-title">표 칸 맞춤</b><small>md 문서의 표에서 칸의 글을 맞추는 방식입니다. 원문에 맞춤 표시(:---:)가 있는 열은 그 표시를 따릅니다 — 표를 우클릭해 열마다 바꿀 수 있습니다</small></span>
+      <span class="opt-head"><b id="lec-talign-title">표 칸 맞춤</b><small>Lectern 문서의 표에서 칸의 글을 맞추는 방식입니다. 원문에 맞춤 표시(:---:)가 있는 열은 그 표시를 따릅니다 — 표를 우클릭해 열마다 바꿀 수 있습니다</small></span>
       <label><input type="radio" name="table_align" value="auto"><span>기본<small>글은 왼쪽, 숫자는 오른쪽, 칸의 위에 맞춤</small></span></label>
       <label><input type="radio" name="table_align" value="report"><span>보고서식<small>머리행과 짧은 열은 가운데, 숫자는 오른쪽, 긴 글은 왼쪽, 칸의 세로 가운데 — 한글 보고서의 표처럼</small></span></label>
     </div>
     <label class="opt"><input type="checkbox" data-key="math"><span><b>수식 표시</b><small>$…$, $$…$$ 와 math·latex 코드 블록을 수식으로 그립니다</small></span></label>
     <label class="opt"><input type="checkbox" data-key="md_breaks"><span><b>문단 안의 줄바꿈 보이기</b><small>원문에서 Enter 로 바꾼 줄이 화면에서도 바뀝니다 (Word 의 Shift+Enter 처럼). 끄면 표준 Markdown 처럼 이어서 보입니다.</small></span></label>
-    <label class="opt"><input type="checkbox" data-key="doc_check"><span><b>문서 점검</b><small>md 문서의 깨진 틀(닫지 않은 코드 블록, 칸 수가 다른 표, 목록이 되지 않는 번호 등)과 보고서의 틀(제목 수준, 캡션 번호 등)을 상태줄의 '점검 N곳'으로 알립니다. 파일은 고치기를 누를 때만 바꿉니다</small></span></label>
+    <label class="opt"><input type="checkbox" data-key="doc_check"><span><b>문서 점검</b><small>Lectern 문서의 깨진 틀(닫지 않은 코드 블록, 칸 수가 다른 표, 목록이 되지 않는 번호 등)과 보고서의 틀(제목 수준, 캡션 번호 등)을 상태줄의 '점검 N곳'으로 알립니다. 파일은 고치기를 누를 때만 바꿉니다</small></span></label>
     <label class="opt"><input type="checkbox" data-key="doc_check_style"><span><b>문서 점검에 글버릇도</b><small>긴 문단·문장·표의 칸, 줄 끝 공백 두 칸, 탭 들여쓰기, 제목 끝의 마침표도 점검합니다</small></span></label>
     <label class="opt"><input type="checkbox" data-key="external_images"><span><b>인터넷 그림 표시</b><small>문서 속 https 그림을 불러옵니다. 끄면 링크로만 보이고 인터넷에 요청하지 않습니다. 바꾸면 화면을 다시 불러옵니다</small></span></label>
     </section>
@@ -750,7 +754,7 @@
       <li><button type="button" class="ai-go" data-go="lec-layouts-title">지면 틀</button><small>설정 '인쇄·내보내기' — PDF·html 의 출력 양식 (안내 layouts.md)</small></li>
       <li><button type="button" class="ai-go" data-go="lec-dstyle-title">내 도해 스타일 · 내 색 조합</button><small>그림·차트 우클릭 '이 모양으로 내 도해 스타일 만들기…' (안내 diagram-styles.md)</small></li>
       <li><button type="button" class="ai-go" id="lec-aimake-wstyle">새 글쓰기 스타일</button><small>글쓰기 스타일 '스타일 고르기…' 창의 '새 스타일 만들기' (안내 new-style.md)</small></li>
-      <li><span class="ai-makes-name">md 문서 스타일 · 슬라이드 템플릿</span><small>md 문서 스타일 창 · 템플릿 갤러리의 요청 단추 (안내 writing.md · slides.md)</small></li>
+      <li><span class="ai-makes-name">Lectern 문서 스타일 · 슬라이드 템플릿</span><small>Lectern 문서 스타일 창 · 템플릿 갤러리의 요청 단추 (안내 writing.md · slides.md)</small></li>
     </ul>
     <!-- Lectern 이 읽는 AI 기록 (D218): 가르치는 것이 아니라 Lectern 이 AI 도구의 기록을 읽는 설정 -->
     <h4 class="set-sub">Lectern 이 읽는 AI 기록</h4>
@@ -876,7 +880,7 @@
 <!-- md 문서 스타일 (mdstyle.js, D103) -->
 <div id="lec-mdstyle" class="overlay" hidden>
   <div class="palette-box insert-box mdstyle-box" role="dialog" aria-labelledby="lec-mdstyle-title">
-    <div class="gallery-head"><span id="lec-mdstyle-title">md 문서 스타일</span><span class="gallery-keys">md 파일의 머리글이 바뀝니다</span><span class="tb-spacer"></span><input id="lec-mdstyle-find" type="text" spellcheck="false" autocomplete="off" placeholder="스타일 찾기" aria-label="스타일 찾기"></div>
+    <div class="gallery-head"><span id="lec-mdstyle-title">Lectern 문서 스타일</span><span class="gallery-keys">md 파일의 머리글이 바뀝니다</span><span class="tb-spacer"></span><input id="lec-mdstyle-find" type="text" spellcheck="false" autocomplete="off" placeholder="스타일 찾기" aria-label="스타일 찾기"></div>
     <div id="lec-mdstyle-form">
       <div class="mdstyle-kinds"><span>문서 방식</span><button id="lec-mdstyle-prose" type="button">서술식</button><button id="lec-mdstyle-outline" type="button">개조식</button></div>
       <div class="mdstyle-body">
@@ -931,11 +935,13 @@
       <div class="lec-tutor-row"><label for="lec-tutor-parent">만들 자리</label><input id="lec-tutor-parent" type="text" spellcheck="false" autocomplete="off"><button id="lec-tutor-choose" type="button">다른 곳…</button></div>
       <div class="lec-tutor-row"><label for="lec-tutor-name">이름</label><input id="lec-tutor-name" type="text" spellcheck="false" autocomplete="off"><button id="lec-tutor-create" type="button" class="primary">만들기</button></div>
     </div>
+    <div id="lec-tutor-path"></div>
     <ul id="lec-tutor-list"></ul>
     <div class="gallery-foot"><span class="tb-spacer"></span><button id="lec-tutor-close" type="button">닫기</button></div>
   </div>
 </div>
 <div id="lec-tutor-card" role="region" aria-label="따라 해 보기" hidden></div>
+<div id="lec-tip" role="region" aria-label="팁" hidden></div>
 <!-- html 로 전환 (impressexport.js, D129) -->
 <div id="lec-html" class="overlay" hidden>
   <div class="palette-box insert-box" role="dialog" aria-labelledby="lec-html-title">

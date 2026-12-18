@@ -1,8 +1,8 @@
 # Lectern 슬라이드
 
-> 맨 앞 설정에 `marp: true` 가 있는 md 문서를 장마다 배치가 다른 슬라이드로 보고, 그 자리에서 쓰고, 발표하고, pptx 로 낸다.
+> 맨 앞 설정에 `marp: true` 가 있는 Lectern 문서를 장마다 배치가 다른 슬라이드로 보고, 그 자리에서 쓰고, 발표하고, pptx 로 낸다.
 
-Lectern 은 세 가지를 나눠 부른다 — **md 문서**(보통 Markdown), **Lectern 슬라이드**(`marp: true` 가 있는 md — 왼쪽 목록에 주황색 아이콘), **pptx**(PowerPoint 파일).
+Lectern 은 세 가지를 나눠 부른다 — **Lectern 문서**(Lectern 의 Markdown 형식 — [Lectern 문서](1.2-Lectern-문서.md)), **Lectern 슬라이드**(맨 앞 설정에 `marp: true` 가 있는 Lectern 문서 — 왼쪽 목록에 주황색 아이콘), **pptx**(PowerPoint 파일).
 
 | 차례 | 할 일 | 키 | 이 장의 문서 |
 |---|---|---|---|

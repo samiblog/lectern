@@ -204,6 +204,8 @@ def run(headed: bool) -> None:
     # 차트 예제의 CSV(docs/data)는 [차트] 점검 동안만 둔다 — '자료' 목록·거르기 점검은 위의 파일만 센다
     shutil.rmtree(work / 'docs' / 'data')
     port = free_port()
+    (tmp / 'config').mkdir(exist_ok=True)
+    (tmp / 'config' / 'config.json').write_text('{"startup_tips": false}', encoding='utf-8')   # 시작할 때 팁(D245)이 문서 칸을 가리지 않게
     env = os.environ | {'LECTERN_CONFIG_DIR': str(tmp / 'config'), 'LECTERN_HOME': str(tmp / 'home')}   # 빈 개인 폴더 — 이 PC 의 ~/.claude 를 읽지 않게 (새 판의 알림 D221 도 뜨지 않는다)
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--browser', '--port', str(port), str(work)],
                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -2527,7 +2529,7 @@ def run(headed: bool) -> None:
             page.keyboard.press('Control+Comma')
             dialog = page.locator('#lec-settings')
             boxes = page.evaluate("[...document.querySelectorAll('#lec-settings input[data-key]')].map(i => i.dataset.key + '=' + i.checked)")
-            check(dialog.is_visible() and boxes == ['restore_last=true', 'expand_first_level=true', 'show_titles=true', 'math=true', 'md_breaks=true', 'doc_check=true', 'doc_check_style=false', 'external_images=false', 'vi_keys=false', 'terminal_follow_style=true', 'ai_suggest=true', 'activity_claude=true'],   # 분류 차례 — 일반·보기·편집·터미널·AI 도구 (D154·D218)
+            check(dialog.is_visible() and boxes == ['startup_tips=false', 'restore_last=true', 'expand_first_level=true', 'show_titles=true', 'math=true', 'md_breaks=true', 'doc_check=true', 'doc_check_style=false', 'external_images=false', 'vi_keys=false', 'terminal_follow_style=true', 'ai_suggest=true', 'activity_claude=true'],   # 분류 차례 — 일반·보기·편집·터미널·AI 도구 (D154·D218)
                   f'Ctrl+, 로 설정 창, 지금 설정이 표시됨 ({boxes})')
             shot('07-settings')
             page.locator('#lec-settings input[data-key="expand_first_level"]').click()
@@ -4033,7 +4035,7 @@ def run_english(headed: bool) -> None:
     (work / 'data' / 'sample.csv').write_text('item,value\ncopper,1\n', encoding='utf-8')
     cfg = tmp / 'config'
     cfg.mkdir()
-    (cfg / 'config.json').write_text('{"language": "en"}', encoding='utf-8')
+    (cfg / 'config.json').write_text('{"language": "en", "startup_tips": false}', encoding='utf-8')
     port = free_port()
     env = os.environ | {'LECTERN_CONFIG_DIR': str(cfg), 'LECTERN_HOME': str(tmp / 'home')}
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--browser', '--port', str(port), str(work)],
