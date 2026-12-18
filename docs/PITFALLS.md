@@ -193,7 +193,9 @@
 - 스킬 스크립트가 자식을 띄울 때는 `sys.executable -I 스크립트` 로만 한다. 실행기(`lectern-skill.exe`, D99)는 `-c`·`-m` 을 받지 않고, 코드 글자나 `importlib` 로 부른 모듈은 빌드가 찾지 못해 실행기에서만 빠진다 (시험이 잡는다).
 - PowerPoint 가 있는지는 `import win32com` 으로 모른다 — 실행기에는 pywin32 가 늘 있다. `convert.has_com`·`check_pptx.has_powerpoint` 처럼 등록까지 본다.
 - 갤러리의 초점은 찾기 칸에 둔다. 목록에 두고 글자 키로 옮기면 한글은 조합 중이라 잡히지 않는다. 빈 칸일 때의 숫자만 번호로 받는다.
-- `slidegallery.js` 는 `doc.js` 를 쓴다. `lineedit`·`basket` 이 직접 import 하면 순환이 생기니 `emit('pick-template', {title, resolve, start})` 로 부른다.
+- `slidegallery.js` 는 `doc.js` 를 쓴다. `lineedit`·`basket` 이 직접 import 하면 순환이 생기니 `emit('pick-template', {title, resolve, group, mode, slide})` 로 부른다 (mode 'add'·'change' 와 지금 장의 글 — 처음 여는 분류를 정한다, D247).
+- 갤러리의 분류 보기 id 는 `묶음 이름 + '\n' + 분류` 다 — 묶음 이름에는 줄바꿈이 없다. 묶음 전체 보기에는 분류 제목 `li.lec-tpl-cat` 이 템플릿 사이에 끼므로, 번호로 고르는 쪽은 `.lec-tpl` 만 센다 (`li` 를 세면 어긋난다).
+- 슬라이드의 새 지시어(`<!-- 이름: 값 -->`)는 네 곳의 목록에 함께 넣는다 — `slides.js` 의 LOCAL·PER_SLIDE, `slidelint.js` 의 TYPO_NAMES, 스킬 둘의 `lectern_md.py`(같은 파일) DIRECTIVES·PER_SLIDE. 빠지면 그 줄이 발표자 노트로 읽혀 pptx 의 노트에 들어간다 (D247 의 `category`).
 - 템플릿의 안내 글을 고칠 때는 다른 템플릿의 글과 겹쳐도 된다. `applyTemplate` 은 어느 템플릿에든 있는 글을 안내 글로 보고 옮기지 않으니, 사용자가 쓸 법한 낱말 하나만 있는 줄은 넣지 않는다.
 - 양식 pptx 를 바탕으로 쓰는 코드는 `Build.clean_properties` 를 지나야 한다. 파일 속성에 양식의 장 제목과 표지 그림이 남아 다른 문서로 샌다.
 - pptx 판정은 `convert.is_pptx` 로 한다. `zipfile.is_zipfile` 은 안 된다 — PowerPoint 가 저장한 `.ppt` 도 끝에 ZIP 조각이 있어 참이 나온다.

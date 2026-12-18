@@ -696,11 +696,27 @@ function slideItems(target, x, y) {
     { label: t('템플릿 바꾸기…'), tip: t('이 장의 글은 새 칸으로 옮겨 담습니다'), action: run('template') },
     { label: t('이 장을 템플릿으로 저장…'), tip: t('Lectern 전체에서 쓰는 템플릿이 됩니다'), action: run('save-template') },
     { label: t('새 장…'), hint: 'Ctrl+M', tip: t('템플릿을 골라 이 장 뒤에'), action: run('add') },
+    { label: t('앞에 새 장…'), hint: 'Ctrl+Shift+M', tip: t('템플릿을 골라 이 장 앞에 — 맨 앞에도'), action: run('add-before') },
+    { label: t('장 모양…'), tip: t('보통 · 장 구분 · 어두운 장 — 색은 스타일이 정합니다'), action: () => showMenu(x, y, lookItems(wrap, index)) },
     { label: t('장 복제'), hint: 'Ctrl+D', action: run('copy') },
     { label: t('장 앞으로 옮기기'), hint: 'Ctrl+Shift+PageUp', action: run('move', -1) },
     { label: t('장 뒤로 옮기기'), hint: 'Ctrl+Shift+PageDown', action: run('move', 1) },
     { label: t('장 지우기'), action: run('delete') },
     ...slideAiItems(wrap),
+  ];
+}
+
+/** 장 모양 (D247) — 이 장의 _class 줄의 lead(장 구분)·invert(어두운 장). 지금 모양은 화면의 section 에서 (이어진 class 도) */
+function lookItems(wrap, index) {
+  const cls = wrap.querySelector('section.lec-slide')?.classList;
+  const lead = !!cls?.contains('lead');
+  const dark = !!cls?.contains('invert');
+  const set = (look, on) => () => emit('slide-op', { op: 'look', index, look, on });
+  return [
+    { header: t('이 장의 모양') },
+    { label: t('보통'), current: !lead && !dark, action: set('normal', true) },
+    { label: t('장 구분'), tip: t('표지처럼 가운데로 — 다시 고르면 끕니다'), current: lead, action: set('lead', !lead) },
+    { label: t('어두운 장'), tip: t('스타일의 어두운 색으로 — 다시 고르면 끕니다'), current: dark, action: set('invert', !dark) },
   ];
 }
 

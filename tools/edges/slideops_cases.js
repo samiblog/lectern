@@ -156,6 +156,38 @@ eq(applied('## 내 제목\n\n::: a\n```js\n::: b\n```\n:::', ONE).text, '## 내 
 eq(applied('## 내 제목\n\n글\n\n<!-- 발표자 노트 -->', ONE).text, '## 내 제목\n\n글\n\n<!-- 발표자 노트 -->', '노트는 남는다');
 eq(applied('<!-- hidden: true -->\n\n## 내 제목\n\n글', ONE).text, '<!-- hidden: true -->\n\n## 내 제목\n\n글', '숨긴 장은 그대로');
 eq(applied('<!-- _class: lead -->\n\n# 표지 글', ONE).text, '## 표지 글\n\n- 내용', '표지의 지시어는 빠지고 제목 수준은 템플릿을 따른다');
+// 템플릿의 화살표 줄은 칸 이름을 따르므로 템플릿의 것으로 (D247)
+eq(applied('<!-- links: a>b -->\n\n## 내 제목\n\n::: a\n하나\n:::\n\n::: b\n둘\n:::', L('<!-- layout: three -->\n<!-- links: a>b, b>c -->\n\n## 단계\n\n::: a\n첫\n:::\n\n::: b\n둘째\n:::\n\n::: c\n셋째\n:::')).text,
+  '<!-- layout: three -->\n<!-- links: a>b, b>c -->\n\n## 내 제목\n\n::: a\n하나\n:::\n\n::: b\n둘\n:::\n\n::: c\n셋째\n:::', '템플릿을 바꾸면 화살표도 템플릿의 것');
+
+// 앞에 새 장 (D247)
+{
+  const { addTemplateBefore } = m;
+  const deck = L('---\nmarp: true\n---\n\n## 첫 장\n\n글\n\n---\n\n## 둘째 장\n');
+  const r = addTemplateBefore(deck, [5, 8], ONE);
+  eq(r.lines.join('\n'), '---\nmarp: true\n---\n\n## 제목\n\n- 내용\n\n---\n\n## 첫 장\n\n글\n\n---\n\n## 둘째 장\n', '맨 앞 장 앞에 — 맨 앞 설정 뒤');
+  eq(r.lines[r.line - 1], '## 제목', '새 장의 고칠 첫 줄');
+  const r2 = addTemplateBefore(deck, [10, 12], TWO);
+  eq(r2.lines.join('\n'), '---\nmarp: true\n---\n\n## 첫 장\n\n글\n\n---\n\n<!-- layout: two -->\n\n## 결론\n\n::: a card\n왼쪽\n:::\n\n::: b card\n오른쪽\n:::\n\n---\n\n## 둘째 장\n', '가운데 장 앞에 — 앞의 --- 는 그대로');
+  eq(r2.lines[r2.line - 1], '## 결론', '지시어를 건너 제목부터');
+  const heads = L('---\nmarp: true\nheadingDivider: 2\n---\n\n## 가\n\n글\n\n## 나\n\n글\n');
+  eq(addTemplateBefore(heads, [10, 12], ONE).lines.join('\n'), '---\nmarp: true\nheadingDivider: 2\n---\n\n## 가\n\n글\n\n## 제목\n\n- 내용\n\n---\n\n## 나\n\n글\n', '제목으로 갈리는 발표도 --- 로 나눈다');
+}
+
+// 장 모양 (D247): 장 구분 lead · 어두운 장 invert
+{
+  const { setSlideLook, slideClassWords } = m;
+  const deck = L('---\nmarp: true\n---\n\n## 가\n\n글\n\n---\n\n<!-- _class: lead -->\n\n## 나\n');
+  eq(setSlideLook(deck, [5, 8], 'lead').lines.slice(4, 8), ['<!-- _class: lead -->', '', '## 가', ''], '없으면 장 맨 앞에');
+  eq(setSlideLook(deck, [5, 8], 'invert').lines[4], '<!-- _class: invert -->', '어두운 장');
+  eq(setSlideLook(deck, [10, 14], 'invert').lines[10], '<!-- _class: lead invert -->', '있는 줄에 더한다');
+  eq(setSlideLook(deck, [10, 14], 'lead', false).lines.slice(9).join('\n'), '\n## 나\n', '마지막 낱말을 끄면 줄과 뒤 빈 줄을 지운다');
+  eq(setSlideLook(L('## 가\n\n<!-- _class: lead invert custom -->\n\n글'), [1, 5], 'normal').lines.join('\n'), '## 가\n\n<!-- _class: custom -->\n\n글', '보통 — 다른 낱말은 남는다');
+  eq(setSlideLook(L('## 가\n\n<!-- _class: invert -->\n\n글'), [1, 5], 'normal').lines.join('\n'), '## 가\n\n글', '보통 — 줄을 지운다');
+  eq(setSlideLook(L('## 가\n\n```\n<!-- _class: lead -->\n```'), [1, 5], 'invert').lines[0], '<!-- _class: invert -->', '코드 속 줄은 장의 것이 아니다');
+  eq(slideClassWords(deck, [10, 14]), ['lead'], '장의 낱말');
+  eq(slideClassWords(deck, [5, 8]), null, '줄이 없으면 null');
+}
 eq(setFrontKey(L('---\nmarp: true\n---\n\n# 글'), 'pptxStyle', '회사').join('\n'), '---\nmarp: true\npptxStyle: 회사\n---\n\n# 글', '맨 앞 설정에 넣는다');
 eq(setFrontKey(L('---\nmarp: true\npptxStyle: 옛것\n---'), 'pptxStyle', '새것').join('\n'), '---\nmarp: true\npptxStyle: 새것\n---', '있으면 바꾼다');
 eq(setFrontKey(L('# 글'), 'pptxStyle', '회사').join('\n'), '# 글', '맨 앞 설정이 없으면 그대로');

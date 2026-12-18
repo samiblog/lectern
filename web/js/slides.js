@@ -27,11 +27,11 @@ const SIZES = { '16:9': [1280, 720], '4:3': [960, 720] };
 const GLOBAL = new Set(['theme', 'style', 'headingDivider', 'size', 'math', 'title', 'description', 'author', 'image', 'keywords', 'reading',
   'url', 'marp', 'lang', 'transition', 'duration']);   // duration: 발표 시간(분) — 발표자 화면의 남은 시간 (D243)
 const LOCAL = ['paginate', 'header', 'footer', 'class', 'backgroundColor', 'backgroundImage', 'backgroundPosition',
-  'backgroundRepeat', 'backgroundSize', 'color', 'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress'];
+  'backgroundRepeat', 'backgroundSize', 'color', 'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'category', 'impress'];
 const LOCAL_SET = new Set(LOCAL);
 // 칸 배치는 그 장에만 — 장마다 다른 것이 보통이라 Marp 처럼 뒤로 물려주지 않는다. impress 는 html 로 전환(D129)의 그 장 자리
 // (맨 앞 설정의 impress 는 배치 방식이라 장에 물려주지 않는다)
-const PER_SLIDE = ['layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress'];
+const PER_SLIDE = ['layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'category', 'impress'];
 const SAFE_CSS = /^[#\w\s(),.%+-]{1,120}$/;   // 색·크기·그라데이션 — 따옴표·세미콜론·url() 은 받지 않는다
 const FIGS = 'pre.mermaid > svg, .lec-chart svg:not(svg svg), img';
 /** 칸의 차트를 줄이는 마지막 높이(슬라이드 px) — 그보다 낮으면 읽을 수 없다 (D188) */

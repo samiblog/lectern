@@ -214,6 +214,7 @@ export const SHORTCUTS = [
   [t('Lectern 슬라이드 (marp: true)'), [
     ['Ctrl+Shift+> / Ctrl+Shift+<', t('이 구성 요소의 글자 크기 키우기·줄이기 (슬라이드)')],
     ['Ctrl+M', t('템플릿을 골라 이 장 뒤에 새 장 (Lectern 슬라이드)')],
+    ['Ctrl+Shift+M', t('템플릿을 골라 이 장 앞에 새 장 (Lectern 슬라이드)')],
     ['Ctrl+D', t('이 장 복제 (슬라이드)')],
     ['Ctrl+Shift+PageUp / Ctrl+Shift+PageDown', t('이 장을 앞·뒤로 옮기기 (슬라이드)')],
     ['Ctrl+Shift+G', t('장 모아 보기 — 장들을 작은 그림으로, 끌어서 차례 바꾸기 (슬라이드)')],

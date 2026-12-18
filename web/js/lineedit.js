@@ -33,7 +33,8 @@ import {
   blocksOf, blockAt, itemOf, fencesOf, fenceAt, tableIn, renumberAt, relist, listNear, siblingsOf, isBlank,
 } from './lineops.js';
 import {
-  TEXT_WORDS, TEXT_WORDS_EN, setTextSize, setCellSize, duplicateSlide, moveSlide, deleteSlide, arrangeSlides, setSlidesHidden, setLayout, templateLines, addTemplate, applyTemplate, setFrontKey,
+  TEXT_WORDS, TEXT_WORDS_EN, setTextSize, setCellSize, duplicateSlide, moveSlide, deleteSlide, arrangeSlides, setSlidesHidden, setLayout, templateLines, addTemplate, addTemplateBefore, applyTemplate, setFrontKey,
+  setSlideLook, slideClassWords,
   cellAt, setCellLook, swapCell, clearCell, splitCell, noteOf, setNote as setSlideNote, setImageWidth, imageWidth,
 } from './slideops.js';
 import { applyScheme, numberScheme, markLength, bareHeading, sameHeads } from './headstyle.js';
@@ -1649,8 +1650,22 @@ async function restyle({ scheme, then = '' }) {
   if (then) emit('term-paste', then);
 }
 
-/** 템플릿을 고르는 창을 띄운다 (slidegallery.js). 고른 템플릿, 아니면 null */
-const pickTemplate = (title, group) => new Promise((resolve) => { emit('pick-template', { title, resolve, group, start: 2 }); });
+/**
+ * 장 모양을 '보통' 으로 할 수 있는지 (D247) — 이 장의 모양이 앞 장이나 맨 앞 설정에서 이어진 class 면 이 장의 줄을 고쳐서는 바뀌지 않는다
+ * (Marp 의 _class 를 빈 값으로 쓰는 길은 다른 앱이 다르게 읽는다). 그때는 알리고 하지 않는다
+ */
+function lookAllowed(view, src, spans, i, look) {
+  if (look !== 'normal') return true;
+  const section = view.querySelectorAll(':scope > .lec-slide-wrap')[i]?.querySelector('section.lec-slide');
+  const shown = ['lead', 'invert'].filter((w) => section?.classList.contains(w));
+  const own = slideClassWords(src, spans[i]) || [];
+  if (!shown.length || shown.some((w) => own.includes(w)) || own.length) return true;
+  toast(t('이 장의 모양은 앞에서 이어진 class 설정입니다 — 원문의 class 줄을 고치세요'));
+  return false;
+}
+
+/** 템플릿을 고르는 창을 띄운다 (slidegallery.js). 고른 템플릿, 아니면 null. mode: add(새 장 — 지난번 분류에서)·change(이 장의 분류에서), slide: 지금 장의 글 (D247) */
+const pickTemplate = (title, group, mode, slide) => new Promise((resolve) => { emit('pick-template', { title, resolve, group, mode, slide }); });
 
 /** 문서가 쓰는 템플릿 묶음 (맨 앞 설정의 templates) — 그 묶음을 먼저 연다 */
 function groupOf(src) {
@@ -1678,10 +1693,10 @@ async function placeholders() {
 
 /** 이 장을 템플릿으로 저장 (D101): 장의 글 그대로 Lectern 전체의 템플릿 폴더에 새 파일 하나를 만든다 */
 async function saveTemplate(src, [a, b]) {
-  const name = await new Promise((resolve) => { emit('ask-template-name', { resolve }); });
-  if (!name) return;
+  const answer = await new Promise((resolve) => { emit('ask-template-name', { resolve, category: true }); });
+  if (!answer?.name) return;
   try {
-    const { template } = await postJSON('/api/slide-templates', { name, text: src.slice(a - 1, b).join('\n') });
+    const { template } = await postJSON('/api/slide-templates', { name: answer.name, category: answer.category, text: src.slice(a - 1, b).join('\n') });
     toast(t('{group} 묶음의 {n}번 {name} 으로 저장했습니다', { group: template.group, n: template.number, name: template.name }));
   } catch (e) {
     toast(e.message);
@@ -1693,7 +1708,7 @@ async function saveTemplate(src, [a, b]) {
  * 장 모아 보기(sorter.js, D243)의 여러 장: arrange {order(새 차례 — 빠지면 지우고 두 번이면 복제), focus(order 의 몇째로 화면을 옮길지)},
  * hide {indices, on}. 한 번에 저장하니 Ctrl+Z 한 번에 되돌린다
  */
-async function slideOp({ op, dir = 0, index = null, layout = '', style = '', order = [], focus = 0, indices = [], on: hideOn = true }) {
+async function slideOp({ op, dir = 0, index = null, layout = '', style = '', order = [], focus = 0, indices = [], on: hideOn = true, look = '' }) {
   const pane = S.pane;
   if (!litOpen() || !await settled(pane) || S.pane !== pane) return;
   const { view } = pane;
@@ -1725,13 +1740,17 @@ async function slideOp({ op, dir = 0, index = null, layout = '', style = '', ord
     if (gone > 0) toast(t('장을 지웠습니다 — Ctrl+Z 로 되돌립니다'));
     return;
   }
-  const chosen = op === 'add' ? await pickTemplate(t('새 장 — 템플릿을 고르세요'), groupOf(src)) : op === 'template' ? await pickTemplate(t('이 장의 템플릿을 고르세요'), groupOf(src)) : null;
-  if ((op === 'add' || op === 'template') && !chosen) return;
+  if (op === 'look' && !lookAllowed(view, src, spans, i, look)) return;
+  const asks = { add: t('새 장 — 템플릿을 고르세요'), 'add-before': t('앞에 새 장 — 템플릿을 고르세요'), template: t('이 장의 템플릿을 고르세요') }[op];
+  const chosen = asks ? await pickTemplate(asks, groupOf(src), op === 'template' ? 'change' : 'add', src.slice(spans[i][0] - 1, spans[i][1]).join('\n')) : null;
+  if (asks && !chosen) return;
   if (S.pane !== pane) return;
   const body = chosen && templateLines(chosen.text, t('제목'));
   const samples = op === 'template' ? await placeholders() : null;
   const r = {
     add: () => addTemplate(src, spans[i], body),
+    'add-before': () => addTemplateBefore(src, spans[i], body),
+    look: () => setSlideLook(src, spans[i], look, hideOn),
     template: () => applyTemplate(src, spans[i], body, samples),
     copy: () => duplicateSlide(src, spans[i]),
     move: () => moveSlide(src, spans, i, dir),
@@ -1746,7 +1765,7 @@ async function slideOp({ op, dir = 0, index = null, layout = '', style = '', ord
   const shift = await commit(pane, pathIn(view), src, r.lines);
   if (shift == null || S.pane !== pane) return;
   followLine(r.line + shift);
-  if (op === 'add' || op === 'template') begin(r.line + shift, { select: true });   // 새 장의 제목을 바로 쓰게 — 안내 글은 치면 바뀐다
+  if (asks) begin(r.line + shift, { select: true });   // 새 장의 제목을 바로 쓰게 — 안내 글은 치면 바뀐다
   else if (op === 'delete' || op === 'layout') toast(op === 'delete' ? t('장을 지웠습니다 — Ctrl+Z 로 되돌립니다') : t('배치를 넣었습니다 — F2 로 글을 채웁니다'));   // 복제·옮기기는 화면이 따라가 보인다 (D156)
 }
 

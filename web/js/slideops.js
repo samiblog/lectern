@@ -199,7 +199,7 @@ export function setLayout(lines, span, name, words) {
 
 const CELL_END = /^:::\s*$/;
 const COMMENT_OPEN = /^\s*<!--/;
-const SLIDE_SHAPE = /^<!--\s*_?(?:layout|grid|cols|rows|class|paginate):.*-->\s*$/;
+const SLIDE_SHAPE = /^<!--\s*_?(?:layout|grid|cols|rows|class|paginate|links):.*-->\s*$/;   // links: 칸 사이 화살표는 칸 이름을 따르니 템플릿의 것으로 (D247)
 
 /** 템플릿 글을 줄로. {{제목}} 을 title 로 바꾸고 앞뒤 빈 줄을 뗀다 */
 export function templateLines(text, title) {
@@ -218,6 +218,50 @@ export function addTemplate(lines, span, template) {
   const next = lines.slice();
   next.splice(end, 0, '', '---', '', ...template);
   return { lines: next, line: end + 4 + firstText(template) };
+}
+
+/** 장 [a, b] 앞에 템플릿으로 새 장을 넣는다 — 맨 앞 장 앞에도 (D247). 장 앞의 --- 와 빈 줄은 그대로 두고 그 뒤에. {lines, line(고칠 첫 줄)} */
+export function addTemplateBefore(lines, span, template) {
+  const [a, b] = span;
+  let top = a;
+  while (top <= b && (blank(lines[top - 1]) || RULE_LINE.test(lines[top - 1]))) top += 1;
+  const next = lines.slice();
+  next.splice(top - 1, 0, ...template, '', '---', '');
+  return { lines: next, line: top + firstText(template) };
+}
+
+const CLASS_LINE = /^\s*<!--\s*_class\s*:\s*(.*?)\s*-->\s*$/;
+export const SLIDE_LOOKS = ['lead', 'invert'];
+
+/**
+ * 장 모양 (D247): 장 구분(lead)·어두운 장(invert)을 켜고 끄거나(on), 보통(look 'normal' — 둘 다 끔). 그 장의 `<!-- _class: … -->` 한 줄만 고친다 —
+ * 다른 낱말은 그대로, 남는 낱말이 없으면 그 줄을 지우고, 없으면 장 맨 앞에 넣는다. 색은 적지 않는다 (스타일이 정한다). {lines, line(장 맨 앞)}
+ */
+export function setSlideLook(lines, span, look, on = true) {
+  const [a, b] = trimmed(lines, span);
+  const fenced = fencedLines(lines);
+  let at = -1;
+  for (let n = a; n <= b; n++) if (!fenced[n - 1] && CLASS_LINE.test(lines[n - 1])) at = n;   // 둘이면 마지막 것이 듣는다
+  const words = at > 0 ? CLASS_LINE.exec(lines[at - 1])[1].replace(/^['"]|['"]$/g, '').split(/\s+/).filter(Boolean) : [];
+  const kept = words.filter((w) => look === 'normal' ? !SLIDE_LOOKS.includes(w) : w !== look);
+  const want = look !== 'normal' && on ? [...kept, look] : kept;
+  const order = [...want.filter((w) => w === 'lead'), ...want.filter((w) => w === 'invert'), ...want.filter((w) => !SLIDE_LOOKS.includes(w))];
+  const next = lines.slice();
+  const top = slideTop(lines, a, b);
+  if (at > 0) {
+    if (order.length) next[at - 1] = `<!-- _class: ${order.join(' ')} -->`;
+    else next.splice(at - 1, blank(lines[at]) && (at === top || blank(lines[at - 2])) ? 2 : 1);
+  } else if (order.length) next.splice(top - 1, 0, `<!-- _class: ${order.join(' ')} -->`, ...(blank(lines[top - 1]) ? [] : ['']));
+  return { lines: next, line: top };
+}
+
+/** 장 [a, b] 의 `<!-- _class -->` 낱말 — 장 모양 메뉴의 표시 (이어진 class 는 화면의 section 에서 본다) */
+export function slideClassWords(lines, span) {
+  const [a, b] = trimmed(lines, span);
+  const fenced = fencedLines(lines);
+  let words = null;
+  for (let n = a; n <= b; n++) if (!fenced[n - 1] && CLASS_LINE.test(lines[n - 1])) words = CLASS_LINE.exec(lines[n - 1])[1].replace(/^['"]|['"]$/g, '').split(/\s+/).filter(Boolean);
+  return words;
 }
 
 /** 장의 줄을 나눈다: 제목, 칸들, 칸 밖의 글, 남길 지시어·노트. 코드 블록 안은 글이다 */

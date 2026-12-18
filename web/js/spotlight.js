@@ -1209,13 +1209,17 @@ export function spotKey(e) {
     }
     if (e.shiftKey && k === 'ArrowRight') return sendHere(true);
     if (e.shiftKey && termDigit(e) != null) return e.repeat || sendHere(true, termDigit(e));   // Ctrl+Shift+숫자 (D137)
-    if (view().classList.contains('lec-deck')) {   // 슬라이드 (D96): 구성 요소의 글자 크기, 장 더하기·복제
+    if (view().classList.contains('lec-deck')) {   // 슬라이드 (D96): 구성 요소의 글자 크기, 장 더하기(뒤·앞 — D247)·복제
       if (e.shiftKey && (e.code === 'Period' || e.code === 'Comma')) {
         emit('slide-text-size', { dir: e.code === 'Period' ? 1 : -1 });
         return true;
       }
       if (!e.shiftKey && (e.code === 'KeyM' || e.code === 'KeyD')) {
         emit('slide-op', { op: e.code === 'KeyM' ? 'add' : 'copy' });
+        return true;
+      }
+      if (e.shiftKey && e.code === 'KeyM') {   // 이 장 앞에 새 장 (D247)
+        emit('slide-op', { op: 'add-before' });
         return true;
       }
     }

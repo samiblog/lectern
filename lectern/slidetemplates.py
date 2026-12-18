@@ -3,6 +3,7 @@
 Lectern 슬라이드 파일 하나가 묶음이고 그 안의 장 하나가 템플릿이다. 평소처럼 한 줄 편집·구조 보기·점검으로 고치고, 장 차례가 번호다.
 기본 묶음은 web/templates/<언어>/ 에, 사용자의 묶음은 설정 폴더의 templates 에 있다. 프로젝트가 아니라 Lectern 전체가 함께 쓴다.
 장의 이름은 <!-- template: 이름 --> 이고 없으면 제목이다. 같은 이름의 pptx 스타일이 묶음의 짝이다 (D102).
+장의 분류는 <!-- category: 분류 --> 한 줄이다 (D247 — 그 장에만, 없으면 분류 없음). 갤러리가 묶음 아래에 분류를 펼친다. 두 줄 모두 장을 넣을 때 빠진다.
 앱이 쓰는 것은 사용자가 '이 장을 템플릿으로 저장'을 고를 때 '내 템플릿' 묶음에 장 하나를 더하는 것뿐이다. 다른 묶음은 읽기만 한다.
 """
 from __future__ import annotations
@@ -22,6 +23,8 @@ MAX_NAME = 60
 _RULE = re.compile(r'^ {0,3}---+\s*$')
 _FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
 _NAME = re.compile(r'^\s*<!--\s*template:\s*(.+?)\s*-->\s*$')
+_CATEGORY = re.compile(r'^\s*<!--\s*category:\s*(.+?)\s*-->\s*$')
+MAX_CATEGORY = 30
 _HEAD = re.compile(r'^#{1,6}\s+(.+?)\s*$')
 
 
@@ -58,14 +61,15 @@ def split_slides(text: str) -> list[str]:
 
 
 def parse_group(text: str) -> list[dict[str, Any]]:
-    """묶음 글의 템플릿들: {number, name, text}. 이름 줄은 글에서 뺀다."""
+    """묶음 글의 템플릿들: {number, name, category, text}. 이름 줄·분류 줄은 글에서 뺀다 (분류가 없으면 빈 글)."""
     out = []
     for i, slide in enumerate(split_slides(text), 1):
         lines = slide.split('\n')
         named = next((m[1] for s in lines if (m := _NAME.match(s))), '')
+        category = next((m[1] for s in lines if (m := _CATEGORY.match(s))), '')[:MAX_CATEGORY]
         head = next((m[1] for s in lines if (m := _HEAD.match(s))), '')
-        body = '\n'.join(s for s in lines if not _NAME.match(s)).strip('\n')
-        out.append({'number': i, 'name': named or head or t('{n}번 장', n=i), 'text': body + '\n'})
+        body = '\n'.join(s for s in lines if not _NAME.match(s) and not _CATEGORY.match(s)).strip('\n')
+        out.append({'number': i, 'name': named or head or t('{n}번 장', n=i), 'category': category, 'text': body + '\n'})
     return out
 
 
@@ -91,11 +95,14 @@ def list_groups() -> list[dict[str, Any]]:
     return _read(builtin_dir(), False) + _read(templates_dir(), True)
 
 
-def save_template(name: Any, text: Any) -> dict[str, Any]:
-    """'내 템플릿' 묶음에 장 하나를 더한다. 없으면 만든다. 같은 이름의 장이 있으면 더하지 않는다."""
-    if not isinstance(name, str) or not isinstance(text, str):
+def save_template(name: Any, text: Any, category: Any = '') -> dict[str, Any]:
+    """'내 템플릿' 묶음에 장 하나를 더한다. 없으면 만든다. 같은 이름의 장이 있으면 더하지 않는다. 분류는 고를 때만 (D247)."""
+    if not isinstance(name, str) or not isinstance(text, str) or not isinstance(category, str):
         raise EditError(400, t('템플릿 이름과 글이 올바르지 않습니다'))
     clean = ' '.join(name.split())
+    kind = ' '.join(category.split())
+    if len(kind) > MAX_CATEGORY or '-->' in kind or '<!--' in kind:
+        raise EditError(400, t('분류는 {n}자까지입니다 — --> 를 쓸 수 없습니다', n=MAX_CATEGORY))
     body = text.replace('\r\n', '\n').strip('\n')
     if not clean or len(clean) > MAX_NAME or '-->' in clean or any(c in BAD_NAME_CHARS for c in clean) or clean.lower() in RESERVED_NAMES:
         raise EditError(400, t('템플릿 이름은 {n}자까지입니다 — : * ? " < > | / \\ 를 쓸 수 없습니다', n=MAX_NAME))
@@ -110,10 +117,11 @@ def save_template(name: Any, text: Any) -> dict[str, Any]:
         if any(x['name'].lower() == clean.lower() for x in parse_group(old)):
             raise EditError(409, t('같은 이름의 템플릿이 있습니다 — 다른 이름으로 저장하세요'))
         path.parent.mkdir(parents=True, exist_ok=True)
-        slide = f'<!-- template: {clean} -->\n\n{body}\n'
+        head = f'<!-- template: {clean} -->\n' + (f'<!-- category: {kind} -->\n' if kind else '')
+        slide = f'{head}\n{body}\n'
         with open(path, 'a', encoding='utf-8', newline='\n') as f:
             f.write(f'\n---\n\n{slide}' if old.strip() else f'---\nmarp: true\ntitle: {group}\npaginate: true\n---\n\n{slide}')
     except (OSError, UnicodeDecodeError) as exc:
         raise EditError(500, t('템플릿을 저장하지 못했습니다: {why}', why=getattr(exc, 'strerror', None) or exc)) from None
     saved = parse_group(path.read_text(encoding='utf-8'))
-    return {'group': group, 'number': len(saved), 'name': clean}
+    return {'group': group, 'number': len(saved), 'name': clean, 'category': kind}

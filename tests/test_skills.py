@@ -233,6 +233,27 @@ def test_baseline_stays_a_native_chart(tmp_path):
     assert 'B4533C' in chart and '<c:dLbls>' in chart, '조건 색과 값 라벨'
 
 
+def test_rule_right_after_a_cell_marker_splits_the_slide(monkeypatch):
+    """칸 표시(:::) 바로 뒤의 --- 는 화면처럼 장 나눔, 글 줄 바로 뒤는 제목 밑줄이라 나누지 않는다 (D247 에서 찾음)"""
+    monkeypatch.syspath_prepend(str(BACK))
+    lm = importlib.import_module('lectern_md')
+    parts = lm.split_slides('## 가\n\n::: a\n글\n:::\n---\n\n## 나\n\n글 줄\n---\n\n## 다\n')
+    assert len(parts) == 2 and parts[0].endswith(':::') and '글 줄\n---' in parts[1], parts
+
+
+def test_task_items_carry_only_the_check_box(tmp_path):
+    """할 일은 체크 칸(☐·☑)이 글머리 — 글머리 • 를 겹쳐 달지 않는다 (앱 화면·Word 와 같게, D247 에서 찾음)"""
+    md = tmp_path / 't.md'
+    md.write_text('---\nmarp: true\n---\n\n## 할 일\n\n- [ ] 자료 모으기\n- [x] 표 그리기\n- 그냥 글머리\n', encoding='utf-8')
+    run(BACK / 'build_pptx.py', md, '--style', 'deck')
+    with zipfile.ZipFile(tmp_path / 't.pptx') as z:
+        xml = z.read('ppt/slides/slide1.xml').decode('utf-8')
+    paras = {re.sub(r'<[^>]+>', '', p): p for p in re.findall(r'<a:p>.*?</a:p>', xml)}
+    assert '<a:buNone/>' in paras['☐ 자료 모으기'] and 'buChar' not in paras['☐ 자료 모으기']
+    assert '<a:buNone/>' in paras['☑ 표 그리기']
+    assert 'buChar' in paras['그냥 글머리']
+
+
 def test_document_css_reaches_cells_and_tables(tmp_path):
     md = tmp_path / 'k.md'
     md.write_text('''---

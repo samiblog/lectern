@@ -474,7 +474,7 @@ class Writer:
                     out.append(f'<a:r>{self.rpr(r, size, color, bold)}<a:t>{esc(t)}</a:t></a:r>')
         return ''.join(out)
 
-    def para(self, runs, size, color, align='l', bullet=None, lvl=0, before=0, bold=False, ordered=False):
+    def para(self, runs, size, color, align='l', bullet=None, lvl=0, before=0, bold=False, ordered=False, task=False):
         mar = 0
         if bullet:
             mar = round((28 + lvl * 26) * self.kx)
@@ -484,7 +484,9 @@ class Writer:
         else:
             attrs += ' marL="0" indent="0"'
         spacing = f'<a:lnSpc><a:spcPct val="108000"/></a:lnSpc><a:spcBef><a:spcPts val="{round(before * 100)}"/></a:spcBef>'
-        if bullet and ordered:
+        if bullet and task and not ordered:   # 할 일: 체크 칸(☐·☑)이 글머리다 — 앱 화면·Word 와 같게 (D247 에서 찾음)
+            mark = '<a:buNone/>'
+        elif bullet and ordered:
             mark = '<a:buFont typeface="+mj-lt"/><a:buAutoNum type="arabicPeriod"/>'
         elif bullet:
             mark = f'<a:buFont typeface="Arial"/><a:buChar char="{"•" if lvl == 0 else "◦"}"/>'
@@ -511,7 +513,7 @@ class Writer:
                 out.append(self.para(b['runs'], size, color, align, before=before))
             elif b['kind'] == 'list':
                 for i, it in enumerate(b['items']):
-                    out.append(self.para(it['runs'], size, color, 'l' if align == 'ctr' else align, bullet=True, lvl=it['lvl'], before=before if i == 0 else 3, ordered=it['ordered']))
+                    out.append(self.para(it['runs'], size, color, 'l' if align == 'ctr' else align, bullet=True, lvl=it['lvl'], before=before if i == 0 else 3, ordered=it['ordered'], task=it.get('task', False)))
         return ''.join(out)
 
     def blocks_height(self, blocks, width, size):

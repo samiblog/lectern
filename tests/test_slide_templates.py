@@ -35,13 +35,71 @@ def make_style(config, name='회사'):
     return out
 
 
+CATEGORIES = {
+    'ko': ['표지·구분', '요약·메시지', '글', '비교·판단', '숫자·지표', '차트', '표', '흐름·과정', '일정·계획', '구조·분석 틀', '그림·사진', '마무리·부록'],
+    'en': ['Title and sections', 'Summary and message', 'Text', 'Compare and decide', 'Numbers', 'Charts', 'Tables',
+           'Flow and process', 'Schedule and plan', 'Structure and frameworks', 'Pictures', 'Closing and appendix'],
+}
+# 0.128 까지의 14개 — 이름 그대로 분류에 나눠 넣었다 ('최근 쓴 것' 이 이름으로 찾는다 — D247)
+OLD_NAMES = {
+    'ko': ['표지', '장 구분', '제목과 본문', '글과 강조글', '글과 차트', '차트와 강조글', '두 칸 비교', '세 칸', '네 칸',
+           '숫자 넷', '표와 설명', '제목만', '큰 차트와 요점', '차트 한 장'],
+    'en': ['Title', 'Section', 'Title and text', 'Text and box', 'Text and chart', 'Chart and boxes', 'Two columns', 'Three columns',
+           'Four boxes', 'Four numbers', 'Table and note', 'Title only', 'Big chart and points', 'One chart'],
+}
+
+
 @pytest.mark.parametrize('lang, name', [('ko', '기본'), ('en', 'Basic')])
-def test_builtin_group_has_fourteen_named_templates(lang, name):
-    """12개에 차트를 큰 칸에 두는 둘(D240)을 끝에 — 앞의 번호는 그대로"""
+def test_builtin_group_has_sixty_templates_in_twelve_categories(lang, name):
+    """D247: 분류 12가지 · 60개, 분류는 모여 있고 7개 이하, 이름은 겹치지 않는다"""
     items = slidetemplates.parse_group((ROOT / 'web' / 'templates' / lang / f'{name}.md').read_text(encoding='utf-8'))
-    assert [x['number'] for x in items] == list(range(1, 15))
+    assert [x['number'] for x in items] == list(range(1, 61))
     for x in items:
-        assert x['name'] and x['text'].endswith('\n') and '<!-- template:' not in x['text'], x['name']
+        assert x['name'] and x['text'].endswith('\n'), x['name']
+        assert '<!-- template:' not in x['text'] and '<!-- category:' not in x['text'], x['name']
+        assert x['category'], f'분류 없는 템플릿: {x["name"]}'
+    order = [c for i, c in enumerate(x['category'] for x in items) if i == 0 or items[i - 1]['category'] != c]
+    assert order == CATEGORIES[lang], '분류는 정한 차례로 한 번씩 모여 있다'
+    counts = {c: sum(x['category'] == c for x in items) for c in order}
+    assert all(1 <= n <= 7 for n in counts.values()), counts
+    assert len({x['name'] for x in items}) == 60, '이름이 겹치면 최근 쓴 것이 헷갈린다'
+    for old in OLD_NAMES.get(lang, []):
+        assert old in {x['name'] for x in items}, old
+
+
+@pytest.mark.parametrize('lang, name', [('ko', '기본'), ('en', 'Basic')])
+def test_builtin_templates_carry_no_colors(lang, name):
+    """색·바탕색·글꼴은 스타일이 정한다 (D217·D247)"""
+    text = (ROOT / 'web' / 'templates' / lang / f'{name}.md').read_text(encoding='utf-8')
+    for bad in ('_backgroundColor', '_color:', 'backgroundColor', '<style', 'font-family', '#', 'rgb('):
+        if bad == '#':
+            assert not re.search(r'#[0-9a-fA-F]{3,6}\b(?![^`]*`)', re.sub(r'^#+ .*$', '', text, flags=re.M)), '색 값'
+        else:
+            assert bad not in text, bad
+
+
+def test_category_line_belongs_to_its_slide_only():
+    """D247: 분류 줄은 그 장에만 — 다음 장에 이어지지 않는다. 이름 줄처럼 넣는 글에서 빠진다"""
+    items = slidetemplates.parse_group('<!-- template: 가 -->\n<!-- category: 표 -->\n\n## 가\n\n---\n\n<!-- template: 나 -->\n\n## 나\n\n---\n\n'
+                                       '<!--category:  비교 · 판단  -->\n<!-- template: 다 -->\n## 다\n')
+    assert [(x['name'], x['category']) for x in items] == [('가', '표'), ('나', ''), ('다', '비교 · 판단')]
+    assert [x['text'] for x in items] == ['## 가\n', '## 나\n', '## 다\n']
+
+
+def test_save_writes_the_category_line(config, monkeypatch):
+    monkeypatch.setattr(i18n, 'language', lambda: 'ko')
+    got = slidetemplates.save_template('분류 있음', '## 제목\n', '회사 표')
+    slidetemplates.save_template('분류 없음', '## 제목\n')
+    assert got['category'] == '회사 표'
+    items = slidetemplates.parse_group((config / 'templates' / '내 템플릿.md').read_text(encoding='utf-8'))
+    assert [(x['name'], x['category']) for x in items] == [('분류 있음', '회사 표'), ('분류 없음', '')], '뒤에 더한 장은 앞 장의 분류를 물려받지 않는다'
+
+
+@pytest.mark.parametrize('category', ['x' * 31, 'a --> b', '<!-- 숨김', 3])
+def test_save_refuses_bad_categories(config, category):
+    with pytest.raises(editing.EditError):
+        slidetemplates.save_template('이름', '## 글\n', category)
+    assert not (config / 'templates').exists() or not list((config / 'templates').iterdir())
 
 
 def test_split_keeps_rules_inside_code():

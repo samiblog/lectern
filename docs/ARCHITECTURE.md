@@ -243,8 +243,8 @@ flowchart LR
 | `POST /api/diagram-styles/folder` | `{}` | 내 도해 스타일 폴더를 탐색기로 연다 (없으면 만든다). `{path}` |
 | `GET /api/styles/made?file=` | | '내 스타일 만들기'(D211)가 만든 스타일의 값 `{file, name, base, dark, values, stamp, copied}` — 그 창이 만든 것(머리 주석 `maker: lectern`)이 아니면 404 |
 | `POST /api/styles/made` | `{name, base, dark, values, file?, stamp?, copy?}` | '내 스타일 만들기'의 저장 (D211) — 서버가 값(`styles.MAKER_VARS` 열하나만, 글꼴 이름·#색·범위 안의 숫자)으로 CSS 를 짓는다. `file` 이 없으면 새 파일 하나(같은 이름이면 409), 있으면 그 창이 만든 그 파일만 `stamp` 가 같을 때 고쳐 쓴다(아니면 409·404). `copy` 는 손으로 쓴 스타일의 규칙을 옮겨 담는다. `{file, id, stamp}` |
-| `GET /api/slide-templates` | | Lectern 슬라이드 템플릿 묶음 (D101) `{groups:[{name, own, templates:[{number, name, text}]}], dir}`. 기본 묶음 다음에 사용자의 것 |
-| `POST /api/slide-templates` | `{name, text}` | '내 템플릿' 묶음에 장 하나를 더한다. `{template:{group, number, name}}`. 같은 이름이면 409 |
+| `GET /api/slide-templates` | | Lectern 슬라이드 템플릿 묶음 (D101) `{groups:[{name, own, templates:[{number, name, category, text}]}], dir}`. 기본 묶음 다음에 사용자의 것. category 는 장의 `<!-- category: … -->` (D247 — 없으면 빈 글) |
+| `POST /api/slide-templates` | `{name, text, category?}` | '내 템플릿' 묶음에 장 하나를 더한다 — 분류를 주면 분류 줄도 (D247). `{template:{group, number, name, category}}`. 같은 이름이면 409 |
 | `POST /api/slide-templates/folder` | `{}` | 템플릿 폴더를 Lectern 탭으로 연다 (없으면 만든다). `/api/state` 와 `opened` |
 | `GET /api/md-styles` | | md 문서의 내 스타일 (D103) `{styles:[{name, kind, marks}], dir}` |
 | `POST /api/md-styles` | `{name, kind, marks}` | 설정 폴더 md-styles 에 새 파일 하나. `{style}`. 같은 이름이면 409 |

@@ -343,6 +343,7 @@ The sample project has ten model decks and how each was built, in `slides/README
 The user picks templates in the gallery, slide by slide. One Lectern slides file is a set and each slide in it is a template. Sets live in `templates` in the Lectern settings folder as `set name.md` (`%APPDATA%\Lectern\templates`). All of Lectern shares them, not one project. When asked, write a set or add a slide to one. Ask before deleting or changing a slide that is there.
 
 - Use `marp: true` and `title` in the front matter. Separate slides with `---`, and start each with `<!-- template: name -->`. Slide order is the number.
+- With many slides, write a category on the next line — `<!-- category: Charts -->`. The gallery's list shows the categories under the set. A category line counts for that slide only. About 7 slides per category are easy to pick from, and slides of one category stay together. Slides without one go to 'No category'.
 - Write cells as usual, like `::: a card`, with placeholder text that says what goes there.
 - The pptx style of the same name (`%APPDATA%\Lectern\pptx-styles\set name.pptx`) is its pair.
 - Use `{{title}}` for the document's name. It becomes the file name when the document is made.

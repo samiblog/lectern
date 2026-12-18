@@ -1243,8 +1243,14 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 #lec-gallery-groups li { padding: 7px 10px; border-radius: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #lec-gallery-groups li:hover { background: var(--ui-hover, var(--ui-active-bg)); }
 #lec-gallery-groups li.sel { background: var(--ui-active-bg); font-weight: 650; }
+#lec-gallery-groups .lec-gal-fold { display: inline-block; width: 1.1em; color: var(--ui-muted); font-size: 13px; line-height: 1; }
+#lec-gallery-groups li.lec-gal-cat { display: flex; gap: 6px; padding: 5px 10px 5px 26px; }
+#lec-gallery-groups li.lec-gal-cat span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+#lec-gallery-groups li.lec-gal-cat i { color: var(--ui-faint); font-style: normal; font-size: 11.5px; font-weight: 400; }
 #lec-gallery-list { list-style: none; margin: 0; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, 244px); justify-content: center; align-content: start; gap: 12px; overflow: auto; outline: none; min-height: 0; }
 .lec-tpl-none { grid-column: 1 / -1; padding: 30px; color: var(--ui-faint); text-align: center; }
+.lec-tpl-cat { grid-column: 1 / -1; padding: 6px 2px 0; color: var(--ui-muted); font-size: 12.5px; font-weight: 650; border-bottom: 1px solid var(--ui-border); }
+.lec-tpl-cat:first-child { padding-top: 0; }
 .lec-tpl { padding: 5px; border: 1px solid var(--ui-border); border-radius: 8px; cursor: pointer; }
 .lec-tpl:hover { border-color: var(--ui-accent); }
 .lec-tpl.sel { outline: 2px solid var(--ui-accent); outline-offset: 0; border-color: var(--ui-accent); }
@@ -1256,7 +1262,8 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 .lec-tpl-view .lec-slide-wrap { margin: 0 !important; }
 .gallery-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--ui-border); font-size: 13px; }
 .gallery-foot label { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-muted); }
-#lec-tplname-input { width: 100%; height: 44px; border: 0; border-bottom: 1px solid var(--ui-border); padding: 0 16px; font-size: 15px; background: transparent; color: inherit; outline: none; }
+#lec-tplname-input, #lec-tplname-category { width: 100%; height: 44px; border: 0; border-bottom: 1px solid var(--ui-border); padding: 0 16px; font-size: 15px; background: transparent; color: inherit; outline: none; }
+#lec-tplname-category { height: 38px; font-size: 14px; }
 #lec-pptx-list { list-style: none; margin: 0; padding: 6px; max-height: 46vh; overflow: auto; outline: none; }
 #lec-pptx-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
 #lec-pptx-list li.sel { background: var(--ui-active-bg); }

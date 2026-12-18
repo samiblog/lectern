@@ -104,7 +104,7 @@
 | snippet.js | 담은 조각 다듬기 (D63, DOM 없음) — 상대경로를 넣을 문서 기준으로(`rebase`), 각주 정의·이름(`noteDefs`), 제목 수준(`shiftHeadings`), 넣을 자리(`placeLine`·`levelAt`·`placeText`), 담은 곳 주석(`buildBody`) |
 | theme.js | 문서 스타일 목록(THEMES)과 전환, 내 스타일(D53 — 3초마다 목록, 바탕 스타일 위에 #lec-user-css). 스타일 선택 목록도 이 표로 만들고, 설정 `theme_groups` 에 따라 용도별·분위기별·밝기별로 묶는다(GROUPINGS) |
 | sideorder.js | 사이드바 목록의 차례 (D97): 폴더 먼저, 그 안은 이름순·시간순·형식순 (설정 side_sort) |
-| slideops.js | 슬라이드의 원문 계산 (D96, DOM 없음): 칸 머리 줄·글자 크기 지시어, 장 더하기·복제·옮기기·지우기 |
+| slideops.js | 슬라이드의 원문 계산 (D96, DOM 없음): 칸 머리 줄·글자 크기 지시어, 장 더하기·앞에 더하기·복제·옮기기·지우기, 장 모양의 `_class` 줄 (D247) |
 | csssafe.js | 문서가 준 CSS 거르기 (D96): 브라우저 해석기로 읽고 정규화한 규칙만 슬라이드 틀 안에 가둔다 — 바깥 요청·앱을 건드리는 선택자·고정 위치를 뺀다 |
 | slidelint.js | 슬라이드 점검의 앞단 (D96): 닫지 않은 주석·코드, 칸·구분 줄로 읽지 못한 줄, 지시어·칸 머리의 오타, 잘못된 격자, 바탕과 비슷한 글자, 옆으로 잘린 코드, 없는 그림 |
 | slidetools.js | 슬라이드 도구 (D96): 상태줄의 구조 보기(숨은 줄 꼬리표)와 점검(넘침·잘못 쓴 칸 목록, 넘쳐서 글을 줄인 곳 — D188), 화면 N%(장을 줄여 보이는 비율과 크게 보는 길 — D240) |
@@ -112,7 +112,7 @@
 | hang.js | 번호·글머리 글자로 시작하는 제목·문단·목록 항목의 내어쓰기 (D191) — 머리 글자 읽기(`hangPrefix`·`blockHang`)와 평균 폭 어림(`hangEm`), 그린 뒤 `lec-hang`·`--lec-hang` 달기(`markHangs`, 슬라이드는 하지 않음), 칸에서 잰 폭 `--lec-hang-fit`(`fitHangs`) |
 | marklist.js | 글머리 글자 목록 (D192) — 줄 맨 앞의 □·ㅁ, ○·ㅇ, -, · 를 목록으로 읽는 markdown-it 플러그인(`marklistPlugin` — 블록 규칙과 수준), 머리 글자의 차례(`markOf`·`RANKS`). markdown.js·doclint.js 가 쓴다 |
 | doccheck.js | md 문서 점검의 화면 (D190) — 상태줄의 '점검 N곳'과 목록(고르면 그 줄로, '고치기' 곁단추 → lineedit 의 'lint-fix', 터미널에 붙여 넣기), 목차의 표시, 없는 그림(자기 서버에 HEAD). 설정 `doc_check`·`doc_check_style` |
-| slidegallery.js | 템플릿 갤러리 (D101) — 새로 만들기·새 장·템플릿 바꾸기가 쓰는 창. 템플릿을 실제 렌더러로 그려 미리 보여 주고 번호로도 고른다. 이벤트 `pick-template`·`ask-template-name` 으로 받는다 (import 순환을 피해서) |
+| slidegallery.js | 템플릿 갤러리 (D101) — 새로 만들기·새 장·앞에 새 장·템플릿 바꾸기가 쓰는 창. 왼쪽은 묶음과 지금 묶음의 분류 (D247 — 처음 여는 분류는 부른 까닭과 지금 장의 짜임으로). 템플릿을 실제 렌더러로 그려 미리 보여 주고(보이는 칸만) 번호로도 고른다. 이벤트 `pick-template`·`ask-template-name` 으로 받는다 (import 순환을 피해서) |
 | pptxdialog.js | pptx 로 전환 (D102) — 상태줄 버튼, pptx 스타일 고르기, `/api/pptx-export` 로 문서 옆에 새 pptx 를 만든다 |
 | impressexport.js | html 로 전환 (D129) — 상태줄 버튼과 창(배치 고르기·배치 지도), 칸이 그린 장을 모아(그림·KaTeX 글꼴은 파일 안에, 앱 표시·스크립트·앱 안 링크는 떼고) impress.js 발표 html 을 짓는다. 파일의 CSP 는 impress.js 와 시작 줄의 해시만. `/api/html-export` 가 문서 옆에 쓴다 |
 | htmlpack.js | html 한 파일로 담기 — impressexport 와 mdhtml 이 함께 쓴다: 같은 출처 그림은 data URI, 복제한 canvas 는 PNG, 스크립트·이벤트 속성·앱 표시를 떼고, 인터넷 링크는 새 창·프로젝트 안 링크는 글로(같은 파일의 #절 링크는 고를 때만 남김), 앱 화면과 같은 차례의 스타일 글(KaTeX 글꼴은 파일 안에) |

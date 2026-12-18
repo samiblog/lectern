@@ -1,6 +1,6 @@
 """0.125 — 빌드본·설치본에서 슬라이드의 차트 자리와 화면 크기 (D240): 창(WebView2)에서 터미널을 오른쪽에 둔 채 슬라이드를 열면
 상태줄의 '화면 N%' 가 강조되고, 메뉴의 터미널 감추기·사이드바 숨기기·문서 폭 가득으로 장이 커지는 것, 문서 폭이 설정에 남는 것,
-칸의 차트가 200px 을 지키는 것, 네 칸의 납작한 차트가 점검에 나오는 것, Ctrl+M 의 '차트 한 장' 템플릿(14).
+칸의 차트가 200px 을 지키는 것, 네 칸의 납작한 차트가 점검에 나오는 것, Ctrl+M 의 '차트 한 장' 템플릿 (0.129 부터 차트 분류의 4).
   python tools/real/real125.py [--exe <Lectern.exe>]   (없으면 소스의 app.py)"""
 import json
 import re
@@ -163,8 +163,10 @@ try:
         page.locator('#lec-view .lec-slide-wrap').nth(2).click(position={'x': 40, 'y': 40})
         page.keyboard.press('Control+m')
         page.wait_for_selector('.lec-tpl-view .lec-slide', timeout=15000)
-        R.check('기본 템플릿 14개', R.wait(lambda: page.locator('.lec-tpl-view .lec-slide').count() == 14, 10), page.locator('.lec-tpl-view .lec-slide').count())
-        page.keyboard.type('14')
+        page.locator('#lec-gallery-groups li', has_text='차트').first.click()   # 분류 (D247 — 0.129)
+        R.check('차트 분류의 템플릿 6개', R.wait(lambda: page.locator('.lec-tpl-view .lec-slide').count() == 6, 10), page.locator('.lec-tpl-view .lec-slide').count())
+        page.locator('#lec-gallery-find').focus()
+        page.keyboard.type('4')
         page.keyboard.press('Enter')
         src = lambda: (proj / '분기보고.md').read_text(encoding='utf-8')  # noqa: E731
         R.check('차트 한 장 장이 들어간다', R.wait(lambda: '<!-- grid: t / a / b -->' in src() and '한 줄 결론을 씁니다' in src(), 10), src()[-300:])

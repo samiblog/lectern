@@ -1265,10 +1265,10 @@ def create_app(state: AppState) -> Flask:
 
     @app.post('/api/slide-templates')
     def api_slide_template_save() -> Any:
-        """{name, text} — '이 장을 템플릿으로 저장'. '내 템플릿' 묶음에 장 하나를 더한다"""
+        """{name, text, category} — '이 장을 템플릿으로 저장'. '내 템플릿' 묶음에 장 하나를 더한다 (분류는 고를 때만 — D247)"""
         data = body()
         try:
-            return jsonify(template=slidetemplates.save_template(data.get('name'), data.get('text')))
+            return jsonify(template=slidetemplates.save_template(data.get('name'), data.get('text'), data.get('category') or ''))
         except editing.EditError as exc:
             return jsonify(error=exc.message), exc.status
 

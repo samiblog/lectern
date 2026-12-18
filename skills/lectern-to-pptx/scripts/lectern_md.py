@@ -21,10 +21,10 @@ LAYOUTS = {
     'kpi-two': ('t t t / a b c / d d e', '1fr 1fr 1fr', 'auto auto 1fr'),
     'stack': ('t / a / b', '1fr', 'auto 1fr 1fr'),
 }
-DIRECTIVES = {'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress', 'class', 'paginate', 'header', 'footer',
+DIRECTIVES = {'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'category', 'impress', 'class', 'paginate', 'header', 'footer',
               'backgroundColor', 'backgroundImage', 'color'}
 # impress: html 로 전환(D129)의 그 장 자리 — pptx 는 쓰지 않지만 노트로 새지 않게 지시어로 읽는다
-PER_SLIDE = {'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'impress'}
+PER_SLIDE = {'layout', 'grid', 'cols', 'rows', 'text', 'eyebrow', 'links', 'hidden', 'template', 'category', 'impress'}
 CHARTS = {'vega-lite', 'echarts', 'plotly'}
 DIAGRAMS = {'mermaid', 'dot'}
 # 표·그림 아래의 주·자료 줄 — 화면(web/js/lineops.js 의 SOURCE)과 같게. 표의 끝 행 가운데 첫 칸에만 이것이 든 행은 표 아래의 글로 읽는다 (D227)
@@ -85,7 +85,9 @@ def split_slides(body):
                 fence = m[1]
             elif line.strip().startswith(fence):
                 fence = None
-        if fence is None and re.fullmatch(r'---\s*', line) and (not buf or not buf[-1].strip()):
+        # 앞 줄이 빈 줄이거나 칸 표시(:::)면 장 나눔 — 글 줄 바로 뒤의 --- 는 제목 밑줄(setext)이라 화면도 나누지 않는다.
+        # 칸 표시 바로 뒤는 화면(markdown-it)이 나누므로 같게 (D247 에서 찾음 — 전에는 두 장이 한 장으로 합쳐졌다)
+        if fence is None and re.fullmatch(r'---\s*', line) and (not buf or not buf[-1].strip() or re.match(r'\s*:::', buf[-1])):
             parts.append('\n'.join(buf))
             buf = []
             continue

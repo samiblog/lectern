@@ -8,7 +8,7 @@
 4. AI 가 안내대로 고친다 — 네 칸의 차트를 two-left 의 큰 칸으로·글은 옆 칸으로, 원 차트는 막대로 (파일을 고쳐 흉내). 점검이 사라진다.
 5. 사람이 차트와 글이 함께 있는 칸에 줄을 여섯 더한다 — 글은 88% 까지만 줄고 차트는 납작해지지 않는다 (둘이 나눠 진다. 예전에는 글은 그대로이고
    차트를 글 뒤에 남은 높이로 그렸다). Ctrl+Z 로 되돌린다.
-6. Ctrl+M 으로 '차트 한 장' 템플릿(14)을 골라 결론 장을 더하고 제목과 결론을 쓴다 — 점검 없이 차트가 칸을 채운다.
+6. Ctrl+M 으로 '차트 한 장' 템플릿(차트 분류의 4 — 0.129 부터)을 골라 결론 장을 더하고 제목과 결론을 쓴다 — 점검 없이 차트가 칸을 채운다.
 7. 큰 모니터(1900px) — 터미널과 사이드바를 감추면 문서 폭이 장을 막는다: 메뉴의 '문서 폭 가득' 으로 장이 커진다.
 8. md 보고서를 열어 보니 본문도 넓다 (같은 설정) — 툴바에서 100% 로 되돌리면 슬라이드도 처음 틀로.
 9. 다시 '폭 가득' 으로 둔 채 다시 불러온다 (F5) — 설정이 남아 장의 크기가 그대로.
@@ -193,9 +193,11 @@ def run():
         page.keyboard.press('Escape')
         page.keyboard.press('Control+m')
         page.wait_for_selector('#lec-gallery-list .lec-tpl', timeout=6000)
+        page.locator('#lec-gallery-groups li', has_text='차트').first.click()   # 분류 (D247)
+        page.wait_for_timeout(300)
+        page.locator('#lec-gallery-find').focus()
         names = [x.strip() for x in page.locator('.lec-tpl-name').all_inner_texts()]
-        check('갤러리 끝에 차트 템플릿 둘', len(names) == 14 and '큰 차트와 요점' in names[12] and '차트 한 장' in names[13], names)
-        page.keyboard.press('1')
+        check('차트 분류에 큰 차트와 요점 · 차트 한 장', '3 큰 차트와 요점' in names and '4 차트 한 장' in names, names)
         page.keyboard.press('4')
         page.keyboard.press('Enter')
         page.wait_for_selector('#lec-view .lec-line-edit', timeout=6000)
