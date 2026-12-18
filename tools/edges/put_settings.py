@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop
+from harness import menu_click, check, expect, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-putset-'))
 proj = base / 'proj'
@@ -125,7 +125,7 @@ try:
         page.evaluate("""() => { window.pywebview = { api: {   // 내보내기 창은 창 모드의 것 — 가짜 창 API (printpdf 와 같게)
           pdf_preview: async () => ({ token: 'fake', pages: 1, size: 1024 }), save_pdf: async () => ({ path: 'C:/x/a.pdf' }) } }; }""")
         page.click('#lec-btn-export')   # 탭 막대의 [내보내기] → 인쇄… (D193)
-        page.locator('#lec-menu button[data-i]', has_text='인쇄…').click()
+        menu_click(page, '인쇄…')
         page.wait_for_selector('#lec-print:not([hidden])')
         page.click('#lec-print-settings')
         expect(page, '내보내기 창의 글꼴·틀 설정… → 인쇄·내보내기 (내보내기 창은 닫힘)', lambda: on() == '인쇄·내보내기' and page.locator('#lec-print').is_hidden())

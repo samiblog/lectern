@@ -11,7 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, mini_ai, report, serve, stop, until
+from harness import menu_click, ROOT, check, expect, fails, mini_ai, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-tutor-'))
 NOW = "() => import('/static/js/tutor.js').then((m) => m.tutorNow())"
@@ -320,7 +320,7 @@ try:
             focus_doc(page)
             page.click('#lec-btn-ai')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='이 문서 가리키기').first.click()
+            menu_click(page, '이 문서 가리키기')
             passed(page, 5, '6. AI 요청 › 이 문서 가리키기')
             page.click('#lec-tutor-card button[data-act="did"]')
             at(page, 7)
@@ -354,7 +354,7 @@ try:
             passed(page, 2, '3. 프리미엄에도 — 물음 2')
             page.click('#lec-st-ask')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='이 문서의 물음을').first.click()
+            menu_click(page, '이 문서의 물음을')
             passed(page, 3, '4. 상태줄 물음 › 이 문서의 물음을 … 에')
             expl = practice / '풀이.md'
             row = next(i for i, x in enumerate(ask_doc.read_text(encoding='utf-8').split('\n')) if '백워데이션' in x) + 1
@@ -365,19 +365,19 @@ try:
             expect(page, '— 물음이 ✓ (풀이 2)', lambda: '풀이 2' in page.inner_text('#lec-st-ask'), lambda: page.inner_text('#lec-st-ask'))
             page.click('#lec-st-ask')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='풀이 문서 열기').first.click()
+            menu_click(page, '풀이 문서 열기')
             passed(page, 5, '6. 풀이 문서 열기')
             focus_doc(page)
             page.keyboard.press('Alt+ArrowLeft')
             page.wait_for_selector('#lec-st-ask:not([hidden])')
             page.click('#lec-st-ask')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='풀린 물음 지우기').first.click()
+            menu_click(page, '풀린 물음 지우기')
             passed(page, 6, '7. 풀린 물음 지우기 (글은 그대로)', ms=10000)
             check('— 글은 그대로', '구리 선물 곡선이 백워데이션 상태로 돌아섰다. 중국의 현물 프리미엄 상승도' in ask_doc.read_text(encoding='utf-8'), ask_doc.read_text(encoding='utf-8'))
             page.click('#lec-st-checked')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='확인함으로').first.click()
+            menu_click(page, '확인함으로')
             passed(page, 7, '8. 확인함으로')
 
             print('[점검을 AI 와]')
@@ -393,7 +393,7 @@ try:
             passed(page, 2, '3. 강조글 오타는 고치기 단추로')
             page.click('#lec-st-lint')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='목록을 터미널에 붙여 넣기').first.click()
+            menu_click(page, '목록을 터미널에 붙여 넣기')
             passed(page, 3, '4. 목록을 터미널에')
             fixed = lint_doc.read_text(encoding='utf-8').replace('#### 세부 사항', '### 세부 사항').replace('* 5월보다', '- 5월보다') \
                 .replace('| 5월 | 250 |\n', '| 5월 | 250 | -9 |\n').replace('## 재고 표', '## 재고 추이')
@@ -408,7 +408,7 @@ try:
             focus_doc(page)
             page.click('#lec-btn-ai')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='사용법 묻기').first.click()
+            menu_click(page, '사용법 묻기')
             passed(page, 1, '2. AI 요청 › 사용법 묻기')
             page.keyboard.type('표를 옮기면 표 번호도 바뀌어?')
             page.keyboard.press('Enter')
@@ -517,7 +517,7 @@ try:
             passed(page, 2, 'en 3. NOTES 고치기')
             page.click('#lec-st-lint')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text='Paste the list into the terminal').first.click()
+            menu_click(page, 'Paste the list into the terminal')
             passed(page, 3, 'en 4. 목록을 터미널에')
             lint_doc = practice / 'tutorial' / 'check-practice.md'
             fixed = lint_doc.read_text(encoding='utf-8').replace('#### Details', '### Details').replace('* That is', '- That is') \

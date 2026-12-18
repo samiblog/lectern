@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 
 
@@ -501,7 +501,7 @@ try:
 
         print('[보기만 하는 프로젝트]')
         page.click('#lec-btn-recent')
-        page.locator('#lec-menu button', has_text='예제 열기').click()
+        menu_click(page, '예제 열기')
         wait("document.querySelectorAll('#lec-tablist .lec-tab').length === 2", 8000)
         page.wait_for_selector('#lec-view h1:has-text("Lectern 예제")')
         settle(300)

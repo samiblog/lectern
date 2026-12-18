@@ -116,7 +116,7 @@ try:
         print('[우클릭 — 이 열 맞춤 표시 지우기]')
         page.locator('#lec-view .table-wrap').nth(1).locator('tbody td').nth(1).click(button='right')
         page.wait_for_selector('#lec-menu button', timeout=4000)
-        page.locator('#lec-menu button', has_text='이 열 맞춤 표시 지우기').click()
+        R.menu_click(page, '이 열 맞춤 표시 지우기')
         sep = lambda: (proj / '표.md').read_text(encoding='utf-8').split('\n')[8]  # noqa: E731
         R.check('구분 줄의 그 칸만 — 나머지 줄은 그대로', R.wait(lambda: [x.strip() for x in sep().strip('|').split('|')] == ['---'] * 3, 6)
                 and (proj / '표.md').read_text(encoding='utf-8').replace(sep(), '|---|:---:|---|') == DOC, sep())

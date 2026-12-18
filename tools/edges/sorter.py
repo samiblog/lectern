@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-sorter-'))
 NOW = "() => import('/static/js/sorter.js').then((m) => m.sorterNow())"
@@ -169,17 +169,17 @@ try:
             wrap.scroll_into_view_if_needed()
             wrap.locator('.lec-slide').click(button='right')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            labels = [x.strip() for x in page.locator('#lec-menu:not([hidden]) button[data-i]').all_inner_texts()]
+            labels = menu_items(page)   # 'Claude 에게 이 장을 ▸' 안 (D248)
             for name in ('이 장 다듬기', '두 장으로 나누기', '요점을 표·차트로', '제목을 결론으로'):
-                check(f'메뉴에 {name}', name in labels, labels[-6:])
+                check(f'메뉴에 {name}', name in labels, labels)
             lines = page.evaluate("(el) => el.dataset.lines", wrap.element_handle())
             a, b2 = lines.split('-')
-            page.locator('#lec-menu:not([hidden]) button[data-i]', has_text='제목을 결론으로').click()
+            menu_click(page, '제목을 결론으로')
             text = until(page, lambda: page.evaluate(LAST))
             check('— 그 장의 줄 자리를 담은 요청 글', f'@발표.md {a}~{b2}행' in text and '제목만 고쳐' in text, text[:200])
             check('— 슬라이드 안내를 따르고 그 장 밖은 고치지 말라고', '그 장 밖은 고치지 마' in text, text[-120:])
             wrap.locator('.lec-slide').click(button='right')
-            page.locator('#lec-menu:not([hidden]) button[data-i]', has_text='두 장으로 나누기').click()
+            menu_click(page, '두 장으로 나누기')
             text = until(page, lambda: page.evaluate(LAST) if '두 장' in page.evaluate(LAST) else '')
             check('두 장으로 나누기 — 구분 줄과 둘째 장의 제목', '--- 줄' in text and '둘째 장에도 제목' in text, text[:200])
             check('파일은 그대로 (요청만)', 'hidden: true' in doc.read_text(encoding='utf-8'))

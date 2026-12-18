@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-research-'))
 proj = base / '과제'
@@ -74,10 +74,6 @@ def open_doc(page, path):
     page.evaluate(f"() => import('/static/js/store.js').then((m) => m.emit('open', {{ type: 'doc', path: {json.dumps(path)} }}))")
     until(page, lambda: page.evaluate(VIEW) == f'doc|{path}', ms=10000)
     page.wait_for_timeout(300)
-
-
-def menu_click(page, text):
-    page.locator('#lec-menu button[data-i]', has_text=text).first.click()
 
 
 server, url, port = serve(proj, config)

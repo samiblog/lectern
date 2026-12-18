@@ -80,7 +80,7 @@ try:
         print('[새 창은 고를 때만]')
         page.locator('#lec-tree .row.file[data-doc="덱.md"]').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        page.locator('#lec-menu button', has_text='새 창에서 열기').click()
+        R.menu_click(page, '새 창에서 열기')
         win = R.new_window(b, None, 30)
         R.check("왼쪽 목록 우클릭 '새 창에서 열기' — 슬라이드 창이 뜬다", win is not None)
         if win:

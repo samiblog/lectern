@@ -13,7 +13,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, fails, report, serve, stop, until
 
 sys.path.insert(0, str(ROOT))
 from lectern import mydiagrams   # noqa: E402
@@ -199,7 +199,7 @@ def run(seed):
                     key = 'colors' if bl[i][0] == 'chart' or rnd.random() < 0.4 else 'style'
                     page.locator('#lec-view pre.mermaid, #lec-view pre.lec-chart').nth(i).click(button='right', position={'x': 5, 'y': 5})
                     page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-                    page.locator('#lec-menu button', has_text='도해 스타일…' if key == 'style' else '색 조합…').first.click()
+                    menu_click(page, '도해 스타일…' if key == 'style' else '색 조합…')
                     page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
                     until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, ms=30000)
                     _, styles, colors = expected(before, folder, setting())

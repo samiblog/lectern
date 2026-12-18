@@ -21,7 +21,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, fails, report, serve, stop, until
 NOW = int(next(line.split('=')[1].split('#')[0] for line in (ROOT / 'lectern' / 'aistatus.py').read_text(encoding='utf-8').splitlines() if line.startswith('SUMMARY_NOW')))   # 작성 안내 요약의 지금 판
 
 OLD = """# 2026 상반기 철광석 수입 동향
@@ -302,7 +302,7 @@ try:
             node.scroll_into_view_if_needed()
             node.click(button='right', position={'x': 24, 'y': 24})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
             until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, ms=30000)
             page.wait_for_timeout(150)
@@ -382,7 +382,7 @@ try:
         until(page, lambda: page.evaluate(MENU) is not None)
         items = page.evaluate(MENU) or []
         check("'그림·차트의 색 지정 빼기 요청'", any(x.startswith('그림·차트의 색 지정 빼기 요청') for x in items), items)
-        page.locator('#lec-menu button[data-i]', has_text='그림·차트의 색 지정 빼기 요청').click()
+        menu_click(page, '그림·차트의 색 지정 빼기 요청')
         until(page, lambda: len(page.evaluate(PASTED)) == 2, ms=5000)
         whole = page.evaluate(PASTED)[1]
         check('요청 글: @보고서.md 의 그림·차트 (줄 범위 없이)', '@보고서.md 의 그림·차트' in whole and 'writing.md' in whole, whole[:160])

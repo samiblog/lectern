@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-checked-'))
 proj = base / 'proj'
@@ -68,7 +68,7 @@ try:
             return page.evaluate(MENU)
 
         def pick(text):
-            page.locator('#lec-menu button[data-i]', has_text=text).first.click()
+            menu_click(page, text)
 
         print('[상태줄 — 확인 전]')
         open_doc('재고.md')

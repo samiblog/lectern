@@ -16,7 +16,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scentables-'))
 proj = base / 'proj'
@@ -134,7 +134,7 @@ try:
         print('[3 표 칸 우클릭 — 열 더하기]')
         page.locator('#lec-view tbody tr:first-child td:nth-child(2)').first.click(button='right')
         page.wait_for_selector('#lec-menu button', timeout=3000)
-        page.locator('#lec-menu button', has_text='오른쪽에 열 더하기').click()
+        menu_click(page, '오른쪽에 열 더하기')
         expect(page, '일곱 열 — 원문 표의 줄마다 칸이 하나 늘었다', lambda: tables()[0]['cols'] == 7, ms=6000)
         expect(page, '— 스크롤 없이 맞춤, 좁게 감긴 칸 없음', lambda: healthy(tables()[:1]), lambda: tables()[0])
 
@@ -204,7 +204,7 @@ try:
         page2.keyboard.press('Escape')
         page2.locator('#lec-view tbody td:nth-child(2)').first.click(button='right')
         page2.wait_for_selector('#lec-menu button', timeout=3000)
-        labels = page2.locator('#lec-menu button').all_inner_texts()
+        labels = menu_items(page2)   # 'Edit table ▸' 안 (D248)
         check("우클릭 — 'Clear this column's alignment mark'", "Clear this column's alignment mark" in labels, labels)
         page2.keyboard.press('Escape')
         browser.close()

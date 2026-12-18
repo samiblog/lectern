@@ -1387,29 +1387,55 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
   background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 8px;
   box-shadow: 0 10px 30px rgb(15 25 40 / .2);
 }
+#lec-submenu { z-index: 121; }
+/* 장 모아 보기(z 250) 위에서도 우클릭 메뉴와 새 장의 템플릿 고르기 (D248) */
+body:has(> #lec-sorter:not([hidden])) #lec-menu { z-index: 260; }
+body:has(> #lec-sorter:not([hidden])) #lec-submenu { z-index: 261; }
+body:has(> #lec-sorter:not([hidden])) #lec-gallery { z-index: 255; }
+/* 항목 한 줄: 이름 — 오른쪽에 단축키 (D248 — 0.129 까지는 단축키가 이름 아래 둘째 줄이라 메뉴가 길었다) */
 .menu button {
-  display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 6px 10px;
+  display: flex; flex-direction: row; align-items: center; gap: 14px; width: 100%; padding: 6px 10px;
   border: 0; border-radius: 5px; background: none; text-align: left;
 }
+.menu button > span { flex: 1 1 auto; min-width: 0; }
 .menu button:hover, .menu button:focus { background: var(--ui-active-bg); outline: none; }
-.menu small { color: var(--ui-muted); font-size: 11.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 복사 항목 옆의 '터미널에 붙여 넣기' 버튼 (D51) */
-/* 복사(줄)와 헷갈리지 않게 칸을 나누고 '터미널' 글자를 붙인다 — 강조색, 오른쪽에 구분선 */
+.menu small { flex: 0 1 auto; color: var(--ui-muted); font-size: 11.5px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 옆으로 펼치는 하위 메뉴 (D248 — 더 보기 ▸) */
+.menu .menu-arrow { flex: none; margin-left: -6px; color: var(--ui-muted); font-style: normal; font-size: 11px; }
+.menu button.sub-open { background: var(--ui-active-bg); }
+/* 한 줄에 칸 여럿 — 서식·형광펜·글자색 (D248) */
+.menu-chips { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 10px; }
+.menu-chips-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.menu-chips > small { margin-left: 8px; }
+.menu .menu-chip {
+  flex: none; width: 28px; height: 26px; padding: 0; justify-content: center; gap: 0;
+  border: 1px solid var(--ui-border); border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 1;
+}
+.menu .menu-chip:hover, .menu .menu-chip:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.menu .menu-chip.sw-italic { font-style: italic; font-weight: 500; }
+.menu .menu-chip.sw-strike { text-decoration: line-through; font-weight: 500; }
+.menu .menu-chip.sw-mark { background: color-mix(in srgb, var(--md-alert-warning, #95600a) 28%, var(--ui-panel)); }
+.menu .menu-chip.sw-mark-green { background: color-mix(in srgb, var(--md-alert-tip, #2f6233) 26%, var(--ui-panel)); }
+.menu .menu-chip.sw-mark-pink { background: color-mix(in srgb, var(--md-alert-caution, #922b21) 22%, var(--ui-panel)); }
+.menu .menu-chip.sw-mark-blue { background: color-mix(in srgb, var(--md-alert-note, #2b4f86) 22%, var(--ui-panel)); }
+.menu .menu-chip.sw-fg-red { color: var(--md-alert-caution, #c62828); }
+.menu .menu-chip.sw-fg-blue { color: var(--md-alert-note, #1f5fbf); }
+.menu .menu-chip.sw-fg-green { color: var(--md-alert-tip, #2e7d32); }
+.menu .menu-chip.sw-fg-goldenrod { color: var(--md-alert-warning, #b8860b); }
+/* 항목 오른쪽의 곁단추 — 문서 점검의 '고치기' (D190) */
 .menu-row { display: flex; gap: 4px; align-items: stretch; }
 .menu-row > button[data-i] { flex: 1; min-width: 0; }
-.menu .menu-term {
-  flex: none; width: auto; flex-direction: row; align-items: center; justify-content: center; gap: 4px; padding: 0 9px;
+.menu .menu-side {
+  flex: none; width: auto; justify-content: center; gap: 4px; padding: 0 9px;
   border-left: 1px solid var(--ui-border); border-radius: 0 5px 5px 0; color: var(--ui-accent); font-size: 12px; font-weight: 600;
 }
-.menu .menu-term:hover, .menu .menu-term:focus { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); color: var(--ui-accent); }
-.menu-term svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.menu .menu-side:hover, .menu .menu-side:focus { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); color: var(--ui-accent); }
 /* 메뉴가 열린 동안 숫자 키를 누르고 있으면 (D137): 터미널로 보내는 항목은 그 번호의 터미널로 — 메뉴 위에 표시 */
 #lec-menu.term-held::before {
   content: attr(data-term-held); display: block; position: sticky; top: 0; z-index: 1; margin: 0 0 4px; padding: 3px 10px; border-radius: 5px;
   background: var(--ui-accent); color: #fff; font-size: 12px; font-weight: 650; white-space: nowrap; pointer-events: none;
 }
 :root[data-ui="dark"] #lec-menu.term-held::before { color: #0f1a26; }
-#lec-menu.term-held .menu-term { color: var(--ui-accent); }
 /* 설정 창의 ▣ — 숫자 키를 누른 채면 그 번호 (D180) */
 #lec-settings button.term-held { position: relative; color: var(--ui-accent); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
 #lec-settings button.term-held::after { content: attr(data-held); position: absolute; top: -6px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--ui-accent); color: #fff; font: 600 10px/14px var(--ui-font, sans-serif); text-align: center; }

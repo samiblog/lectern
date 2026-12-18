@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_click, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-input-'))
 proj = base / 'proj'
@@ -402,14 +402,14 @@ try:
         page.locator('#lec-view a', has_text='나로 가는 링크').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = menu_labels()
-        page.locator('#lec-menu button', has_text='새 문서 탭에서 열기').click()
+        menu_click(page, '새 문서 탭에서 열기')
         settle(500)
         check('본문 링크의 우클릭: 새 문서 탭에서 열기', '새 문서 탭에서 열기' in items and tabs() == ['*a.md', 'b.md'], [items[:3], tabs()])
         reset()
         row('b.md').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = menu_labels()
-        check('트리 메뉴: 새 문서 탭·지금 탭에서 열기', items[:2] == ['새 문서 탭에서 열기', '지금 탭에서 열기'] and '외부 편집기로 열기' in items, items)
+        check('트리 메뉴: 새 창에서 열기 — 누르기가 하는 일(새 문서 탭·지금 탭)은 메뉴에 두지 않는다 (D248)', items[:1] == ['새 창에서 열기'] and '새 문서 탭에서 열기' not in items and '외부 편집기로 열기' in items, items)
         page.keyboard.press('Escape')
         settle(200)
         page.locator('#lec-view h2').first.click()
@@ -423,7 +423,7 @@ try:
         page.keyboard.press('Shift+F10')
         ok = wait("!document.querySelector('#lec-menu').hidden", 2000)
         items = menu_labels() if ok else []
-        check('Shift+F10: 초점이 있는 행의 메뉴', '새 문서 탭에서 열기' in items, items)
+        check('Shift+F10: 초점이 있는 행의 메뉴', '새 창에서 열기' in items, items)
         page.keyboard.press('Escape')
 
         check('화면 스크립트 오류 없음', not errors, errors[:3])

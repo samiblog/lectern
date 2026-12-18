@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_click, check, fails, report, serve, stop
 
 DOC = '''---
 marp: true
@@ -128,7 +128,7 @@ try:
             el.scroll_into_view_if_needed()
             el.click(button='right')
             page.wait_for_selector('#lec-menu button', timeout=3000)
-            page.locator('#lec-menu button', has_text=word).first.click()
+            menu_click(page, word)
             page.wait_for_timeout(700)
 
         print('[넣기 창]')
@@ -217,7 +217,7 @@ try:
         check('칸의 표에 열을 더한다', '| 품목 |  | 값 |' in src(), src()[:260])
         walls('열')
         reset()
-        menu('#lec-view .lec-cell td', '이 표를 차트로')
+        menu('#lec-view .lec-cell td', '표 아래에 차트 넣기')
         page.wait_for_timeout(600)
         check('표를 같은 값의 차트로', src().find('```vega-lite') < src().find('## 둘째 장 제목') and '{"품목":"가","값":1}' in src().replace(' ', ''), src()[:400])
         check('차트가 그려진다', page.locator('#lec-view .lec-slide pre.lec-chart').count() == 2)

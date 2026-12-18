@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-asks-'))
 proj = base / 'proj'
@@ -62,8 +62,8 @@ try:
             page.wait_for_selector('#lec-menu:not([hidden])')
             return page.evaluate(MENU)
 
-        def menu_click(text):
-            page.locator('#lec-menu button[data-i]', has_text=text).first.click()
+        def click_item(text):
+            menu_click(page, text)
 
         open_doc(PATH)
         check('물음이 없으면 상태줄에 물음이 없다', page.evaluate(STATUS) is None, page.evaluate(STATUS))
@@ -86,7 +86,7 @@ try:
         page.wait_for_selector('#lec-menu:not([hidden])')
         labels = page.evaluate(MENU)
         check("고른 글의 우클릭에 '물음 표시' (?)", '물음 표시' in labels, labels)
-        menu_click('물음 표시')
+        click_item('물음 표시')
         check('메뉴로도 물음', until(page, lambda: '<mark class="ask">콘탱고</mark>' in read()), read())
 
         print('[고른 줄의 ?]')
@@ -106,7 +106,7 @@ try:
         labels = menu_of('#lec-st-ask')
         check('상태줄 메뉴: 물음 둘과 보내기', labels[:2] == ['? 콘탱고', '? 헤지 비율을 높인다'] and any(x.startswith('이 문서의 물음을') for x in labels), labels)
         check('풀이 문서가 없으면 열기 항목도 없다', '풀이 문서 열기' not in labels, labels)
-        menu_click('이 문서의 물음을')
+        click_item('이 문서의 물음을')
         sent = until(page, lambda: page.evaluate('window.__pasted.at(-1)'))
         check('요청 글: 풀이 안내의 경로와 풀이 문서 이름', bool(sent) and 'explain.md' in sent and '풀이.md 에 풀어 줘' in sent, sent)
         check('요청 글: 물음마다 @경로 N행 「글」', bool(sent) and f'@{PATH} 3행 「콘탱고」' in sent and f'@{PATH} 5행 「헤지 비율을 높인다」' in sent, sent)
@@ -120,7 +120,7 @@ try:
         page.evaluate('window.__pasted.length = 0')
         labels = menu_of('#lec-st-ask')
         check('상태줄 메뉴: ✓ 와 풀이 문서 열기·풀린 물음 지우기', labels[:2] == ['✓ 콘탱고', '? 헤지 비율을 높인다'] and '풀이 문서 열기' in labels and '풀린 물음 지우기…' in labels, labels)
-        menu_click('이 문서의 물음을')
+        click_item('이 문서의 물음을')
         sent = until(page, lambda: page.evaluate('window.__pasted.at(-1)'))
         check('다시 보내면 풀이가 없는 것만', bool(sent) and '「헤지 비율을 높인다」' in sent and '「콘탱고」' not in sent, sent)
 
@@ -134,7 +134,7 @@ try:
         check('하위 묶음의 개수', 'asks:2' in kinds and 'marks:1' in kinds, kinds)
         labels = menu_of('#lec-work-list .row.item >> nth=0', button='right')
         check('풀린 물음 줄의 우클릭: 그 자리로·풀이 보기·지우기·문서의 물음', labels[:3] == ['그 자리로 가기', '풀이 보기', '이 물음 지우기'] and '풀린 물음 지우기…' in labels, labels)
-        menu_click('풀이 보기')
+        click_item('풀이 보기')
         check('풀이 보기 — 풀이 문서의 그 절', until(page, lambda: page.evaluate(HERE) == '풀이.md#3'), page.evaluate(HERE))
         labels = menu_of('#lec-work-list .row.item >> nth=1', button='right')
         check('풀리지 않은 물음 줄: AI 도구에 보내기', labels[1].startswith('이 물음을'), labels)
@@ -142,7 +142,7 @@ try:
         labels = menu_of('#lec-work-list .row[data-doc]', button='right')
         check('문서 줄: 프로젝트의 물음 모두', any(x.startswith('프로젝트의 물음 모두') for x in labels), labels)
         page.evaluate('window.__pasted.length = 0')
-        menu_click('프로젝트의 물음 모두')
+        click_item('프로젝트의 물음 모두')
         sent = until(page, lambda: page.evaluate('window.__pasted.at(-1)'))
         check('프로젝트의 물음 — 풀이가 없는 것만', bool(sent) and '「헤지 비율을 높인다」' in sent and '「콘탱고」' not in sent, sent)
 
@@ -151,7 +151,7 @@ try:
         page.evaluate(f"() => import('/static/js/store.js').then((m) => m.emit('clear-marks', {{ path: {json.dumps(PATH)} }}))")
         check('형광펜 모두 지우기에 물음은 들지 않는다', until(page, lambda: '그리고 재고는' in read()) and read().count('class="ask"') == 2, read())
         menu_of('#lec-st-ask')
-        menu_click('풀린 물음 지우기')
+        click_item('풀린 물음 지우기')
         check('풀린 물음 지우기 — 풀이가 있는 것만', until(page, lambda: '구리 가격은 콘탱고 상태다' in read()) and '<mark class="ask">헤지 비율을 높인다</mark>' in read(), read())
         check("상태줄 '물음 1'", until(page, lambda: page.evaluate(STATUS) == '물음 1'), page.evaluate(STATUS))
 

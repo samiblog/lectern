@@ -20,7 +20,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen123b-'))
 proj = base / '원자재'
@@ -156,7 +156,7 @@ try:
             return page.evaluate(MENU)
 
         def pick(text):
-            page.locator('#lec-menu button[data-i]', has_text=text).first.click()
+            menu_click(page, text)
             page.wait_for_timeout(200)
 
         def quick(name, path):

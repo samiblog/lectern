@@ -21,7 +21,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen103b-'))
 proj = base / '리서치'
@@ -194,12 +194,12 @@ try:
 
         print('[7. 담기]')
         page.locator('#lec-view .pv-chunk[data-doc="조사/가.md"][data-n="1"] .pv-src').click(button='right')
-        page.locator('#lec-menu button', has_text='담기').first.click()
+        menu_click(page, '담기')
         expect(page, '덩어리 하나를 담는다', lambda: page.inner_text('#lec-basket-count') == '1', lambda: page.inner_text('#lec-basket-count'))
         filt('구리')
         expect(page, '구리 셋', lambda: len(chunks()) == 3, chunks)
         page.locator('#lec-view .pv-chunk .pv-src').first.click(button='right')
-        page.locator('#lec-menu button', has_text='보이는 것 모두 담기 (3개)').click()
+        menu_click(page, '보이는 것 모두 담기 (3개)')
         expect(page, '보이는 것 모두 담기 — 거른 셋', lambda: page.inner_text('#lec-basket-count') == '4', lambda: page.inner_text('#lec-basket-count'))
         page.click('.side-tabs button[data-tab="basket"]')
         page.locator('#lec-basket-list .bk-box .caret').first.click()

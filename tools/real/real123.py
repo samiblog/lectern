@@ -121,7 +121,7 @@ try:
         print('[확인 — D236]')
         R.check("상태줄 '확인 전'", R.wait(lambda: page.evaluate(ST, '#lec-st-checked') == '확인 전', 10), page.evaluate(ST, '#lec-st-checked'))
         menu('#lec-st-checked')
-        page.locator('#lec-menu button[data-i]', has_text='확인함으로').first.click()
+        R.menu_click(page, '확인함으로')
         R.check("'확인함으로' — .lectern/checked.md 에 한 줄, 상태줄 '✓ 확인함'",
                 R.wait(lambda: record.is_file() and '(<보고서.md>)' in record.read_text(encoding='utf-8') and page.evaluate(ST, '#lec-st-checked') == '✓ 확인함', 10),
                 (record.is_file() and record.read_text(encoding='utf-8'), page.evaluate(ST, '#lec-st-checked')))

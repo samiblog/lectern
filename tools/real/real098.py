@@ -123,14 +123,14 @@ try:
         print('[강조글 ↔ 박스글 (D185)]')
         page.locator('#lec-view .markdown-alert p, #lec-view blockquote p').last.click(button='right')
         page.wait_for_selector('#lec-menu button', timeout=5000)
-        page.locator('#lec-menu button', has_text='박스글로 바꾸기').first.click()
+        R.menu_click(page, '박스글로 바꾸기')
         doc = lambda: (proj / '보고서.md').read_text(encoding='utf-8')  # noqa: E731
         R.check('강조글의 우클릭 — 박스글로 바꾸기', R.wait(lambda: '<!-- box -->\n**박스 1. 제목**\n\n강조글의 글\n<!-- /box -->' in doc(), 10), doc()[-120:])
         R.wait(lambda: page.locator('#lec-view aside.lec-textbox').count() == 1, 10)
         page.wait_for_timeout(500)
         page.locator('#lec-view aside.lec-textbox p').last.click(button='right')
         page.wait_for_selector('#lec-menu button', timeout=5000)
-        page.locator('#lec-menu button', has_text='강조글로 바꾸기').first.click()
+        R.menu_click(page, '강조글로 바꾸기')
         R.check('박스글의 우클릭 — 강조글로 바꾸기 (자리 글 제목은 뺀다)', R.wait(lambda: doc().rstrip().endswith('> [!NOTE]\n> 강조글의 글'), 10), doc()[-120:])
 
         print('[전시물 — 슬라이드의 칸]')

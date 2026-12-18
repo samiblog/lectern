@@ -170,7 +170,7 @@ try:
         print('[슬라이드 창 (새 창에서 열기)]')
         page.locator('#lec-tree .row.file[data-doc="발표.md"]').click(button='right')
         page.wait_for_selector('#lec-menu button', timeout=5000)
-        page.locator('#lec-menu button', has_text='새 창에서 열기').first.click()
+        R.menu_click(page, '새 창에서 열기')
         win = R.new_window(b, None, 30)
         R.check('슬라이드 창이 뜬다', win is not None)
         if win:

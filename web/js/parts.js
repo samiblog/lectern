@@ -21,10 +21,10 @@
 import { html, raw, setHtml } from './html.js';
 import { S, on, emit } from './store.js';
 import { getText, postJSON } from './api.js';
-import { showMenu, menuGroups } from './ui.js';
+import { showMenu, menuGroups, moreItems } from './ui.js';
 import { openTarget, docPaneOf } from './doctabs.js';
 import { paneOf, paneShown } from './panes.js';
-import { labelOf, tipOf, telling, tellHtml, pathMenuItems } from './tree.js';
+import { labelOf, tipOf, telling, tellHtml, pathMenuItems, pathParts } from './tree.js';
 import { loadOthers, otherFiles, bindFileRows, fileTip } from './others.js';
 import { fileIcon, fileType, isCode, PICTURE_EXT } from './icons.js';
 import { readParts, goToPart, partExtent, partNodes, setToc, PARTS } from './toc.js';
@@ -41,7 +41,7 @@ import { readYaml } from './slides.js';
 import { setStatus } from './status.js';
 import { clearChanges } from './diffmark.js';
 import { setDocSource } from './docmenu.js';
-import { aiCli } from './aitool.js';
+import { aiCli, sendItem } from './aitool.js';
 import {
   $, $$, docUrl, isMd, isHtml, basename, dirname, debounce, keepFocus, docRoot, natCompare, toast, copyText, middleClickOpens, linkHow, repeatClick, rangeText,
 } from './util.js';
@@ -877,8 +877,8 @@ async function partMenu(pane, el, x, y) {
   const range = item.lines;
   const ref = refOf(path, item);
   /** @type {MenuItem[]} */
-  const copies = [{ label: t('위치 복사'), tip: ref, action: () => copy(ref, ref), term: `${ref} ` }];
-  if (item.kind === 'link') copies.push({ label: t('링크 주소 복사'), tip: item.target, action: () => copy(item.target, item.target), term: item.target });
+  const copies = [sendItem(`${ref} `, { tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }), { label: t('위치 복사'), tip: ref, action: () => copy(ref, ref) }];
+  if (item.kind === 'link') copies.push({ label: t('링크 주소 복사'), tip: item.target, action: () => copy(item.target, item.target) });
   let lines = null;   // 그 문서의 원문 줄들 (md)
   if (!isHtml(path)) {
     try {
@@ -887,22 +887,27 @@ async function partMenu(pane, el, x, y) {
     if (tab !== S.tab) return;
   }
   const source = range && lines ? lines.slice(range[0] - 1, range[1]).join('\n') : '';
-  if (source) copies.unshift({ label: t('원문 복사'), tip: `Markdown ${rangeText(range)}`, action: () => copy(source, `${path} ${rangeText(range)}`), term: source });
+  /** @type {MenuItem[]} */
+  const sources = source ? [{ label: t('원문 복사'), tip: `Markdown ${rangeText(range)}`, action: () => copy(source, `${path} ${rangeText(range)}`) }] : [];
   // 담기·보내기 (D63·D65) — 그 하나, 또는 지금 목록에 보이는 것 모두
   const snip = itemSnippet(path, lines, item);
   const listed = pane.gather.listed;
   /** @type {MenuItem[]} */
   const takes = [];
+  /** @type {MenuItem[]} */
+  const rare = [];   // 더 보기에 (D248)
   if (snip) {
-    takes.push({ label: clipLabel(t('담기')), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+C' : '', tip: t('지금 근거함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip]) },
-      { label: t('다른 근거함에 담기…'), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+Shift+C' : '', tip: t('근거함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(x, y, (to) => addSnippets([snip], '', to)) },
+    takes.push({ label: clipLabel(t('담기')), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+C' : '', tip: t('지금 근거함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip]) });
+    rare.push({ label: t('다른 근거함에 담기…'), hint: el.matches('.pv-chunk, .pt-item') ? 'Alt+Shift+C' : '', tip: t('근거함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(x, y, (to) => addSnippets([snip], '', to)) },
       { label: t('문서로 보내기…'), tip: t('열린 문서 탭이나 새 문서로 바로'), action: () => sendSnippets([snip]) },
       { label: t('새 메모로 보내기'), tip: t('이 프로젝트의 메모에 — 어디서 왔는지도 함께'), action: () => emit('new-note', { body: snip.text, path, line: range?.[0] || 0, end: range?.[1] || 0 }) });
   }
   if (listed.length > 1) {
     takes.push({ label: t('보이는 것 모두 담기 ({n}개)', { n: listed.length }), tip: t('지금 목록의 것을 문서 차례대로 — 거르기·단추로 좁힌 그대로'), action: () => takeAll(tab, listed) });
   }
-  const items = menuGroups([{ header: `${item.name} · ${path}` }], [{ label: t('문서에서 보기'), hint: 'Enter', action: () => openItem(el) }], copies, takes, pathMenuItems(path, true));
+  const pp = pathParts(path, true);
+  const items = menuGroups([{ header: `${item.name} · ${path}` }], [{ label: t('문서에서 보기'), hint: 'Enter', action: () => openItem(el) }], copies, takes,
+    moreItems(sources, rare, [...pp.copy, ...pp.open, ...pp.reveal]));
   el.classList.add('lec-picked');
   showMenu(x, y, items, () => el.classList.remove('lec-picked'));
 }

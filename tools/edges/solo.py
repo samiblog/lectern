@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_items, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-solo-'))
 proj = base / 'proj'
@@ -236,7 +236,7 @@ try:
 
         solo4.locator('#lec-view p', has_text='나 문서').click(button='right')
         solo4.wait_for_selector('#lec-menu:not([hidden])')
-        check('독립창의 메뉴에도 터미널 버튼이 있다', solo4.locator('#lec-menu [data-term]').count() > 0)
+        check("독립창의 메뉴에도 'Claude로 보내기' 가 있다 (D248 — 터미널 단추 대신)", 'Claude로 보내기' in menu_items(solo4, sub=False), menu_items(solo4, sub=False))
         solo4.keyboard.press('Escape')
 
         # --- 다시 불러와도 독립창

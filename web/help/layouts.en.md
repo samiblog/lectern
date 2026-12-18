@@ -2,7 +2,7 @@
 
 This guide is for AI tools (Claude Code and others) that make a Lectern **page layout**. A page layout is the output template applied when a Lectern document is exported as PDF or html. The text stays in the Lectern document; the layout decides the cover, headers, page size, fonts and colours (D145).
 
-People pick one from the **Layout** list in the Export window (right-click a document, 'Save as PDF…' or 'Save as html…'). Writing `layout: layout id` in the document's front matter selects it from the start.
+People pick one from the **Layout** list in the Export window ('Save as PDF…' or 'Save as html…' under Export in the tab bar or in the document margin's right-click menu). Writing `layout: layout id` in the document's front matter selects it from the start.
 
 ## One file is one layout
 
@@ -91,6 +91,6 @@ Lectern removes these so the file opens safely in anyone's browser:
 
 ## After writing it
 
-1. In Lectern, open a document, right-click its margin and choose 'Save as html…'. Pick the new layout under **Layout** in the Export window to preview it.
+1. In Lectern, open a document and choose 'Save as html…' under Export in the tab bar. Pick the new layout under **Layout** in the Export window to preview it.
 2. Switch the format to PDF to check page breaks, headers and page numbers.
 3. After editing the file, pick the layout again or reopen the window to see the change.

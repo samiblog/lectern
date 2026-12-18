@@ -24,7 +24,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import access_jwt, check, expect, fails, report, serve, serve_remote, stop, until
+from harness import menu_click, access_jwt, check, expect, fails, report, serve, serve_remote, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen125-'))
 proj = base / '분기 보고'
@@ -82,7 +82,7 @@ def zoom_menu(page):
 
 
 def pick(page, label):
-    page.locator('#lec-menu button', has_text=label).first.click()
+    menu_click(page, label)
     page.wait_for_timeout(350)
 
 
@@ -135,7 +135,7 @@ def run():
         page.evaluate("import('/static/js/store.js').then(({ on }) => on('term-paste', (t) => { window.__pasted = t; }))")
         page.locator('#lec-st-check').click()
         page.wait_for_timeout(200)
-        page.locator('#lec-menu button', has_text='범례가 그림의').first.click()
+        menu_click(page, '범례가 그림의')
         page.wait_for_timeout(600)
         seen = page.evaluate("""() => { const box = document.querySelector('#lec-content').getBoundingClientRect();
           const r = document.querySelectorAll('#lec-view > .lec-slide-wrap')[2].querySelector('.lec-slide-frame').getBoundingClientRect();

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scenrs-'))
 proj = base / '해운 시장'
@@ -141,7 +141,7 @@ try:
         mm = until(page, lambda: page.evaluate(MM), ms=15000)
         check('마인드맵도 펼쳐 있다 — 예제에서 켠 것이 남는다, 빈 절은 비었음', mm and mm['root'] == '다음 달 운임은 오르나?', mm)
         page.click('.rs-bar:visible .rs-ask')
-        page.locator('#lec-menu button[data-i]', has_text='질문 세우기 요청').first.click()
+        menu_click(page, '질문 세우기 요청')
         got = until(page, lambda: page.evaluate('() => window.__pasted')[-1:] or None)
         check("'질문 세우기 요청' — 이 지도의 @경로와 함께", got and f'@{MAP}' in got[0] and '평가 기준' in got[0], got)
 

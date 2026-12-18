@@ -27,7 +27,7 @@ import { newDocGuess, cleanPath, createDoc } from './newdoc.js';
 import { html, setHtml } from './html.js';
 import { $, $$, toast, copyText, docUrl, isMd, isHtml, basename, dirname, timeAgo, keepFocus, blockedReadOnly, spotText, isPdf, natCompare, openHow, repeatClick, middleClickOpens } from './util.js';
 import { t } from './i18n.js';
-import { aiCli, aiName } from './aitool.js';
+import { aiCli, aiName, sendItem } from './aitool.js';
 import { sendRowKey, labelOf } from './tree.js';
 import { renderStart, focusStart } from './researchstart.js';
 
@@ -358,9 +358,10 @@ export function boxActions(box, x = 0, y = 0) {
   /** @type {MenuItem[]} */
   const sends = box.items.length ? [{ label: t('{ai} 에 맡기기', { ai: aiName() }), tip: t('담은 것의 위치로 새 문서를 만들어 달라는 요청 글 — 복사·터미널'), action: () => claudeMenu(x, y, box) },
     { label: t('문서로 보내기…'), tip: t('담은 것을 차례대로 열린 문서 탭이나 새 문서로 — 제목과 메모도 함께'), action: () => sendBox(box) }] : [];
+  const ref = `@.lectern/clips/${box.file}`;
   /** @type {MenuItem[]} */
-  const copies = clipsOf(tab).memory ? [] : [{ label: t('@{path} 복사', { path: `.lectern/clips/${box.file}` }), tip: t('{cli} 프롬프트에 붙여 넣기', { cli: aiCli() }),
-    action: async () => toast(await copyText(`@.lectern/clips/${box.file}`) ? t('복사했습니다: {what}', { what: `@.lectern/clips/${box.file}` }) : t('복사하지 못했습니다')), term: `@.lectern/clips/${box.file} ` }];
+  const copies = clipsOf(tab).memory ? [] : [sendItem(`${ref} `, { hint: 'Shift+→', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }),
+    { label: t('위치 복사'), tip: ref, action: async () => toast(await copyText(ref) ? t('복사했습니다: {what}', { what: ref }) : t('복사하지 못했습니다')) }];
   /** @type {MenuItem[]} */
   const danger = [];
   if (box.items.length) danger.push({ label: t('비우기'), tip: t('담은 것을 모두 뺍니다 — 되돌릴 수 있습니다 (문서는 그대로)'), action: () => removeClips(tab, box, new Set(box.items.map((c) => c.id))) });
@@ -606,7 +607,8 @@ export async function claudeMenu(x, y, b) {
   const known = snips.filter((sn) => sn.path);
   const text = claudeRequest(known.length ? known : [/** @type {any} */ ({ path: `.lectern/clips/${b.file}` })], b);
   showMenu(x, y, [{ header: t('{cli} 에 맡기기 — 담은 것 {n}개로 새 문서', { cli: aiCli(), n: snips.length }) },
-    { label: t('요청 글 복사'), hint: t('{cli} 에 붙여 넣습니다', { cli: aiCli() }), action: async () => toast(await copyText(text) ? t('복사했습니다: {what}', { what: t('요청 글') }) : t('복사하지 못했습니다')), term: text }]);
+    sendItem(text, { label: t('요청 글을 {ai}로 보내기', { ai: aiName() }) }),
+    { label: t('요청 글 복사'), hint: t('{cli} 에 붙여 넣습니다', { cli: aiCli() }), action: async () => toast(await copyText(text) ? t('복사했습니다: {what}', { what: t('요청 글') }) : t('복사하지 못했습니다')) }]);
 }
 
 // ---- 시작 -----------------------------------------------------------------------
@@ -628,10 +630,12 @@ export function clipMenu(b, sn, el, x, y, open = null) {
   if (i < items.length - 1) moves.push({ label: t('아래로'), hint: 'Alt+↓', action: () => moveClip(tab, b, sn, 1) });
   moves.push({ label: t('다른 근거함으로 옮기기…'), action: () => boxMenu(x, y, (to) => toBox(tab, b, [sn], to), { except: b, header: t('옮길 근거함') }) },
     { label: t('다른 근거함에 복사…'), action: () => boxMenu(x, y, (to) => toBox(tab, b, [sn], to, { copy: true }), { except: b, header: t('복사할 근거함') }) });
-  const copyItem = { label: t('원문 복사'), tip: sn.lines || sn.extra?.page ? spotText(sn) : '', term: sn.text,
+  const copyItem = { label: t('원문 복사'), tip: sn.lines || sn.extra?.page ? spotText(sn) : '',
     action: async () => toast(await copyText(sn.text) ? t('복사했습니다: {what}', { what: clip(sn.label || sn.name, 30) }) : t('복사하지 못했습니다')) };
+  // {ai}로 보내기 (D248 — 0.129 까지는 원문 복사 옆의 '터미널' 단추가 글을 넣었다): 담은 곳의 위치, Shift+→ 와 같다
+  const sendTo = sn.path ? [sendItem(`@${spotText(sn)} `, { hint: 'Shift+→', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref: `@${spotText(sn)}` }) })] : [];
   const menu = menuGroups([{ header: `${clip(sn.title || sn.label || sn.name || sn.text, 40)}${sn.path ? ` · ${sn.path}` : ''}` }], [...(open ? [{ label: t('펼친 화면에서 보기'), hint: 'Enter', action: open }] : []), ...(sn.path ? [{ label: t('문서에서 보기'), hint: open ? '' : 'Enter', action: () => goToSource(sn) }] : [])],
-    [copyItem], sends, moves, [{ label: t('빼기'), hint: 'Delete', action: () => removeClips(tab, b, new Set([sn.id])) }]);
+    [...sendTo, copyItem], sends, moves, [{ label: t('빼기'), hint: 'Delete', action: () => removeClips(tab, b, new Set([sn.id])) }]);
   el.classList.add('lec-picked');
   showMenu(x, y, menu, () => el.classList.remove('lec-picked'));
 }

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 DOC = """# 도해
 
@@ -214,7 +214,7 @@ try:
             """우클릭 '도해 스타일…' — 고르기 창 (D214 — 그 그림을 번호마다 그린 칸 열)"""
             page.locator('#lec-view pre.mermaid, #lec-view pre.lec-chart').nth(i).click(button='right', position={'x': 5, 'y': 5})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text='도해 스타일…').click()
+            menu_click(page, '도해 스타일…')
             page.wait_for_selector('#lec-dpick:not([hidden]) .dpick-card', timeout=5000)
 
         def choose(label):

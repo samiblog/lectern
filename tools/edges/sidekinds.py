@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-sidekinds-'))
 proj = base / 'proj'
@@ -134,7 +134,7 @@ try:
         page.wait_for_selector('#lec-menu:not([hidden])')
         labels = page.evaluate("[...document.querySelectorAll('#lec-menu button[data-i] > span')].map((e) => e.textContent)")
         check('칠한 곳의 우클릭: 그 자리로·메모 달기·이것만 지우기·모두 지우기', labels == ['그 자리로 가기', '메모 달기', '이 형광펜 지우기', '이 문서의 형광펜 모두 지우기…'], labels)
-        page.locator('#lec-menu button', has_text='메모 달기').click()
+        menu_click(page, '메모 달기')
         notes = proj / '.lectern' / 'notes.md'
         page.wait_for_selector('.note-card')
         page.keyboard.type('나중에 다시 볼 것')
@@ -154,7 +154,7 @@ try:
         until(page, lambda: page.evaluate(ITEMS) == ['report/점검.md#3:크게 올랐다', 'report/점검.md#8:초록 말', 'report/점검.md#8:노랑 말'], 10000)
         page.locator('#lec-work-list .row.item', has_text='초록 말').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='이 형광펜 지우기').click()
+        menu_click(page, '이 형광펜 지우기')
         check('이 형광펜 지우기: 그것만, 글은 그대로', until(page, lambda: '둘째 문단의 초록 말 과 <mark>노랑 말</mark>.' in read()), read())
         check('목록에서도 빠진다', until(page, lambda: page.evaluate(ITEMS) == ['report/점검.md#3:크게 올랐다', 'report/점검.md#8:노랑 말']), page.evaluate(ITEMS))
         page.locator('#lec-view h1').click()
@@ -165,11 +165,11 @@ try:
         page.wait_for_selector('#lec-menu:not([hidden])')
         labels = page.evaluate("[...document.querySelectorAll('#lec-menu button[data-i] > span')].map((e) => e.textContent)")
         check('문서 행의 우클릭: 모두·색마다 지우기', '이 문서의 형광펜 모두 지우기…' in labels and '이 문서의 초록 형광펜만 지우기…' in labels and '이 문서의 노랑 형광펜만 지우기…' in labels, labels)
-        page.locator('#lec-menu button', has_text='이 문서의 노랑 형광펜만 지우기').click()
+        menu_click(page, '이 문서의 노랑 형광펜만 지우기')
         check('색 하나만 — 몇 곳인지 묻고 지운다', until(page, lambda: '<mark' in read() and read().count('<mark') == 1 and 'class="green"' in read()) and any('2곳' in d for d in dialogs), (read(), dialogs))
         page.locator('#lec-work-list .row.file[data-doc="report/점검.md"]').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='이 문서의 형광펜 모두 지우기').click()
+        menu_click(page, '이 문서의 형광펜 모두 지우기')
         check('모두 지우기', until(page, lambda: '<mark' not in read()) and '크게 올랐다' in read(), read())
         check('칠한 곳이 없으면 그렇게 알린다', until(page, lambda: page.evaluate(ITEMS) == [] and '칠한 곳이 없습니다' in page.inner_text('#lec-work-list')), page.inner_text('#lec-work-list'))
         page.locator('#lec-view h1').click()
@@ -212,8 +212,8 @@ try:
         check('F8 로 고른 칠한 글: 서식 뒤에 담기·보내기·메모 달기, 이 형광펜 지우기, 블록의 메뉴',
               got[0] == '고른 글 복사' and got.index('서식 풀기') < got.index('고른 글 담기') < got.index('메모 달기') < got.index('이 형광펜 지우기') < got.index('이 블록의 메뉴…')
               and '새 메모로 보내기' not in got, got)
-        check('고른 글 복사 옆에 터미널 버튼', page.locator('#lec-menu .menu-row', has=page.locator('button[data-i]', has_text='고른 글 복사')).locator('.menu-term').count() == 1)
-        page.locator('#lec-menu button', has_text='이 형광펜 지우기').click()
+        check('터미널 단추는 없다 — 보내기는 한 줄로 (D248)', page.locator('#lec-menu .menu-term').count() == 0)
+        menu_click(page, '이 형광펜 지우기')
         check('문서에서 이 형광펜 지우기: 그것만, 글은 그대로', until(page, lambda: '구리 가격은 크게 올랐다 그리고' in read() and read().count('<mark') == 2), read())
         page.locator('#lec-view h1').click()
         page.keyboard.press('Control+z')
@@ -224,7 +224,7 @@ try:
         word.dblclick()   # 칠한 글 안의 낱말을 두 번 눌러 고른다
         page.wait_for_timeout(200)
         menu_at('노랑 말')
-        page.locator('#lec-menu button', has_text='메모 달기').click()
+        menu_click(page, '메모 달기')
         page.wait_for_selector('.note-card')
         check('칠한 글 안의 낱말에서도 메모 달기 — 칠한 글 통째가 제목', until(page, lambda: '## 노랑 말' in text(notes), 8000), text(notes)[-200:])
         page.keyboard.press('Alt+m')
@@ -233,10 +233,10 @@ try:
         page.wait_for_timeout(200)
         end_p.click(button='right', position={'x': 8, 'y': 8})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        got = labels()
+        got = menu_items(page)   # 문서로 보내기·새 메모로 보내기는 더 보기 ▸ 안 (D248)
         check('칠하지 않은 글: 담기·문서로 보내기·새 메모로 보내기, 형광펜 항목은 없음',
               '고른 글 담기' in got and '고른 글을 문서로 보내기…' in got and '새 메모로 보내기' in got and '메모 달기' not in got and '이 형광펜 지우기' not in got, got)
-        page.locator('#lec-menu button', has_text='새 메모로 보내기').click()
+        menu_click(page, '새 메모로 보내기')
         check('고른 글의 새 메모는 그 글로 다시 찾는다 (find)', until(page, lambda: 'find=' in text(notes).split('lectern-note')[-1], 8000), text(notes)[-200:])
         page.keyboard.press('Alt+m')
         check('페이지 오류 없음', not errors, errors[:3])

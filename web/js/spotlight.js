@@ -896,13 +896,19 @@ function updateButton() {
   const keys = t('Shift+↑·↓·Shift+누르기·끌기: 줄 고르기 — Ctrl+Enter 하이라이트, Shift+→ {ai} 로 보내기', { ai: aiName() });
   if (ranged()) btn.title = `${dimmed ? t('하이라이트 끄기') : t('고른 줄 하이라이트')} (Ctrl+Enter)\n${keys}`;
   else if (lit()) btn.title = `${t('하이라이트 끄기')} (Esc)\n${keys}`;
-  else if (hasChapters) btn.title = `${t('장 하이라이트 켜기')} — ${t('켜면 ↑·↓·PageUp·PageDown 으로 앞뒤 장 (Esc 로 끄기)')}\n${keys}`;
+  else if (hasChapters && isDeck()) btn.title = `${t('장 하이라이트 켜기')} — ${t('켜면 ↑·↓·PageUp·PageDown 으로 앞뒤 장 (Esc 로 끄기)')}\n${keys}`;
+  else if (hasChapters) btn.title = `${t('절 하이라이트 켜기')} — ${t('켜면 ↑·↓·PageUp·PageDown 으로 앞뒤 절 (Esc 로 끄기)')}\n${keys}`;
   else if (usable) btn.title = `${t('현재 줄 하이라이트')} (Ctrl+Enter)\n${keys}`;
   else btn.title = t('하이라이트: Lectern 문서와 코드 화면에서 쓸 수 있습니다');
   // 옆의 ∧∨: 장 하이라이트 중에만, 첫 장·마지막 장에서는 그쪽으로 못 간다
   const chapterOn = spotlightOn();
   $('#lec-spot-prev').disabled = !chapterOn || current <= 0;
   $('#lec-spot-next').disabled = !chapterOn || current >= chapters.length - 1;
+  const deck = isMdDoc() && isDeck();   // 슬라이드는 장, Lectern 문서는 절 (D248)
+  $('#lec-spot-prev').title = deck ? t('앞 장 하이라이트 (↑)') : t('앞 절 하이라이트 (↑)');
+  $('#lec-spot-next').title = deck ? t('다음 장 하이라이트 (↓)') : t('다음 절 하이라이트 (↓)');
+  $('#lec-spot-prev').setAttribute('aria-label', deck ? t('앞 장 하이라이트') : t('앞 절 하이라이트'));
+  $('#lec-spot-next').setAttribute('aria-label', deck ? t('다음 장 하이라이트') : t('다음 절 하이라이트'));
 }
 
 /** 상태줄: 하이라이트한 줄 범위 (한 줄 편집 중이면 그 줄과 키 — lineedit.js, D76) */
@@ -1118,10 +1124,12 @@ export function spotlightItems(target) {
   if (chapters.length) {
     const i = chapterOf(target);
     if (!spotlightOn() || (i >= 0 && i !== current)) {
+      // Lectern 문서는 절, 슬라이드는 장 (D248 — 0.129 까지는 둘 다 '장 하이라이트'. 같은 메뉴의 다른 항목은 '이 절 …' 이다)
+      const deck = isDeck();
       items.push({
-        label: i >= 0 ? t('이 장 하이라이트') : t('장 하이라이트'),
+        label: deck ? (i >= 0 ? t('이 장 하이라이트') : t('장 하이라이트')) : i >= 0 ? t('이 절 하이라이트') : t('절 하이라이트'),
         hint: 'Alt+H',
-        tip: t('나머지는 흐리게 — ↑·↓·PageUp·PageDown 으로 앞뒤 장'),
+        tip: deck ? t('나머지는 흐리게 — ↑·↓·PageUp·PageDown 으로 앞뒤 장') : t('나머지는 흐리게 — ↑·↓·PageUp·PageDown 으로 앞뒤 절'),
         action: () => select(i >= 0 ? i : chapterHere()),
       });
     }

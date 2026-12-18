@@ -78,7 +78,7 @@ function list(local) {
       [t('모두 접기'), 'Ctrl+Alt+[', or(() => foldAllHere(true), t('접을 수 있는 제목이 있는 Lectern 문서에서 씁니다'))],
       [t('모두 펴기'), 'Ctrl+Alt+]', or(() => foldAllHere(false), t('접을 수 있는 제목이 있는 Lectern 문서에서 씁니다'))],
       [t('줄 번호 보이기·감추기'), 'Alt+L', or(toggleLineNumbers, t('줄 번호는 Lectern 문서에서 봅니다'))],
-      [t('장 하이라이트 켜기·끄기'), 'Alt+H', or(spotButton, t('장 하이라이트는 문서를 볼 때 씁니다'))],
+      [t('절 하이라이트 켜기·끄기'), 'Alt+H', or(spotButton, t('절 하이라이트는 문서를 볼 때 씁니다'))],
       [t('모두 펼치기 — 열린 문서 탭들과 터미널을 창 전체에'), '', toggleSpread, true],
       [t('문서 글자 키우기'), 'Ctrl+=', () => stepText(1)],
       [t('문서 글자 줄이기'), 'Ctrl+-', () => stepText(-1)],

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop
+from harness import menu_items, check, expect, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-mdstyle-'))
 proj = base / 'proj'
@@ -210,7 +210,8 @@ try:
         print('[우클릭]')
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_timeout(200)
-        check('문서 메뉴에 있다', 'Lectern 문서 스타일' in page.locator('#lec-menu').inner_text(), page.locator('#lec-menu').inner_text()[:200])
+        items = menu_items(page)
+        check("문서 메뉴의 '더 보기 ▸' 에 있다 (D248)", any('Lectern 문서 스타일' in x for x in items), items)
         page.keyboard.press('Escape')
 
         print('[쓰지 못하는 곳]')

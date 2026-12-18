@@ -12,7 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 FENCE = '```'
 V = '{"values": [{"k": "가", "v": 3, "g": "A"}, {"k": "나", "v": 5, "g": "B"}, {"k": "다", "v": 4, "g": "A"}, {"k": "라", "v": 6, "g": "B"}]}'
@@ -78,7 +78,7 @@ try:
             node.scroll_into_view_if_needed()
             node.click(button='right', position={'x': 20, 'y': 20})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
             until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, ms=30000)
             page.wait_for_timeout(120)

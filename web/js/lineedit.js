@@ -54,14 +54,14 @@ import { slideAtTop } from './slides.js';
 import { markOf, markText, RANKS } from './marklist.js';
 import {
   currentUnits, sourceLines, followLine, showLineEdit, litSpan, setLitSpan, stopSpotlight, copyLitSource, hereAtNew, docKeyTarget, releasePick,
-  kindKey, stepHere, litOneLine, manyBlocks, lightOn, pickedMany, lightHere, nextHere,
+  kindKey, stepHere, litOneLine, manyBlocks, lightOn, pickedMany, lightHere, nextHere, hereLine,
 } from './spotlight.js';
 import { refreshView } from './nav.js';
 import { $, toast, copyText, rangeText, lineRef, blockedReadOnly, isMd } from './util.js';
 import { t, LANG } from './i18n.js';
-import { aiName, rewritePrompt } from './aitool.js';
+import { rewritePrompt } from './aitool.js';
 import { applyFormat, clearFormats, paintOf, sourceRange } from './inlinefmt.js';
-import { showMenu } from './ui.js';
+import { showMenu, menuGroups } from './ui.js';
 import { labelOf } from './tree.js';
 
 const FMT_PAINT = ['marks', 'bold', 'italic', 'strike', 'code', 'mark', 'mark-green', 'mark-pink', 'mark-blue', 'mark-ask', 'color-red', 'color-blue', 'color-green', 'color-goldenrod'];
@@ -893,7 +893,7 @@ async function commit(pane, path, old, next, { numbers = true, note = '' } = {})
 
 /** 칸 밖을 누르면: 고친 것이 있으면 저장, 없으면 그만둔다 (그 블록 — 표면 그 행 — 안은 그대로) */
 function onOutside(e) {
-  if (!session || session.el.contains(e.target) || e.target.closest?.('#lec-put') || (cellMenuOpen && e.target.closest?.('#lec-menu'))) return;
+  if (!session || session.el.contains(e.target) || e.target.closest?.('#lec-put') || (cellMenuOpen && e.target.closest?.('#lec-menu, #lec-submenu'))) return;
   finish(true);
 }
 
@@ -1708,7 +1708,7 @@ async function saveTemplate(src, [a, b]) {
  * 장 모아 보기(sorter.js, D243)의 여러 장: arrange {order(새 차례 — 빠지면 지우고 두 번이면 복제), focus(order 의 몇째로 화면을 옮길지)},
  * hide {indices, on}. 한 번에 저장하니 Ctrl+Z 한 번에 되돌린다
  */
-async function slideOp({ op, dir = 0, index = null, layout = '', style = '', order = [], focus = 0, indices = [], on: hideOn = true, look = '' }) {
+async function slideOp({ op, dir = 0, index = null, layout = '', style = '', order = [], focus = 0, indices = [], on: hideOn = true, look = '', stay = false }) {
   const pane = S.pane;
   if (!litOpen() || !await settled(pane) || S.pane !== pane) return;
   const { view } = pane;
@@ -1765,7 +1765,7 @@ async function slideOp({ op, dir = 0, index = null, layout = '', style = '', ord
   const shift = await commit(pane, pathIn(view), src, r.lines);
   if (shift == null || S.pane !== pane) return;
   followLine(r.line + shift);
-  if (asks) begin(r.line + shift, { select: true });   // 새 장의 제목을 바로 쓰게 — 안내 글은 치면 바뀐다
+  if (asks && !stay) begin(r.line + shift, { select: true });   // 새 장의 제목을 바로 쓰게 — 안내 글은 치면 바뀐다. 장 모아 보기에서 넣으면(stay) 그 화면에 남는다 (D248)
   else if (op === 'delete' || op === 'layout') toast(op === 'delete' ? t('장을 지웠습니다 — Ctrl+Z 로 되돌립니다') : t('배치를 넣었습니다 — F2 로 글을 채웁니다'));   // 복제·옮기기는 화면이 따라가 보인다 (D156)
 }
 
@@ -2525,16 +2525,17 @@ function overflowLine(cell) {
 const LOOKS = () => [['', t('없음')], ['card', t('상자')], ['accent', t('강조')], ['dark', t('어두운 상자')], ['note', t('메모')], ['kpi', t('큰 숫자')]];
 
 /** 슬라이드의 칸 메뉴 (D116) */
-function cellItems(target, line) {
+/** 슬라이드 칸의 일 (D248): cell — '칸 ▸' 에 넣을 것, over — 칸이 넘칠 때 맨 위에, note — '이 장 ▸' 의 발표자 노트 */
+function cellParts(target, line) {
   const cell = target.closest?.('.lec-cell');
   const wrap = target.closest?.('.lec-slide-wrap');
-  if (!wrap) return [];
+  /** @type {{ cell: MenuItem[], over: MenuItem[], note: MenuItem[] }} */
+  const out = { cell: [], over: [], note: [] };
+  if (!wrap) return out;
   const span = wrap.dataset.lines.split('-').map(Number);
-  /** @type {MenuItem[]} */
-  const items = [];
   if (cell && line) {
     const run = (op) => () => menuOp(op);
-    items.push({ label: t('칸 꾸밈…'), tip: t('상자, 강조, 메모 같은 모양'), action: async () => {
+    out.cell.push({ label: t('칸 꾸밈…'), tip: t('상자, 강조, 메모 같은 모양'), action: async () => {
       const chosen = await pick({ items: LOOKS().map(([id, name]) => ({ id: id || 'none', name })), title: t('칸 꾸밈'), at: cell });
       if (chosen) menuOp((src) => setCellLook(src, line, chosen.id === 'none' ? '' : chosen.id));
     } },
@@ -2546,12 +2547,12 @@ function cellItems(target, line) {
     }) });
     if (cell.classList.contains('lec-cell-over')) {
       const at = overflowLine(cell);
-      if (at) items.push({ label: t('넘친 줄을 다음 장으로'), tip: t('같은 배치의 새 장으로 옮깁니다'), action: run((x) => splitCell(x, span, at, t('(이어서)'))) });
-      items.push({ label: t('이 칸 줄이기 요청'), tip: t('터미널에 (Enter 는 누르지 않음)'), action: () => emit('term-paste', t('@{path} {line}행의 칸 글이 넘칩니다. 뜻을 지키며 칸에 맞게 줄여 주세요. 고치기 전에 어떻게 바꿀지 먼저 보여 주세요.', { path: S.pane.view.dataset.docPath, line })) });
+      if (at) out.over.push({ label: t('넘친 줄을 다음 장으로'), tip: t('같은 배치의 새 장으로 옮깁니다'), action: run((x) => splitCell(x, span, at, t('(이어서)'))) });
+      out.over.push({ label: t('이 칸 줄이기 요청'), tip: t('터미널에 (Enter 는 누르지 않음)'), action: () => emit('term-paste', t('@{path} {line}행의 칸 글이 넘칩니다. 뜻을 지키며 칸에 맞게 줄여 주세요. 고치기 전에 어떻게 바꿀지 먼저 보여 주세요.', { path: S.pane.view.dataset.docPath, line })) });
     }
   }
-  items.push({ label: t('발표자 노트 쓰기…'), tip: t('pptx 의 노트로 갑니다'), action: () => noteMenu(wrap) });
-  return items;
+  out.note.push({ label: t('발표자 노트 쓰기…'), tip: t('pptx 의 노트로 갑니다'), action: () => noteMenu(wrap) });
+  return out;
 }
 
 /** 메뉴의 '이 줄 바꾸기…' (칸 없이 — 그 줄 하나) */
@@ -2562,11 +2563,11 @@ function changeLine(line, at) {
 /** 줄 at 뒤에 넣으면 박스글 안인지 — 여는 줄부터 끝 줄 앞까지 */
 const textboxesAround = (src, at) => { const box = textboxAt(src, at); return !!box && at < box.end; };
 
-/** 고른 줄을 바꾼다 (우클릭 — docmenu.js): 문단 여러 개를 목록·강조글로, 고른 줄을 박스글로 (D126 — 슬라이드에는 없다) */
+/** 고른 줄을 바꾼다 (우클릭 — docmenu.js): 문단 여러 개를 목록·강조글로, 고른 줄을 박스글로 (D126 — 슬라이드에는 없다. D248 부터 박스글은 바꾸기 창 안에) */
 export const pickedItems = () => (litSpan() && S.pane?.view && textOn(S.pane.view) ? [
+  { label: litOneLine() ? t('이 줄 바꾸기…') : t('고른 줄 바꾸기…'), hint: '.', tip: deckOn(S.pane.view) ? t('제목·문단·목록·인용·강조글, 표·코드로') : t('제목·문단·목록·인용·강조글·박스글, 표·코드로'), action: changeLit },
   ...(litOneLine() ? [{ label: t('아래에 넣기…'), hint: '/', tip: t('이 줄 아래에'), action: putPicked }] : []),   // 넣기는 한 줄(현재 줄)에서만 (D139)
-  { label: litOneLine() ? t('이 줄 바꾸기…') : t('고른 줄 바꾸기…'), hint: '.', tip: t('제목·문단·목록·인용·강조글, 표·코드로'), action: changeLit },
-  ...(deckOn(S.pane.view) ? [] : [{ label: t('박스글로 묶기'), tip: t('고른 줄을 본문과 따로 읽는 상자로'), action: wrapLit }, askTextboxItem(litSpan()[1])])] : []);
+] : []);
 
 /**
  * 'Claude 에 박스글 요청' (D126): 지금까지의 대화를 정리해 줄 after 뒤에 박스글로 넣어 달라는 요청 글을 터미널에 넣는다 — Enter 는 사용자가 (D51).
@@ -2584,18 +2585,11 @@ function askTextbox(after) {
     { ref: lineRef(pathIn(view), [at, at]), word: t('박스'), n: nextCaption(src, t('박스')) }));
 }
 
-const askTextboxItem = (after) => ({ label: t('{ai} 에 박스글 요청', { ai: aiName() }), tip: t('대화를 정리해 이 자리 뒤에 박스글로 — 터미널에 요청 글을 넣습니다 (Enter 는 누르지 않음)'), action: () => askTextbox(after) });
 
 /** 원문 줄 a~b 를 박스글로 묶는다 — 여는 줄·제목 줄·닫는 줄을 넣는다 */
 function wrapSpan(a, b) {
   const isCaption = (s) => /^(?:박스|Box)$/.test(captionAt(s)?.word ?? '');   // i18n-ok (원문의 캡션 낱말)
   menuOp((src) => wrapTextbox(src, a, b, textboxTitle(t('박스'), nextCaption(src, t('박스')), t('제목')), isCaption), () => stopSpotlight());
-}
-
-/** 고른 줄을 박스글로 묶는다 */
-function wrapLit() {
-  const span = litSpan();
-  if (span) wrapSpan(span[0], span[1]);
 }
 
 /** 잡은 현재 줄·한 줄 하이라이트의 '아래에 넣기…': 그 줄 아래에 새 줄을 열고 넣기 창을 연다 (D119·D139) */
@@ -2642,7 +2636,7 @@ function fitItems(src, a, b) {
   if (fenceAt(fencesOf(src), a)) add('code:unwrap', t('코드 풀기'), 'code unwrap 코드');   // i18n-ok (찾는 말)
   else if (tableAt(src, a)) {
     add('table:list', t('표를 목록으로'), 'table list 표 목록');   // i18n-ok (찾는 말)
-    add('table:chart', t('이 표를 차트로'), 'table chart 표 차트');   // i18n-ok (찾는 말)
+    add('table:chart', t('표 아래에 차트 넣기'), 'table chart 표 차트');   // i18n-ok (찾는 말)
   } else {
     if (sib.length) {
       const first = itemOf(src[sib[0] - 1]);
@@ -2658,7 +2652,7 @@ function fitItems(src, a, b) {
     } else if (textboxAt(src, a)) {
       add('textbox:callout', t('강조글로 바꾸기'), 'textbox callout 박스글 강조글');   // i18n-ok (찾는 말)
       add('textbox:unwrap', t('박스글 풀기'), 'textbox unwrap 박스글');   // i18n-ok (찾는 말)
-    }
+    } else if (!deckOn(S.pane?.view)) add('textbox:wrap', t('박스글로 묶기'), 'textbox box wrap 박스글 상자');   // i18n-ok (찾는 말 — D248, 0.129 까지는 우클릭 메뉴에)
     add('code:wrap', t('코드로 감싸기'), 'code wrap 코드');   // i18n-ok (찾는 말)
   }
   add('ai:rewrite', t('바꿔 쓰기 요청'), 'ai rewrite 요청 바꿔 쓰기');   // i18n-ok (찾는 말)
@@ -2733,6 +2727,10 @@ async function openChange(a, b, at, picked) {
   else if (id === 'callout:textbox') menuOp(calloutToTextbox(a), done);
   else if (id === 'textbox:callout') menuOp((x) => textboxToBox(x, a, 'NOTE', boxTitleOf), done);
   else if (id === 'textbox:unwrap') menuOp((x) => unwrapTextbox(x, a), done);
+  else if (id === 'textbox:wrap') {   // 메뉴에서 한 줄이면 그 줄이 든 블록 통째로 (여러 줄 문단·목록) — 고른 줄이면 그 줄들
+    const own = a === b && !picked ? /^(\d+)-(\d+)$/.exec(at?.closest?.('[data-lines]')?.dataset.lines ?? '') : null;
+    wrapSpan(own ? Number(own[1]) : a, own ? Number(own[2]) : b);
+  }
   else if (id === 'code:wrap') menuOp((x) => wrapCode(x, a, b), done);
   else if (id === 'code:unwrap') menuOp((x) => unwrapCode(x, a), done);
   else if (picked && !id.startsWith('box:')) turn = turn.then(() => opLitNow((x, p, q) => tryChange(x, p, q, id)));   // 고른 채 — 이어서 키로 (한 글자 키와 같게)
@@ -2742,27 +2740,41 @@ async function openChange(a, b, at, picked) {
 /** 줄 번호 — 요소가 든 가장 안쪽 블록의 첫 줄 */
 const lineOfEl = (el) => Number(/^\d+/.exec(el?.closest?.('[data-lines]')?.dataset.lines || '')?.[0]) || 0;
 
-/** 본문 우클릭의 구성 요소 항목 (docmenu.js): 넣기·바꾸기, 표의 행과 열, 강조글, 절. 고칠 수 없는 화면이면 빈 목록 */
-export function lineMenuItems(target) {
+/**
+ * 본문 우클릭의 고치는 항목 (docmenu.js 가 D248 의 차례로 놓는다). 고칠 수 없는 화면이면 모두 빈 목록.
+ * edit: 맨 위의 고치기 — 여기서 편집(F2)·이 줄 바꾸기…·여기에 넣기…, 표는 행·열 더하기와 '표 고치기 ▸', 차트는 종류, 강조글은 종류.
+ * more: 더 보기로 갈 것 (강조글 풀기·박스글로 바꾸기 등), danger: 지우기 (절·강조글·박스글),
+ * cell: 슬라이드 칸의 일 ('칸 ▸'), note: 슬라이드의 발표자 노트 ('이 장 ▸' 에), over: 칸이 넘칠 때 (맨 위에)
+ * @param {Element} target
+ */
+export function lineMenuParts(target) {
+  /** @type {{ edit: MenuItem[], more: MenuItem[], danger: MenuItem[], cell: MenuItem[], note: MenuItem[], over: MenuItem[] }} */
+  const parts = { edit: [], more: [], danger: [], cell: [], note: [], over: [] };
   const pane = S.pane;
   const view = pane?.view;
-  if (!view?.dataset.docPath || !textOn(view) || !linesEditable() || session) return [];
+  if (!view?.dataset.docPath || !textOn(view) || !linesEditable() || session) return parts;
   const deck = deckOn(view);
-  /** @type {MenuItem[]} */
-  const items = [];
+  const { edit, more, danger } = parts;
+  const withCells = (line) => {
+    if (deck) Object.assign(parts, cellParts(target, line));
+    return parts;
+  };
   if (target.closest?.('.front-matter')) {
-    items.push({ label: t('문서 정보 고치기'), tip: t('줄마다 값을 고칩니다'), action: () => {
+    edit.push({ label: t('문서 정보 고치기'), tip: t('줄마다 값을 고칩니다'), action: () => {
       const first = openFront(pane);
       if (first) settled(pane).then(() => begin(first));
     } });
-    return items;
+    return parts;
   }
   const line = lineOfEl(target);
-  if (!line) return deck ? cellItems(target, 0) : items;
+  if (!line) return withCells(0);
   const chart = target.closest?.('pre.lec-chart');
-  if (target.closest?.(ATOMIC)) items.push({ label: chart ? t('차트 값 고치기') : t('원문 펼치기'), hint: 'F2', tip: t('줄마다 고칩니다'), action: () => unfold(line) });
+  const src = sourceLines();
+  // 여기서 편집 (F2 와 같다 — 수식·도해·차트는 원문을 펼쳐 줄마다, D112)
+  if (target.closest?.(ATOMIC)) edit.push({ label: t('여기서 편집'), hint: 'F2', tip: chart ? t('차트 값을 줄마다 고칩니다') : t('원문을 펼쳐 줄마다 고칩니다'), action: () => unfold(line) });
+  else if (!target.closest?.('img')) edit.push({ label: t('여기서 편집'), hint: 'F2', tip: t('이 줄을 그 자리에서 고칩니다'), action: () => begin(line) });
   if (chart) {
-    items.push({ label: t('차트 종류…'), action: async () => {
+    edit.push({ label: t('차트 종류…'), action: async () => {
       const kinds = [['bar', t('막대')], ['line', t('선')], ['area', t('영역')], ['arc', t('원')]];
       const chosen = await pick({ items: kinds.map(([id, name]) => ({ id, name })), title: t('차트 종류'), at: chart });
       if (!chosen) return;
@@ -2770,64 +2782,70 @@ export function lineMenuItems(target) {
       fenceOp(pane, (text) => setChartKind(text, chosen.id));
     } });
   }
-  items.push({ label: t('여기에 넣기…'), hint: '/', tip: deck ? t('표·강조글·그림·차트 같은 구성 요소를 아래에') : t('표·강조글·그림·주 같은 구성 요소를 아래에'), action: () => putBelow(line, target) });
-  if (!deck) items.push(askTextboxItem(line));
-  const src = sourceLines();
-  if (!deck && textboxAt(src, line)) {   // 박스글 (D126) — 안의 표·강조글 항목보다 먼저
-    items.push({ label: t('강조글로 바꾸기'), tip: t('여는 줄과 닫는 줄을 떼고 참고 강조글로 — 맨 위의 박스 제목은 굵은 첫 줄로'), action: () => menuOp((x) => textboxToBox(x, line, 'NOTE', boxTitleOf)) },
-      { label: t('박스글 풀기'), tip: t('여는 줄과 닫는 줄만 뺍니다 — 글은 그대로'), action: () => menuOp((x) => unwrapTextbox(x, line)) },
-      { label: t('박스글 지우기'), action: () => menuOp((x) => {
-        const span = textboxSpan(x, line);
-        return span ? { ...deleteLines(x, span[0], span[1]), ask: t('박스글을 지울까요? 안의 글도 지워집니다.') } : { error: 'not-textbox' };
-      }) });
-  }
-  const cell = chart ? null : target.closest?.('td, th');   // 차트 아래 데이터 표(D136)의 칸은 문서의 표가 아니다
+  const putItem = { label: t('여기에 넣기…'), hint: '/', tip: deck ? t('표·강조글·그림·차트 같은 구성 요소를 아래에') : t('표·강조글·그림·주 같은 구성 요소를 아래에'), action: () => putBelow(line, target) };
+  const changeItem = { label: t('이 줄 바꾸기…'), hint: '.', tip: deck ? t('제목·문단·목록·인용·강조글, 표·코드로') : t('제목·문단·목록·인용·강조글·박스글, 표·코드로'), action: () => changeLine(line, target) };
+  const cell = chart ? null : /** @type {HTMLTableCellElement | null} */ (target.closest?.('td, th'));   // 차트 아래 데이터 표(D136)의 칸은 문서의 표가 아니다
   if (cell) {
     const col = cell.cellIndex;
     const run = (op) => () => menuOp(op);
-    items.push({ label: t('아래에 행 더하기'), hint: 'Shift+Enter', action: run((x) => addRow(x, line, true)) },
-      { label: t('위에 행 더하기'), action: run((x) => addRow(x, line, false)) },
+    const table = cell.closest('table');
+    edit.push({ label: t('아래에 행 더하기'), hint: 'Shift+Enter', action: run((x) => addRow(x, line, true)) },
       { label: t('오른쪽에 열 더하기'), action: run((x) => addColumn(x, line, col, true)) },
-      { label: t('왼쪽에 열 더하기'), action: run((x) => addColumn(x, line, col, false)) },
-      { label: t('이 열 오른쪽으로 옮기기'), action: run((x) => moveColumn(x, line, col, 1)) },
-      { label: t('이 열 왼쪽으로 옮기기'), action: run((x) => moveColumn(x, line, col, -1)) },
-      { label: t('이 열 왼쪽 맞춤'), action: run((x) => alignColumn(x, line, col, 'left')) },
-      { label: t('이 열 가운데 맞춤'), action: run((x) => alignColumn(x, line, col, 'center')) },
-      { label: t('이 열 오른쪽 맞춤'), action: run((x) => alignColumn(x, line, col, 'right')) },
-      ...(cell.style.textAlign ? [{ label: t('이 열 맞춤 표시 지우기'), tip: t('Lectern 이 맞춥니다 — 숫자는 오른쪽, 보고서식이면 짧은 열은 가운데 (설정 창의 표 칸 맞춤)'),
-        action: run((x) => alignColumn(x, line, col, 'auto')) }] : []),
-      { label: t('이 열 지우기'), action: run((x) => removeColumn(x, line, col)) },
-      { label: t('이 표를 차트로'), tip: t('첫 열이 항목, 다음 열들이 값입니다'), action: () => tableToChart(line, cell.closest('table')) },
-      { label: t('표 지우기'), action: run((x) => {
-        const span = tableSpan(x, line);
-        return span ? { ...deleteLines(x, span[0], span[1]), ask: t('표를 지울까요?') } : { error: 'not-table' };
-      }) });
-    return deck ? [...items, ...cellItems(target, line)] : items;
+      { label: t('표 고치기'), action: () => {}, sub: () => menuGroups([
+        { label: t('위에 행 더하기'), action: run((x) => addRow(x, line, false)) },
+        { label: t('왼쪽에 열 더하기'), action: run((x) => addColumn(x, line, col, false)) },
+      ], [
+        { label: t('이 열 오른쪽으로 옮기기'), action: run((x) => moveColumn(x, line, col, 1)) },
+        { label: t('이 열 왼쪽으로 옮기기'), action: run((x) => moveColumn(x, line, col, -1)) },
+      ], [
+        { label: t('이 열 왼쪽 맞춤'), action: run((x) => alignColumn(x, line, col, 'left')) },
+        { label: t('이 열 가운데 맞춤'), action: run((x) => alignColumn(x, line, col, 'center')) },
+        { label: t('이 열 오른쪽 맞춤'), action: run((x) => alignColumn(x, line, col, 'right')) },
+        ...(cell.style.textAlign ? [{ label: t('이 열 맞춤 표시 지우기'), tip: t('Lectern 이 맞춥니다 — 숫자는 오른쪽, 보고서식이면 짧은 열은 가운데 (설정 창의 표 칸 맞춤)'),
+          action: run((x) => alignColumn(x, line, col, 'auto')) }] : []),
+      ], [
+        { label: t('표 아래에 차트 넣기'), tip: t('첫 열이 항목, 다음 열들이 값입니다'), action: () => tableToChart(line, table) },
+        changeItem,
+      ], [
+        { label: t('이 열 지우기'), action: run((x) => removeColumn(x, line, col)) },
+        { label: t('표 지우기'), action: run((x) => {
+          const span = tableSpan(x, line);
+          return span ? { ...deleteLines(x, span[0], span[1]), ask: t('표를 지울까요?') } : { error: 'not-table' };
+        }) },
+      ]) });
+    more.push(putItem);   // 표 아래에 넣기는 더 보기에 (D248)
+    return withCells(line);
   }
-  if (boxAt(src, line)) {
+  if (!deck && textboxAt(src, line)) {   // 박스글 (D126)
+    edit.push(changeItem, putItem);
+    more.push({ label: t('강조글로 바꾸기'), tip: t('여는 줄과 닫는 줄을 떼고 참고 강조글로 — 맨 위의 박스 제목은 굵은 첫 줄로'), action: () => menuOp((x) => textboxToBox(x, line, 'NOTE', boxTitleOf)) },
+      { label: t('박스글 풀기'), tip: t('여는 줄과 닫는 줄만 뺍니다 — 글은 그대로'), action: () => menuOp((x) => unwrapTextbox(x, line)) });
+    danger.push({ label: t('박스글 지우기'), action: () => menuOp((x) => {
+      const span = textboxSpan(x, line);
+      return span ? { ...deleteLines(x, span[0], span[1]), ask: t('박스글을 지울까요? 안의 글도 지워집니다.') } : { error: 'not-textbox' };
+    }) });
+    return parts;
+  }
+  if (boxAt(src, line)) {   // 강조글
     const run = (op) => () => menuOp(op);
-    items.push({ label: t('강조글 종류 바꾸기…'), action: () => changeBox(line, target) },
-      { label: t('강조글 풀기'), tip: t('보통 문단으로'), action: run((x) => unwrapBox(x, line)) },
-      ...(deck ? [] : [{ label: t('박스글로 바꾸기'), tip: t('종류 줄과 인용 표시를 떼고 박스글로 — 맨 위에 박스 제목 줄'), action: run(calloutToTextbox(line)) }]),
-      { label: t('강조글 지우기'), action: run((x) => {
-        const box = boxAt(x, line);
-        return box ? { ...deleteLines(x, box.a, box.b), ask: t('강조글을 지울까요?') } : { error: 'not-box' };
-      }) });
-    return deck ? [...items, ...cellItems(target, line)] : items;
+    edit.push({ label: t('강조글 종류 바꾸기…'), action: () => changeBox(line, target) }, putItem);
+    more.push({ label: t('강조글 풀기'), tip: t('보통 문단으로'), action: run((x) => unwrapBox(x, line)) },
+      ...(deck ? [] : [{ label: t('박스글로 바꾸기'), tip: t('종류 줄과 인용 표시를 떼고 박스글로 — 맨 위에 박스 제목 줄'), action: run(calloutToTextbox(line)) }]));
+    danger.push({ label: t('강조글 지우기'), action: run((x) => {
+      const box = boxAt(x, line);
+      return box ? { ...deleteLines(x, box.a, box.b), ask: t('강조글을 지울까요?') } : { error: 'not-box' };
+    }) });
+    return withCells(line);
   }
-  if (!target.closest?.('pre, .math-block, .front-matter, img')) {
-    items.push({ label: t('이 줄 바꾸기…'), hint: '.', tip: t('제목·문단·목록·인용·강조글, 표·코드로'), action: () => changeLine(line, target) });
-    const own = /^(\d+)-(\d+)$/.exec(target.closest?.('[data-lines]')?.dataset.lines ?? '');   // 그 줄이 든 블록 — 한 줄은 고르지 않고 메뉴에서 묶는다 (D139)
-    if (!deck && own && !textboxAt(src, line)) items.push({ label: t('박스글로 묶기'), tip: t('이 줄을 본문과 따로 읽는 상자로'), action: () => wrapSpan(Number(own[1]), Number(own[2])) });
-  }
-  if (deck) return [...items, ...cellItems(target, line)];
-  if (headLevel(src[line - 1] ?? '')) {
-    items.push({ label: t('절 지우기'), tip: t('본문과 하위 절까지'), action: () => menuOp((x) => {
+  if (!target.closest?.('pre, .math-block, .front-matter, img')) edit.push(changeItem);
+  edit.push(putItem);
+  if (!deck && headLevel(src[line - 1] ?? '')) {
+    danger.push({ label: t('절 지우기'), tip: t('본문과 하위 절까지'), action: () => menuOp((x) => {
       const r = deleteSection(x, line);
       return r.error ? r : { ...r, ask: t('이 절을 지울까요? 본문과 하위 절까지 지워집니다.') };
     }) });
   }
-  return items;
+  return withCells(line);
 }
 
 async function changeBox(line, at) {
@@ -3346,6 +3364,7 @@ export function initLineEdit() {
     if (unit.el.matches?.(ATOMIC)) unfold(unit.a);   // 수식·다이어그램·차트: 원문을 펼쳐 줄마다 (D112)
     else begin(lineOf(unit));
   });
+  on('ask-textbox', () => askTextbox(litSpan()?.[1] || hereLine() || sourceLines().length));   // 탭 막대 'AI 요청' 의 '대화를 박스글로 요청' (D248 — 0.129 까지는 우클릭 메뉴에): 고른 줄 끝, 아니면 현재 줄 뒤에
   on('replace', (op) => { turn = turn.then(() => replaceNow(op)); });
   on('rendered', showSource);
   on('rendered', loadSamples);

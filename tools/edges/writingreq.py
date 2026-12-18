@@ -58,6 +58,17 @@ def lit_menu(page, keep=False):
     return items
 
 
+def ai_menu(page, keep=False):
+    """탭 막대 'AI 요청' 메뉴의 항목들 — 다듬기 점검·내 문체는 0.130 부터 여기에만 (D248). keep 이면 메뉴를 닫지 않는다"""
+    page.keyboard.press('Escape')
+    page.click('#lec-btn-ai')
+    page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
+    items = page.evaluate("() => [...document.querySelectorAll('#lec-menu button')].map((b) => b.querySelector('span')?.textContent.trim() || b.textContent.trim())")
+    if not keep:
+        page.keyboard.press('Escape')
+    return items
+
+
 def click_item(page, label):
     page.click(f'#lec-menu button:has-text("{label}")')
     page.wait_for_timeout(300)
@@ -89,17 +100,16 @@ try:
         guides = page.evaluate("() => import('/static/js/store.js').then((m) => [m.S.reviewGuide, m.S.voiceGuide])")
         check('안내 파일의 경로', guides[0].endswith('review.md') and guides[1].endswith('voice.md') and all(Path(g).is_file() for g in guides), guides)
 
-        print('[md 문서의 여백 메뉴]')
+        print('[Lectern 문서의 AI 요청 메뉴 — 여백 메뉴에서 옮김 (D248)]')
         open_doc(page, 'docs/a.md')
-        items = menu(page)
+        items = ai_menu(page)
         check("'다듬기 점검 요청'·'내 문체 견본으로 보내기'", '다듬기 점검 요청' in items and '내 문체 견본으로 보내기' in items, items)
-        pdf = next(i for i, x in enumerate(items) if 'PDF로 저장' in x)   # 브라우저 개발 모드는 '인쇄 / PDF로 저장…'
-        check('편집 항목 뒤, PDF 항목 앞', items.index('이 문서 편집') < items.index('다듬기 점검 요청') < pdf, items)
-        menu(page, keep=True)
+        check('여백 메뉴에는 없다', not any('다듬기 점검' in x or '내 문체' in x for x in menu(page)))
+        ai_menu(page, keep=True)
         click_item(page, '다듬기 점검 요청')
         got = page.evaluate(PASTED)
         check('다듬기 요청 글: 안내 경로와 문서', len(got) == 1 and guides[0] in got[0] and '@docs/a.md' in got[0] and '표로 먼저' in got[0], got)
-        menu(page, keep=True)
+        ai_menu(page, keep=True)
         click_item(page, '내 문체 견본으로 보내기')
         got = page.evaluate(PASTED)
         check('내 문체 요청 글: 안내 경로와 견본', len(got) == 2 and guides[1] in got[1] and '@docs/a.md' in got[1] and '먼저 보여 줘' in got[1], got[-1:])
@@ -115,7 +125,7 @@ try:
 
         print('[Lectern 슬라이드·코드]')
         open_doc(page, 'docs/deck.md')
-        items = menu(page)
+        items = ai_menu(page)
         check('슬라이드는 다듬기만 (문체의 견본은 글)', '다듬기 점검 요청' in items and '내 문체 견본으로 보내기' not in items, items)
         page.evaluate("(p) => import('/static/js/store.js').then(({ emit }) => emit('open', { type: 'code', path: p }))", 'src/x.py')
         page.wait_for_selector('#lec-view .cv-line', timeout=20000)
@@ -163,7 +173,7 @@ try:
         page.wait_for_selector('#lec-tree .row.file', timeout=20000)
         page.evaluate(HOOK)
         open_doc(page, 'docs/a.md')
-        items = menu(page, keep=True)
+        items = ai_menu(page, keep=True)   # 탭 막대 'AI requests' (D248)
         check('Ask for a polish check · Send as a style sample', 'Ask for a polish check' in items and 'Send as a style sample' in items, items)
         click_item(page, 'Ask for a polish check')
         got = page.evaluate(PASTED)

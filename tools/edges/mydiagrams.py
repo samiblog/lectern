@@ -13,7 +13,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, fails, report, serve, stop, until
 
 FENCE = '```'
 DOC = f"""# 내 스타일
@@ -122,9 +122,9 @@ try:
         print('[고르기 창 — 내 것 칸]')
         page.locator(ALL).nth(4).click(button='right', position={'x': 5, 'y': 5})
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        labels = page.evaluate("() => [...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent.trim())")
+        labels = menu_items(page)   # 더 보기 ▸ 안 (D248)
         check("메뉴에 '이 모양으로 내 도해 스타일 만들기…'", any(x.startswith('이 모양으로 내 도해 스타일 만들기…') for x in labels), labels)
-        page.locator('#lec-menu button', has_text='도해 스타일…').first.click()
+        menu_click(page, '도해 스타일…')
         until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, ms=30000)
         cards = page.evaluate("() => [...document.querySelectorAll('#lec-dpick .dpick-card')].map((c) => [c.dataset.n, !!c.querySelector('.dpick-name em'), c.querySelector('.dpick-stage pre')?.dataset.diagramStyle || ''])")
         check('기본 열 뒤에 내 것 셋(11·12·13) — 칸 이름에 \'내 것\', 그 번호로 그린다',
@@ -141,7 +141,7 @@ try:
         check('창은 닫힌다', page.locator('#lec-dpick').is_hidden())
         page.locator(ALL).nth(3).click(button='right', position={'x': 5, 'y': 5})
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        page.locator('#lec-menu button', has_text='이 색으로 내 색 조합 만들기…').first.click()
+        menu_click(page, '이 색으로 내 색 조합 만들기…')
         until(page, lambda: page.evaluate("() => window.__pasted.length") > 1, ms=5000)
         ask = page.evaluate("() => window.__pasted.at(-1)")
         check("차트는 '이 색으로 내 색 조합 만들기…' — 다음 색 번호 10", '내 색 조합' in ask and '번호는 10' in ask and '@내스타일.md 22~26행' in ask, ask)

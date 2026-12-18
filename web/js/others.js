@@ -27,13 +27,13 @@
 
 import { S, emit, on } from './store.js';
 import { getJSON, postJSON, saveConfig, openExternal, revealInExplorer } from './api.js';
-import { loadMarks, docKindOn, docShown, fullPath, labelOf, tipOf, telling, tellHtml, docMenuItems, newFolderItem, newFileItem, renameItem, hasChangedInside, shellWord, switchPanel, sendRowKey, fileTip } from './tree.js';
+import { loadMarks, docKindOn, docShown, fullPath, labelOf, tipOf, telling, tellHtml, docMenuItems, newFolderItem, newFileItem, renameItem, hasChangedInside, switchPanel, sendRowKey, fileTip } from './tree.js';
 import { fileIcon, folderIcon, isCode, isViewable, isOffice, isImage } from './icons.js';
 import { showMenu, menuGroups } from './ui.js';
 import { html, setHtml } from './html.js';
 import { $, $$, dirname, formatDateTime, formatSize, copyText, toast, keepFocus, natCompare, openHow, repeatClick, middleClickOpens, blockedReadOnly, isMd, isHtml } from './util.js';
 import { t } from './i18n.js';
-import { aiCli } from './aitool.js';
+import { sendItem } from './aitool.js';
 import { sideOrder } from './sideorder.js';
 
 const MAX_FILTER_RESULTS = 300;
@@ -654,12 +654,14 @@ async function copy(text) {
   toast(await copyText(text) ? t('복사했습니다: {what}', { what: text }) : t('복사하지 못했습니다'));
 }
 
-/** 경로 복사 항목 */
+/** 경로 항목 (D248 — 문서 트리와 같게): {ai}로 보내기·위치 복사, 전체 경로·파일 이름 복사 */
 function copyItems(n) {
+  const ref = `@${n.path}`;
   /** @type {MenuItem[]} */
-  const items = [{ label: t('@{path} 복사', { path: n.path }), tip: t('{cli} 프롬프트에 붙여 넣기', { cli: aiCli() }), action: () => copy(`@${n.path}`), term: `@${n.path} ` },
-    { label: t('전체 경로 복사'), action: () => copy(fullPath(n.path)), term: shellWord(fullPath(n.path)) }];
-  if (n.type === 'file') items.push({ label: t('파일 이름 복사'), action: () => copy(n.name), term: shellWord(n.name) });
+  const items = [sendItem(`${ref} `, { hint: 'Shift+→', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }),
+    { label: t('위치 복사'), hint: 'Shift+←', tip: ref, action: () => copy(ref) },
+    { label: t('전체 경로 복사'), tip: fullPath(n.path), action: () => copy(fullPath(n.path)) }];
+  if (n.type === 'file') items.push({ label: t('파일 이름 복사'), action: () => copy(n.name) });
   return items;
 }
 
@@ -669,9 +671,8 @@ export function fileMenuItems(n) {
   const views = [];
   /** @type {MenuItem[]} */
   const opens = [];
-  if (isViewFile(n)) {
-    views.push({ label: t('새 문서 탭에서 열기'), hint: t('누르기'), action: () => emit('open', { type: 'code', path: n.path, newTab: true, force: true }) },
-      { label: t('지금 탭에서 열기'), hint: t('Alt+누르기'), action: () => emit('open', { type: 'code', path: n.path }) });
+  if (isViewFile(n)) {   // 누르기가 하는 일(새 문서 탭·지금 탭에서 열기)은 메뉴에 두지 않는다 — 어디서나 '새 창에서 열기' 하나 (D248)
+    views.push({ label: t('새 창에서 열기'), action: () => emit('open-window', { type: 'code', path: n.path }) });
     opens.push(isCode(n.name) ? { label: t('외부 편집기로 열기'), hint: t('두 번 누르기'), pc: true, action: () => openExternal(n.path) }
       : { label: t('열기'), hint: t('두 번 누르기'), tip: OPEN_HINT[n.open] || '', action: () => openExternal(n.path) });
   } else {
@@ -689,7 +690,7 @@ function clipItems(k, n) {
   if (k !== 'folder') return [];
   const n2 = state()?.picked.size > 1 && state().picked.has(n.path) ? state().picked.size : 1;
   /** @type {MenuItem[]} */
-  const items = [{ label: n2 > 1 ? t('{n}개 복사', { n: n2 }) : t('복사'), hint: 'Ctrl+C', tip: t('탐색기에서도 붙여 넣을 수 있습니다'), pc: true, action: () => copyFiles(n.path) }];
+  const items = [{ label: n2 > 1 ? t('파일 {n}개 복사', { n: n2 }) : t('파일 복사'), hint: 'Ctrl+C', tip: t('탐색기에서도 붙여 넣을 수 있습니다'), pc: true, action: () => copyFiles(n.path) }];
   if (S.tab && !S.tab.readonly) items.push({ label: t('붙여 넣기'), hint: 'Ctrl+V', pc: true, tip: n.type === 'dir' ? t('이 폴더 안에 — 탐색기에서 복사한 것도') : t('이 파일의 폴더에 — 탐색기에서 복사한 것도'), action: () => pasteFiles(n.type === 'dir' ? n.path : dirname(n.path)) });
   return items;
 }

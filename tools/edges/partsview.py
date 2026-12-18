@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-partsview-'))
 proj = base / 'proj'
@@ -293,8 +293,9 @@ try:
 
         print('[우클릭 — 위치·원문·담기]')
         page.locator('#lec-view .pv-chunk[data-doc="2-조사/수급-전망.md"] .pv-body table td').first.click(button='right')
-        page.wait_for_selector('#lec-menu:not([hidden]) .menu-row')
-        menu = page.evaluate("() => ({ rows: [...document.querySelectorAll('#lec-menu button[data-i]')].map((x) => (x.querySelector('span') || x).textContent.trim()), ref: [...document.querySelectorAll('#lec-menu .menu-row')].find((r) => r.textContent.includes('위치 복사'))?.querySelector('button').title })")
+        page.wait_for_selector('#lec-menu:not([hidden]) button[data-i]')
+        menu = page.evaluate("() => ({ rows: [...document.querySelectorAll('#lec-menu button[data-i]')].map((x) => (x.querySelector('span') || x).textContent.trim()), ref: [...document.querySelectorAll('#lec-menu button[data-i]')].find((b) => b.querySelector('span')?.textContent.trim() === '위치 복사')?.title })")
+        menu['rows'] += menu_items(page)   # 원문 복사는 더 보기 ▸ 안 (D248)
         check('표 위에서 우클릭하면 그 덩어리의 메뉴', {'문서에서 보기', '원문 복사', '위치 복사', '담기'} <= set(menu['rows']) and any(r.startswith('보이는 것 모두 담기 (5개)') for r in menu['rows']), menu)
         check("— 위치는 '@경로 줄 (캡션)'", menu['ref'] == "@2-조사/수급-전망.md 9~14행 ('표 1. 광산별 생산량')", menu['ref'])
         page.keyboard.press('Escape')
@@ -384,7 +385,7 @@ try:
 
         print('[범위 — 폴더 개요·우클릭, 전체]')
         page.locator('#lec-tree .row.dir[data-dir="2-조사"]').click(button='right')
-        page.locator('#lec-menu button', has_text='이 폴더의 표·그림 등 모아 보기').click()
+        menu_click(page, '이 폴더 모아 보기')
         expect(page, '폴더 우클릭: 열려 있는 모아 보기 탭에서 범위만 그 폴더로', lambda: view() == {'type': 'parts', 'path': '2-조사'} and page.inner_text('#lec-view .parts-scope') == '2-조사 폴더' and page.evaluate(TABS) == ['가격-동향.md', '모아 보기 · 2-조사*'],
                lambda: (view(), page.evaluate(TABS)))
         expect(page, '— 그 폴더의 표 셋', lambda: len(chunks()) == 3 and all(c['doc'].startswith('2-조사/') for c in chunks()), chunks)

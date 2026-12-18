@@ -23,7 +23,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import access_jwt, check, fails, report, serve, serve_remote, stop, until
+from harness import menu_items, menu_click, access_jwt, check, fails, report, serve, serve_remote, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen129-'))
 proj = base / '사업 계획'
@@ -89,7 +89,7 @@ def run():
             slide(n).scroll_into_view_if_needed()
             slide(n).click(button='right', position={'x': 60, 'y': 60})
             page.wait_for_timeout(200)
-            page.locator('#lec-menu button', has_text=name).first.click()
+            menu_click(page, name)
             page.wait_for_timeout(250)
 
         def write_title(text):
@@ -229,20 +229,20 @@ def run():
 
         m = look_menu(2)
         check('메뉴에 보통 · 장 구분 · 어두운 장, 지금은 보통', list(m) == ['보통', '장 구분', '어두운 장'] and m['보통'] and not m['장 구분'], m)
-        page.locator('#lec-menu button', has_text='장 구분').click()
+        menu_click(page, '장 구분')
         page.wait_for_timeout(900)
         check('장 구분 — 그 장에 class 줄 하나', '<!-- _class: lead -->' in section() and 'lead' in look(), section()[:120])
         look_menu(2)
-        page.locator('#lec-menu button', has_text='어두운 장').click()
+        menu_click(page, '어두운 장')
         page.wait_for_timeout(900)
         check('어두운 장도 — 둘을 함께', '<!-- _class: lead invert -->' in section() and 'invert' in look(), section()[:120])
         m = look_menu(2)
         check('메뉴가 둘 다 켜졌다고 보인다', m['장 구분'] and m['어두운 장'] and not m['보통'], m)
-        page.locator('#lec-menu button', has_text='장 구분').click()
+        menu_click(page, '장 구분')
         page.wait_for_timeout(900)
         check('장 구분만 끈다', '<!-- _class: invert -->' in section(), section()[:120])
         look_menu(2)
-        page.locator('#lec-menu button', has_text='보통').click()
+        menu_click(page, '보통')
         page.wait_for_timeout(900)
         check('보통 — class 줄을 걷는다', '_class' not in section() and 'invert' not in look() and 'lead' not in look(), section()[:120])
         check('다른 장은 그대로 — 표지의 장 구분도', src().count('\n---\n') == 4 and titles()[1] == '올해 매출을 두 배로' and src().split('\n---\n')[1].lstrip().startswith('<!-- _class: lead -->'), titles())
@@ -252,7 +252,7 @@ def run():
         dark = INHERIT.read_text(encoding='utf-8')
         m = look_menu(2)
         check('이어진 class 도 메뉴에 보인다', m['어두운 장'] and not m['보통'], m)
-        page.locator('#lec-menu button', has_text='보통').click()
+        menu_click(page, '보통')
         page.wait_for_timeout(700)
         check("이어진 class 는 '보통' 으로 못 바꾸고 알린다", INHERIT.read_text(encoding='utf-8') == dark and 'class' in (page.text_content('#lec-toast') or ''), page.text_content('#lec-toast'))
         page.evaluate(OPEN, '사업 계획.md')
@@ -358,9 +358,9 @@ def run():
         w = pe.locator('#lec-view .lec-slide-wrap').nth(1)
         w.click(button='right', position={'x': 60, 'y': 60})
         pe.wait_for_timeout(200)
-        m = pe.locator('#lec-menu').inner_text()
+        m = menu_items(pe)   # 'This slide ▸' 안까지 (D248)
         check("메뉴 'New slide before…' · 'Slide look…'", 'New slide before…' in m and 'Slide look…' in m, m)
-        pe.locator('#lec-menu button', has_text='Slide look').click()
+        menu_click(pe, 'Slide look')
         pe.wait_for_timeout(200)
         m = pe.locator('#lec-menu').inner_text()
         check("장 모양도 영어 — 'Normal' · 'Section' · 'Dark slide'", all(x in m for x in ('Look of this slide', 'Normal', 'Section', 'Dark slide')), m)

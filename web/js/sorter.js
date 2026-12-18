@@ -11,6 +11,7 @@ import { $, $$, toast } from './util.js';
 import { slideAtTop } from './slides.js';
 import { cloneSlide, fitInto } from './present.js';
 import { t } from './i18n.js';
+import { showMenu, hideMenu, menuGroups } from './ui.js';
 
 let pane = null;
 let sel = new Set();
@@ -218,6 +219,37 @@ function remove() {
   emit('slide-op', { op: 'arrange', order, focus: after });
 }
 
+/** 새 장 (D248): 템플릿을 골라 at 장 뒤에(before 면 앞에) — 다 넣으면 그 장을 고른다 */
+function addSlide(at, before = false) {
+  pending = [before ? at : at + 1];
+  emit('slide-op', { op: before ? 'add-before' : 'add', index: at, stay: true });   // 제목 칸은 열지 않는다 — 모아 보기 뒤에 열린다
+}
+
+/** 우클릭 (D248): 장 위면 그 장(고른 장들)의 일, 빈 곳이면 맨 끝에 새 장 */
+function thumbMenu(e) {
+  e.preventDefault();
+  const cell = e.target.closest?.('.so-thumb');
+  const n = wrapsOf(pane).length;
+  if (!cell) {
+    showMenu(e.clientX, e.clientY, [{ header: t('장 모아 보기') }, { label: t('맨 끝에 새 장…'), tip: t('템플릿을 골라 마지막 장 뒤에'), action: () => addSlide(n - 1) }]);
+    return;
+  }
+  const i = Number(cell.dataset.i);
+  if (!sel.has(i)) choose(i);
+  const picked = sorted();
+  const allHidden = picked.every((k) => thumb(k)?.classList.contains('hidden-slide'));
+  showMenu(e.clientX, e.clientY, menuGroups(
+    [{ header: picked.length > 1 ? t('{n}장 고름', { n: picked.length }) : t('{n}장', { n: i + 1 }) }],
+    [{ label: t('새 장…'), hint: 'Ctrl+M', tip: t('템플릿을 골라 이 장 뒤에'), action: () => addSlide(picked[picked.length - 1]) },
+      { label: t('앞에 새 장…'), hint: 'Ctrl+Shift+M', tip: t('템플릿을 골라 이 장 앞에 — 맨 앞에도'), action: () => addSlide(picked[0], true) }],
+    [{ label: t('장 복제'), hint: 'Ctrl+D', action: duplicate },
+      { label: allHidden ? t('다시 보이기') : t('장 숨기기'), hint: 'H', tip: t('숨긴 장은 발표와 PDF 에서 빠집니다'), action: toggleHidden },
+      { label: t('장 앞으로 옮기기'), hint: 'Ctrl+←', action: () => step(-1) },
+      { label: t('장 뒤로 옮기기'), hint: 'Ctrl+→', action: () => step(1) }],
+    [{ label: t('그 장으로 가기'), hint: 'Enter', action: () => closeSorter(true) }],
+    [{ label: t('장 지우기'), hint: 'Delete', tip: t('Ctrl+Z 로 되돌립니다'), action: remove }]));
+}
+
 function toggleHidden() {
   const picked = sorted();
   const allHidden = picked.every((i) => thumb(i)?.classList.contains('hidden-slide'));
@@ -230,6 +262,18 @@ function toggleHidden() {
 /** 장 모아 보기의 키 (main.js 가 먼저 부른다). 열려 있으면 앱의 다른 단축키는 쓰지 않는다 */
 export function sorterKey(e) {
   if (!pane) return false;
+  // 위에 뜬 템플릿 고르기 창·우클릭 메뉴의 키는 그 창의 것 (D248 — 메뉴의 Esc 는 메뉴만 닫는다).
+  // 그 창에서 온 키도 — 템플릿 창은 Enter 로 고르며 스스로 닫혀, 거품으로 올라온 Enter 가 모아 보기를 닫았다
+  const from = /** @type {Element} */ (e.target)?.closest?.('#lec-gallery, #lec-menu, #lec-submenu');
+  if (!$('#lec-gallery').hidden || from?.id === 'lec-gallery') return true;
+  if (!$('#lec-menu').hidden || from) {
+    if (e.key === 'Escape' && !$('#lec-menu').hidden) {
+      e.preventDefault();
+      hideMenu();
+      thumb(focusAt)?.focus({ preventScroll: true });
+    }
+    return true;
+  }
   const mod = e.ctrlKey || e.metaKey;
   const visible = $$('.so-thumb:not([hidden])', grid()).map((c) => Number(c.dataset.i));
   const pos = Math.max(0, visible.indexOf(focusAt));
@@ -246,6 +290,7 @@ export function sorterKey(e) {
     sel = new Set(visible);
     paint();
   } else if (mod && !e.shiftKey && e.code === 'KeyD') duplicate();
+  else if (mod && !e.altKey && e.code === 'KeyM') addSlide(e.shiftKey ? sorted()[0] : sorted()[sel.size - 1], e.shiftKey);   // 새 장 (D248 — 슬라이드 화면과 같은 키)
   else if (!mod && !e.altKey && e.code === 'KeyH') toggleHidden();
   else if (!mod && (e.key === 'Delete' || e.key === 'Backspace')) remove();
   else if (!mod && e.key === 'Enter') closeSorter(true);
@@ -264,7 +309,7 @@ export function initSorter() {
   el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act) {
-      ({ copy: duplicate, hide: toggleHidden, delete: remove, close: () => closeSorter() })[act]?.();
+      ({ add: () => addSlide(sorted()[sel.size - 1]), copy: duplicate, hide: toggleHidden, delete: remove, close: () => closeSorter() })[act]?.();
       return;
     }
     const fold = e.target.closest('.so-fold');
@@ -279,6 +324,7 @@ export function initSorter() {
     }
     if (cell) choose(Number(cell.dataset.i), { add: e.ctrlKey || e.metaKey, range: e.shiftKey });
   });
+  el.addEventListener('contextmenu', thumbMenu);
   el.addEventListener('dblclick', (e) => {
     const cell = e.target.closest('.so-thumb');
     if (!cell || e.target.closest('.so-fold')) return;

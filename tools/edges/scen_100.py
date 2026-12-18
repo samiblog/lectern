@@ -16,7 +16,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 F = '```'
 REPORT = f"""---
@@ -176,7 +176,7 @@ try:
         open_list()
         rows = page.evaluate("[...document.querySelectorAll('#lec-menu button[data-i]')].map((e) => e.textContent.trim())")
         check('남은 것은 고치기가 없는 칸 수 — 그 줄로 가기만', page.locator('#lec-menu .menu-side').count() == 0 and any('칸이 1개' in r for r in rows), rows)
-        page.locator('#lec-menu button[data-i]', has_text='목록 복사').click()
+        menu_click(page, '목록 복사')
         clip = until(page, lambda: (lambda c: c if '문서 점검 결과' in c else '')(page.evaluate('navigator.clipboard.readText()')), 3000)
         check('목록 복사 — Claude 에 줄 요청 글', clip.startswith('@보고서.md 문서 점검 결과입니다. 고쳐 주세요:') and '행 이 행은 칸이 1개' in clip, clip)
         (proj / '보고서.md').write_text(text_of('보고서.md').replace('| 서비스업 |\n', '| 서비스업 | 0.8 |\n'), encoding='utf-8')
@@ -291,7 +291,7 @@ try:
         expect(page, '다른 문서에 다녀와도 연 채', fm)
         page.locator('#lec-view .front-matter').click(button='right')
         page.wait_for_selector('#lec-menu button', timeout=3000)
-        page.locator('#lec-menu button', has_text='문서 정보 고치기').click()
+        menu_click(page, '문서 정보 고치기')
         page.wait_for_timeout(600)
         page.keyboard.press('Control+a')
         page.keyboard.type('바꾼 제목')
@@ -361,7 +361,7 @@ try:
         rows = page.evaluate("[...document.querySelectorAll('#lec-menu button[data-i]')].length")
         more = page.evaluate("[...document.querySelectorAll('#lec-menu .menu-head')].map((e) => e.textContent.trim())")
         check("목록은 40곳까지 보이고 '그 밖에 20곳'", rows == 40 + 2 and any('그 밖에 20곳' in m for m in more), (rows, more))
-        page.locator('#lec-menu button[data-i]', has_text='목록 복사').click()
+        menu_click(page, '목록 복사')
         clip = until(page, lambda: (lambda c: c if '큰.md' in c else '')(page.evaluate('navigator.clipboard.readText()')), 3000)
         check('— 복사한 목록에는 60곳 모두', clip.count('강조글 종류') == 60, clip.count('강조글 종류'))
         page.keyboard.press('Escape')

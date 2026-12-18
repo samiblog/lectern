@@ -79,7 +79,7 @@ try:
         rows = menu() or []
         R.check('내보내기 메뉴: PDF로 저장 · 인쇄 · html로 저장 · Word로 저장', [r.split('…')[0] for r in rows] == ['PDF로 저장', '인쇄', 'html로 저장', 'Word로 저장'], rows)
         R.check('메뉴를 열면 설명 풍선은 걷힌다', page.evaluate(TIP) == '')
-        page.locator('#lec-menu button[data-i]', has_text='인쇄…').click()
+        R.menu_click(page, '인쇄…')
         R.wait(lambda: page.evaluate("() => !document.querySelector('#lec-print').hidden"), 10)
         R.check("'인쇄…' 는 내보내기 창을 인쇄가 처음 단추로", page.evaluate("() => !document.querySelector('#lec-print').hidden && document.querySelector('#lec-print-paper').classList.contains('primary')"))
         ok = R.wait(lambda: page.evaluate("() => document.querySelector('#lec-print-wait').hidden"), 40)
@@ -129,7 +129,7 @@ try:
         R.check("AI 요청 메뉴: 맨 위는 '사용법 묻기' (D241)", rows[:1] == ['사용법 묻기'], rows)
         rows = rows[1:]
         R.check('AI 요청 메뉴: 가리키기 · 다듬기 점검 · 내 문체 견본 · 설정', len(rows) >= 4 and '@보고서.md' in rows[0] and '다듬기 점검' in rows[1] and 'AI 도구 설정' in rows[-1], rows)
-        page.locator('#lec-menu button[data-i]', has_text='이 문서 가리키기').click()
+        R.menu_click(page, '이 문서 가리키기')
         R.wait(lambda: sent(1) == 2, 10)
         R.check('AI 요청도 최근에 쓴 2번 터미널로 — Enter 는 누르지 않는다 (새 프롬프트가 생기지 않는다)', sent(1) == 2 and sent(0) == 1 and text(1).count('PS ') == 1, [sent(0), sent(1), text(1).count('PS ')])
         R.check('화면 스크립트 오류 없음', not errors, errors[:3])

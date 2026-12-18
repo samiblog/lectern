@@ -11,7 +11,7 @@ Lectern does not run AI tools. You start one in the terminal yourself; Lectern o
 | 1 | Open the project folder you work on with the AI tool in Lectern | **Ctrl+O** | [Project tabs](2.2-project-tabs.en.md) |
 | 2 | Open the terminal and start the AI tool — `claude` | **Ctrl+\`** | [Terminal](7.1-terminal.en.md) |
 | 3 | Send the place to look at — the location of the current line · picked lines, `@path lines 12-20` | **Shift+→** · right-click **Copy location** | [Sending and requests](7.2-sending-and-requests.en.md) |
-| 4 | Point at a whole document — for example `@docs/report.md summarize the conclusion in three lines` | Tree right-click **Copy @path** | [Sending and requests](7.2-sending-and-requests.en.md) |
+| 4 | Point at a whole document — for example `@docs/report.md summarize the conclusion in three lines` | Tree right-click **Send to Claude** · **Copy location** | [Sending and requests](7.2-sending-and-requests.en.md) |
 | 5 | See the edits — they show within a second, and changed documents you have not opened yet get an amber dot in the tree | **F7** · **Shift+F7** | [Find and search](3.2-find-and-search.en.md) |
 | 6 | Have it write documents that read well in Lectern — keep the document rules · writing style · my voice · skills in it | Settings **Teach Claude Code about Lectern** · **update all** | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md) |
 | 7 | Leave writing that people read, such as reports and review comments, to it | Settings **Writing style** | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |

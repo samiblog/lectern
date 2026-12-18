@@ -8,24 +8,24 @@
 // 코드 화면(codeview.js)에서는 줄 메뉴: 이 줄·고른 글 복사, Claude용 위치(@경로 12~20행), 편집기에서 이 줄 열기, 경로 복사, 전체 복사.
 // 보기 전용: 클립보드에 복사하거나 다른 앱으로 열기만 하고, 파일을 만들거나 고치지 않는다 (D24 — 넣기는 편집 모드에서 사용자가 저장).
 
-import { S, emit } from './store.js';
-import { showMenu, menuGroups } from './ui.js';
-import { pathMenuItems, renameItem } from './tree.js';
+import { S, emit, on } from './store.js';
+import { showMenu, menuGroups, moreItems } from './ui.js';
+import { pathParts, renameItem } from './tree.js';
 import { foldAll, foldLevel, hasFolds } from './fold.js';
 import { spotlightItems, litAt, lightOn, releaseItem, sendLit, copyLitRef, copyLitSource, litOneLine, editHere, litSpan, hereLine } from './spotlight.js';
 import { blockOfLine } from './lineunits.js';
 import { partExtent, captionOf } from './toc.js';
 import { isPdfView, pdfHere, pageOfSelection, pageRef } from './pdfview.js';
 import { snippetOf, addSnippets, sendSnippets, boxMenu, clipLabel } from './basket.js';
-import { linesEditable, lineMenuItems, pickedItems, replaceLines } from './lineedit.js';
+import { linesEditable, lineMenuParts, pickedItems, replaceLines } from './lineedit.js';
 import { diagramStyles, diagramColors, defaultStyle, defaultColors, blockMarks, docMarks, directionOf, flipDirection, makePrompt } from './diagramstyles.js';
 
 /**
  * 읽는 화면에서 고른 글의 서식 항목과, 형광펜이면 [메모 달기, 이 형광펜 지우기] (D142·D143 — wordpick.js. main.js 가 잇는다: 여기서 부르면 import 순환이 생긴다)
- * @type {() => ({ items: MenuItem[], mark: MenuItem[] | null } | null)}
+ * @type {() => ({ items: MenuItem[], edit: MenuItem[], mark: MenuItem[] | null } | null)}
  */
 let wordMenu = () => null;
-/** @param {() => ({ items: MenuItem[], mark: MenuItem[] | null } | null)} fn */
+/** @param {() => ({ items: MenuItem[], edit: MenuItem[], mark: MenuItem[] | null } | null)} fn */
 export function useWordMenu(fn) {
   wordMenu = fn;
 }
@@ -35,7 +35,7 @@ import { colName, columnMenu, chartRange, markRange } from './csvview.js';
 import { openChart, domTable } from './quickchart.js';
 import { $, toast, copyText, rangeText, lineRef, isMd, isHtml, basename, linkTargets } from './util.js';
 import { t } from './i18n.js';
-import { aiName, aiCli, reviewPrompt, voicePrompt, slidePrompt } from './aitool.js';
+import { aiName, reviewPrompt, slidePrompt, sendItem } from './aitool.js';
 import { printDoc, openPrint, canSavePdf, canExportHtml } from './printdoc.js';
 import { copyParts, copyTable, tableSize } from './tablecopy.js';
 
@@ -143,21 +143,29 @@ async function copyImage(img) {
 
 // ---- 메뉴 --------------------------------------------------------------------
 
+/** 우클릭한 블록의 이름 — 메뉴의 머리말. 캡션·자료 줄·강조글·박스글·각주도 그 이름으로, 표는 캡션으로 (D248 — 0.129 까지는 모두 '단락') */
 function kindOf(el) {
   const tag = el.tagName;
   if (HEADING.test(tag)) return t('제목 ({tag})', { tag });
-  if (tag === 'TABLE') return `${t('표')} · ${tableSize(el)}`;
+  if (tag === 'TABLE') return `${captionOf('table', el)?.text || t('표')} · ${tableSize(el)}`;
   if (tag === 'IMG') return el.classList.contains('external') ? t('인터넷 그림') : t('그림');
-  if (el.matches('pre.mermaid, pre.lec-chart, .diagram-error')) return t('다이어그램');
+  if (el.matches('pre.lec-chart')) return t('차트');
+  if (el.matches('pre.mermaid')) return t('도해');
+  if (el.matches('.diagram-error')) return t('그리지 못한 그림');
   if (el.matches('.code-block')) {
     const lang = el.querySelector('.code-lang')?.textContent;
     return lang ? t('코드 ({lang})', { lang }) : t('코드');
   }
   if (el.matches('.math-block')) return t('수식');
-  if (el.matches('.front-matter')) return t('메타데이터');
-  if (tag === 'LI') return t('목록 항목');
-  if (tag === 'BLOCKQUOTE') return el.classList.contains('alert') ? t('강조글') : t('인용');
-  return t('단락');
+  if (el.matches('.front-matter')) return t('문서 정보');
+  if (el.matches('.lec-caption')) return t('캡션');
+  if (el.matches('.lec-source')) return t('자료·주 줄');
+  if (el.closest('.footnotes')) return t('각주');
+  if (el.closest('blockquote.alert')) return t('강조글');
+  if (el.closest('aside.lec-textbox')) return t('박스글');
+  if (tag === 'LI' || (tag === 'P' && el.parentElement?.tagName === 'LI')) return t('목록 항목');   // 항목 사이에 빈 줄이 있는 목록은 항목마다 문단
+  if (el.closest('blockquote')) return t('인용');
+  return t('문단');
 }
 
 /** Mermaid 다이어그램(SVG)을 PNG로. 화면 바탕색을 깔아 다크 스타일의 밝은 글자도 붙여 넣은 곳에서 보이게 한다 */
@@ -199,32 +207,37 @@ function frontMatterRange() {
 const texItem = (node) => ({ label: t('LaTeX 복사'), tip: describe(node.dataset.tex), action: () => copyPlain(node.dataset.tex) });
 const editorItem = (line) => ({ label: t('외부 편집기로 이 줄 열기'), tip: `${doc.path}:${line}`, pc: true, action: () => openExternal(doc.path, line) });
 
-/** 원문 줄 범위의 복사 항목: 원문 복사, 위치 복사 (Claude 에 붙이는 @경로 a~b행) */
-function sourceCopies(range, label = t('원문 복사'), note = '') {
+/** 원문 줄 범위의 AI 로 보내기·복사 (D248): {ai}로 보내기(위치 — 0.129 까지는 복사 항목 옆의 '터미널' 단추), 위치 복사 (@경로 a~b행) */
+function sendCopies(range, note = '', keys = false) {
   const ref = claudeRef(range, note);
-  return [
-    { label, tip: `Markdown ${rangeText(range)}`, action: () => copyPlain(sourceOf(range)), term: sourceOf(range) },
-    { label: t('위치 복사'), tip: ref, action: () => copyPlain(ref), term: `${ref} ` },
-  ];
+  return [sendItem(`${ref} `, { hint: keys ? 'Shift+→' : '', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }), { label: t('위치 복사'), hint: keys ? 'Shift+←' : '', tip: ref, action: () => copyPlain(ref) }];
 }
 
-/** 원문 줄 범위의 편집 항목: 전체 편집으로 열기 (편집 모드 — D54. '여기서 편집'은 칸 — D152), 외부 편집기로 이 줄 열기 */
+/** 원문 복사 (Markdown 그대로) — 더 보기에 */
+const sourceCopy = (range, label = t('원문 복사')) => ({ label, tip: `Markdown ${rangeText(range)}`, action: () => copyPlain(sourceOf(range)) });
+
+/** 원문 줄 범위의 편집 항목 (더 보기에): 편집 모드로 열기 (D54 — '여기서 편집' 은 한 줄, D248 에서 이름을 맞춤), 외부 편집기로 이 줄 열기 */
 const sourceEdits = (range) => [
-  { label: t('전체 편집으로 열기'), hint: 'Ctrl+E', tip: t('{a}행', { a: range[0] }), action: () => emit('edit', { line: range[0] }) },
+  { label: t('편집 모드로 열기'), hint: 'Ctrl+E', tip: t('{a}행', { a: range[0] }), action: () => emit('edit', { line: range[0] }) },
   editorItem(range[0]),
 ];
 
 /** 새 메모로 보내기 (D92): 글과 어디서 왔는지 — notes.js 가 받는다 */
 const noteItem = (body, path, range) => ({ label: t('새 메모로 보내기'), tip: t('이 프로젝트의 메모에 — 어디서 왔는지도 함께'), action: () => emit('new-note', { body, path, line: range?.[0] || 0, end: range?.[1] || 0 }) });
 
-/** 담기·보내기 (D63·D65): 이 문서의 줄 범위(range)를 조각으로. info: {kind, name, label, text?, plain?} — basket.js 의 snippetOf */
-function takeItems(range, info, labels = [t('담기'), t('문서로 보내기…')], hint = '') {
+/**
+ * 담기·보내기 (D63·D65): 이 문서의 줄 범위(range)를 조각으로. info: {kind, name, label, text?, plain?} — basket.js 의 snippetOf.
+ * main: 담기 (메뉴에), more: 다른 근거함에 담기·문서로 보내기·새 메모로 보내기 (더 보기에 — D248)
+ */
+function takeParts(range, info, labels = [t('담기'), t('문서로 보내기…')], hint = '') {
   const from = doc;
   const snip = () => snippetOf(from, range, info);
-  return [{ label: clipLabel(labels[0]), hint, tip: t('지금 근거함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip()]) },
-    { label: t('다른 근거함에 담기…'), hint: hint && 'Alt+Shift+C', tip: t('근거함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(menuAt[0], menuAt[1], (to) => addSnippets([snip()], '', to)) },
-    { label: labels[1], tip: t('열린 문서 탭이나 새 문서로 바로'), action: () => sendSnippets([snip()]) },
-    noteItem(info.text ?? sourceOf(range), from.path, range)];
+  return {
+    main: [{ label: clipLabel(labels[0]), hint, tip: t('지금 근거함에 — 사이드바 \'담기\' 탭에서 모아 보고 보냅니다'), action: () => addSnippets([snip()]) }],
+    more: [{ label: t('다른 근거함에 담기…'), hint: hint && 'Alt+Shift+C', tip: t('근거함을 고르거나 새로 만들어 담습니다'), action: () => boxMenu(menuAt[0], menuAt[1], (to) => addSnippets([snip()], '', to)) },
+      { label: labels[1], tip: t('열린 문서 탭이나 새 문서로 바로'), action: () => sendSnippets([snip()]) },
+      noteItem(info.text ?? sourceOf(range), from.path, range)],
+  };
 }
 
 /**
@@ -239,7 +252,7 @@ function litMenu(hl, selected, blockMenu, own = []) {
   const chart = hl.chapter ? null : litChart(range);
   const name = hl.chapter ? t('하이라이트한 곳') : litOneLine() ? t('현재 줄') : t('고른 줄');
   /** @type {MenuItem[]} */
-  const uniques = own.filter((it) => !(chart && it !== '-' && 'label' in it && it.label === t('차트로 보기')));
+  const uniques = own.filter((it) => !(chart && it !== '-' && 'label' in it && it.label === t('차트로 미리 보기')));
   if (chart) uniques.push(chart);
   if (chart && hl.code) uniques.push({ label: t('이 범위를 표로'), tip: t('맨 위 행을 머리행으로 어림합니다'), action: () => markRange($('#lec-view'), range) });
   /** @type {MenuItem[]} */
@@ -247,7 +260,8 @@ function litMenu(hl, selected, blockMenu, own = []) {
   if (selected) copies.push({ label: t('고른 글 복사'), tip: describe(selected), action: () => copyPlain(selected) });
   copies.push({ label: t('원문 복사'), hint: 'Ctrl+C', tip: `${hl.code ? '' : 'Markdown '}${rangeText(range)}`, action: copyLitSource },
     { label: t('위치 복사'), hint: 'Shift+←', tip: ref, action: copyLitRef });
-  const takes = hl.code ? [noteItem(text, hl.path, range)] : takeItems(range, { kind: hl.chapter ? 'section' : 'block', name, label: describe(text.replace(/\s+/g, ' ').trim()) }, undefined, hl.chapter ? '' : 'Alt+C');
+  const takes = hl.code ? { main: [], more: [noteItem(text, hl.path, range)] }
+    : takeParts(range, { kind: hl.chapter ? 'section' : 'block', name, label: describe(text.replace(/\s+/g, ' ').trim()) }, undefined, hl.chapter ? '' : 'Alt+C');
   /** @type {MenuItem[]} */
   const edits = !hl.chapter && linesEditable() && litOneLine() ? [{ label: t('여기서 편집'), hint: 'F2', action: () => editHere() }] : [];
   if (!hl.chapter && linesEditable()) edits.push(...pickedItems());
@@ -258,8 +272,8 @@ function litMenu(hl, selected, blockMenu, own = []) {
   /** @type {MenuItem[]} */
   const danger = !hl.chapter && linesEditable() ? [{ label: t('줄 지우기'), hint: 'Delete', tip: rangeText(range), action: () => emit('line-delete', {}) }] : [];
   return menuGroups([{ header: `${name} · ${rangeText(range)}` }], uniques,
-    [{ label: t('{ai}로 보내기', { ai: aiName() }), hint: 'Shift+→', tip: t('최근에 쓴 터미널에 (Enter 는 누르지 않음) — 숫자 키를 누른 채 누르거나 Shift+숫자는 그 번호의 터미널에'), action: sendLit },
-      ...(!hl.code && isMd(hl.path) ? [reviewItem(ref, t('이 범위 다듬기 점검 요청'))] : [])], copies, takes, edits, views, danger);
+    [{ label: t('{ai}로 보내기', { ai: aiName() }), hint: 'Shift+→', tip: t('최근에 쓴 터미널에 (Enter 는 누르지 않음) — 숫자 키를 누른 채 누르거나 Shift+숫자는 그 번호의 터미널에'), send: true, action: sendLit },
+      ...(!hl.code && isMd(hl.path) ? [reviewItem(ref, t('이 범위 다듬기 점검 요청'))] : [])], copies, takes.main, edits, views, moreItems(takes.more), danger);
 }
 
 /** 표를 차트로 — 캡션은 제목과 단위를 어림하는 데 쓴다 (D86). range: 이 원문 줄의 행만 */
@@ -268,14 +282,15 @@ function chartTable(table, range = null) {
   openChart({ ...domTable(table, range), title: caption || t('표'), caption });
 }
 
-/** 하이라이트한 곳이 표 하나의 행이면 '차트로 보기' 항목 (그 행만). 데이터 보기는 그 행들을, md 문서는 그 표의 행들을 */
+/** 하이라이트한 곳이 표 하나의 행이면 차트 항목 (그 행만). 데이터 보기는 그 행들을 — 그 화면의 이름 '차트로 보기' 그대로,
+ * Lectern 문서는 그 표의 행들을 — 문서는 그대로라 '차트로 미리 보기' (D248) */
 function litChart(range) {
   const view = $('#lec-view');
   if (view.csv && view.classList.contains('csv-view')) return { label: t('차트로 보기'), tip: t('고른 행'), action: () => chartRange(view, range) };
   if (view.classList.contains('code-view')) return null;
   const hit = [...view.querySelectorAll('table')].filter((table) => domTable(table, range).rows.length);
   if (hit.length !== 1) return null;
-  return { label: t('차트로 보기'), tip: t('고른 행'), action: () => chartTable(hit[0], range) };
+  return { label: t('차트로 미리 보기'), tip: t('고른 행'), action: () => chartTable(hit[0], range) };
 }
 
 /** 블록을 담을 범위와 이름: 표·그림·차트 등은 캡션과 바로 뒤의 '자료:' 줄까지 (toc.js 의 partExtent) */
@@ -366,7 +381,7 @@ function diagramItems(el) {
   const chart = el.dataset.chart;
   const kind = el.matches('pre.mermaid') ? 'mermaid' : chart === 'dot' ? 'dot' : chart ? 'chart' : '';
   const range = kind && doc && linesEditable() ? lineRange(el) : null;
-  if (!range) return [];
+  if (!range) return { main: [], more: [] };
   const [a, b] = range;   // 여는 줄(```mermaid) ~ 닫는 줄
   const block = doc.lines.slice(a - 1, b);
   const closed = b > a && /^\s*(\x60{3,}|~{3,})\s*$/.test(block.at(-1) || '');   // 닫는 펜스 (\x60 은 백틱 — 글자로 적으면 시험의 원문 읽개가 템플릿으로 본다)
@@ -398,10 +413,12 @@ function diagramItems(el) {
     base: fromDoc[key] || (key === 'style' ? defaultStyle() : defaultColors()), fromDoc, save, tab: pane?.tab || S.tab, path, lines: [a, b], ai: aiName() });
   /** @type {MenuItem[]} */
   const items = [];
+  /** @type {MenuItem[]} */
+  const more = [];
   if (kind !== 'chart') items.push({ label: t('도해 스타일…'), hint: named('style'), tip: t('이 그림을 번호마다 그려 보이는 창을 엽니다 — 고르면 그림 블록에 표시 줄 하나를 씁니다'), action: () => picker('style') });
   items.push({ label: t('색 조합…'), hint: named('colors'), tip: t('차트의 계열 색, 도해의 상자·강조 색 — 이 그림을 번호마다 그려 보입니다'), action: () => picker('colors') });
-  // 내 도해 스타일·내 색 조합 만들기 (D215) — 그 그림의 자리를 담은 요청 글을 터미널에 (Enter 없이 — D51). 만든 파일은 고르기 창에 나온다
-  items.push({ label: kind === 'chart' ? t('이 색으로 내 색 조합 만들기…') : t('이 모양으로 내 도해 스타일 만들기…'),
+  // 내 도해 스타일·내 색 조합 만들기 (D215) — 그 그림의 자리를 담은 요청 글을 터미널에 (Enter 없이 — D51). 만든 파일은 고르기 창에 나온다. 드물어 더 보기에 (D248)
+  more.push({ label: kind === 'chart' ? t('이 색으로 내 색 조합 만들기…') : t('이 모양으로 내 도해 스타일 만들기…'),
     tip: t('{ai} 에게 이 그림으로 내 것을 만들어 달라는 요청 — 터미널에 (Enter 는 누르지 않음)', { ai: aiName() }),
     action: () => emit('term-paste', makePrompt(kind === 'chart' ? 'colors' : 'style', lineRef(path, [a, b]))) });
   const dir = directionOf(body, kind === 'chart' ? '' : kind);
@@ -412,13 +429,18 @@ function diagramItems(el) {
         if (next) save(next, dir.dir === 'LR' ? t('세로로 바꿨습니다 — Ctrl+Z 로 되돌립니다') : t('가로로 바꿨습니다 — Ctrl+Z 로 되돌립니다'));
       } });
   }
-  return items;
+  return { main: items, more };
 }
 
-/** 블록에서만 하는 일: 표 복사·그림 복사·코드 복사·링크 등 (하이라이트 메뉴에서도 바로 보인다) */
-function uniqueItems(el, target) {
+/**
+ * 블록에서만 하는 일: 표 복사·그림 복사·코드 복사·링크 등 (하이라이트 메뉴에서도 바로 보인다). {main, more} — more 는 더 보기에 (D248).
+ * deck: 슬라이드의 장 안 — 장의 항목이 맨 위에 오므로 '차트로 미리 보기' 도 더 보기에
+ */
+function uniqueItems(el, target, deck = false) {
   /** @type {MenuItem[]} */
   const items = [];
+  /** @type {MenuItem[]} */
+  const more = [];
   const tag = el.tagName;
   // 블록 안에서 누른 작은 것: 문장 속 수식, 링크
   const math = target.closest('[data-tex]');
@@ -430,68 +452,82 @@ function uniqueItems(el, target) {
     }
     const target = linkTarget(link);
     if (target) items.push({ label: t('새 창에서 열기'), action: () => emit('open-window', target) });
-    items.push({ label: t('링크 주소 복사'), tip: link.dataset.lecHref, action: () => copyPlain(link.dataset.lecHref), term: `${link.dataset.lecHref} ` });
+    items.push({ label: t('링크 주소 복사'), tip: link.dataset.lecHref, action: () => copyPlain(link.dataset.lecHref) });
   }
   if (tag === 'IMG') {
     if (el.classList.contains('external')) items.push({ label: t('그림 주소 복사'), tip: el.src, action: () => copyPlain(el.src) });
     else items.push({ label: t('그림 복사'), tip: t('PNG — 워드·PPT·메일에 붙여 넣기'), action: () => copyImage(el) });
   } else if (tag === 'TABLE') {
-    items.push({
-      label: t('표 복사'), tip: t('엑셀에 붙이면 칸이 나뉘고, 워드·메일에는 표로'),
-      action: () => copyTable(el),
-    }, { label: t('차트로 보기'), tip: t('시간·단위를 어림해 선·막대로'), action: () => chartTable(el) });
+    items.push({ label: t('표 복사'), tip: t('엑셀에 붙이면 칸이 나뉘고, 워드·메일에는 표로'), action: () => copyTable(el) });
+    (deck ? more : items).push({ label: t('차트로 미리 보기'), tip: t('문서는 그대로 — 시간·단위를 어림해 선·막대로 그려 봅니다'), action: () => chartTable(el) });
   } else if (el.matches('.code-block')) {
     const code = el.querySelector('pre').textContent.replace(/\n$/, '');
-    items.push({ label: t('코드 복사'), action: () => copyPlain(code), term: code });
+    items.push({ label: t('코드 복사'), action: () => copyPlain(code) });
   } else if (el.matches('pre.mermaid, pre.lec-chart')) {
     if (el.querySelector('svg')) items.push({ label: t('그림 복사'), tip: t('PNG — 워드·PPT·메일에 붙여 넣기'), action: () => copyDiagram(el) });
-    items.push(...diagramItems(el));   // 도해 스타일·색 조합·방향 (D212·D213)
+    const d = diagramItems(el);   // 도해 스타일·색 조합·방향 (D212·D213)
+    items.push(...d.main);
+    more.push(...d.more);
   } else if (el.matches('.math-block')) {
     items.push(texItem(el));
   }
-  return items;
+  return { main: items, more };
 }
 
-/** 블록의 보통 메뉴. 묶음의 차례는 ui.js 의 menuGroups */
-function blockItems(el, target, views = []) {
+/**
+ * 블록의 보통 메뉴 (D248 의 차례 — ui.js 의 menuGroups): 블록만의 일 → 고치기 → AI 로 보내기·복사 → 담기 → 보기 → 더 보기 ▸ → 지우기.
+ * parts: lineedit.js 의 고치는 항목 (lineMenuParts), views: 하이라이트 항목 (spotlight.js), deck: 슬라이드의 장 안 (제목은 절이 아니라 장의 제목)
+ */
+function blockItems(el, target, views, parts, deck) {
   const tag = el.tagName;
+  const uniq = uniqueItems(el, target, deck);
+  const plain = !el.matches('img, table, .code-block, pre.mermaid, pre.lec-chart, .math-block, .diagram-error, .front-matter');
+  const text = plain ? el.innerText.trim() : '';
+  /** @type {MenuItem[]} */
+  let sends = [];
   /** @type {MenuItem[]} */
   const copies = [];
-  /** @type {MenuItem[]} */
-  let takes = [];
   /** @type {MenuItem[]} */
   let edits = [];
   /** @type {MenuItem[]} */
   const folds = [];
-  const plain = !el.matches('img, table, .code-block, pre.mermaid, pre.lec-chart, .math-block, .diagram-error');
-  if (plain) copies.push({ label: HEADING.test(tag) ? t('제목 글자 복사') : t('텍스트 복사'), action: () => copyPlain(el.innerText.trim()), term: el.innerText.trim() });
-  if (HEADING.test(tag)) {
+  /** @type {MenuItem[]} */
+  const moreFolds = [];
+  let take = { main: /** @type {MenuItem[]} */ ([]), more: /** @type {MenuItem[]} */ ([]) };
+  if (HEADING.test(tag) && !deck) {
     const section = sectionRange(el);
+    if (section) {
+      const name = el.textContent.trim();
+      sends = sendCopies(section, ` (${t("'{name}' 절", { name })})`);
+      copies.push(sourceCopy(section, t('이 절 원문 복사')));
+      edits = sourceEdits(section);
+      take = takeParts(section, { kind: 'section', name: t("'{name}' 절", { name: describe(name) }), label: name }, [t('이 절 담기'), t('이 절을 문서로 보내기…')]);
+    }
     if (el.id) {
       const anchor = `${doc.path}#${el.id}`;
       copies.push({ label: t('절 링크 복사'), tip: anchor, action: () => copyPlain(anchor) });
     }
-    if (section) {
-      const name = el.textContent.trim();
-      copies.push(...sourceCopies(section, t('이 절 원문 복사'), ` (${t("'{name}' 절", { name })})`));
-      edits = sourceEdits(section);
-      takes = takeItems(section, { kind: 'section', name: t("'{name}' 절", { name: describe(name) }), label: name }, [t('이 절 담기'), t('이 절을 문서로 보내기…')]);
-    }
     if (el.classList.contains('lec-fold') || el.parentElement === $('#lec-view')) {
       const level = +tag[1];
-      folds.push({ label: t('같은 수준({tag}) 모두 접기', { tag }), action: () => foldLevel(level, true) },
-        { label: t('같은 수준({tag}) 모두 펴기', { tag }), action: () => foldLevel(level, false) });
+      folds.push({ label: t('같은 수준({tag}) 모두 접기', { tag }), action: () => foldLevel(level, true) });
+      moreFolds.push({ label: t('같은 수준({tag}) 모두 펴기', { tag }), action: () => foldLevel(level, false) });
     }
   } else {
     const range = el.matches('.front-matter') ? frontMatterRange() : lineRange(el);
     if (range) {
-      copies.push(...sourceCopies(range));
+      sends = sendCopies(range, '', !deck && plain);   // 우클릭한 블록이 현재 줄이 된다 (spotlight.js 의 rightDown) — 키가 같은 일을 한다
+      copies.push(sourceCopy(range));
       edits = sourceEdits(range);
     }
-    const take = range && !el.matches('.front-matter') && blockTake(el);   // 맨 앞 설정은 담지 않는다
-    if (take) takes = takeItems(take.range, take.info);
+    const tk = range && !el.matches('.front-matter') && blockTake(el);   // 맨 앞 설정은 담지 않는다
+    if (tk) take = takeParts(tk.range, tk.info);
   }
-  return menuGroups([{ header: kindOf(el) }], uniqueItems(el, target), copies, takes, edits, [...folds, ...views]);
+  if (text) sends.push({ label: t('글 복사'), action: () => copyPlain(text) });
+  // 슬라이드는 장의 항목이 맨 위에 오므로 담기·하이라이트도 더 보기에 (열두 줄 안쪽 — D248)
+  const cells = parts.cell.length ? [{ label: t('칸'), sub: parts.cell, action: () => {} }] : [];
+  const quiet = deck || tag === 'TABLE';   // 표는 행·열 항목이 많아 하이라이트를 더 보기에 (D248)
+  return menuGroups([{ header: kindOf(el) }], uniq.main, [...parts.edit, ...cells], sends, deck ? [] : take.main, [...folds, ...(quiet ? [] : views)],
+    moreItems(copies, uniq.more, deck ? [...take.main, ...take.more] : take.more, moreFolds, parts.more, edits, quiet ? views : []), parts.danger);
 }
 
 /** 고른 글이 든 블록들의 원문 줄 범위 (고른 글 담기의 담은 곳) */
@@ -512,19 +548,14 @@ function canStyle() {
 const reviewItem = (ref, label = t('다듬기 점검 요청')) => ({ label, tip: t('{ai} 에게 틀린 말과 읽기 어려운 곳을 표로 먼저 찾아 달라는 요청 — 터미널에 (Enter 는 누르지 않음)', { ai: aiName() }),
   action: () => emit('term-paste', reviewPrompt(ref)) });
 
-/** 다듬기 점검·내 문체 견본 (D148): md 문서만. Lectern 슬라이드는 다듬기만 — 문체의 견본은 글이다 */
-function writingItems() {
-  if (!isMd(doc?.path)) return [];
-  const deck = ['lec-marp', 'lec-deck'].some((c) => S.pane?.view?.classList.contains(c));
-  return [reviewItem(`@${doc.path}`), ...(deck ? [] : [{ label: t('내 문체 견본으로 보내기'), tip: t('내가 직접 쓴 글이면 — 내 문체 노트를 만들거나 보태 달라는 요청을 터미널에 (Enter 는 누르지 않음)'),
-    action: () => emit('term-paste', voicePrompt(`@${doc.path}`)) }])];
-}
-
+/** 문서 빈 곳의 메뉴 (D248): AI 로 보내기·위치 복사 → 편집 모드 → 접기·하이라이트 → 내보내기 ▸ → 더 보기 ▸ (경로·편집기·탐색기·문서 스타일). 다듬기 점검·내 문체는 탭 막대 'AI 요청' 에 */
 function docItems(views = []) {
+  const pp = pathParts(doc.path, true);
   /** @type {MenuItem[]} */
   const folds = hasFolds() ? [{ label: t('모두 접기'), action: () => foldAll(true) }, { label: t('모두 펴기'), action: () => foldAll(false) }] : [];
-  return menuGroups([{ header: doc.path }], pathMenuItems(doc.path, true), [...(canStyle() ? [{ label: t('Lectern 문서 스타일…'), tip: t('문서 방식과 머리글 모양을 고릅니다'), action: () => emit('md-style') }] : []), { label: t('이 문서 편집'), hint: 'Ctrl+E', action: () => emit('edit') }],
-    writingItems(), [...folds, ...views], printItems());
+  return menuGroups([{ header: doc.path }], pp.send, [{ label: t('편집 모드로 열기'), hint: 'Ctrl+E', action: () => emit('edit') }],
+    [...folds, ...views], [{ label: t('내보내기'), sub: printItems, action: () => {} }],
+    moreItems(pp.copy, [...pp.open, ...pp.reveal], canStyle() ? [{ label: t('Lectern 문서 스타일…'), tip: t('문서 방식과 머리글 모양을 고릅니다'), action: () => emit('md-style') }] : []));
 }
 
 /** 'PDF로 저장…'(창 모드의 md 문서 — 보고서 양식, 브라우저 머리글 없이)과 '인쇄…'. 그 밖(html 문서·브라우저 개발 모드)은 인쇄 창 하나 (D131) */
@@ -587,28 +618,32 @@ function codeLineMenu(e, view, x, y) {
   }
   const sheet = view.dataset.sheet || '';   // 엑셀 보기 (D77) — 행은 엑셀의 행 번호, 보기만
   /** @type {MenuItem[]} */
-  const items = [];
-  if (selected) items.push({ label: t('고른 글 복사'), tip: describe(selected.trim()), action: () => copyPlain(selected), term: selected });
+  const copies = [];
+  if (selected) copies.push({ label: t('고른 글 복사'), tip: describe(selected.trim()), action: () => copyPlain(selected) });
   const cell = sheet && !selected ? e.target.closest?.('td:not(.csv-rn):not(.csv-calc)') : null;
   if (cell && row) {   // 엑셀의 칸: 그 칸의 글 (이름은 B3 처럼 — 고른 표면 그 표의 왼쪽 끝부터, D86)
     const name = `${colName(Number(view.dataset.firstCol || 0) + (view.csv?.region?.c0 ?? 0) + cell.cellIndex - 1)}${line}`;
-    items.push({ label: t('이 칸 복사'), tip: `${name} · ${describe(cell.textContent)}`, action: () => copyPlain(cell.textContent) });
+    copies.push({ label: t('이 칸 복사'), tip: `${name} · ${describe(cell.textContent)}`, action: () => copyPlain(cell.textContent) });
   }
-  if (row && !selected) items.push({ label: sheet ? t('이 행 복사') : t('이 줄 복사'), tip: describe(rowText), action: () => copyPlain(rowText), term: sheet ? undefined : rowText.trim() });
+  if (row && !selected) copies.push({ label: sheet ? t('이 행 복사') : t('이 줄 복사'), tip: describe(rowText), action: () => copyPlain(rowText) });
+  copies.push({ label: isCode(path) ? t('코드 전체 복사') : t('전체 복사'), action: () => copyPlain(view.codeText || '', t('{name} 전체', { name: path })) });
   /** @type {MenuItem[]} */
   const edits = [];
+  const pp = pathParts(path, true);
+  /** @type {MenuItem[]} */
+  let sends = pp.send;   // 줄이 없으면 파일의 위치
   if (range) {
     const ref = lineRef(path, range, sheet);
-    items.push({ label: t('위치 복사'), tip: ref, action: () => copyPlain(ref), term: `${ref} ` });
+    sends = [sendItem(`${ref} `, { tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }), { label: t('위치 복사'), tip: ref, action: () => copyPlain(ref) }];
     if (!sheet) {
-      edits.push({ label: t('여기서 편집'), hint: 'Ctrl+E', tip: t('{a}행', { a: range[0] }), action: () => emit('edit', { line: range[0] }) },
+      edits.push({ label: t('편집 모드로 열기'), hint: 'Ctrl+E', tip: t('{a}행', { a: range[0] }), action: () => emit('edit', { line: range[0] }) },
         { label: t('외부 편집기로 이 줄 열기'), tip: t('{a}행', { a: range[0] }), pc: true, action: () => openExternal(path, range[0]) });
     }
   }
-  items.push({ label: isCode(path) ? t('코드 전체 복사') : t('전체 복사'), action: () => copyPlain(view.codeText || '', t('{name} 전체', { name: path })) });
   const header = { header: range ? `${path} ${sheet ? `${t("'{name}' 시트", { name: sheet })} ` : ''}${rangeText(range)}` : path };
   row?.classList.add('lec-picked');
-  showMenu(x, y, menuGroups([header], items, pathMenuItems(path, true), edits, spotlightItems(e.target)), () => row?.classList.remove('lec-picked'));
+  showMenu(x, y, menuGroups([header], edits, sends, copies, spotlightItems(e.target), moreItems(pp.copy, [...pp.open, ...pp.reveal])),
+    () => row?.classList.remove('lec-picked'));
 }
 
 /** view: 블록을 고를 범위 (#lec-view, html 문서면 iframe 의 body). x·y: 메뉴를 띄울 화면 좌표 */
@@ -628,12 +663,14 @@ function pdfMenu(e, x, y, pane = S.pane) {
     takes.push({ label: clipLabel(t('고른 글 담기')), hint: 'Alt+C', action: () => { const h = here(); if (h) addSnippets([h.snip]); } },
       { label: t('다른 근거함에 담기…'), hint: 'Alt+Shift+C', action: () => { const h = here(); if (h) boxMenu(x, y, (to) => addSnippets([h.snip], '', to)); } });
   }
+  const pp = pathParts(st.path, true);
   showMenu(x, y, menuGroups([{ header: `${basename(st.path)} · ${t('{n}쪽', { n })}` }],
-    selected ? [{ label: t('고른 글 복사'), hint: 'Ctrl+C', action: () => copyText(selected).then((ok) => toast(ok ? t('복사했습니다: {what}', { what: t('고른 글') }) : t('복사하지 못했습니다'))), term: selected }] : [],
-    [{ label: t('위치 복사'), hint: 'Shift+←', tip: t('{cli} 프롬프트에 붙여 넣기', { cli: aiCli() }), action: () => copyText(ref).then((ok) => toast(ok ? t('복사했습니다: {what}', { what: ref }) : t('복사하지 못했습니다'))), term: `${ref} ` }],
+    selected ? [{ label: t('고른 글 복사'), hint: 'Ctrl+C', action: () => copyText(selected).then((ok) => toast(ok ? t('복사했습니다: {what}', { what: t('고른 글') }) : t('복사하지 못했습니다'))) }] : [],
+    [sendItem(`${ref} `, { hint: 'Shift+→', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }),
+      { label: t('위치 복사'), hint: 'Shift+←', tip: ref, action: () => copyText(ref).then((ok) => toast(ok ? t('복사했습니다: {what}', { what: ref }) : t('복사하지 못했습니다'))) }],
     takes,
     [{ label: t('기본 앱으로 열기'), tip: t('인쇄·주석·양식은 그 앱에서'), action: () => openExternal(st.path) }],
-    pathMenuItems(st.path, false), [renameItem(st.path)]));
+    moreItems(pp.copy, pp.reveal, [renameItem(st.path)])));
 }
 
 function openMenu(e, view, x, y) {
@@ -666,17 +703,20 @@ function openMenu(e, view, x, y) {
     const one = selected.replace(/\s+/g, ' ');
     // 고른 글의 메모는 그 글로 다시 찾는다 — 줄이 밀려도 (notes.js 의 relocate)
     const memo = range ? { ...noteItem(selected, doc.path, range), action: () => emit('new-note', { body: selected, path: doc.path, line: range[0], end: range[1], find: one }) } : null;
-    const takes = range ? takeItems(range, { kind: 'text', name: t('고른 글'), label: describe(one), text: selected, plain: true }, [t('고른 글 담기'), t('고른 글을 문서로 보내기…')], 'Alt+C').slice(0, 3) : [];
-    showMenu(x, y, menuGroups([{ header: `${t('고른 글')} · ${describe(selected)}` }], [{ label: t('고른 글 복사'), hint: 'Ctrl+C', action: () => copyPlain(selected), term: selected }], words.items,
-      [...takes, ...(words.mark ? [words.mark[0]] : memo ? [memo] : [])], words.mark ? [words.mark[1]] : [],
+    const takes = range ? takeParts(range, { kind: 'text', name: t('고른 글'), label: describe(one), text: selected, plain: true }, [t('고른 글 담기'), t('고른 글을 문서로 보내기…')], 'Alt+C') : { main: [], more: [] };
+    // D248: 복사 → 서식(칸 줄) → 고치기 → 담기 → 더 보기 → 이 블록의 메뉴. 형광펜 안이면 메모 달기·지우기를 담기 옆에
+    showMenu(x, y, menuGroups([{ header: `${t('고른 글')} · ${describe(selected)}` }], [{ label: t('고른 글 복사'), hint: 'Ctrl+C', action: () => copyPlain(selected) }], words.items, words.edit,
+      [...takes.main, ...(words.mark ?? [])],
+      moreItems([...takes.more.slice(0, 2), ...(words.mark || !memo ? [] : [memo])]),
       [{ label: t('이 블록의 메뉴…'), action: () => blockMenu(e, view, el, selected, x, y) }]));
     return;
   }
   // 하이라이트한 곳 안이면 그 범위의 선택 상자 (D74). '이 블록의 메뉴…' 로 아래의 보통 메뉴
   const hl = view === $('#lec-view') ? litAt(e.clientY, e.target) : null;
-  const lit = hl && litMenu(hl, selected, () => blockMenu(e, view, el, selected, x, y), el ? uniqueItems(el, e.target) : []);
+  const lit = hl && litMenu(hl, selected, () => blockMenu(e, view, el, selected, x, y), el ? uniqueItems(el, e.target).main : []);
   if (lit) {
-    showMenu(x, y, lit);
+    const add = newSlideItems(e.target);   // 슬라이드의 장 하이라이트 중이어도 새 장이 맨 위에 (D248)
+    showMenu(x, y, add.length ? [lit[0], ...add, '-', ...lit.slice(1)] : lit);
     return;
   }
   blockMenu(e, view, el, selected, x, y);
@@ -685,25 +725,69 @@ function openMenu(e, view, x, y) {
 const LAYOUT_NAMES = () => [['two', t('두 칸')], ['two-left', t('두 칸 — 왼쪽 넓게')], ['two-right', t('두 칸 — 오른쪽 넓게')], ['three', t('세 칸')], ['quad', t('네 칸')],
   ['left-stack', t('왼쪽 큰 칸 + 오른쪽 둘')], ['right-stack', t('오른쪽 큰 칸 + 왼쪽 둘')], ['kpi', t('숫자 넷 + 넓은 칸')], ['kpi-two', t('숫자 셋 + 두 칸')], ['stack', t('위아래')]];
 
-/** 슬라이드의 장 다루기 (D96 — 계산은 slideops.js, 저장은 lineedit.js 의 'slide-op'). 슬라이드가 아니거나 고칠 수 없으면 빈 배열 */
-function slideItems(target, x, y) {
+/** 슬라이드의 장들 — 보이는 칸(#lec-view)의 .lec-slide-wrap 차례 */
+const slideWraps = (view) => [...view.querySelectorAll('.lec-slide-wrap')];
+
+/** 장의 이름 — 머리말 'N장 · 제목' (제목이 없으면 'N장') */
+function slideName(wrap, index) {
+  const title = wrap.querySelector('section.lec-slide :is(h1, h2, h3)')?.textContent.trim();
+  return title ? t('{n}장 · {title}', { n: index + 1, title: describe(title) }) : t('{n}장', { n: index + 1 });
+}
+
+/** 장 위의 새 장 둘 (D248 — 장 메뉴·하이라이트 메뉴). 슬라이드가 아니거나 고칠 수 없으면 빈 배열 */
+function newSlideItems(target) {
   const wrap = target?.closest?.('.lec-slide-wrap');
   if (!wrap || !linesEditable()) return [];
-  const index = [...wrap.parentElement.children].filter((el) => el.classList.contains('lec-slide-wrap')).indexOf(wrap);
-  const run = (op, dir = 0) => () => emit('slide-op', { op, index, dir });
+  const index = slideWraps(wrap.parentElement).indexOf(wrap);
   return [
-    { label: t('배치 넣기…'), tip: t('칸의 뼈대를 씁니다 — 있는 칸은 이름만 바꿉니다'), action: () => showMenu(x, y, [{ header: t('이 장의 배치') }, ...LAYOUT_NAMES().map(([layout, label]) => ({ label, action: () => emit('slide-op', { op: 'layout', index, layout }) }))]) },
-    { label: t('템플릿 바꾸기…'), tip: t('이 장의 글은 새 칸으로 옮겨 담습니다'), action: run('template') },
-    { label: t('이 장을 템플릿으로 저장…'), tip: t('Lectern 전체에서 쓰는 템플릿이 됩니다'), action: run('save-template') },
-    { label: t('새 장…'), hint: 'Ctrl+M', tip: t('템플릿을 골라 이 장 뒤에'), action: run('add') },
-    { label: t('앞에 새 장…'), hint: 'Ctrl+Shift+M', tip: t('템플릿을 골라 이 장 앞에 — 맨 앞에도'), action: run('add-before') },
-    { label: t('장 모양…'), tip: t('보통 · 장 구분 · 어두운 장 — 색은 스타일이 정합니다'), action: () => showMenu(x, y, lookItems(wrap, index)) },
-    { label: t('장 복제'), hint: 'Ctrl+D', action: run('copy') },
-    { label: t('장 앞으로 옮기기'), hint: 'Ctrl+Shift+PageUp', action: run('move', -1) },
-    { label: t('장 뒤로 옮기기'), hint: 'Ctrl+Shift+PageDown', action: run('move', 1) },
-    { label: t('장 지우기'), action: run('delete') },
-    ...slideAiItems(wrap),
+    { label: t('새 장…'), hint: 'Ctrl+M', tip: t('템플릿을 골라 이 장 뒤에'), action: () => emit('slide-op', { op: 'add', index }) },
+    { label: t('앞에 새 장…'), hint: 'Ctrl+Shift+M', tip: t('템플릿을 골라 이 장 앞에 — 맨 앞에도'), action: () => emit('slide-op', { op: 'add-before', index }) },
   ];
+}
+
+/**
+ * 슬라이드의 장 다루기 (D96·D248 — 계산은 slideops.js, 저장은 lineedit.js 의 'slide-op'): 새 장 둘과 '이 장 ▸'·'{ai} 에게 이 장을 ▸'.
+ * note: 발표자 노트 쓰기 (lineedit.js 의 lineMenuParts). 슬라이드가 아니거나 고칠 수 없으면 빈 배열
+ */
+function slideItems(target, x, y, note = []) {
+  const wrap = target?.closest?.('.lec-slide-wrap');
+  if (!wrap || !linesEditable()) return [];
+  const index = slideWraps(wrap.parentElement).indexOf(wrap);
+  const run = (op, dir = 0) => () => emit('slide-op', { op, index, dir });
+  const ai = slideAiItems(wrap);
+  return [
+    { header: slideName(wrap, index) },
+    ...newSlideItems(wrap),
+    { label: t('이 장'), action: () => {}, sub: () => menuGroups([
+      { label: t('배치 넣기…'), tip: t('칸의 뼈대를 씁니다 — 있는 칸은 이름만 바꿉니다'), action: () => showMenu(x, y, [{ header: t('이 장의 배치') }, ...LAYOUT_NAMES().map(([layout, label]) => ({ label, action: () => emit('slide-op', { op: 'layout', index, layout }) }))]) },
+      { label: t('템플릿 바꾸기…'), tip: t('이 장의 글은 새 칸으로 옮겨 담습니다'), action: run('template') },
+      { label: t('장 모양…'), tip: t('보통 · 장 구분 · 어두운 장 — 색은 스타일이 정합니다'), action: () => showMenu(x, y, lookItems(wrap, index)) },
+      ...note,
+    ], [
+      { label: t('장 복제'), hint: 'Ctrl+D', action: run('copy') },
+      { label: t('장 앞으로 옮기기'), hint: 'Ctrl+Shift+PageUp', action: run('move', -1) },
+      { label: t('장 뒤로 옮기기'), hint: 'Ctrl+Shift+PageDown', action: run('move', 1) },
+    ], [
+      { label: t('이 장을 템플릿으로 저장…'), tip: t('Lectern 전체에서 쓰는 템플릿이 됩니다'), action: run('save-template') },
+    ], [
+      { label: t('장 지우기'), action: run('delete') },
+    ]) },
+    ...(ai.length ? [{ label: t('{ai} 에게 이 장을', { ai: aiName() }), action: () => {}, sub: ai }] : []),
+  ];
+}
+
+/**
+ * 장과 장 사이(장 밖)를 우클릭했을 때 (D248): 그 자리에 새 장 — 앞뒤 장 사이면 '여기에 새 장…', 맨 위면 '맨 앞에', 맨 아래면 '맨 끝에'.
+ * 슬라이드가 아니거나 고칠 수 없거나 장 위면 빈 배열
+ */
+function gapItems(view, target, y) {
+  if (!view.classList.contains('lec-deck') || target?.closest?.('.lec-slide-wrap') || !linesEditable()) return [];
+  const wraps = slideWraps(view);
+  if (!wraps.length) return [];
+  const after = wraps.filter((w) => w.getBoundingClientRect().bottom <= y).length;   // 우클릭한 곳 위에 있는 장의 수
+  const add = after ? { op: 'add', index: after - 1 } : { op: 'add-before', index: 0 };
+  const label = !after ? t('맨 앞에 새 장…') : after === wraps.length ? t('맨 끝에 새 장…') : t('여기에 새 장…');
+  return [{ label, hint: after ? 'Ctrl+M' : 'Ctrl+Shift+M', tip: t('템플릿을 골라 이 자리에'), action: () => emit('slide-op', add) }];
 }
 
 /** 장 모양 (D247) — 이 장의 _class 줄의 lead(장 구분)·invert(어두운 장). 지금 모양은 화면의 section 에서 (이어진 class 도) */
@@ -729,7 +813,6 @@ function slideAiItems(wrap) {
   const tip = t('{ai} 에게 이 장의 줄 자리를 담은 요청 — 터미널에 (Enter 는 누르지 않음)', { ai: aiName() });
   const ask = (kind) => () => emit('term-paste', slidePrompt(kind, ref));
   return [
-    { header: t('{ai} 에게 이 장을', { ai: aiName() }) },
     { label: t('이 장 다듬기'), tip, action: ask('polish') },
     { label: t('두 장으로 나누기'), tip, action: ask('split') },
     { label: t('요점을 표·차트로'), tip, action: ask('visual') },
@@ -737,19 +820,26 @@ function slideAiItems(wrap) {
   ];
 }
 
-/** 우클릭한 블록(없으면 문서)의 보통 메뉴 — 고른 글이 있으면 맨 위에 그 글 */
+/** 우클릭한 블록(없으면 문서)의 보통 메뉴 — 고른 글이 있으면 맨 위에 그 글. 슬라이드의 장 위면 장의 항목이 맨 위에 (D248) */
 function blockMenu(e, view, el, selected, x, y) {
-  const spot = spotlightItems(e.target);   // 장 하이라이트 / 하이라이트 해제 (md 문서)
-  const items = el ? blockItems(el, e.target, spot) : docItems(spot);
-  const own = lineMenuItems(e.target);   // 구성 요소: 넣기·바꾸기, 표의 행과 열, 강조글, 절 (lineedit.js, D109)
-  if (own.length) items.push('-', ...own);
-  const slide = slideItems(e.target, x, y);   // 슬라이드: 장 다루기 (D96)
-  if (slide.length) items.push('-', ...slide);
-  const sel = view.ownerDocument.getSelection();
+  const spot = spotlightItems(e.target);   // 절(슬라이드는 장) 하이라이트 / 하이라이트 해제
+  const parts = lineMenuParts(e.target);   // 고치기: 여기서 편집·바꾸기·넣기, 표의 행과 열, 강조글, 절 (lineedit.js, D109·D248)
+  const slide = view === $('#lec-view') ? slideItems(e.target, x, y, parts.note) : [];   // 슬라이드: 장 다루기 (D96)
+  const deck = slide.length > 0;
+  if (el && parts.over.length) parts.edit.unshift(...parts.over);   // 칸이 넘치면 그 일이 맨 위에
+  let items = el ? blockItems(el, e.target, spot, parts, deck)
+    : deck ? menuGroups(parts.over, parts.cell.length ? [{ label: t('칸'), sub: parts.cell, action: () => {} }] : [], spot)   // 장의 빈 곳: 고칠 줄이 없다
+    : docItems(spot);
+  if (!el && view === $('#lec-view')) {
+    const gap = gapItems(view, e.target, y);   // 장과 장 사이의 빈 곳: 맨 위에 새 장, 그 아래는 문서의 메뉴(보내기 · 내보내기 · 더 보기) 그대로 (D248)
+    if (gap.length) items = [items[0], '-', ...gap, ...items.slice(1)];
+  }
+  if (deck) items = menuGroups(slide, items);
   if (selected) {
-    const range = selectionRange(sel);
-    const take = range ? takeItems(range, { kind: 'text', name: t('고른 글'), label: describe(selected.replace(/\s+/g, ' ')), text: selected, plain: true }, [t('고른 글 담기'), t('고른 글을 문서로 보내기…')]) : [];
-    items.splice(1, 0, { label: t('고른 글 복사'), tip: describe(selected), action: () => copyPlain(selected), term: selected }, ...take, '-');
+    const range = selectionRange(view.ownerDocument.getSelection());
+    const take = range ? takeParts(range, { kind: 'text', name: t('고른 글'), label: describe(selected.replace(/\s+/g, ' ')), text: selected, plain: true }, [t('고른 글 담기'), t('고른 글을 문서로 보내기…')]) : { main: [] };
+    const at = items.findIndex((it) => typeof it === 'object' && !('header' in it));   // 첫 머리말(들) 다음에
+    items.splice(Math.max(0, at), 0, { label: t('고른 글 복사'), tip: describe(selected), action: () => copyPlain(selected) }, ...take.main, '-');
   }
   // 표는 가로 스크롤 상자가 테두리를 잘라 내므로 상자에 표시한다
   const mark = el?.tagName === 'TABLE' ? el.closest('.table-wrap') || el : el;
@@ -771,4 +861,14 @@ export function frameContextMenu(e, frame) {
 
 export function initDocMenu() {
   $('#lec-panes').addEventListener('contextmenu', onContextMenu);
+  // 오른쪽 '슬라이드' 목록의 우클릭 (toc.js — D248): 그 장의 메뉴 (새 장·이 장·AI 에게)
+  on('slide-menu', ({ index, x, y }) => {
+    const view = $('#lec-view');
+    const wrap = view && S.pane?.view === view ? slideWraps(view)[index] : null;
+    if (!wrap) return;
+    doc = S.pane?.source ?? null;
+    menuAt = [x, y];
+    const items = slideItems(wrap, x, y, lineMenuParts(wrap).note);
+    if (items.length) showMenu(x, y, items);
+  });
 }

@@ -380,7 +380,8 @@ function markOf(v) {
  * 우클릭 (docmenu.js): 읽는 화면에서 한 줄 안의 글을 골랐으면 서식의 선택 상자, 아니면 null.
  * items 는 서식 항목들, mark 는 고른 글이 형광펜 안일 때의 [메모 달기, 이 형광펜 지우기] (사이드바의 형광펜 줄과 같은 일 — D143).
  * 우클릭한 때의 고른 글을 기억해 둔다 — 항목을 누를 때는 고르기가 바뀌었을 수 있다
- * @returns {{ items: MenuItem[], mark: MenuItem[] | null } | null}
+ * edit 는 '여기서 편집' (고른 글이 한 조각 안일 때)
+ * @returns {{ items: MenuItem[], edit: MenuItem[], mark: MenuItem[] | null } | null}
  */
 export function wordMenu() {
   const p = shownPick();
@@ -397,17 +398,16 @@ export function wordMenu() {
   const marks = [['', t('노랑')], ['green', t('초록')], ['pink', t('분홍')], ['blue', t('하늘')]];
   const colors = [['red', t('빨강')], ['blue', t('파랑')], ['green', t('초록')], ['goldenrod', t('노랑')]];
   const again = t('같은 색을 다시 고르면 풉니다. 키는 거듭 누르면 다음 색');
+  // 서식·형광펜·글자색은 한 줄에 칸 여럿으로 (D248 — 0.129 까지는 한 줄에 하나씩 열한 줄)
   return { mark, items: [
-    { label: t('굵게'), hint: 'B', action: run('bold') },
-    { label: t('기울임'), hint: 'I', action: run('italic') },
-    { label: t('취소선'), hint: 'S', action: run('strike') },
-    '-',
-    ...marks.map(([v, name], i) => ({ label: t('형광펜 — {color}', { color: name }), hint: i ? '' : 'M', tip: again, action: run('mark', v) })),
+    { label: t('서식'), chips: [
+      { label: t('굵게'), tip: 'B', text: 'B', action: run('bold') },
+      { label: t('기울임'), tip: 'I', text: 'I', swatch: 'italic', action: run('italic') },
+      { label: t('취소선'), tip: 'S', text: 'S', swatch: 'strike', action: run('strike') },
+    ] },
+    { label: t('형광펜'), hint: 'M', chips: marks.map(([v, name]) => ({ label: t('형광펜 — {color}', { color: name }), tip: again, text: '', swatch: v ? `mark-${v}` : 'mark', action: run('mark', v) })) },
+    { label: t('글자색'), hint: 'F', chips: colors.map(([v, name]) => ({ label: t('글자색 — {color}', { color: name }), tip: again, text: 'A', swatch: `fg-${v}`, action: run('color', v) })) },
     { label: t('물음 표시'), hint: '?', tip: t('모르는 곳 — 모아서 AI 도구에 풀어 달라고 합니다. 다시 누르면 풉니다'), action: run('mark', 'ask') },
-    '-',
-    ...colors.map(([v, name], i) => ({ label: t('글자색 — {color}', { color: name }), hint: i ? '' : 'F', tip: again, action: run('color', v) })),
-    '-',
     { label: t('서식 풀기'), tip: t('고른 곳의 굵게·색·형광펜 같은 서식을 모두'), action: run('clear') },
-    ...(p.seg === p.endSeg ? [{ label: t('여기서 편집'), hint: 'F2', tip: t('그 줄을 열고 고른 글을 골라 둡니다'), action: () => editShown({ line: p.line, seg: p.seg, shown: p.ranges[p.seg].toString(), va: p.va, vb: p.vb }) }] : []),
-  ] };
+  ], edit: p.seg === p.endSeg ? [{ label: t('여기서 편집'), hint: 'F2', tip: t('그 줄을 열고 고른 글을 골라 둡니다'), action: () => editShown({ line: p.line, seg: p.seg, shown: p.ranges[p.seg].toString(), va: p.va, vb: p.vb }) }] : [] };
 }

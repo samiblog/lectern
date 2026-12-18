@@ -13,7 +13,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, mini_ai, report, serve, stop, until
+from harness import menu_click, ROOT, check, expect, fails, mini_ai, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-tutor2-'))
 NOW = "() => import('/static/js/tutor.js').then((m) => m.tutorNow())"
@@ -85,7 +85,7 @@ def doc_line(page, text):
 
 def menu(page, label):
     page.wait_for_selector('#lec-menu:not([hidden])')
-    page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text=label).first.click()
+    menu_click(page, label)
 
 
 def write_file(proj, rel, text):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_click, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-deckguard-'))
 proj = base / 'proj'
@@ -180,7 +180,7 @@ def run():
         page.wait_for_timeout(200)
         menu = page.locator('#lec-menu').inner_text()
         check('점검 목록에 ESC 가 없다', ESC not in menu and '없는배치' in menu, repr(menu[:200]))
-        page.locator('#lec-menu button', has_text='복사').first.click()
+        menu_click(page, '복사')
         page.wait_for_timeout(200)
         text = page.evaluate('window.__copied || ""')
         check('복사한 글에 제어 문자가 없다', text and not any(ord(c) < 32 and c not in '\n\t' or 127 <= ord(c) < 160 for c in text), repr(text[:200]))

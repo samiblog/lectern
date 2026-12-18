@@ -11,7 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-exportdocx-'))
 proj = base / 'proj'
@@ -90,7 +90,7 @@ try:
             page.keyboard.press('Escape')
             page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
             page.wait_for_selector('#lec-menu:not([hidden])')
-            return page.evaluate(LABELS)
+            return menu_items(page)   # '내보내기 ▸' 안의 것까지 (D248)
 
         def ready():
             return until(page, lambda: page.is_enabled('#lec-print-docx') and page.is_hidden('#lec-print-wait'), 60000)
@@ -104,7 +104,7 @@ try:
         open_doc('docs/보고서.md')
         labels = menu()
         check("문서 여백의 우클릭에 'Word로 저장…'", 'Word로 저장…' in labels, labels)
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         check('Word 형식이 골라져 있고 PDF 는 막혀 있다 (브라우저 개발 모드)',
               page.is_checked('#lec-print input[name="pp_format"][value="docx"]') and page.is_disabled('#lec-print input[name="pp_format"][value="pdf"]'))
@@ -134,7 +134,7 @@ try:
         print('[양식]')
         open_doc('docs/양식.md')
         menu()
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         check('맨 앞 설정 docxStyle 의 양식이 골라져 있다', until(page, lambda: page.input_value('#lec-pp-docx') == '회사'), page.input_value('#lec-pp-docx'))
         ready()
@@ -144,7 +144,7 @@ try:
         check('양식의 쪽 크기·머리글', '<w:pgSz w:w="12240" w:h="15840"/>' in doc and '회사 양식' in docx_xml(data, 'word/header1.xml'), name)
         check('양식(.dotx)이 아니라 문서로', 'template.main+xml' not in docx_xml(data, '[Content_Types].xml'))
         menu()
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         ready()
         page.select_option('#lec-pp-docx', label='Lectern 기본 양식')
@@ -154,7 +154,7 @@ try:
 
         print('[형식 바꾸기]')
         menu()
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         ready()
         page.click('#lec-print input[name="pp_format"][value="html"]')

@@ -102,7 +102,7 @@ try:
         print('[우클릭 — 줄 쓰기]')
         page.locator('#lec-view pre.mermaid').nth(0).click(button='right', position={'x': 5, 'y': 5})
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=8000)
-        page.locator('#lec-menu button', has_text='도해 스타일…').click()
+        R.menu_click(page, '도해 스타일…')
         page.wait_for_selector('#lec-dpick:not([hidden]) .dpick-card', timeout=8000)   # 고르기 창 (D214)
         page.locator('#lec-dpick .dpick-card[data-n="3"]').click()
         R.wait(lambda: '```mermaid\nflowchart LR\n  %% 스타일: 3 카드\n  A[시작]' in src(), 10)

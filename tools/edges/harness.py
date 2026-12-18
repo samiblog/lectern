@@ -308,6 +308,75 @@ def expect(page, name, fn, detail=None, ms=6000):
     return got
 
 
+# 우클릭 메뉴 (D248): 드문 항목은 옆으로 펼치는 하위 메뉴(더 보기 ▸ · 표 고치기 ▸ · 이 장 ▸ …)에 있다
+# 메뉴 항목의 이름 — 보통 항목은 <span>, 한 줄에 칸 여럿(서식·형광펜·글자색 — D248)의 칸은 aria-label ('형광펜 — 분홍')
+_NAME = "(b) => (b.querySelector('span')?.textContent ?? b.getAttribute('aria-label') ?? b.textContent).trim()"
+_KEY = "(b) => `[data-i='${b.dataset.i}']` + (b.dataset.c != null ? `[data-c='${b.dataset.c}']` : '')"
+_MENU_FIND = f"""([label, exact]) => {{
+  const name = {_NAME}, key = {_KEY};
+  const hit = (box) => [...box.querySelectorAll('button[data-i]')].find((b) => exact ? name(b) === label : name(b).includes(label));
+  const menu = document.querySelector('#lec-menu');
+  if (!menu || menu.hidden) return 'no-menu';
+  const top = hit(menu);
+  if (top) return 'top:' + key(top);
+  return 'subs:' + [...menu.querySelectorAll('button.has-sub')].map((b) => b.dataset.i).join(',');
+}}"""
+_SUB_FIND = f"""([label, exact]) => {{ const name = {_NAME}, key = {_KEY};
+  const b = [...document.querySelectorAll('#lec-submenu button[data-i]')].find((b) => exact ? name(b) === label : name(b).includes(label));
+  return b ? key(b) : null; }}"""
+_NAMES = f"(sel) => [...document.querySelectorAll(sel + ' button[data-i]')].map({_NAME})"
+
+
+def _sub_of(page, i):
+    """하위 메뉴가 i 번 항목의 것으로 열릴 때까지 — 다른 ▸ 의 하위 메뉴가 떠 있으면 140ms 뒤에 바뀐다"""
+    return until(page, f"() => !document.querySelector('#lec-submenu').hidden && document.querySelector(\"#lec-menu button[data-i='{i}']\")?.getAttribute('aria-expanded') === 'true'", 2000)
+
+
+def menu_items(page, sub=True):
+    """떠 있는 우클릭 메뉴의 항목 이름들 — sub 면 하위 메뉴(▸)의 것까지 (펼쳐 읽고 닫는다)"""
+    names = page.evaluate(_NAMES, '#lec-menu')
+    if not sub:
+        return names
+    for i in page.evaluate("() => [...document.querySelectorAll('#lec-menu button.has-sub')].map((b) => b.dataset.i)"):
+        page.locator(f"#lec-menu button[data-i='{i}']").hover()
+        _sub_of(page, i)
+        names += page.evaluate(_NAMES, '#lec-submenu')
+    return names
+
+
+def menu_pick(page, label, exact=False, click=True):
+    """떠 있는 우클릭 메뉴에서 이름으로 항목을 찾아 누른다 — 맨 위에 없으면 하위 메뉴(▸)를 차례로 펼쳐 찾는다.
+    찾으면 그 버튼의 locator (click=False 면 누르지 않고 펼친 채), 없으면 None"""
+    got = until(page, lambda: page.evaluate(_MENU_FIND, [label, exact]) != 'no-menu' and page.evaluate(_MENU_FIND, [label, exact]), 3000)
+    if not got or got == 'no-menu':
+        return None
+    if got.startswith('top:'):
+        btn = page.locator(f"#lec-menu button{got[4:]}")
+        if click:
+            btn.click()
+        return btn
+    for i in [x for x in got[5:].split(',') if x]:
+        page.locator(f"#lec-menu button[data-i='{i}']").hover()
+        if not _sub_of(page, i):
+            continue
+        idx = page.evaluate(_SUB_FIND, [label, exact])
+        if idx is not None:
+            btn = page.locator(f"#lec-submenu button{idx}")
+            if click:
+                btn.click()
+            return btn
+    return None
+
+
+def menu_click(page, label, exact=False):
+    """menu_pick 처럼 누르되, 없으면 예외 — 예전의 page.locator('#lec-menu button', has_text=…).click() 자리 (D248 — 하위 메뉴까지 찾는다)"""
+    btn = menu_pick(page, label, exact=exact)
+    if btn is None:
+        shown = page.evaluate(_NAMES, '#lec-menu') if page.locator('#lec-menu').is_visible() else 'no-menu'
+        raise AssertionError(f'메뉴에 {label!r} 이 없습니다 — {shown}')
+    return btn
+
+
 def _watch_pages() -> None:
     """playwright 의 페이지를 지켜본다: 연 페이지를 적어 두고, 대기 시간에 SLOW 를 곱하고, 예외로 끝나면 화면을 남긴다"""
     try:

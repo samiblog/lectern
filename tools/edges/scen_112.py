@@ -21,7 +21,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 REPORT = """# 3분기 구리 구매 전략
 
@@ -161,7 +161,7 @@ try:
         def menu(i, item, pick=None):
             page.locator(ALL).nth(i).click(button='right', position={'x': 5, 'y': 5})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             if pick:   # 고르기 창 (D214) — '8. 제목 띠' 의 번호 칸을 누른다
                 page.wait_for_selector('#lec-dpick:not([hidden]) .dpick-card', timeout=5000)
                 page.locator(f'#lec-dpick .dpick-card[data-n="{pick.split(".")[0]}"]').click()

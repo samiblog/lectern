@@ -19,7 +19,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-export-more-'))
 proj = base / 'proj'
@@ -127,7 +127,7 @@ try:
                 pg.wait_for_selector('#lec-menu:not([hidden])', timeout=4000)
             except Exception:   # noqa: BLE001 — 메뉴가 뜨지 않는 자리
                 return []
-            return pg.evaluate(LABELS)
+            return menu_items(pg)   # '내보내기 ▸' 안의 것까지 (D248)
 
         def word_ready(pg=page, ms=90000):
             return until(pg, lambda: pg.is_enabled('#lec-print-docx') and pg.is_hidden('#lec-print-wait'), ms)
@@ -150,7 +150,7 @@ try:
         labels = menu_at(page.locator('.lec-editor .CodeMirror'), pos={'x': 200, 'y': 120})
         offered = 'Word로 저장…' in labels
         if offered:
-            page.locator('#lec-menu button', has_text='Word로 저장…').click()
+            menu_click(page, 'Word로 저장…')
             page.wait_for_selector('#lec-print:not([hidden])')
             word_ready()
             _, data = download()
@@ -164,7 +164,7 @@ try:
         until(page, lambda: page.evaluate("() => !document.querySelector('.CodeMirror')"), 8000)
         page.wait_for_timeout(600)
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         word_ready()
         _, data = download()
@@ -173,7 +173,7 @@ try:
         print('[2. 양식을 빠르게 바꾸기]')
         open_doc('문서/가.md')
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         word_ready()
         for name in ('가양식', '나양식', '가양식', '나양식'):
@@ -201,7 +201,7 @@ try:
             labels = menu_at(target.locator('.md-body, article').first)
             check('펼친 칸의 우클릭에 Word로 저장…', 'Word로 저장…' in labels, labels)
             if 'Word로 저장…' in labels:
-                page.locator('#lec-menu button', has_text='Word로 저장…').click()
+                menu_click(page, 'Word로 저장…')
                 page.wait_for_selector('#lec-print:not([hidden])')
                 check('창 제목은 우클릭한 칸의 문서', page.inner_text('#lec-print-title') == '내보내기 — 가.md', page.inner_text('#lec-print-title'))
                 word_ready()
@@ -215,14 +215,14 @@ try:
         print('[4. 이름에 띄어쓰기·#·%]')
         open_doc('문서/영문 보고서 #1 (100%).md')
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         check('만든다', word_ready())
         name, data = download()
         check('내려받는 이름 그대로', name == '영문 보고서 #1 (100%).docx', name)
         check('영어 문서 — 캡션 필드·링크', ' SEQ Table ' in part(data) and 'w:anchor="lec_tbl_1"' in part(data))
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         check('html 도 된다', until(page, lambda: (page.get_attribute('#lec-print-frame', 'src') or '').startswith('/export-preview/'), 30000))
         with page.expect_download() as dl:
@@ -232,7 +232,7 @@ try:
         print('[5. 틀의 가장자리]')
         open_doc('문서/틀-가장자리.md')
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         check('모르는 틀 이름이면 기본 양식', until(page, lambda: (page.get_attribute('#lec-print-frame', 'src') or '').startswith('/export-preview/')) and page.input_value('#lec-pp-layout') == '')
         page.select_option('#lec-pp-layout', 'research-report')
@@ -251,7 +251,7 @@ try:
         open_doc('문서/차트-여럿.md')
         until(page, lambda: page.locator('#lec-view .lec-chart svg, #lec-view .lec-chart canvas').count() >= 8, 30000)
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         page.wait_for_timeout(300)
         busy = page.inner_text('#lec-print-wait')
@@ -259,7 +259,7 @@ try:
         page.click('#lec-print-close')
         open_doc('문서/가.md')
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         word_ready()
         page.wait_for_timeout(8000)   # 닫은 창의 차트 문서가 그사이 끝나도
@@ -271,14 +271,14 @@ try:
         page.locator('#lec-doctab-list .doc-tab', has_text='가').first.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         with page.expect_popup() as pop:
-            page.locator('#lec-menu button', has_text='새 창으로 옮기기').click()
+            menu_click(page, '새 창으로 옮기기')
         solo = pop.value
         solo.wait_for_selector('#lec-view h1:has-text("가 문서")', timeout=15000)
         solo.wait_for_timeout(600)
         labels = menu_at(solo.locator('#lec-view'), solo)
         check('독립창의 우클릭에도 Word로 저장…', 'Word로 저장…' in labels, labels)
         if 'Word로 저장…' in labels:
-            solo.locator('#lec-menu button', has_text='Word로 저장…').click()
+            menu_click(solo, 'Word로 저장…')
             solo.wait_for_selector('#lec-print:not([hidden])')
             check('독립창에서 만든다', word_ready(solo))
             name, data = download(solo)
@@ -288,7 +288,7 @@ try:
         print('[9. Lectern Word 양식 18가지]')
         open_doc('문서/양식시험.md')
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         word_ready()
         ids = page.evaluate("() => [...document.querySelectorAll('#lec-pp-docx option')].map((o) => o.value).filter((v) => v.startsWith('lectern:'))")
@@ -304,7 +304,7 @@ try:
         for tid in ids:
             if page.is_hidden('#lec-print'):
                 menu_at(page.locator('#lec-view'))
-                page.locator('#lec-menu button', has_text='Word로 저장…').click()
+                menu_click(page, 'Word로 저장…')
                 page.wait_for_selector('#lec-print:not([hidden])')
                 word_ready()
             page.select_option('#lec-pp-docx', tid)
@@ -323,7 +323,7 @@ try:
         print('[8. 차트가 많은 문서]')
         open_doc('문서/차트-여럿.md')
         menu_at(page.locator('#lec-view'))
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         t0 = time.monotonic()
         ok = word_ready(page, 120000)

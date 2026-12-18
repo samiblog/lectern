@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from test_sheet import make_xlsx  # noqa: E402
@@ -190,7 +190,7 @@ try:
 
         def menu(text):
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu button', has_text=text).first.click()
+            menu_click(page, text)
 
         print('[실제 자료의 모양]')
         data('ecos.csv')
@@ -357,7 +357,7 @@ try:
 
         def doc_chart(i):
             tables.nth(i).locator('td, th').first.click(button='right')
-            menu('차트로 보기')
+            menu('차트로')
             page.wait_for_function("!!window.echarts?.getInstanceByDom(document.querySelector('#lec-chart-plot'))", timeout=15000)
             settle(200)
             o = page.evaluate(OPTION)
@@ -375,7 +375,7 @@ try:
         o, _ = doc_chart(2)
         check('목록 속 표', o['series'][0]['data'] == [5, 6])
         tables.nth(3).locator('th').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         check('머리행뿐인 표는 알림', toast_has('차트로 볼 숫자가 없습니다'))
         o, _ = doc_chart(4)
         check('머리행이 연도뿐인 표', len(o['x']) >= 1, o)
@@ -384,7 +384,7 @@ try:
         frame.locator('td').first.wait_for(timeout=8000)
         settle(300)
         frame.locator('td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         page.wait_for_function("!!window.echarts?.getInstanceByDom(document.querySelector('#lec-chart-plot'))", timeout=15000)
         settle(200)
         check('html 문서의 표', page.evaluate(OPTION)['x'] == ['2023', '2024'])
@@ -393,7 +393,7 @@ try:
         page.wait_for_selector('#lec-view .lec-slide', timeout=8000)
         settle(300)
         page.locator('#lec-view table td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로 미리 보기')   # 슬라이드는 더 보기 ▸ 안 — '차트로' 만이면 'Claude 에게 이 장을 ▸' 의 '요점을 표·차트로' 가 걸린다 (D248)
         page.wait_for_function("!!window.echarts?.getInstanceByDom(document.querySelector('#lec-chart-plot'))", timeout=15000)
         settle(200)
         check('Lectern 슬라이드의 표', page.evaluate(OPTION)['x'] == ['2023', '2024'])
@@ -569,7 +569,7 @@ try:
         settle(300)
         before = len(errors)
         frame.locator('td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         settle(800)
         press('Escape')
         settle(150)

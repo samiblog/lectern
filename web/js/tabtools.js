@@ -20,7 +20,7 @@ import { t } from './i18n.js';
 import { stepChange } from './diffmark.js';
 import { gatherOn, leaveGather } from './gather.js';
 import { openPrint, printDoc, canSavePdf, canExportHtml } from './printdoc.js';
-import { aiName, reviewPrompt, voicePrompt, uncolorPrompt } from './aitool.js';
+import { aiName, reviewPrompt, voicePrompt, uncolorPrompt, slideRequest } from './aitool.js';
 import { solo } from './solo.js';
 import { isMapPath, mapAt, researchMenuItems, newResearchItem } from './research.js';
 import { asksOfPane, docAskItems } from './asks.js';
@@ -177,6 +177,10 @@ function aiItems() {
       if (!deck) {
         items.push({ label: t('내 문체 견본으로 보내기'), tip: t('내가 직접 쓴 글이면 — 내 문체 노트를 만들거나 보태 달라는 요청을 터미널에 (Enter 는 누르지 않음)'),
           action: () => emit('term-paste', voicePrompt(ref)) });
+        // 대화를 박스글로 (D126 — D248 부터 여기에. 0.129 까지는 블록 우클릭): 고른 줄 끝, 아니면 현재 줄 뒤에
+        items.push({ label: t('대화를 박스글로 요청'), tip: t('지금까지의 대화를 정리해 지금 줄 뒤에 박스글로 넣어 달라는 요청 — 터미널에 (Enter 는 누르지 않음)'), action: () => emit('ask-textbox') });
+        // 슬라이드로 바꾸기 (D96 — 사이드바 문서 행에도)
+        items.push({ label: t('Lectern 슬라이드로 바꾸기 요청'), tip: t('원본은 그대로 두고 같은 폴더에 새 파일로 — 터미널에 (Enter 는 누르지 않음)'), action: () => emit('term-paste', slideRequest(path)) });
       }
       // 원문이 색을 정한 그림·차트 (0.113.2 — 예전에 쓴 문서: 색 조합·도해 스타일을 골라도 그 색이 남는다)
       if (S.pane.view.querySelector('pre.lec-chart, pre.mermaid')) {

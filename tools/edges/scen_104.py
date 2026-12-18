@@ -17,7 +17,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen104-'))
 proj = base / '리서치'
@@ -234,7 +234,7 @@ try:
         basket(c)
         c.wait_for_timeout(600)
         c.click('#lec-basket-new')
-        c.locator('#lec-menu button[data-i]', has_text='새 근거함…').click()   # + 는 새 리서치·새 근거함 메뉴 (D224)
+        menu_click(c, '새 근거함…')   # + 는 새 리서치·새 근거함 메뉴 (D224)
         c.keyboard.type('둘째 질문')
         c.keyboard.press('Enter')
         expect(c, '새 근거함', lambda: c.locator('.bk-box.cur', has_text='둘째 질문').count() == 1)
@@ -255,7 +255,7 @@ try:
         c.click('#lec-view [data-act="undo"]')
         expect(c, '빼고 하나 더 담은 뒤 되돌려도 제자리로 (11·12·13·14)', lambda: c.evaluate("() => [...document.querySelectorAll('#lec-view .cb-name')].map((e) => e.placeholder.match(/문단 (\\d+)/)?.[1]).join()") == '11,12,13,14', lambda: c.evaluate("() => [...document.querySelectorAll('#lec-view .cb-name')].map((e) => e.placeholder)"))
         c.locator('#lec-view .cb-card').last.locator('.cb-src').click(button='right', position={'x': 420, 'y': 6})
-        c.locator('#lec-menu button[data-i]', has_text='다른 근거함으로 옮기기').click()
+        menu_click(c, '다른 근거함으로 옮기기')
         c.wait_for_selector('#lec-boxpick:not([hidden])')
         c.locator('#lec-boxpick button', has_text='근거함').first.click()
         expect(c, '옮기면 한 곳에만', lambda: '문단 14 입니다' in src() and '문단 14 입니다' not in src('둘째-질문.md') and count('둘째-질문.md') == 3, lambda: (count(), count('둘째-질문.md')), ms=8000)

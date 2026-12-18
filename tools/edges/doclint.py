@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 DOC = ('# 점검 문서\n\n## 가 절\n\n글 하나  \n둘째 줄\n\n- 가\n- 나\n* 다\n\n| a | b |\n|---|---|\n| 1 |\n\n> [!NOTES]\n> 강조글\n\n'
        '## 나 절\n\n설명 글\n2. 둘째\n\n![없는 그림](없는.png)\n\n## 다 절\n\n```js\nx = 1\n')
@@ -77,7 +77,7 @@ try:
         check('— 없는 그림도', any('그림 파일이 없습니다: 없는.png' in r for r in rows), rows)
         check('— 고칠 수 있는 곳에만 고치기 단추', page.locator('#lec-menu .menu-side').count() == 4, page.locator('#lec-menu .menu-side').count())
         check('— 목록을 터미널에 붙여 넣기·목록 복사', any('목록을 터미널에 붙여 넣기' in r for r in rows) and any('목록 복사' in r for r in rows), rows)
-        page.locator('#lec-menu button[data-i]', has_text='강조글 종류').click()
+        menu_click(page, '강조글 종류')
         expect(page, '고르면 그 줄이 현재 줄', lambda: here() == LINE('> [!NOTES]'), here)
         warned = page.evaluate("[...document.querySelectorAll('#lec-toc .toc-list li.warn')].map((li) => li.textContent.trim())")
         check('목차에 점검할 곳이 든 절의 표시', warned == ['가 절', '나 절', '다 절'], warned)

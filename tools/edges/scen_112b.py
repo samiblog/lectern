@@ -18,7 +18,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 STEPS = 30
 DOC = """# 주간 그림
@@ -266,7 +266,7 @@ def run(seed):
                         did = f'follow #{i} {key}'
                         page.locator(ALL).nth(i).click(button='right', position={'x': 5, 'y': 5})
                         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-                        page.locator('#lec-menu button', has_text=key).first.click()
+                        menu_click(page, key)
                         page.wait_for_selector('#lec-dpick:not([hidden]) .dpick-card', timeout=5000)
                         follow = page.locator('#lec-dpick-follow:visible')
                         if follow.count():

@@ -90,7 +90,7 @@
 | 각주 | `.md-body .footnotes-sep`, `.footnotes`, `.footnote-ref` |
 | 가로줄 | `.md-body hr` |
 
-**건드리지 말 것**: 이름이 `lec-` 로 시작하는 클래스(`.lec-fold`·`.lec-changed`·`.lec-target`·`.lec-spotlight`·`.lec-picked` 등 — 접기 화살표, 바뀐 곳·찾은 곳 표시, 장 하이라이트)와 `.md-body` 의 `max-width`·`padding`·`font-size` 계산식. 폭은 `--md-width`, 크기는 `--md-size` 로 바꿉니다.
+**건드리지 말 것**: 이름이 `lec-` 로 시작하는 클래스(`.lec-fold`·`.lec-changed`·`.lec-target`·`.lec-spotlight`·`.lec-picked` 등 — 접기 화살표, 바뀐 곳·찾은 곳 표시, 절 하이라이트)와 `.md-body` 의 `max-width`·`padding`·`font-size` 계산식. 폭은 `--md-width`, 크기는 `--md-size` 로 바꿉니다.
 
 ## 5. 지킬 것
 

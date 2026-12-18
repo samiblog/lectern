@@ -74,7 +74,7 @@ try:
         page.keyboard.press('Escape')
         page.click('.rs-bar:visible .rs-links')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=8000)
-        page.locator('#lec-menu button[data-i]', has_text='reports/보고서.md').first.click()
+        R.menu_click(page, 'reports/보고서.md')
         R.wait(lambda: page.evaluate(S) == 'doc|reports/보고서.md', 15)
         R.check('연결을 누르면 그 문서', page.evaluate(S) == 'doc|reports/보고서.md', page.evaluate(S))
         R.check('보통 문서에는 막대가 없다', page.evaluate(BAR) is None)
@@ -86,7 +86,7 @@ try:
         R.check('한 자료를 두 지도가 — 리서치 2', st == '리서치 2', st)
         page.click('#lec-st-research')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=8000)
-        page.locator('#lec-menu button[data-i]', has_text='반도체 가격').first.click()
+        R.menu_click(page, '반도체 가격')
         R.wait(lambda: page.evaluate(S) == 'doc|반도체-가격.md', 15)
         R.check('누르면 그 지도로', page.evaluate(S) == 'doc|반도체-가격.md', page.evaluate(S))
 

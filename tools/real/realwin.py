@@ -56,6 +56,30 @@ def wait(fn, sec=20, step=0.2):
     return got
 
 
+_MENU_FIND = """([label, exact]) => { const m = document.querySelector('#lec-menu'); if (!m || m.hidden) return null;
+  const hit = (b) => { const x = (b.querySelector('span')?.textContent ?? b.textContent).trim(); return exact ? x === label : x.includes(label); };
+  const top = [...m.querySelectorAll('button[data-i]')].find(hit); if (top) return 'top:' + top.dataset.i;
+  return 'subs:' + [...m.querySelectorAll('button.has-sub')].map((b) => b.dataset.i).join(','); }"""
+
+
+def menu_click(page, label, exact=False):
+    """떠 있는 우클릭 메뉴에서 이름으로 항목을 누른다 — 맨 위에 없으면 하위 메뉴(▸ — D248)를 차례로 펼쳐 찾는다. 없으면 예외"""
+    got = wait(lambda: page.evaluate(_MENU_FIND, [label, exact]), 5)
+    if got and got.startswith('top:'):
+        page.locator(f"#lec-menu button[data-i='{got[4:]}']").click()
+        return
+    for i in [x for x in (got or 'subs:')[5:].split(',') if x]:
+        page.locator(f"#lec-menu button[data-i='{i}']").hover()
+        if not wait(lambda: page.evaluate(f"() => !document.querySelector('#lec-submenu').hidden && document.querySelector(\"#lec-menu button[data-i='{i}']\")?.getAttribute('aria-expanded') === 'true'"), 3):
+            continue
+        idx = page.evaluate("""([label, exact]) => { const b = [...document.querySelectorAll('#lec-submenu button[data-i]')].find((b) => {
+            const x = (b.querySelector('span')?.textContent ?? b.textContent).trim(); return exact ? x === label : x.includes(label); }); return b ? b.dataset.i : null; }""", [label, exact])
+        if idx is not None:
+            page.locator(f"#lec-submenu button[data-i='{idx}']").click()
+            return
+    raise AssertionError(f'메뉴에 {label!r} 이 없습니다')
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))

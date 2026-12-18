@@ -12,7 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-templates-'))
 proj = base / 'proj'
@@ -45,7 +45,7 @@ try:
         groups = lambda: [x.strip() for x in page.locator('#lec-gallery-groups li').all_inner_texts()]
         text = lambda: doc.read_text(encoding='utf-8')
         slide = lambda n: page.locator('#lec-view .lec-slide-wrap').nth(n - 1)
-        menu = lambda n, name: (slide(n).click(button='right', position={'x': 40, 'y': 40}), page.wait_for_timeout(200), page.locator('#lec-menu button', has_text=name).first.click())
+        menu = lambda n, name: (slide(n).click(button='right', position={'x': 40, 'y': 40}), page.wait_for_timeout(200), menu_click(page, name))
 
         def pick(*keys):
             page.wait_for_selector(gallery, timeout=6000)

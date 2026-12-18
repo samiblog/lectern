@@ -22,7 +22,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 FENCE = '```'
 OWN = ', "itemStyle": {"color": "#2f5d8a"}'
@@ -161,7 +161,7 @@ try:
             node.scroll_into_view_if_needed()
             node.click(button='right', position={'x': 30, 'y': 30})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text='색 조합…').first.click()
+            menu_click(page, '색 조합…')
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
             until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, ms=30000)
             page.wait_for_timeout(150)

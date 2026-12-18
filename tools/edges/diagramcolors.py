@@ -11,7 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 DOC = """# 색
 
@@ -144,7 +144,7 @@ try:
         def open_menu(i, item):
             page.locator(ALL).nth(i).click(button='right', position={'x': 5, 'y': 5})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
 
         def card(n):
             page.wait_for_selector('#lec-dpick:not([hidden]) .dpick-card', timeout=5000)

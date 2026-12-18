@@ -85,7 +85,7 @@ try:
             node.scroll_into_view_if_needed()
             node.click(button='right', position={'x': 20, 'y': 20})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=8000)
-            page.locator('#lec-menu button', has_text='색 조합…').first.click()
+            R.menu_click(page, '색 조합…')
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=8000)
             R.wait(lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, 40)
             page.wait_for_timeout(200)

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, expect, fails, report, serve, stop, until
 
 NOW = int(next(line.split('=')[1].split('#')[0] for line in (ROOT / 'lectern' / 'aistatus.py').read_text(encoding='utf-8').splitlines() if line.startswith('SUMMARY_NOW')))
 
@@ -286,7 +286,7 @@ try:
 
         page.locator('#lec-view th', has_text='2025').first.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        page.locator('#lec-menu button', has_text='오른쪽에 열 더하기').click()
+        menu_click(page, '오른쪽에 열 더하기')
         cols = want.replace('| 구분 | 2024 | 2025 | 2026 전망 |\n|---|---:|---:|---:|\n', '| 구분 | 2024 | 2025 |  | 2026 전망 |\n|---|---:|---:| --- |---:|\n')
         for r in ('미국 | 4.50 | 3.75 |', '유로 지역 | 3.00 | 2.00 |', '한국 | 3.00 | 2.50 |', '일본 | 0.25 | 0.75 |'):
             cols = cols.replace(f'| {r} ', f'| {r}  | ')
@@ -340,7 +340,7 @@ try:
         page.keyboard.press('Escape')
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         frame = page.frame_locator('#lec-print-frame')
         expect(page, 'html 미리보기가 뜬다', lambda: frame.locator('article.md-body h1').count() == 1, ms=20000)
@@ -352,7 +352,7 @@ try:
 
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         made = until(page, lambda: page.is_enabled('#lec-print-docx') and page.is_hidden('#lec-print-wait'), 90000)
         check('Word 파일을 만든다', made, page.inner_text('#lec-print-docx-info'))

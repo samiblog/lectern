@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen115-'))
 proj = base / '원자재'
@@ -87,7 +87,7 @@ try:
         check('사이드바 리서치 탭에 리서치가 없다 (지도가 없으면)', page.evaluate(MAPS) == 0, page.evaluate(MAPS))
         page.click('#lec-btn-ai')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button[data-i]', has_text='새 리서치 시작 요청…').click()
+        menu_click(page, '새 리서치 시작 요청…')
         got = page.evaluate('() => window.__pasted')[-1]
         check('새 리서치 시작 요청 — 이어서 질문을 적는다', got.endswith('질문: ') and 'lectern: research' in got, got)
         write(proj / '리서치' / '구리-3분기.md', MAP1)   # Claude 가 지도를 만든다
@@ -126,7 +126,7 @@ try:
         check('자유로운 지도 — 질문·평가 기준이 없다는 것과 답은 아직만 (하위 질문 절이 없어 그 빈 곳은 말하지 않는다)', got and got['gaps'] == ['질문이 없습니다 — 머리 설정의 question', '평가 기준이 없습니다', '답은 아직'] and got['links'] == '연결 2', got)
         page.click('.rs-bar:visible .rs-links')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button[data-i]', has_text='data').first.click()
+        menu_click(page, 'data')
         expect(page, '폴더 링크는 그 폴더의 개요로', lambda: page.evaluate(VIEW) == 'overview|data')
 
         print('[5. 연결 150개]')
@@ -144,7 +144,7 @@ try:
         check("메뉴는 60개와 '…90개 더'", items and items[0] == '연결된 것 150개' and items[-1] == '…90개 더' and len(items) == 62, (len(items or []), (items or [])[-1:]))
         page.keyboard.press('Escape')
         page.click('.rs-bar:visible .rs-ask')
-        page.locator('#lec-menu button[data-i]', has_text='종합 요청').click()
+        menu_click(page, '종합 요청')
         got = page.evaluate('() => window.__pasted')[-1]
         check('종합 요청은 150개 모두 — Lectern 이 고르거나 줄이지 않는다', got.count('@data/many/') == 150, got.count('@data/many/'))
 

@@ -9,7 +9,7 @@ import { fileIcon, folderIcon, isOffice } from './icons.js';
 import { html, setHtml } from './html.js';
 import { $, $$, dirname, copyText, toast, keepFocus, openHow, repeatClick, middleClickOpens, clickFromKey, isMd, isPdf, lineRef, formatSize, formatDateTime } from './util.js';
 import { t } from './i18n.js';
-import { aiCli } from './aitool.js';
+import { sendItem, slideRequest } from './aitool.js';
 import { askItems, docAskItems, projectAskItems } from './asks.js';
 import { sideOrder } from './sideorder.js';
 
@@ -505,23 +505,31 @@ export function sendRowKey(e, path, line = 0) {
   return true;
 }
 
-/** 트리 행과 본문 빈 곳(docmenu.js)의 우클릭 메뉴 항목: 경로 복사(옆에 터미널에 붙여 넣기, D51), 편집기로 열기, 탐색기에서 보기 */
-export function pathMenuItems(path, isDoc) {
+/**
+ * 경로의 우클릭 항목 (D248 — 트리 행·문서 빈 곳·코드 화면·PDF 가 함께 쓴다).
+ * send: {ai}로 보내기·위치 복사 (@경로 — 0.129 까지는 복사 항목 옆의 '터미널' 단추, D51), copy: 전체 경로 복사,
+ * open: 외부 편집기로 열기(PDF 는 기본 앱), reveal: 탐색기에서 보기, views: 모아 보기 (문서가 있는 폴더).
+ * keys: 사이드바 행이면 Shift+→·Shift+← 를 오른쪽에 적는다 (D195 — 문서 안에서는 그 키가 현재 줄의 것이다)
+ */
+export function pathParts(path, isDoc, keys = false) {
+  const ref = path ? `@${path}` : '';
+  const full = fullPath(path);
   /** @type {MenuItem[]} */
-  const copies = [];
-  if (path) copies.push({ label: t('@{path} 복사', { path }), tip: t('{cli} 프롬프트에 붙여 넣기', { cli: aiCli() }), action: () => copy(`@${path}`), term: `@${path} ` });
-  copies.push({ label: t('전체 경로 복사'), action: () => copy(fullPath(path)), term: shellWord(fullPath(path)) });
+  const send = [sendItem(ref ? `${ref} ` : shellWord(full), { hint: keys ? 'Shift+→' : '', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref: ref || full }) })];
+  if (ref) send.push({ label: t('위치 복사'), hint: keys ? 'Shift+←' : '', tip: ref, action: () => copy(ref) });
   /** @type {MenuItem[]} */
-  const opens = [];
-  if (isDoc) opens.push(isPdf(path) ? { label: t('기본 앱으로 열기'), hint: t('두 번 누르기'), action: () => openExternal(path) } : { label: t('외부 편집기로 열기'), pc: true, action: () => openExternal(path) });
-  opens.push({ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(path) });
+  const open = isDoc ? [isPdf(path) ? { label: t('기본 앱으로 열기'), hint: t('두 번 누르기'), action: () => openExternal(path) } : { label: t('외부 편집기로 열기'), pc: true, action: () => openExternal(path) }] : [];
   /** @type {MenuItem[]} */
-  const views = [];
-  if (!isDoc && S.dirs.has(path)) {   // 문서가 있는 폴더 — 모아 보기 (parts.js)
-    views.push({ label: path ? t('이 폴더의 표·그림 등 모아 보기') : t('프로젝트의 표·그림 등 모아 보기'),
-      tip: t('문서 탭 하나에 펼쳐 놓습니다'), action: () => emit('parts', { path }) });
-  }
-  return menuGroups(copies, opens, views);
+  const views = !isDoc && S.dirs.has(path)   // 문서가 있는 폴더 — 모아 보기 (parts.js)
+    ? [{ label: path ? t('이 폴더 모아 보기') : t('모아 보기'), tip: t('표·그림 등을 문서 탭 하나에 펼쳐 놓습니다'), action: () => emit('parts', { path }) }]
+    : [];
+  return { send, copy: [{ label: t('전체 경로 복사'), tip: full, action: () => copy(full) }], open, reveal: [{ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(path) }], views };
+}
+
+/** 트리 행·문서 탭·모아 보기의 경로 항목 — 보내기·복사 → 열기 → 모아 보기 */
+export function pathMenuItems(path, isDoc, keys = false) {
+  const p = pathParts(path, isDoc, keys);
+  return menuGroups(p.send, p.copy, [...p.open, ...p.reveal], p.views);
 }
 
 /** 파일 우클릭의 이름 바꾸기 (D66 — rename.js): 같은 폴더 안에서 이름만. F2 도 (트리·'코드'·'자료' 목록·최근 변경·검색) */
@@ -538,26 +546,16 @@ export const newFolderItem = (dir) => ({ label: t('새 폴더 만들기…'), ac
 export const newFileItem = (dir, kind) => ({ label: kind === 'code' ? t('새 코드 파일 만들기…') : t('새 자료 파일 만들기…'),
   action: () => emit('new-doc', { dir, section: kind === 'code' ? 'code' : 'others', kind }) });
 
-/** 문서를 Lectern 슬라이드로 바꿔 달라는 요청 글 (한 줄 — D96). 원본은 그대로 두고 같은 폴더에 만든다 (상대 경로가 살아 있게) */
-function slideRequest(path) {
-  const ask = t('@{path} 를 Lectern 슬라이드로 만들어 주세요. 원본은 고치지 말고 같은 폴더에 새 파일로 만드세요.', { path });
-  return S.slidesGuide ? `${ask} ${t('작성 방법은 {path} 를 읽으세요.', { path: S.slidesGuide })}` : ask;
-}
-
-/** 문서 행의 우클릭 메뉴 — 새 탭에서 열기(D64)·이름 바꾸기(D66)와 경로 항목 (트리·'코드'·'자료' 목록의 문서·최근 변경·검색이 함께 쓴다) */
+/**
+ * 문서 행의 우클릭 메뉴 — 새 창에서 열기(D95)·경로 항목·이름 바꾸기(D66) (트리·'코드'·'자료' 목록의 문서·최근 변경·검색이 함께 쓴다).
+ * 누르기가 하는 일(새 문서 탭·지금 탭에서 열기)은 메뉴에 두지 않는다 (D248). 슬라이드로 바꾸기 요청은 아래쪽에 — 탭 막대 'AI 요청' 에도 있다
+ */
 export function docMenuItems(path, type = 'doc') {
   /** @type {MenuItem[]} */
-  const opens = [];
-  if (!(S.view?.type === type && S.view.path === path)) {
-    opens.push({ label: t('새 문서 탭에서 열기'), hint: t('누르기'), action: () => emit('open', { type, path, newTab: true, force: true }) },
-      { label: t('지금 탭에서 열기'), hint: t('Alt+누르기'), action: () => emit('open', { type, path }) });
-  }
-  opens.push({ label: t('새 창에서 열기'), action: () => emit('open-window', { type, path }) });
-  /** @type {MenuItem[]} */
   const asks = type === 'doc' && isMd(path) && !S.tab?.fileMap.get(path)?.deck
-    ? [{ label: t('Lectern 슬라이드로 바꾸기 요청'), tip: t('터미널에 (Enter 는 누르지 않음)'), action: () => emit('term-paste', slideRequest(path)) }]
+    ? [{ label: t('Lectern 슬라이드로 바꾸기 요청'), tip: t('터미널에 (Enter 는 누르지 않음)'), send: true, action: () => emit('term-paste', slideRequest(path)) }]
     : [];
-  return menuGroups([{ header: path }], opens, asks, pathMenuItems(path, true), [renameItem(path)]);
+  return menuGroups([{ header: path }], [{ label: t('새 창에서 열기'), action: () => emit('open-window', { type, path }) }], pathMenuItems(path, true, true), asks, [renameItem(path)]);
 }
 
 /** 형광펜·물음·할 일 줄의 우클릭 (D143·D235): 그 자리로, 메모 달기, 형광펜이면 이것만·이 문서의 것 모두 지우기, 물음이면 풀이·AI 도구에·지우기 */

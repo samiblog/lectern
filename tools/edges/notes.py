@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-notes-'))
 proj = base / 'proj'
@@ -156,7 +156,7 @@ try:
         settle(200)
         page.locator('#lec-view p', has_text='둘째 문단').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='새 메모로 보내기').click()
+        menu_click(page, '새 메모로 보내기')
         settle(600)
         top = card(0) if card(0).locator('.note-from').count() else page.locator('.note-card', has=page.locator('.note-from')).first
         check('하이라이트에서 새 메모로, 출처와 함께', top.locator('.note-from').inner_text().startswith('@a.md 5') and '둘째 문단입니다.' in top.locator('.note-body').input_value(), top.inner_text()[:120])

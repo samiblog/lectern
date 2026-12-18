@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from test_sheet import make_xlsx  # noqa: E402
@@ -89,7 +89,7 @@ try:
 
         def menu(text):
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu button', has_text=text).first.click()
+            menu_click(page, text)
 
         def data(path):
             page.evaluate("(p) => import('/static/js/store.js').then(({ emit }) => emit('open', { type: 'code', path: p }))", path)
@@ -109,7 +109,7 @@ try:
         settle()
         tables = page.locator('#lec-view table')
         tables.nth(0).locator('td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         chart_open()
         o = option()
         check('표 우클릭 차트: 최근 것이 위인 표를 오래된 것부터', o['x'] == ['2024', '2025', '2026'], o)
@@ -133,7 +133,7 @@ try:
         page.wait_for_selector('#lec-chart', state='hidden')
         check('Esc 로 닫힘', page.locator('#lec-chart').is_hidden())
         tables.nth(1).locator('td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         chart_open()
         o = option()
         check('머리행이 시점이면 저절로 행과 열을 바꿈', o['x'] == ['2024', '2025', '2026'] and [s['name'] for s in o['series']] == ['구리', '니켈'], o)
@@ -145,13 +145,13 @@ try:
         page.wait_for_selector('#lec-chart', state='hidden')
         check('바깥을 누르면 닫힘', True)
         tables.nth(2).locator('td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         check('숫자가 없으면 알리고 열지 않음', toast_has('차트로 볼 숫자가 없습니다') and page.locator('#lec-chart').is_hidden())
         tables.nth(0).locator('tbody tr').nth(0).locator('td').first.click()
         press('Shift+ArrowDown')
         settle(150)
         tables.nth(0).locator('tbody tr').nth(0).locator('td').first.click(button='right')
-        menu('차트로 보기')
+        menu('차트로')
         chart_open()
         check('고른 행만 차트로', option()['x'] == ['2025', '2026'], option()['x'])
         press('Escape')

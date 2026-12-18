@@ -219,19 +219,29 @@ declare global {
   type Markup = import('../../web/js/html.js').Safe | '' | Markup[];
 
   /** 우클릭 메뉴의 한 줄 (ui.js 의 showMenu). '-' 는 구분선 */
-  type MenuItem = '-' | { header: string } | {
+  type MenuItem = '-' | { header: string } | MenuChips | {
     label: string;
     action: () => any;
     hint?: string;
     tip?: string;
-    term?: string;
     icon?: Markup;
     current?: boolean;
     /** 항목 오른쪽의 곁단추 (문서 점검의 '고치기' — D190) */
     side?: { label: string; tip?: string; action: () => any };
     /** 집 PC 의 화면·클립보드에 닿는 항목 — 원격 모드에서는 뺀다 (D229) */
     pc?: boolean;
+    /** 터미널에 보내는 항목 ('{ai}로 보내기' — D248) — 원격에서 터미널이 꺼져 있으면 뺀다 */
+    send?: boolean;
+    /** 옆으로 펼치는 하위 메뉴 (D248 — 더 보기 ▸). 함수면 펼칠 때 짓는다 */
+    sub?: MenuItem[] | (() => MenuItem[]);
   };
+
+  /** 한 줄에 칸 여럿인 메뉴 항목 (D248 — 서식·형광펜·글자색). label 은 그 줄의 이름, hint 는 오른쪽의 단축키 */
+  interface MenuChips {
+    label: string;
+    hint?: string;
+    chips: { label: string; tip?: string; text?: string; swatch?: string; action: () => any }[];
+  }
 
   /** md 문서 점검의 한 곳 (doclint.js — D190). 문구는 화면(doccheck.js)이 code 로 옮긴다 */
   interface LintIssue {

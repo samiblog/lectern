@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-sidesend-'))
 proj = base / 'proj'
@@ -81,10 +81,10 @@ try:
         check('— 문서는 열리지 않는다 (보내기만)', page.evaluate("() => import('/static/js/store.js').then((m) => m.S.view?.type)") == 'overview')
         # 메뉴의 ▣ 와 같은 글인지
         page.locator('#lec-tree .row.file[data-doc="sub/나.md"]').click(button='right')
-        page.wait_for_selector('#lec-menu:not([hidden]) .menu-term')
+        page.wait_for_selector('#lec-menu:not([hidden])')
         n0 = len(sent())
-        page.locator('#lec-menu .menu-row', has_text='@sub/나.md 복사').locator('.menu-term').click()
-        expect(page, "우클릭 '@경로 복사' 의 ▣ 터미널도 같은 글", lambda: len(sent()) == n0 + 1 and last()['text'] == '@sub/나.md ', last)
+        menu_click(page, 'Claude로 보내기')   # 터미널 단추 대신 보내기 한 줄 (D248)
+        expect(page, "우클릭 'Claude로 보내기' 도 같은 글", lambda: len(sent()) == n0 + 1 and last()['text'] == '@sub/나.md ', last)
 
         print('[초점을 목록에 두고 이어 넣기]')
         focus('#lec-tree .row.file[data-doc="sub/나.md"]')

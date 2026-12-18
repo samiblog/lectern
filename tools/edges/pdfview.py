@@ -11,7 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop, until
 
 HERE = Path(__file__).parent
 base = Path(tempfile.mkdtemp(prefix='lec-pdfview-'))
@@ -163,7 +163,7 @@ try:
         page.locator('#lec-doctab-list .doc-tab', has_text='근거함').click()
         page.wait_for_selector('#lec-view.clips-view .cb-card', timeout=15000)
         page.locator('#lec-view .cb-card').first.locator('.cb-src').click(button='right', position={'x': 400, 'y': 6})
-        page.locator('#lec-menu button[data-i]', has_text='문서로 보내기').click()
+        menu_click(page, '문서로 보내기')
         page.wait_for_selector('#lec-insert:not([hidden]) li.ins-new')
         page.click('#lec-insert-list li.ins-new')
         page.fill('#lec-insert-input', '모음')
@@ -187,7 +187,7 @@ try:
         print('[우클릭·보기만]')
         page.locator('#lec-view .pdf-pg[data-n="12"]').click(button='right', position={'x': 50, 'y': 50})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        menu = page.inner_text('#lec-menu')
+        menu = page.inner_text('#lec-menu') + '\n' + '\n'.join(menu_items(page))   # 탐색기·이름 바꾸기는 더 보기 ▸ 안 (D248)
         check('우클릭: 그 쪽의 위치·기본 앱·경로·이름 바꾸기', all(x in menu for x in ('구리 보고서.pdf · 12쪽', '위치 복사', '기본 앱으로 열기', '탐색기에서 보기', '이름 바꾸기')) and '고른 글 담기' not in menu, menu)
         page.keyboard.press('Escape')
         page.keyboard.press('Control+e')

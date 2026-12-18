@@ -15,7 +15,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, access_jwt, ai_events, check, expect, fails, report, serve, serve_remote, stop, until
+from harness import menu_click, ROOT, access_jwt, ai_events, check, expect, fails, report, serve, serve_remote, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen126-'))
 GUIDE_AI = base / 'guide_ai.py'
@@ -134,7 +134,7 @@ def ask_menu(page, label):
     page.locator('#lec-content').focus()
     page.click('#lec-btn-ai')
     page.wait_for_selector('#lec-menu:not([hidden])')
-    page.locator('#lec-menu:not([hidden]) button[data-i]').filter(has_text=label).first.click()
+    menu_click(page, label)
 
 
 try:

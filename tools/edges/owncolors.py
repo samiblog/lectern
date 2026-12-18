@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 FENCE = '```'
 V = '{"values": [{"k": "가", "v": 3, "s": 30}, {"k": "나", "v": 5, "s": 20}, {"k": "다", "v": 4, "s": 40}, {"k": "라", "v": 6, "s": 25}]}'
@@ -96,7 +96,7 @@ try:
             node.scroll_into_view_if_needed()
             node.click(button='right', position={'x': 20, 'y': 20})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
             until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1, ms=30000)
             page.wait_for_timeout(120)
@@ -179,7 +179,7 @@ try:
         until(page, lambda: page.evaluate(MENU) is not None)
         rows = page.evaluate(MENU) or []
         check("그림·차트가 있는 문서: '그림·차트의 색 지정 빼기 요청'", any(x.startswith('그림·차트의 색 지정 빼기 요청') for x in rows), rows)
-        page.locator('#lec-menu button[data-i]', has_text='그림·차트의 색 지정 빼기 요청').click()
+        menu_click(page, '그림·차트의 색 지정 빼기 요청')
         until(page, lambda: len(page.evaluate(PASTED)) == 3, ms=5000)
         ask = page.evaluate(PASTED)[-1]
         check('요청 글: @차트.md 의 그림·차트 — 줄 범위 없이 문서 전체', '@차트.md 의 그림·차트' in ask and '행' not in ask.split('@차트.md')[1][:6], ask)

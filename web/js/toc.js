@@ -673,6 +673,13 @@ export function initToc() {
   }, { capture: true, passive: true });
   on('pane', showPaneToc);
   bindDrag($('#lec-toc'));
+  // '슬라이드' 목록의 우클릭: 그 장의 메뉴 — 새 장·이 장·AI 에게 (docmenu.js 가 그린다, D248)
+  $('#lec-toc').addEventListener('contextmenu', (e) => {
+    const a = e.target.closest('.toc-slides a[data-i]');
+    if (!a) return;
+    e.preventDefault();
+    emit('slide-menu', { index: Number(a.dataset.i), x: e.clientX, y: e.clientY });
+  });
   $('#lec-toc').addEventListener('click', (e) => {
     const btn = e.target.closest('.toc-parts button[data-part]');
     if (btn) {

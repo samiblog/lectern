@@ -118,7 +118,7 @@ try:
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
             text = page.locator('#lec-menu').inner_text()
             if label:
-                page.locator('#lec-menu button', has_text=label).first.click()
+                R.menu_click(page, label)
                 page.wait_for_timeout(800)
             else:
                 page.keyboard.press('Escape')

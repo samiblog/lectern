@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-inlinefmt-'))
 proj = base / 'proj'
@@ -138,7 +138,7 @@ try:
               and '글자색 — 파랑' in labels and '링크…' in labels and labels[-1] == '서식 풀기', (head, labels))
         hints = page.evaluate("Object.fromEntries([...document.querySelectorAll('#lec-menu button[data-i]')].map((b) => [b.querySelector('span').textContent, b.querySelector('small')?.textContent || '']))")
         check('항목 옆에 키', hints.get('굵게') == 'Ctrl+B' and hints.get('취소선') == 'Ctrl+Shift+X' and hints.get('형광펜 — 노랑') == 'Ctrl+Shift+H' and hints.get('글자색 — 빨강') == 'Ctrl+Shift+C', hints)
-        page.locator('#lec-menu button', has_text='글자색 — 파랑').click()
+        menu_click(page, '글자색 — 파랑')
         check('고르면 그 색으로 — 칸은 열린 채, 고른 글도 그대로', cell() == '구리 <span style="color:blue">가격은</span> 크게 올랐다.' and page.evaluate(SEL) == '가격은', (cell(), page.evaluate(SEL)))
         page.keyboard.type('값은')
         check('이어서 바로 친다', cell() == '구리 <span style="color:blue">값은</span> 크게 올랐다.', cell())
@@ -146,7 +146,7 @@ try:
         page.locator('#lec-view .lec-line-edit').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         head = page.evaluate("document.querySelector('#lec-menu .menu-head')?.textContent")
-        page.locator('#lec-menu button', has_text='형광펜 — 노랑').click()
+        menu_click(page, '형광펜 — 노랑')
         check('고른 글이 없으면 줄 전체에', head == '이 줄의 서식' and cell() == '<mark>구리 <span style="color:blue">값은</span> 크게 올랐다.</mark>', (head, cell()))
         page.locator('#lec-view .lec-line-edit').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
@@ -155,12 +155,12 @@ try:
         page.evaluate("() => { const s = getSelection(); s.selectAllChildren(document.activeElement); }")
         page.locator('#lec-view .lec-line-edit').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='서식 풀기').click()
+        menu_click(page, '서식 풀기')
         check('서식 풀기: 고른 곳의 서식을 모두', cell() == '구리 값은 크게 올랐다.', cell())
         page.evaluate(PICK, '크게')
         page.locator('#lec-view .lec-line-edit').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='물음 표시').click()
+        menu_click(page, '물음 표시')
         check('물음 표시 (D235 — 칸 안의 ? 는 글자라 메뉴로)', cell() == '구리 값은 <mark class="ask">크게</mark> 올랐다.', cell())
         page.keyboard.press('Escape')
 
@@ -211,7 +211,7 @@ try:
         page.keyboard.press('Shift+ArrowDown')
         page.locator('#lec-view li', has_text='항목 하나').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='고른 줄 바꾸기').click()
+        menu_click(page, '고른 줄 바꾸기')
         page.wait_for_selector('#lec-put:not([hidden])')
         hints = page.evaluate("Object.fromEntries([...document.querySelectorAll('#lec-put li[role=option]')].map((li) => [li.querySelector('.t')?.textContent, li.querySelector('kbd')?.textContent || '']))")
         check('고른 줄 바꾸기 창에 줄 전체의 서식과 키', hints.get('굵게') == 'B' and hints.get('기울임') == 'I' and hints.get('취소선') == 'S'

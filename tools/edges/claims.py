@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-claims-'))
 proj = base / 'proj'
@@ -87,7 +87,7 @@ try:
         items = menu('#lec-st-claims')
         check('목록: 나쁜 것부터 상태마다 — 그리고 터미널·복사', items and items[0] == '근거 없음 1' and '근거 있음 2' in items and items[-2:] == ['다시 볼 주장을 터미널에 붙여 넣기', '목록 복사'], items)
         check('목록에 구분과 줄', any('수요가 이어진다' in x and '가정' in x and '7행' in x for x in items), items)
-        page.locator('#lec-menu button[data-i]', has_text='다시 볼 주장을 터미널에').click()
+        menu_click(page, '다시 볼 주장을 터미널에')
         sent = page.evaluate('() => window.__pasted || []')
         check('터미널 글 — 다시 볼 주장 셋, 근거 있는 것은 빼고', len(sent) == 1 and sent[0].count('@보고서.md') == 3 and '「수요가 이어진다」 — 근거 없음' in sent[0] and '재고가 줄었다' not in sent[0], sent)
 
@@ -96,7 +96,7 @@ try:
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = page.evaluate(MENU)
         check('사실 · 근거 있음 — 재고 메모', items and items[0].startswith('사실 · 근거 있음') and any('재고 메모 — 재고.md' in x for x in items), items)
-        page.locator('#lec-menu button[data-i]', has_text='재고.md').click()
+        menu_click(page, '재고.md')
         check('고르면 그 문서', until(page, lambda: page.evaluate("() => window.__S.pane?.view?.dataset.docPath") == '재고.md'))
 
         print('[확인한 근거 · 바뀐 근거]')

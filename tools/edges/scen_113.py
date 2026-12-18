@@ -19,7 +19,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 FENCE = '```'
 REPORT = f"""# 2분기 물류 거점 재배치
@@ -114,7 +114,7 @@ try:
 
         def picker(i, item, count):
             menu(i)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
             until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1 and len(cards()) == count, ms=30000)   # 다 그린 뒤 (번호는 그린 뒤에 적힌다)
             page.wait_for_timeout(150)

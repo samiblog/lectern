@@ -12,7 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-exporthtml-'))
 proj = base / 'proj'
@@ -98,7 +98,7 @@ try:
             page.keyboard.press('Escape')
             page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
             page.wait_for_selector('#lec-menu:not([hidden])')
-            return page.evaluate(LABELS)
+            return menu_items(page)   # '내보내기 ▸' 안의 것까지 (D248)
 
         def preview():
             src = page.get_attribute('#lec-print-frame', 'src') or ''
@@ -113,7 +113,7 @@ try:
         check('절과 박스글을 접어 둔다', until(page, lambda: page.locator('#lec-view .lec-folded').count() == 1 and page.locator('#lec-view .lec-textbox-folded').count() == 1))
         labels = menu()
         check("문서 여백의 우클릭에 'html로 저장…'", 'html로 저장…' in labels, labels)
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])')
         check('창 제목은 내보내기', page.inner_text('#lec-print-title') == '내보내기 — 보고서.md', page.inner_text('#lec-print-title'))
         check('html 형식이 골라져 있고 PDF 는 막혀 있다 (브라우저 개발 모드)',
@@ -172,7 +172,7 @@ try:
         print('[문서가 바뀌면 미리보기도]')
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         until(page, lambda: preview()[0].startswith('/export-preview/'), 20000)
         first = preview()[0]
         doc.write_text(DOC.replace('상자 안의 글이다.', '고친 상자 글이다.'), encoding='utf-8')
@@ -185,7 +185,7 @@ try:
         page.wait_for_timeout(600)
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        labels = page.evaluate(LABELS)
+        labels = menu_items(page)
         check("Lectern 슬라이드에는 'html로 저장…' 이 없다 (슬라이드는 'html 로 전환')", 'html로 저장…' not in labels, labels)
         page.keyboard.press('Escape')
         page.evaluate("() => import('/static/js/api.js').then((m) => m.saveConfig({ external_images: false }))")
@@ -193,7 +193,7 @@ try:
         page.wait_for_timeout(800)
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         until(page, lambda: preview()[0].startswith('/export-preview/'), 20000)
         _, off = preview()
         csp2 = html.unescape(re.search(r'Content-Security-Policy" content="([^"]+)"', off)[1])

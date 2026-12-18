@@ -3,7 +3,7 @@
 // Lectern 은 이 도구들을 실행하지 않는다 — 사용자가 터미널에서 띄운다. 여기는 이름·지시 파일·스킬 폴더·이어 가기 명령뿐이고,
 // 터미널에 무엇이 도는지 찾지도 않는다 (D69). 붙여 넣기가 네 도구에서 같은 까닭은 terminal.js 의 pasteText.
 
-import { S } from './store.js';
+import { S, emit } from './store.js';
 import { t } from './i18n.js';
 
 /**
@@ -30,6 +30,17 @@ export const aiName = () => aiInfo()?.name ?? 'AI';
 
 /** 프로그램 이름: 'Claude Code'·'Codex'·'Antigravity'·'OpenCode', 여럿이면 'AI 도구' */
 export const aiCli = () => aiInfo()?.cli ?? t('AI 도구', { alt: true });   // 영어는 문장 속 꼴 'your AI tool' — 설정 창 분류 이름은 보통 꼴 'AI tool'
+
+/**
+ * 우클릭 메뉴의 '{ai}로 보내기' (D248 — 0.129 까지 복사 항목 옆에 있던 '터미널' 단추를 대신한다): text(위치 '@경로 a~b행 ' 등)를
+ * 최근에 쓴 터미널에 Enter 없이 넣는다 (D51·D194). 숫자 키를 누른 채 고르면 그 번호의 터미널에 (D137 — ui.js 가 term-target 을 단다).
+ * 원격에서 터미널이 꺼져 있으면 ui.js 가 뺀다 (send)
+ * @param {string} text
+ * @param {Partial<MenuItem & object>} [more] hint 등
+ * @returns {MenuItem}
+ */
+export const sendItem = (text, more = {}) => ({ label: t('{ai}로 보내기', { ai: aiName() }), tip: t('최근에 쓴 터미널에 (Enter 는 누르지 않음) — 숫자 키를 누른 채 고르면 그 번호의 터미널에'),
+  send: true, action: () => emit('term-paste', text), ...more });
 
 /**
  * 다듬기 점검 요청 (D148): ref 는 '@경로' 또는 '@경로 12~30행'. 순서·등급·건드리지 않을 것은 안내(web/help/review.md)가 정한다 —
@@ -112,4 +123,10 @@ export function aiResume() {
   const one = aiInfo();
   const say = (x) => t('{cli} 는 {command} 로 이어 갑니다', { cli: x.cli, command: x.resume });
   return one ? say(one) : Object.values(AI_TOOLS).map(say).join(', ');
+}
+
+/** 문서를 Lectern 슬라이드로 바꿔 달라는 요청 글 (한 줄 — D96). 원본은 그대로 두고 같은 폴더에 만든다 (상대 경로가 살아 있게). 사이드바 문서 행·탭 막대 'AI 요청' */
+export function slideRequest(path) {
+  const ask = t('@{path} 를 Lectern 슬라이드로 만들어 주세요. 원본은 고치지 말고 같은 폴더에 새 파일로 만드세요.', { path });
+  return S.slidesGuide ? `${ask} ${t('작성 방법은 {path} 를 읽으세요.', { path: S.slidesGuide })}` : ask;
 }

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_items, menu_click, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-textbox-'))
 proj = base / 'proj'
@@ -205,11 +205,11 @@ try:
         def menu(target, word):
             target.click(button='right')
             page.wait_for_selector('#lec-menu button', timeout=3000)
-            labels = page.locator('#lec-menu button').all_inner_texts()
+            labels = menu_items(page)   # 하위 메뉴(▸ 더 보기 등)의 것까지 (D248)
             if word is None or not any(word in x for x in labels):   # 없는 항목을 기다리며 멈추지 않는다 — 부른 쪽이 labels 로 판정한다
                 page.keyboard.press('Escape')
                 return labels
-            page.locator('#lec-menu button', has_text=word).first.click()
+            menu_click(page, word)
             return labels
 
         open_doc('편집.md')
@@ -272,8 +272,9 @@ try:
         print('[묶기]')
         reset()
 
-        def picked_menu(keys, word='박스글로 묶기', nth=0):
-            """문단을 눌러 keys 로 줄을 고르고 우클릭해 word 를 누른다. 고른 것이 풀렸으면(다시 그리는 중이었다) 다시 고른다 — 메뉴의 항목들"""
+        def picked_menu(keys, word='줄 바꾸기', nth=0):
+            """문단을 눌러 keys 로 줄을 고르고 우클릭해 '고른 줄 바꾸기…' 를 누르고 바꾸기 창에서 '박스글로 묶기' (D248 — 0.129 까지는 메뉴 항목).
+            고른 것이 풀렸으면(다시 그리는 중이었다) 다시 고른다 — 메뉴의 항목들"""
             target = page.locator('#lec-view > p').nth(nth)
             labels = []
             for _ in range(3):
@@ -286,11 +287,15 @@ try:
                     continue
                 labels = menu(target, word)   # Esc 는 고른 줄을 풀므로 메뉴를 한 번만 연다
                 if any(word in x for x in labels):
+                    page.wait_for_selector('#lec-put:not([hidden])', timeout=3000)
+                    page.keyboard.type('박스글로 묶기')
+                    page.wait_for_timeout(200)
+                    page.keyboard.press('Enter')
                     break
             return labels
 
         labels = picked_menu(['Shift+ArrowDown'])
-        check('고른 줄의 우클릭에 박스글로 묶기', any('박스글로 묶기' in x for x in labels), labels)
+        check("고른 줄의 우클릭에 '고른 줄 바꾸기…' — 박스글로 묶기는 그 창에", any('고른 줄 바꾸기' in x for x in labels) and not any('박스글로 묶기' in x for x in labels), labels)
         want = f'# 편집\n\n{OPEN}\n**박스 1. 제목**\n\n가 문단\n\n나 문단\n{CLOSE}\n\n다 문단\n'
         check('고른 줄을 묶고 제목 줄을 넣는다', until(lambda: src() == want), src())
         check('묶은 것이 박스글로 보인다', until(lambda: len(boxes()) == 1 and boxes()[0]['kids'] == ['P.lec-textbox-title', 'P', 'P']), boxes())
@@ -303,13 +308,25 @@ try:
         reset(f'# 편집\n\n가 문단\n\n[박스 1](#박스-1) 을 보라.\n\n{OPEN}\n**박스 1. 먼저 있던 것**\n\n글\n{CLOSE}\n')
         until(lambda: len(boxes()) == 1)
         labels = picked_menu(['Control+Enter'])   # 현재 줄 하나의 하이라이트 — 우클릭은 선택 상자 (D139)
-        if any('박스글로 묶기' in x for x in labels):
+        if any('줄 바꾸기' in x for x in labels):
             want = f'# 편집\n\n{OPEN}\n**박스 1. 제목**\n\n가 문단\n{CLOSE}\n\n[박스 2](#박스-2) 을 보라.\n\n{OPEN}\n**박스 2. 먼저 있던 것**\n\n글\n{CLOSE}\n'
             check('앞에 박스글이 생기면 번호와 참조 링크가 밀린다', until(lambda: src() == want), src())
         else:
-            check('한 줄을 고른 우클릭에 박스글로 묶기', False, labels)
+            check("한 줄을 고른 우클릭에 '이 줄 바꾸기…'", False, labels)
 
-        print('[Claude 에 박스글 요청]')
+        print("[Claude 에 박스글 요청 — 탭 막대 'AI 요청' 의 '대화를 박스글로 요청' (D248)]")
+
+        def ask_box(click_on):
+            if click_on is not None:
+                click_on.click()
+                page.wait_for_timeout(200)
+            page.click('#lec-btn-ai')
+            page.wait_for_selector('#lec-menu:not([hidden])', timeout=3000)
+            labels = menu_items(page, sub=False)
+            if '대화를 박스글로 요청' in labels:
+                menu_click(page, '대화를 박스글로 요청')
+            return labels
+
         # 요청 글만 본다 — 터미널은 띄우지 않는다 (셸을 쓸 수 없다고 답한다)
         page.route('**/api/term/**', lambda r: r.fulfill(status=501, content_type='application/json', body='{"error": "점검에서는 터미널을 띄우지 않습니다"}'))
         page.evaluate("import('/static/js/store.js').then(({ on }) => { window.__sent = []; on('term-paste', (text) => window.__sent.push(text)); })")
@@ -317,13 +334,14 @@ try:
         until(lambda: len(boxes()) == 1)
         sent = lambda: page.evaluate('window.__sent')
         before = src()
-        labels = menu(page.locator('#lec-view > p').first, 'Claude 에 박스글 요청')
-        check('줄의 우클릭에 Claude 에 박스글 요청', any('Claude 에 박스글 요청' in x for x in labels), labels)
+        labels = ask_box(page.locator('#lec-view > p').first)
+        check("AI 요청에 '대화를 박스글로 요청'", '대화를 박스글로 요청' in labels, labels)
+        check('줄의 우클릭에는 없다', not any('박스글 요청' in x for x in menu(page.locator('#lec-view > p').first, None)))
         got = until(lambda: sent() and sent()[-1]) or ''
         check('요청 글: 그 블록의 끝 줄 뒤, 다음 번호, 박스글 규칙, 한 줄', '@편집.md 4행 바로 뒤에 박스글로' in got and '**박스 2. 제목**' in got and '<!-- box -->' in got and '<!-- /box -->' in got and '\n' not in got, got)
         check('Lectern 은 파일을 고치지 않는다', src() == before)
         page.keyboard.press('Escape')
-        menu(page.locator('#lec-view aside p').last, 'Claude 에 박스글 요청')
+        ask_box(page.locator('#lec-view aside p').last)
         got = until(lambda: len(sent()) >= 2 and sent()[-1]) or ''
         check('박스글 안에서 누르면 그 박스글 뒤에', '@편집.md 12행 바로 뒤에' in got, got)
         page.keyboard.press('Escape')
@@ -331,7 +349,7 @@ try:
         page.wait_for_timeout(200)
         page.keyboard.press('Shift+ArrowUp')   # 위로 넓혀 고른다 — 끝 줄은 그대로 6행 (D139)
         page.wait_for_timeout(200)
-        menu(page.locator('#lec-view > p').nth(1), 'Claude 에 박스글 요청')
+        ask_box(None)
         got = until(lambda: len(sent()) >= 3 and sent()[-1]) or ''
         check('고른 줄이면 끝 줄 뒤에', '@편집.md 6행 바로 뒤에' in got, got)
         labels = []

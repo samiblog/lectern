@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-rstart-'))
 proj = base / '구리 과제'
@@ -138,7 +138,7 @@ try:
         items = menu(page, '#lec-basket-new')
         check('탭 위 + — 새 리서치…·새 근거함…', items == ['새 리서치…', '새 근거함…'], items)
         page.click('#lec-basket-new')
-        page.locator('#lec-menu button[data-i]', has_text='새 리서치…').click()
+        menu_click(page, '새 리서치…')
         expect(page, '새 리서치… 는 질문 칸으로', lambda: page.evaluate("() => document.activeElement?.id") == 'lec-rs-q')
 
         print('[Claude 에 시작 요청]')

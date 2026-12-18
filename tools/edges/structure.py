@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 
 
@@ -496,7 +496,7 @@ try:
         page.locator('#lec-view p', has_text='둘째 문단').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = page.evaluate("[...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent)")
-        page.locator('#lec-menu button', has_text='줄 지우기').click()
+        menu_click(page, '줄 지우기')
         check("하이라이트 메뉴의 '줄 지우기'", until('para.md', PARA.replace('둘째 문단\n\n', ''), page), items)
 
         print('[지우기·복제 — 한 줄 편집]')
@@ -740,8 +740,8 @@ try:
         tab.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = page.evaluate("[...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent)")
-        check("탭 우클릭에 프로젝트 개요·새 문서·모아 보기", any('프로젝트 개요' in x for x in items) and any('새 문서' in x for x in items) and any('모아 보기' in x for x in items), items)
-        page.locator('#lec-menu button', has_text='프로젝트 개요').click()
+        check("탭 우클릭에 개요·새 문서·모아 보기", any(x.startswith('개요') for x in items) and any('새 문서' in x for x in items) and any('모아 보기' in x for x in items), items)
+        menu_click(page, '개요', exact=True)
         page.wait_for_selector('#lec-view .ov-head h1')
         check('메뉴로도 개요', True)
         page.click('#lec-folder-head')

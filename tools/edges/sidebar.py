@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_click, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-side-'))
 proj = base / 'proj'
@@ -58,7 +58,7 @@ def run():
         def pick(name):
             page.locator('#lec-btn-sort').click()
             page.wait_for_timeout(100)
-            page.locator('#lec-menu button', has_text=name).click()
+            menu_click(page, name)
             page.wait_for_timeout(300)
 
         check('처음은 이름순', docs() == ['가폴더', '나폴더', '가.md', '나.html', '다.md'], docs())

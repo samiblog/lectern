@@ -16,7 +16,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_click, check, fails, report, serve, stop, until
 
 SEEDS = [int(x) for x in sys.argv[1:]] or [1, 2, 3]
 STEPS = 70
@@ -185,7 +185,7 @@ def run(p, seed):
                 if row is None:
                     continue
                 row.click(button='right')
-                page.locator('#lec-menu button[data-i]', has_text='다른 근거함으로 옮기기' if op == 'move' else '다른 근거함에 복사').click()
+                menu_click(page, '다른 근거함으로 옮기기' if op == 'move' else '다른 근거함에 복사')
                 page.wait_for_selector('#lec-boxpick:not([hidden])')
                 cands = [f for f in disk() if f != file and f not in have[text]]
                 opts = page.locator('#lec-boxpick button:not(.new)')

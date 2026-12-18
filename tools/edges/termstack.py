@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-termstack-'))
 proj = base / 'proj'
@@ -214,20 +214,20 @@ try:
         print('[메뉴의 숫자+누르기]')
         page.locator('#lec-view p').nth(1).click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        has_term = page.locator('#lec-menu .menu-term').count()
-        check('메뉴에 터미널 단추', has_term > 0, has_term)
+        has_term = page.evaluate("() => [...document.querySelectorAll('#lec-menu button[data-i] > span')].filter((x) => x.textContent.trim() === 'Claude로 보내기').length")
+        check('메뉴에 보내기 한 줄 (D248 — 터미널 단추 대신)', has_term == 1, has_term)
         page.keyboard.down('Digit5')
         expect(page, "숫자를 누르고 있으면 '→ 5번 터미널'", "() => document.querySelector('#lec-menu').classList.contains('term-held') && document.querySelector('#lec-menu').dataset.termHeld.includes('5')")
-        page.locator('#lec-menu .menu-term').first.click()
+        menu_click(page, 'Claude로 보내기')
         page.keyboard.up('Digit5')
-        expect(page, '5 를 누른 채 누르면 5번 터미널로', lambda: '둘째 문단입니다.' in text_of(page, 4))
-        check('1번에는 없다', '둘째 문단입니다.' not in text_of(page, 0))
+        expect(page, '5 를 누른 채 누르면 5번 터미널로', lambda: '@docs/글.md5행' in ''.join(text_of(page, 4).split()))
+        check('1번에는 없다', '@docs/글.md5행' not in ''.join(text_of(page, 0).split()))
         page.locator('#lec-view p').nth(2).click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         check('숫자를 떼면 표시가 없다', not page.evaluate("() => document.querySelector('#lec-menu').classList.contains('term-held')"))
-        page.locator('#lec-menu .menu-term').first.click()
-        expect(page, '숫자 없이 ▣ 를 누르면 최근에 쓴 터미널 — 방금 보낸 5번 (D194, 1번이 아니다)', lambda: '셋째 문단입니다.' in text_of(page, 4) and '셋째 문단입니다.' not in text_of(page, 0),
-               lambda: [('셋째 문단입니다.' in text_of(page, n)) for n in range(5)])
+        menu_click(page, 'Claude로 보내기')
+        expect(page, '숫자 없이 보내면 최근에 쓴 터미널 — 방금 보낸 5번 (D194, 1번이 아니다)', lambda: '@docs/글.md7행' in ''.join(text_of(page, 4).split()) and '@docs/글.md7행' not in ''.join(text_of(page, 0).split()),
+               lambda: [('@docs/글.md7행' in ''.join(text_of(page, n).split())) for n in range(5)])
         # 고른 줄의 'Claude로 보내기' (메뉴 항목이 곧바로 보내는 글도 숫자를 따른다)
         doc_focus(page, 2)
         page.keyboard.press('Control+Enter')   # 그 줄의 하이라이트 — 우클릭은 선택 상자 (D139)
@@ -236,7 +236,7 @@ try:
         page.wait_for_selector('#lec-menu:not([hidden])')
         page.keyboard.down('Digit2')
         before2 = pasted_count(page, 1)
-        page.locator('#lec-menu button', has_text='Claude로 보내기').first.click()
+        menu_click(page, 'Claude로 보내기')
         page.keyboard.up('Digit2')
         expect(page, "'Claude로 보내기'도 숫자를 누른 채면 2번으로", lambda: pasted_count(page, 1) == before2 + 1)
         page.keyboard.press('Escape')
@@ -251,7 +251,7 @@ try:
         box = page.locator('#lec-view p').nth(0).bounding_box()
         page.mouse.click(box['x'] + 20, box['y'] + box['height'] / 2, button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='Claude로 보내기').first.click()
+        menu_click(page, 'Claude로 보내기')
         expect(page, "숫자 없이 'Claude로 보내기' 도 최근에 쓴 3번으로", lambda: pasted_count(page, 2) == before3 + 2, lambda: [pasted_count(page, n) for n in range(5)])
         page.keyboard.press('Escape')
 

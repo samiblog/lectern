@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop
+from harness import menu_items, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-slidecheck-'))
 proj = base / 'proj'
@@ -328,7 +328,8 @@ def run():
         page.wait_for_timeout(200)
         page.keyboard.press('Shift+F10')
         page.wait_for_timeout(250)
-        check('Shift+F10 메뉴에 장 다루기가 있다', '배치 넣기' in page.locator('#lec-menu').inner_text(), page.locator('#lec-menu').inner_text()[:160])
+        items = menu_items(page)
+        check("Shift+F10 메뉴에 장 다루기가 있다 — '이 장 ▸' 안에 (D248)", '배치 넣기…' in items and '이 장' in items, items)
         page.keyboard.press('Escape')
         page.wait_for_timeout(150)
 

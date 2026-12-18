@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-tabtools-'))
 proj = base / 'proj'
@@ -183,7 +183,7 @@ try:
         check('md 문서: PDF·html·Word (브라우저 모드는 인쇄 창의 PDF)', len(rows) == 3 and 'PDF' in rows[0] and 'html로 저장' in rows[1] and 'Word로 저장' in rows[2], rows)
         box = page.evaluate("() => { const m = document.querySelector('#lec-menu').getBoundingClientRect(), b = document.querySelector('#lec-btn-export').getBoundingClientRect(); return { below: m.top >= b.bottom, inside: m.right <= innerWidth && m.bottom <= innerHeight }; }")
         check('메뉴는 단추 아래, 창 안에', box['below'] and box['inside'], box)
-        page.locator('#lec-menu button[data-i]', has_text='html로 저장').click()
+        menu_click(page, 'html로 저장')
         expect(page, "'html로 저장…' 은 내보내기 창을 html 형식으로", "() => !document.querySelector('#lec-print').hidden")
         page.keyboard.press('Escape')
         expect(page, '창 닫기', "() => document.querySelector('#lec-print').hidden")
@@ -198,7 +198,7 @@ try:
         until(page, lambda: page.evaluate(MENU) is not None)
         rows = page.evaluate(MENU) or []
         check('창 모드의 md 문서: PDF로 저장 · 인쇄 · html로 저장 · Word로 저장', [r.split('…')[0] for r in rows] == ['PDF로 저장', '인쇄', 'html로 저장', 'Word로 저장'], rows)
-        page.locator('#lec-menu button[data-i]', has_text='인쇄…').click()
+        menu_click(page, '인쇄…')
         expect(page, "'인쇄…' 는 내보내기 창을 인쇄가 기본 단추로 (전의 [인쇄] 와 같다)", "() => !document.querySelector('#lec-print').hidden && document.querySelector('#lec-print-paper').classList.contains('primary')")
         page.keyboard.press('Escape')
         expect(page, '창 닫기 (인쇄)', "() => document.querySelector('#lec-print').hidden")
@@ -211,7 +211,7 @@ try:
         rows = page.evaluate(MENU) or []
         check('Lectern 슬라이드: pptx 로 전환·html 로 전환이 있고 html로 저장은 없다',
               any('pptx 로 전환' in r for r in rows) and any('html 로 전환' in r for r in rows) and not any('html로 저장' in r for r in rows), rows)
-        page.locator('#lec-menu button[data-i]', has_text='pptx 로 전환').click()
+        menu_click(page, 'pptx 로 전환')
         expect(page, "'pptx 로 전환…' 은 상태줄의 단추와 같은 창", "() => !document.querySelector('#lec-pptx').hidden")
         page.click('#lec-pptx-cancel')
         expect(page, 'pptx 창 닫기', "() => document.querySelector('#lec-pptx').hidden")
@@ -247,13 +247,13 @@ try:
         check('메뉴 머리에 누구에게·어디에 — Enter 는 누르지 않음', 'Claude' in head and '터미널' in head and 'Enter' in head, head)
         check('md 문서: 가리키기 · 다듬기 점검 · 내 문체 견본 · 설정', len(rows) >= 4 and '@보고서.md' in rows[0] and '다듬기 점검' in rows[1] and '내 문체' in rows[2] and 'AI 도구 설정' in rows[-1]
               and not any('기획 메모' in r for r in rows), rows)
-        page.locator('#lec-menu button[data-i]', has_text='이 문서 가리키기').click()
+        menu_click(page, '이 문서 가리키기')
         until(page, lambda: len(page.evaluate(PASTED)) == 1)
         check("가리키기: '@보고서.md ' 를 넣는다 — 줄바꿈 없이", page.evaluate(PASTED) == ['@보고서.md '], page.evaluate(PASTED))
         page.keyboard.press('Escape')
         page.click('#lec-btn-ai')
         until(page, lambda: page.evaluate(MENU) is not None)
-        page.locator('#lec-menu button[data-i]', has_text='다듬기 점검 요청').click()
+        menu_click(page, '다듬기 점검 요청')
         until(page, lambda: len(page.evaluate(PASTED)) == 2)
         got = page.evaluate(PASTED)[-1]
         check('다듬기 점검: 문서 우클릭의 것과 같은 요청 글 — @경로가 들고 줄바꿈으로 끝나지 않는다', '@보고서.md' in got and '다듬기 점검 안내' in got and not got.endswith('\n'), got[:120])
@@ -277,7 +277,7 @@ try:
         rows = page.evaluate(MENU) or []
         heads = page.evaluate("() => [...document.querySelectorAll('#lec-menu .menu-head')].map((e) => e.textContent)")
         check('폴더 개요: 문서를 열라는 안내, 사용법 묻기(D241)·새 리서치 시작 요청(D219)과 설정', rows == ['사용법 묻기', '새 리서치 시작 요청…', 'AI 도구 설정…'] and any('문서를 열면' in h for h in heads), [rows, heads])
-        page.locator('#lec-menu button[data-i]', has_text='AI 도구 설정').click()
+        menu_click(page, 'AI 도구 설정')
         expect(page, "'AI 도구 설정…' 은 설정 창의 그 분류", "() => { const s = document.querySelector('#lec-settings'); return !!s && !s.hidden; }")
         page.keyboard.press('Escape')
         check('요청은 넣은 둘뿐 — 메뉴를 열고 닫는 것만으로는 아무것도 가지 않는다', len(page.evaluate(PASTED)) == 2, page.evaluate(PASTED))

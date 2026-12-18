@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_click, ROOT, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-variety-'))
 proj = base / 'proj'
@@ -225,7 +225,7 @@ try:
         hangul = [x for x in labels if any('가' <= c <= '힣' for c in x)]
         check('영어 메뉴에 한글이 없음', not hangul, hangul[:4])
         if 'Send to new note' in labels:
-            page.locator('#lec-menu button', has_text='Send to new note').click()
+            menu_click(page, 'Send to new note')
             page.wait_for_timeout(600)
             check('보기 전용에서 새 메모로 보내면 알리기만', 'view-only' in page.locator('#lec-toast').inner_text(), page.locator('#lec-toast').inner_text())
         else:

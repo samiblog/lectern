@@ -21,7 +21,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-export-scen-'))
 proj = base / 'proj'
@@ -232,7 +232,7 @@ try:
             pg.keyboard.press('Escape')
             pg.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
             pg.wait_for_selector('#lec-menu:not([hidden])')
-            pg.locator('#lec-menu button', has_text=label).click()
+            menu_click(pg, label)
             pg.wait_for_selector('#lec-print:not([hidden])')
 
         def html_ready(pg):

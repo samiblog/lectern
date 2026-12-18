@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-tablealign-'))
 proj = base / 'proj'
@@ -80,14 +80,14 @@ try:
         def menu_at(selector):
             page.locator(selector).first.click(button='right')
             page.wait_for_selector('#lec-menu button', timeout=3000)
-            return page.locator('#lec-menu button').all_inner_texts()
+            return menu_items(page)   # 맞춤은 '표 고치기 ▸' 안 (D248)
         labels = menu_at('#lec-view tbody tr:first-child td:nth-child(4)')
         check("표시가 없는 열에는 '맞춤 표시 지우기'가 없다 (왼쪽·가운데·오른쪽 맞춤은 있다)",
               '이 열 맞춤 표시 지우기' not in labels and '이 열 가운데 맞춤' in labels, labels)
         page.keyboard.press('Escape')
         labels = menu_at('#lec-view tbody tr:first-child td:nth-child(5)')
         check("표시가 있는 열에는 있다", '이 열 맞춤 표시 지우기' in labels, labels)
-        page.locator('#lec-menu button', has_text='이 열 맞춤 표시 지우기').click()
+        menu_click(page, '이 열 맞춤 표시 지우기')
         expect(page, '원문의 구분 줄에서 그 열의 표시만 지운다', lambda: [x.strip() for x in SEP().strip('|').split('|')] == ['---'] * 5, SEP)
         expect(page, '— 다시 그리면 짧은 열이라 가운데 (보고서식)', lambda: page.evaluate(ALIGN)['cols'][4][1] == 'center', lambda: page.evaluate(ALIGN)['cols'][4])
         rest = (proj / '맞춤.md').read_text(encoding='utf-8').split('\n')

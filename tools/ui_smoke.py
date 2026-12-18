@@ -80,6 +80,44 @@ GATHER_CLOSE = """async () => {
 }"""
 
 
+
+# 우클릭 메뉴 (D248) — 드문 항목은 옆으로 펼치는 하위 메뉴(▸) 안에 있다. tools/edges/harness.py 의 menu_click·menu_items 와 같은 방식
+_MENU_NAME = "(b) => (b.querySelector('span')?.textContent ?? b.getAttribute('aria-label') ?? b.textContent).trim()"
+_MENU_FIND = f"""([label, exact, box]) => {{ const name = {_MENU_NAME};
+  const b = [...document.querySelectorAll(box + ' button[data-i]')].find((b) => exact ? name(b) === label : name(b).includes(label));
+  return b ? `[data-i='${{b.dataset.i}}']` + (b.dataset.c != null ? `[data-c='${{b.dataset.c}}']` : '') : null; }}"""
+_MENU_SUBS = "[...document.querySelectorAll('#lec-menu button.has-sub')].map((b) => b.dataset.i)"
+_MENU_TIPS = "(box) => [...document.querySelectorAll(box + ' [title]')].map((b) => b.title).join('\\n')"
+
+
+def _open_sub(page, i) -> bool:
+    page.locator(f"#lec-menu button[data-i='{i}']").hover()
+    return wait_until(page, f"!document.querySelector('#lec-submenu').hidden && document.querySelector(\"#lec-menu button[data-i='{i}']\")?.getAttribute('aria-expanded') === 'true'", 2000)
+
+
+def menu_text(page) -> str:
+    """떠 있는 우클릭 메뉴의 글과 설명(title) — 하위 메뉴(▸)의 것까지 펼쳐 읽는다. 첫 줄은 맨 위 메뉴의 첫 줄(머리말) 그대로"""
+    out = [page.locator('#lec-menu').inner_text(), page.evaluate(_MENU_TIPS, '#lec-menu')]
+    for i in page.evaluate(_MENU_SUBS):
+        if _open_sub(page, i):
+            out += [page.locator('#lec-submenu').inner_text(), page.evaluate(_MENU_TIPS, '#lec-submenu')]
+    return '\n'.join(out)
+
+
+def menu_click(page, label: str, exact: bool = False):
+    """떠 있는 우클릭 메뉴에서 이름으로 항목을 찾아 누른다 — 맨 위에 없으면 하위 메뉴(▸)를 차례로 펼쳐 찾는다. 없으면 예외"""
+    wait_until(page, "!document.querySelector('#lec-menu').hidden", 3000)
+    key = page.evaluate(_MENU_FIND, [label, exact, '#lec-menu'])
+    if key:
+        page.locator(f'#lec-menu button{key}').click()
+        return
+    for i in page.evaluate(_MENU_SUBS):
+        if _open_sub(page, i) and (key := page.evaluate(_MENU_FIND, [label, exact, '#lec-submenu'])):
+            page.locator(f'#lec-submenu button{key}').click()
+            return
+    raise AssertionError(f"메뉴에 {label!r} 이 없습니다 — {page.locator('#lec-menu').inner_text()!r}")
+
+
 def gather_open(page, path: str = '', kind: str | None = None, mode: str | None = None) -> None:
     """모아 보기를 연다 — 문서 탭 하나에 (D196). 이미 열려 있으면 그 탭으로"""
     page.evaluate("(d) => import('/static/js/store.js').then((m) => m.emit('parts', d))", {'path': path, **({'kind': kind} if kind else {}), **({'mode': mode} if mode else {})})
@@ -428,7 +466,7 @@ def run(headed: bool) -> None:
                   and any(i[0] == 'docs/06-차트.md' for i in p3['items']) and all(i[0].startswith('docs/') for i in p3['items']),
                   f"폴더 개요의 '모아 보기' 버튼: 그 폴더(하위 포함)의 그 종류를 그 자리에 펼친다 — 다이어그램도 그려서 ({p3['scope']}, {drawn}, {p3['items']})")
             page.locator('#lec-tree .row.dir', has_text='plans').first.click(button='right')
-            page.locator('#lec-menu button', has_text='이 폴더의 표·그림 등 모아 보기').click()
+            menu_click(page, '이 폴더 모아 보기')
             read_done()
             p4 = pv()
             check(p4['scope'] == 'plans 폴더' and p4['kinds'][p4['active']] > 0 and p4['kinds']['diagram'] == 0 and all(i[0].startswith('plans/') for i in p4['items']),
@@ -540,13 +578,12 @@ def run(headed: bool) -> None:
             def menu(target, **kw) -> str:
                 target.click(button='right', **kw)
                 page.wait_for_selector('#lec-menu:not([hidden])')
-                tips = page.evaluate("[...document.querySelectorAll('#lec-menu [title]')].map((b) => b.title).join('\\n')")
-                return f"{page.locator('#lec-menu').inner_text()}\n{tips}"
+                return menu_text(page)
 
             def choose(label: str) -> str:
                 """메뉴 항목을 누르고, 복사가 끝나면(알림이 뜨면) 클립보드 글을 돌려준다."""
                 page.evaluate("document.querySelector('#lec-toast').textContent = ''")
-                page.locator('#lec-menu button', has_text=label).first.click()
+                menu_click(page, label)
                 wait_until(page, "document.querySelector('#lec-toast').textContent.startsWith('복사')")
                 return page.evaluate('navigator.clipboard.readText()').replace('\r\n', '\n')
 
@@ -555,14 +592,14 @@ def run(headed: bool) -> None:
             # 우클릭으로 장 하이라이트 / 하이라이트 해제
             quote = page.locator('#lec-view p', has_text='표시가 없는 인용문')
             items_off = menu(quote)
-            page.locator('#lec-menu button', has_text='이 장 하이라이트').click()
+            menu_click(page, '이 절 하이라이트')
             by_menu = lit()
             items_on = menu(quote)
-            page.locator('#lec-menu button', has_text='하이라이트 해제').click()
+            menu_click(page, '하이라이트 해제')
             off_by_menu = page.evaluate("!document.querySelector('#lec-view').classList.contains('lec-spotlight')")
-            check('이 장 하이라이트' in items_off and by_menu == ['콜아웃'] and '하이라이트 해제' in items_on
-                  and '이 장 하이라이트' not in items_on and off_by_menu,
-                  f'본문 우클릭 메뉴로 그 장 하이라이트 / 하이라이트 해제 ({by_menu})')
+            check('이 절 하이라이트' in items_off and by_menu == ['콜아웃'] and '하이라이트 해제' in items_on
+                  and '이 절 하이라이트' not in items_on and off_by_menu,
+                  f'본문 우클릭 메뉴로 그 절 하이라이트 / 하이라이트 해제 ({by_menu})')
             # Shift+끌기 (D75 — D74 의 Alt+끌기): 표의 '구리' 행에서 '니켈' 행까지 → 그 행들(원문 11~13행)만 하이라이트, 글은 고르지 않음.
             # 우클릭은 선택 상자 — 맨 위 'Claude로 보내기'(최근에 쓴 터미널에 넣기 — D194), 위치·원문 복사, 담기, 이 블록의 메뉴, 하이라이트 해제
             row_at = lambda text: page.evaluate(f"""(() => {{ const tr = [...document.querySelectorAll('#lec-view tr')].find(r => r.textContent.includes('{text}'));
@@ -595,7 +632,7 @@ def run(headed: bool) -> None:
             head = menu(para).split('\n')[0]
             picked = page.locator('#lec-view .lec-picked').count()
             copied = choose('원문 복사')
-            check(head == '단락' and picked == 1 and copied == src[6] and page.locator('#lec-view .lec-picked').count() == 0,
+            check(head == '문단' and picked == 1 and copied == src[6] and page.locator('#lec-view .lec-picked').count() == 0,
                   f'단락 우클릭: 테두리 표시, 원문 복사 ({head!r}, 표시 {picked}개, {copied[:20]!r})')
             a, b = src.index('## 코드') + 1, src.index('## 콜아웃')
             while not src[b - 1].strip():
@@ -607,10 +644,10 @@ def run(headed: bool) -> None:
             want = f"@docs/01-기능-점검.md {a}~{b}행 ('코드' 절)"
             check(section == '\n'.join(src[a - 1:b]) and ref == want, f'제목 우클릭: 절 원문 복사, 위치 복사 ({ref!r})')
             items = menu(sec('코드'))
-            page.locator('#lec-menu button', has_text='같은 수준(H2) 모두 접기').click()
+            menu_click(page, '같은 수준(H2) 모두 접기')
             h2_folded = page.evaluate("[...document.querySelectorAll('#lec-view > h2.lec-fold')].every(h => h.classList.contains('lec-folded'))")
             menu(sec('코드'))
-            page.locator('#lec-menu button', has_text='같은 수준(H2) 모두 펴기').click()
+            menu_click(page, '같은 수준(H2) 모두 펴기')
             check('외부 편집기로 이 줄 열기' in items and f'docs/01-기능-점검.md:{a}' in items and h2_folded and not folded('코드'),
                   '제목 우클릭: 외부 편집기로 이 줄 열기(줄 번호), 같은 수준 제목 모두 접기·펴기')
             menu(page.locator('#lec-view a', has_text='수식과 달러 표기'))
@@ -625,12 +662,12 @@ def run(headed: bool) -> None:
             choose('그림 복사')
             check(clip_types() == ['image/png'], f'그림 복사: PNG ({clip_types()})')
             items = menu(page.locator('#lec-content'), position={'x': 30, 'y': 420})
-            choose_fold = lambda label: page.locator('#lec-menu button', has_text=label).click()
+            choose_fold = lambda label: menu_click(page, label, exact=True)
             choose_fold('모두 접기')
             folded_all = page.locator('#lec-view .lec-folded').count() == page.locator('#lec-view .lec-fold').count()
             menu(page.locator('#lec-content'), position={'x': 30, 'y': 420})
             choose_fold('모두 펴기')
-            check('@docs/01-기능-점검.md 복사' in items and folded_all and page.locator('#lec-view .lec-folded').count() == 0,
+            check('위치 복사' in items and '@docs/01-기능-점검.md' in items and folded_all and page.locator('#lec-view .lec-folded').count() == 0,
                   '빈 곳 우클릭: 문서 메뉴 (경로 복사, 모두 접기·펴기)')
             para.click(click_count=3)
             selected = page.evaluate('getSelection().toString().trim()')
@@ -1275,7 +1312,7 @@ def run(headed: bool) -> None:
             check(page.locator('#lec-view .diagram-error').count() == 1, '문법 오류 블록은 원문 표시')
             head = menu(page.locator('pre.mermaid svg p').first).split('\n')[0]   # 그림 속 글자(<p>)를 눌러도 다이어그램
             fence = choose('원문 복사')
-            check(head == '다이어그램' and fence.startswith('```mermaid') and fence.endswith('```'),
+            check(head == '도해' and fence.startswith('```mermaid') and fence.endswith('```'),
                   f'다이어그램 우클릭: 원문 복사 ({head!r}, {fence[:12]!r})')
             menu(page.locator('pre.mermaid svg').first)
             choose('그림 복사')
@@ -1309,7 +1346,7 @@ def run(headed: bool) -> None:
             page.locator('#lec-view pre.lec-chart[data-chart="echarts"]').first.click()
             big = wait_until(page, "!document.querySelector('#lec-lightbox').hidden && !!document.querySelector('#lec-lightbox svg')", 3000)
             page.keyboard.press('Escape')
-            check(head == '다이어그램' and fence.startswith('```dot') and png == ['image/png'] and big,
+            check(head == '차트' and fence.startswith('```dot') and png == ['image/png'] and big,
                   f"차트 우클릭: 원문 복사·그림 복사(PNG), 누르면 크게 ({head!r}, {fence[:8]!r}, {png})")
             shot('03-charts')
             # 차트가 인터넷에 닿거나 앱 창을 떠나게 하는 길: 인터넷 데이터, 링크(Vega href·Graphviz URL), 인터넷 그림(ECharts graphic)
@@ -1714,9 +1751,9 @@ def run(headed: bool) -> None:
                   and body['path'] == 'data/표.csv' and 'how' not in body and '기본 앱' in toast_text,
                   f'탐색기처럼 한 번 누르면 고르고, 두 번 누르면 연다 ({body}, {toast_text!r})')
             items = menu(csv)
-            copied = choose('@data/표.csv 복사')
+            copied = choose('위치 복사')   # D248 — 이름은 '위치 복사', 위치는 설명에
             menu(csv)
-            body = opens(lambda: page.locator('#lec-menu button', has_text='외부 편집기로 열기').click())
+            body = opens(lambda: menu_click(page, '외부 편집기로 열기'))
             exe_items = menu(orow('data/setup.exe'))
             page.keyboard.press('Escape')
             check(all(x in items for x in ('열기', '외부 편집기로 열기', '탐색기에서 보기', '전체 경로 복사', '파일 이름 복사', 'B ·'))
@@ -1766,7 +1803,7 @@ def run(headed: bool) -> None:
                               or page.locator('#lec-code-list .row[data-path="code/example.py"]').dblclick())
             code_items = menu(page.locator('#lec-code-list .row[data-path="code/example.py"]'))
             page.keyboard.press('Escape')
-            check(code_body['path'] == 'code/example.py' and '지금 탭에서 열기' in code_items and '편집기로' in code_items,
+            check(code_body['path'] == 'code/example.py' and '새 창에서 열기' in code_items and '지금 탭에서 열기' not in code_items and '외부 편집기로 열기' in code_items,   # 누르기가 하는 일은 메뉴에 두지 않는다 (D248)
                   f"'코드' 목록도 탐색기처럼 — 두 번 누르면 편집기, 우클릭 메뉴 ({code_body}, {code_items[:80]!r})")
             page.click('#lec-docs-head')   # 사이드바는 한 묶음씩 (D143)
             page.locator('#lec-tree .row.file[data-doc="docs/01-기능-점검.md"]').click(modifiers=['Alt'])   # 한 번 누를 때 연 코드 화면에서 문서로
@@ -1814,10 +1851,10 @@ def run(headed: bool) -> None:
             doc_menu = menu(frow('research/구리-시장-동향.md'))
             page.keyboard.press('Escape')
             dir_menu = menu(frow('docs'))
-            page.locator('#lec-menu button', has_text='폴더 개요 보기').click()
+            menu_click(page, '폴더 개요 보기')
             overview = wait_until(page, "document.querySelector('#lec-view .ov-head h1')?.textContent === 'docs'")
             check(doc_open and now_active == 'research/구리-시장-동향.md' and body['path'] == 'data/표.csv'
-                  and '@research/구리-시장-동향.md 복사' in doc_menu and '외부 편집기로 열기' in doc_menu and '폴더 개요 보기' in dir_menu and overview,
+                  and '위치 복사' in doc_menu and '@research/구리-시장-동향.md' in doc_menu and '외부 편집기로 열기' in doc_menu and '폴더 개요 보기' in dir_menu and overview,
                   "'폴더' 묶음: 문서는 한 번 눌러 뷰어에서(강조), 파일은 두 번 눌러 열기, 문서·폴더 우클릭 메뉴(폴더 개요 보기)")
             shot('05-folder-view')
             page.click('#lec-docs-head')
@@ -1847,7 +1884,7 @@ def run(headed: bool) -> None:
             r_menu = menu(rrow('첨부.rtf'))
             page.keyboard.press('Escape')
             check(got_files and pressed == ['true'] * 3 and touched and no_code and saved_off and back and body['path'] == '첨부.rtf' and to_code
-                  and '탐색기에서 보기' in r_menu and '@첨부.rtf 복사' in r_menu,
+                  and '탐색기에서 보기' in r_menu and '위치 복사' in r_menu and '@첨부.rtf' in r_menu,
                   "최근 변경에 코드·자료도 — '문서'·'코드'·'자료' 버튼(설정 저장), 코드를 고치면 맨 위로, 자료는 두 번 눌러 열기, 코드는 한 번 눌러 읽기 화면, 우클릭은 자료 목록과 같은 메뉴")
             page.locator('.side-tabs button[data-tab="search"]').click()
             page.fill('#lec-search-input', 'setup')
@@ -1878,7 +1915,7 @@ def run(headed: bool) -> None:
             page.locator('.side-tabs button[data-tab="files"]').click()
             page.click('#lec-others-head')   # 사이드바는 한 묶음씩 (D143)
             menu(orow('data'))
-            page.locator('#lec-menu button', has_text='이 폴더의 파일을 종류별로 모아 보기').click()
+            menu_click(page, '이 폴더의 파일을 종류별로 모아 보기')
             scoped = wait_until(page, "document.querySelector('#lec-view.parts-view .parts-scope')?.textContent === 'data 폴더'", 5000)
             data_chips = page.evaluate("[...document.querySelectorAll('#lec-view .parts-kinds button[data-ftype]')].map(b => b.dataset.ftype).sort()")
             shot('12-parts-files')
@@ -2094,7 +2131,7 @@ def run(headed: bool) -> None:
                   f"({ed_state()}, {dict(in_editor=in_editor, dirty=dirty, cm_find=cm_find, saved=saved, tail=on_disk[-30:].decode('utf-8', 'replace'), closed=closed, shown=shown)})")
             # 그사이 다른 곳(Claude Code 등)에서 바뀌면 덮어쓰지 않고 묻는다. 저장하지 않은 채 닫으면 묻는다
             page.locator('#lec-view li').last.click(button='right')
-            page.locator('#lec-menu button', has_text='전체 편집으로 열기').click()   # D152 — 보통 줄 메뉴의 이름
+            menu_click(page, '편집 모드로 열기')   # D248 — 더 보기 ▸ 안 (0.129 까지는 '전체 편집으로 열기')
             page.wait_for_selector('.lec-editor .CodeMirror')
             at_line = page.evaluate("document.querySelector('.CodeMirror').CodeMirror.getCursor().line + 1")
             want_line = int(page.evaluate("[...document.querySelectorAll('#lec-view li')].pop().closest('[data-lines]').dataset.lines.split('-')[0]"))
@@ -2761,7 +2798,7 @@ def run(headed: bool) -> None:
 
             print('[예제]')   # D57 — 사용자·AI 용 예제 프로젝트(설치 폴더의 samples)와 'Claude Code 에 Lectern 알려 주기'
             page.click('#lec-btn-recent')
-            page.locator('#lec-menu button', has_text='예제 열기').click()
+            menu_click(page, '예제 열기')
             readme = n_tabs(2) and h1_has('Lectern 예제')   # 처음 열면 폴더 개요 대신 README
             # 예제는 Lectern 프로그램 폴더 안이라 보기만 (D71) — 터미널 대신 안내, 편집·새 문서·이름 바꾸기는 열지 않고 까닭을 알림, 서버도 막음
             ro = page.evaluate("import('/static/js/store.js').then(m => [m.S.tab.readonly, m.S.tabs.map(x => x.readonly)])")
@@ -2978,7 +3015,7 @@ def run(headed: bool) -> None:
                   f"csv 는 표 — 머리행 어림·숫자 열·통계 줄(합계·중앙값), 열마다 거르기(>9800·구리)·머리행으로 내림차순, 통계는 거른 행으로 ({c1['head']}, {c1['count']}, {c2['count']}, {c2['first']})")
             page.locator('#lec-view tbody.csv-rows tr.cv-line').first.click(button='right')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            row_hint = page.locator('#lec-menu .menu-row', has_text='이 줄 복사').locator('button').first.get_attribute('title')
+            row_hint = page.locator('#lec-menu button[data-i]', has_text='이 줄 복사').first.get_attribute('title')
             page.keyboard.press('Escape')
             page.click('.csv-stats-toggle input')
             stats_off = not csv_state()['statsShown'] and page.evaluate("fetch('/api/config').then(r => r.json()).then(c => c.csv_stats)") is False
@@ -3056,11 +3093,12 @@ def run(headed: bool) -> None:
             page.click('#lec-view .parts-kinds button[data-kind="table"]')
             cap_done()
             page.locator('#lec-view .parts-list .pv-chunk[data-doc="caps.md"] .pv-src').first.click(button='right')
-            page.wait_for_selector('#lec-menu:not([hidden]) .menu-row')
-            cap_menu = page.evaluate('''() => ({ rows: [...document.querySelectorAll('#lec-menu .menu-row')].map(r => r.querySelector('button[data-i] span').textContent),
-              ref: [...document.querySelectorAll('#lec-menu .menu-row')].find(r => r.textContent.includes('위치 복사'))?.querySelector('button').title,
+            page.wait_for_selector('#lec-menu:not([hidden])')
+            cap_menu = page.evaluate('''() => ({ names: [...document.querySelectorAll('#lec-menu button[data-i]')].map(b => (b.querySelector('span')?.textContent ?? b.textContent).trim()),
+              ref: [...document.querySelectorAll('#lec-menu button[data-i]')].find(b => b.textContent.includes('위치 복사'))?.title,
               terms: document.querySelectorAll('#lec-menu .menu-term').length })''')
             shot('22-parts-caption')
+            cap_menu['text'] = menu_text(page)   # 원문 복사는 더 보기 ▸ 안 (D248)
             page.keyboard.press('Escape')
             page.click('#lec-view .parts-kinds button[data-kind="link"]')
             meta_links = page.evaluate('''() => [...document.querySelectorAll('#lec-view .parts-list .pt-item[data-doc="meta.md"]')]
@@ -3072,9 +3110,9 @@ def run(headed: bool) -> None:
             gather_close(page)
             check(cap_tables == [['〈표 Ⅱ-15〉 철재의 HS코드', '표 1 · 1행 2열'], ['표 1. 항만별 물동량', '표 2 · 1행 2열'], ['표 3', '표 3 · 1행 2열']]
                   and cap_figs == ['[그림 1] 분기별 가격 범위', '나만']
-                  and cap_menu['rows'][:2] == ['원문 복사', '위치 복사'] and cap_menu['ref'] == "@caps.md 3~7행 ('〈표 Ⅱ-15〉 철재의 HS코드')"
-                  and cap_menu['terms'] >= 2,
-                  f"모아 보기: 캡션(굵은 〈표 Ⅱ-15〉·'표 1.'·그림 아래 [그림 1])이 이름, 없으면 머리행·대체 글. 우클릭은 Claude용 위치(줄·캡션)·원문 복사와 터미널 버튼 "
+                  and 'Claude로 보내기' in cap_menu['names'] and '위치 복사' in cap_menu['names'] and '원문 복사' in cap_menu['text']
+                  and cap_menu['ref'] == "@caps.md 3~7행 ('〈표 Ⅱ-15〉 철재의 HS코드')" and cap_menu['terms'] == 0,
+                  f"모아 보기: 캡션(굵은 〈표 Ⅱ-15〉·'표 1.'·그림 아래 [그림 1])이 이름, 없으면 머리행·대체 글. 우클릭은 Claude로 보내기·Claude용 위치(줄·캡션)·원문 복사 (터미널 단추는 없음 — D248) "
                   f"({cap_tables}, {cap_figs}, {cap_menu})")
             check(meta_links == [['자료 폴더', '폴더 · data/'], ['없는 폴더', '깨짐자료 · nope']]
                   and {'author.name', 'author.team', 'status'} <= set(nested_keys) and 'name' not in nested_keys,
@@ -3087,12 +3125,12 @@ def run(headed: bool) -> None:
             def take(selector: str) -> None:
                 page.locator(selector).first.click(button='right')
                 page.wait_for_selector('#lec-menu:not([hidden])')
-                page.locator('#lec-menu button[data-i]', has_text='담기').first.click()
+                menu_click(page, '담기', exact=True)
 
             def send_box() -> None:   # 근거함 우클릭 → 문서로 보내기 (D198)
                 page.locator('#lec-basket-list .bk-box').first.click(button='right')
                 page.wait_for_selector('#lec-menu:not([hidden])')
-                page.locator('#lec-menu button[data-i]', has_text='문서로 보내기').click()
+                menu_click(page, '문서로 보내기')
 
             take('#lec-view table')
             take('#lec-view img[alt="가"]')
@@ -3161,7 +3199,7 @@ def run(headed: bool) -> None:
             page.wait_for_selector('#lec-tree .row[data-dir="data"]')   # data/모음.md 를 만들어 트리에 나온 폴더
             page.locator('#lec-tree .row[data-dir="data"]').click(button='right')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu button[data-i]', has_text='새 문서 만들기').click()
+            menu_click(page, '새 문서 만들기')
             page.wait_for_selector('#lec-newdoc:not([hidden])')
             guess = [page.input_value('#lec-newdoc-title'), page.input_value('#lec-newdoc-folder')]
             page.keyboard.type('메모')   # 제목을 골라 두었다 — 바로 고쳐 쓴다
@@ -3214,7 +3252,7 @@ def run(headed: bool) -> None:
             if not page.locator('#lec-others-list .row[data-path="data/memo.txt"]').count():
                 page.locator('#lec-others-list .row[data-path="data"] [data-toggle]').click(modifiers=['Alt'])
             page.locator('#lec-others-list .row[data-path="data/memo.txt"]').click(button='right')
-            page.locator('#lec-menu button[data-i]', has_text='이름 바꾸기').click()
+            menu_click(page, '이름 바꾸기')
             page.fill('#lec-rename-input', 'uni.txt')   # 같은 이름 — 바꾸지 않고 까닭
             page.keyboard.press('Enter')
             dup = wait_until(page, "document.querySelector('#lec-rename-msg').classList.contains('bad') && !document.querySelector('#lec-rename-msg').hidden", 5000)
@@ -3493,24 +3531,24 @@ def run(headed: bool) -> None:
                   and g_stuck and unstuck,
                   f"셸에서 띄운 프로그램이 시작하다 멈추면 머리줄 아래 띠와 다시 시작 강조·모음 칸에 '멈춤', 띠의 다시 시작으로 풀림 "
                   f"({stuck_shown}, {stuck_ui}, {g_stuck}, {unstuck})")
-            # 우클릭 메뉴의 '터미널에 붙여 넣기' (D51): 복사 항목 옆 버튼 — Enter 없이, 여러 줄이면 묻는다 (PowerShell 프롬프트)
+            # 우클릭 메뉴의 'Claude로 보내기' (D248 — 0.129 까지는 복사 항목 옆 '터미널' 단추, D51): 위치를 Enter 없이, 여러 줄이면 묻는다 (PowerShell 프롬프트)
             doc_path = page.inner_text('#lec-st-path')
             page.locator('#lec-view h1').first.click(button='right')
             page.wait_for_selector('#lec-menu:not([hidden])')
             term_btns = page.locator('#lec-menu .menu-term').count()
-            page.locator('#lec-menu .menu-row', has_text='위치 복사').locator('.menu-term').click()
+            send_line = page.locator('#lec-menu button[data-i]', has_text='Claude로 보내기').count()
+            menu_click(page, 'Claude로 보내기')
             pasted = term_has(f'@{doc_path} ')
             in_term = page.evaluate("!!document.activeElement?.closest('#lec-term')")
             told = wait_until(page, "document.querySelector('#lec-toast').textContent.includes('번 터미널에 넣었습니다')", 3000)   # 넣었다는 알림
-            term_label = page.evaluate("document.querySelector('#lec-menu .menu-term')?.textContent.trim() ?? '(메뉴 닫힘)'")
+            closed = page.locator('#lec-menu').is_hidden()
             page.keyboard.press('Escape')   # 셸의 입력 줄 지우기 (PSReadLine)
             asked = []
             page.once('dialog', lambda dlg: (asked.append(dlg.message), dlg.dismiss()))
-            page.locator('#lec-view h1').first.click(button='right')
-            page.locator('#lec-menu .menu-row', has_text='이 절 원문 복사').locator('.menu-term').click()
+            page.evaluate("import('/static/js/store.js').then(({ emit }) => emit('term-paste', '첫 줄\\n둘째 줄\\n셋째 줄'))")
             page.wait_for_timeout(300)
-            check(term_btns >= 2 and pasted and in_term and told and asked and '줄을 터미널에 붙여 넣습니다' in asked[0],
-                  f"우클릭 메뉴의 복사 항목 옆 터미널 버튼: Claude용 위치를 Enter 없이 터미널에('넣었습니다' 알림), 여러 줄이면 먼저 물음 ({term_btns}, {told}, {asked[:1]})")
+            check(term_btns == 0 and send_line == 1 and pasted and in_term and told and closed and asked and '줄을 터미널에 붙여 넣습니다' in asked[0],
+                  f"우클릭 메뉴의 'Claude로 보내기' 한 줄: Claude용 위치를 Enter 없이 터미널에('넣었습니다' 알림), 여러 줄이면 먼저 물음 ({term_btns}, {send_line}, {told}, {asked[:1]})")
             # Shift+→ (D75·D97): 하이라이트한 곳의 위치를 최근에 쓴 터미널에 Enter 없이 — 초점도 터미널로 (D194)
             page.locator('#lec-view h1').first.click()
             page.keyboard.press('Control+Enter')

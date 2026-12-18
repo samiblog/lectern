@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-enterchars-'))
 proj = base / 'proj'
@@ -202,7 +202,7 @@ try:
         check('Esc — 넣지 않고 닫는다, 칸과 커서는 그대로', not chars_open() and cells() == 1 and page.evaluate("document.activeElement?.classList.contains('lec-line-edit')"))
         page.locator('#lec-view .lec-line-edit').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='특수 문자…').click()
+        menu_click(page, '특수 문자…')
         expect(page, '칸의 우클릭 메뉴 — 특수 문자…', chars_open)
         page.fill('#lec-chars-find', '섭씨')
         page.keyboard.press('Enter')

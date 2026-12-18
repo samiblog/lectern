@@ -114,7 +114,7 @@ Source: LME
 - Inside, write paragraphs, lists, tables, figures, charts, math, callouts and footnotes. Do not put headings (`#`) or another box inside — a box is a component, not a section, and stays within one section.
 - Tables and figures inside continue the document's numbering (after Table 3, a table inside a box is Table 4).
 - A box is not a callout (`> [!NOTE]`): a callout makes a sentence or two stand out; a box holds enough to be read on its own. Lectern slides have no boxes.
-- When a person uses Lectern's box request ('Ask Claude for a box' — the name follows the tool the person uses) — 'summarize the conversation into a box right after `@path line 12`' — insert exactly one box after that line, with a blank line before and after. Use the number given in the request and change no other line. Do not transcribe the conversation: keep only the conclusions, the reasons and the open questions worth leaving in the document.
+- When a person uses Lectern's box request ('Ask for a box from the conversation' in the tab bar's AI requests menu) — 'summarize the conversation into a box right after `@path line 12`' — insert exactly one box after that line, with a blank line before and after. Use the number given in the request and change no other line. Do not transcribe the conversation: keep only the conclusions, the reasons and the open questions worth leaving in the document.
 
 ### Other blocks
 

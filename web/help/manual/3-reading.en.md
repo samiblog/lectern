@@ -44,9 +44,9 @@ To join the lines as standard Markdown does, turn off **Show line breaks inside 
 |---|---|---|
 | Copying a table | Hover and click **Copy** at the top right · right-click **Copy table** | Splits into cells in Excel, pastes as a table in Word and mail |
 | Choosing cell alignment | **Table cell alignment** in the 'View' part of Settings | **Default**: text left · numbers right · top of the cell. **Report style**: the header row and short columns (every cell ten characters or fewer — categories · statuses · ○×) centered, numbers right, long text left, vertically centered in the cell |
-| Setting one column differently | Right-click a cell: **Align column left** · **Align column center** · **Align column right** | Writes `:---` · `:---:` · `---:` in the source's separator row — this comes before the setting |
-| Clearing a column's alignment mark | Right-click in that column: **Clear this column's alignment mark** | Follows the setting again |
-| Viewing as a chart | Right-click **View as chart** | [Viewing a table as a chart](3.6-code-and-data-files.en.md#viewing-a-table-as-a-chart) |
+| Setting one column differently | Right-click a cell: **Edit table** ▸ **Align column left** · **Align column center** · **Align column right** | Writes `:---` · `:---:` · `---:` in the source's separator row — this comes before the setting |
+| Clearing a column's alignment mark | Right-click in that column: **Edit table** ▸ **Clear this column's alignment mark** | Follows the setting again |
+| Viewing as a chart | Right-click **Preview as chart** — the document stays as it is | [Viewing a table as a chart](3.6-code-and-data-files.en.md#viewing-a-table-as-a-chart) |
 
 The alignment setting changes only the look; the file stays the same. It carries over to printing, PDF and Save as html too.
 
@@ -136,8 +136,8 @@ Keep a look or colors you like as a number and use them on other diagrams. Looks
 
 | What you want to do | How | Result |
 |---|---|---|
-| Make this diagram's look your own style | Right-click the diagram, **Make my diagram style from this look…** (also at the bottom of the picker) | A request with the diagram's place, the next number and the folder to save in goes into the terminal (Enter is not pressed). Claude shows the name and values, asks, then writes one file |
-| Make this chart's colors your own color set | Right-click the chart, **Make my color set from these colors…** | The same way — colors from 9 |
+| Make this diagram's look your own style | Right-click the diagram, **More** ▸ **Make my diagram style from this look…** (also at the bottom of the picker) | A request with the diagram's place, the next number and the folder to save in goes into the terminal (Enter is not pressed). Claude shows the name and values, asks, then writes one file |
+| Make this chart's colors your own color set | Right-click the chart, **More** ▸ **Make my color set from these colors…** | The same way — colors from 9 |
 | Use it | The 'mine' cards in the picker, or `%% style: 11 Our company` · `%% colors: 9 Company colors` | When a file is made or changed, diagrams follow within seconds (no reload) |
 | Make it the default | 'mine' under **Diagram style · color set** in Settings 'View' | Every diagram without a marker line |
 | See the files · what to fix | **Open my diagram styles folder** in the same place, and the red lines below it | `diagram-styles` in the settings folder — one file per style. Wrong values, duplicate numbers and unknown keys are left out, with the reason for each file |

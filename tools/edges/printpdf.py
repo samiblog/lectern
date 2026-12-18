@@ -13,7 +13,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-printpdf-'))
 proj = base / 'proj'
@@ -97,7 +97,7 @@ def menu(page, keep=False):
       return { x: Math.max(r.left + 4, left - 14), y: c.top + Math.min(200, c.height / 3) }; }""")
     page.mouse.click(box['x'], box['y'], button='right')
     page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-    items = page.evaluate("() => [...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent.trim())")
+    items = menu_items(page)   # '내보내기 ▸' 안의 것까지 (D248)
     if not keep:
         page.keyboard.press('Escape')
     return items
@@ -231,7 +231,7 @@ try:
         page.wait_for_timeout(500)
         page.evaluate("() => { const v = document.querySelector('#lec-view'); v.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: v.getBoundingClientRect().left + 3, clientY: 300 })); }")
         page.wait_for_timeout(300)
-        items = page.evaluate("() => document.querySelector('#lec-menu').hidden ? [] : [...document.querySelectorAll('#lec-menu button')].map((b) => b.textContent.trim())")
+        items = menu_items(page) if page.locator('#lec-menu').is_visible() else []
         check("'인쇄 / PDF로 저장…' 만 있고 'Lectern 문서 스타일…' 은 없다 (칸에 앞 md 문서의 경로가 남아 있어도)",
               '인쇄 / PDF로 저장…' in items and 'Lectern 문서 스타일…' not in items, items)
         page.keyboard.press('Escape')
@@ -254,7 +254,7 @@ try:
         calls = lambda: page.evaluate('() => window.__calls')
         items = menu(page, keep=True)
         check("창 모드면 'PDF로 저장…'·'인쇄…'", 'PDF로 저장…' in items and '인쇄…' in items, items)
-        page.click('#lec-menu button:has-text("PDF로 저장…")')
+        menu_click(page, 'PDF로 저장…', exact=True)
         expect(page, '창이 뜨고 미리보기 정보', "() => !document.querySelector('#lec-print').hidden && document.querySelector('#lec-print-info').textContent === '3쪽 · 4KB'",
                lambda: page.evaluate("() => document.querySelector('#lec-print-info').textContent"))
         first = calls()
@@ -278,7 +278,7 @@ try:
         last = calls()[-1]
         check('save_pdf(탭, 문서, 마지막 미리보기 토큰)', last[0] == 'save' and last[1] == 'docs/보고서.md' and last[2] == f'fake{len(calls()) - 1}', last)
         items = menu(page, keep=True)
-        page.click('#lec-menu button:has-text("인쇄…")')
+        menu_click(page, '인쇄…', exact=True)
         expect(page, "'인쇄…' 로 열면 인쇄가 기본 단추", "() => !document.querySelector('#lec-print').hidden && document.querySelector('#lec-print-paper').classList.contains('primary')")
         check('다시 열면 고른 옵션 그대로', page.evaluate("() => [document.querySelector('#lec-print input[name=pp_margin]:checked').value, document.querySelector('#lec-pp-header').checked]") == ['narrow', False])
         for sel in ('#lec-print input[name=pp_margin][value=normal]', '#lec-pp-header', '#lec-pp-pages'):
@@ -332,7 +332,7 @@ try:
         page.wait_for_selector('#lec-view .lec-slide', timeout=20000)
         page.wait_for_timeout(400)
         menu(page, keep=True)
-        page.click('#lec-menu button:has-text("PDF로 저장…")')
+        menu_click(page, 'PDF로 저장…', exact=True)
         expect(page, '슬라이드: 옵션은 막고 까닭을 알린다', "() => !document.querySelector('#lec-print').hidden && document.querySelector('#lec-print-layout').disabled && document.querySelector('#lec-print-note').textContent.includes('슬라이드')")
         until(page, lambda: page.evaluate("() => document.querySelector('#lec-print-wait').hidden"))
         check('슬라이드 미리보기는 슬라이드 크기 쪽으로', 'size: 1280px 720px' in calls()[-1][1], calls()[-1][1][:120])
@@ -345,7 +345,7 @@ try:
         page.evaluate(OPEN, 'docs/보고서.md')
         page.wait_for_selector('#lec-view h1', timeout=20000)
         page.click('#lec-btn-export')
-        page.locator('#lec-menu button[data-i]', has_text='인쇄…').click()
+        menu_click(page, '인쇄…')
         expect(page, "md 문서면 메뉴의 '인쇄…' 가 PDF·인쇄 창을 인쇄가 기본 단추로", "() => !document.querySelector('#lec-print').hidden && document.querySelector('#lec-print-paper').classList.contains('primary')")
         page.keyboard.press('Escape')
         expect(page, 'Esc 로 닫힘', "() => document.querySelector('#lec-print').hidden")

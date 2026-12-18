@@ -87,8 +87,8 @@
    "ko": "같은 Lectern 문서를 PDF · html 한 파일 · Word 로 냅니다. 원본은 늘 md 하나이고, 낼 때마다 새로 만듭니다.",
    "en": "Send the same Lectern document as a PDF, one html file or Word. The source stays one Lectern document; each export is made fresh."},
   {"id": "voice", "manual": "7.4", "course": "polish-voice",
-   "ko": "문서 여백을 우클릭해 '다듬기 점검 요청' — AI 가 고칠 곳을 표로 먼저 보이고, 고른 것만 고칩니다.",
-   "en": "Right-click the document margin for 'Ask for a polish check' — the AI lists suggestions in a table first and fixes only what you pick."},
+   "ko": "탭 막대의 'AI 요청' 에서 '다듬기 점검 요청' — AI 가 고칠 곳을 표로 먼저 보이고, 고른 것만 고칩니다.",
+   "en": "Choose 'Ask for a polish check' under AI requests in the tab bar — the AI lists suggestions in a table first and fixes only what you pick."},
   {"id": "window", "keys": "Ctrl+Shift+N", "manual": "2.7", "pc": true,
    "ko": "지금 문서를 새 창으로 옮깁니다. 두 문서를 나란히 두고 볼 때 씁니다.",
    "en": "Move the current document to a new window — for reading two documents side by side."}

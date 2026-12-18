@@ -136,9 +136,9 @@
       <button id="lec-theme-next" class="icon-btn step" title="아래 스타일로" aria-label="아래 스타일로"><svg><use href="#i-down"/></svg></button>
     </div>
     <div class="spot-pick">
-      <button id="lec-btn-spot" class="icon-btn" title="장 하이라이트" disabled><svg><use href="#i-spot"/></svg><span>하이라이트</span></button>
-      <button id="lec-spot-prev" class="icon-btn step" title="앞 장 하이라이트 (↑)" aria-label="앞 장 하이라이트" disabled><svg><use href="#i-up"/></svg></button>
-      <button id="lec-spot-next" class="icon-btn step" title="다음 장 하이라이트 (↓)" aria-label="다음 장 하이라이트" disabled><svg><use href="#i-down"/></svg></button>
+      <button id="lec-btn-spot" class="icon-btn" title="절 하이라이트" disabled><svg><use href="#i-spot"/></svg><span>하이라이트</span></button>
+      <button id="lec-spot-prev" class="icon-btn step" title="앞 절 하이라이트 (↑)" aria-label="앞 절 하이라이트" disabled><svg><use href="#i-up"/></svg></button>
+      <button id="lec-spot-next" class="icon-btn step" title="다음 절 하이라이트 (↓)" aria-label="다음 절 하이라이트" disabled><svg><use href="#i-down"/></svg></button>
     </div>
     <button id="lec-btn-settings" class="icon-btn" title="설정 (Ctrl+,)"><svg><use href="#i-gear"/></svg></button>
     <!-- 단축키 표와 사용설명서 (help.js, D45) -->
@@ -856,6 +856,7 @@
   </div>
 </div>
 <div id="lec-menu" class="menu" role="menu" hidden></div>
+<div id="lec-submenu" class="menu" role="menu" hidden></div>
 <div id="lec-lightbox" class="overlay" hidden></div>
 <!-- 발표 모드 (present.js, D59): 창 전체에 슬라이드 한 장 -->
 <!-- 템플릿 갤러리 (slidegallery.js, D101): 새로 만들기·새 장·템플릿 바꾸기 -->
@@ -968,12 +969,13 @@
 <div id="lec-sorter" tabindex="-1" aria-label="장 모아 보기" hidden>
   <div class="so-head">
     <b>장 모아 보기</b><span class="so-count"></span><span class="so-picked"></span><span class="so-gap"></span>
+    <button type="button" data-act="add" title="고른 장 뒤에 새 장 — 템플릿을 고릅니다 (Ctrl+M · 앞에는 Ctrl+Shift+M)">새 장</button>
     <button type="button" data-act="copy" title="고른 장을 바로 뒤에 복제 (Ctrl+D)">복제</button>
     <button type="button" data-act="hide" title="고른 장을 숨기기·다시 보이기 — 숨긴 장은 발표와 PDF 에서 빠집니다 (H)">숨기기</button>
     <button type="button" data-act="delete" title="고른 장을 지우기 (Delete) — Ctrl+Z 로 되돌립니다">지우기</button>
     <button type="button" data-act="close" class="so-close" title="닫기 (Esc)" aria-label="닫기 (Esc)"><svg><use href="#i-close"/></svg></button>
   </div>
-  <div class="so-hint">끌어서 차례 바꾸기 · Ctrl+누르기 여러 장 · Shift+누르기 이어서 · Ctrl+← → 옮기기 · 두 번 누르기·Enter 그 장으로 · Esc 닫기</div>
+  <div class="so-hint">끌어서 차례 바꾸기 · Ctrl+누르기 여러 장 · Shift+누르기 이어서 · Ctrl+← → 옮기기 · Ctrl+M 새 장 · 두 번 누르기·Enter 그 장으로 · Esc 닫기</div>
   <div class="so-grid" role="listbox" aria-multiselectable="true" aria-label="장"></div>
 </div>
 <div id="lec-present" tabindex="-1" aria-label="발표" hidden>

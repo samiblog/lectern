@@ -21,7 +21,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, ai_events, check, expect, fails, mini_ai, report, serve, stop, until
+from harness import menu_click, ROOT, ai_events, check, expect, fails, mini_ai, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen127b-'))
 SORTER = "() => import('/static/js/sorter.js').then((m) => m.sorterNow())"
@@ -158,7 +158,7 @@ try:
             wrap = page.locator('#lec-view > .lec-slide-wrap', has=page.locator('h2', has_text='실적 5')).first
             wrap.scroll_into_view_if_needed()
             wrap.locator('.lec-slide').click(button='right')
-            page.locator('#lec-menu:not([hidden]) button[data-i]', has_text='제목을 결론으로').click()
+            menu_click(page, '제목을 결론으로')
             a, z = wrap.get_attribute('data-lines').split('-')
             text = until(page, lambda: page.evaluate(LAST))
             check('요청 글 — 그 장의 줄 자리', f'@분기-보고.md {a}~{z}행' in text and '제목만 고쳐' in text, text[:120])
@@ -273,7 +273,7 @@ try:
             wrap = page.locator('#lec-view > .lec-slide-wrap').nth(3)
             wrap.scroll_into_view_if_needed()
             wrap.locator('.lec-slide').click(button='right')
-            page.locator('#lec-menu:not([hidden]) button[data-i]', has_text='Title as the conclusion').click()
+            menu_click(page, 'Title as the conclusion')
             a, z = wrap.get_attribute('data-lines').split('-')
             text = until(page, lambda: page.evaluate(LAST))
             check("영어 요청 글 — 'lines a-b' 와 'Change only the title'", f'@분기-보고.md lines {a}-{z}' in text and 'Change only the title' in text, text[:160])

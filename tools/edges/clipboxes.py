@@ -11,7 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, ROOT, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-clipboxes-'))
 proj = base / 'proj'
@@ -22,7 +22,7 @@ CLIPS = proj / '.lectern' / 'clips'
 def new_box(pg):
     """탭 위 + › 새 근거함… (D224 — + 는 새 리서치·새 근거함 메뉴)"""
     pg.click('#lec-basket-new')
-    pg.locator('#lec-menu button[data-i]', has_text='새 근거함…').click()
+    menu_click(pg, '새 근거함…')
 
 
 def put(rel, text, newline='\n'):
@@ -132,7 +132,7 @@ try:
         def take(sel, label='담기'):
             page.locator(sel).first.click(button='right')
             page.wait_for_selector('#lec-menu:not([hidden])')
-            page.locator('#lec-menu button[data-i]', has_text=label).first.click()
+            menu_click(page, label)
 
         def side(name):
             page.click(f'.side-tabs button[data-tab="{name}"]')
@@ -454,20 +454,20 @@ try:
 
         print('[옮기기·복사]')
         page.locator('#lec-view .cb-card').nth(1).locator('.cb-src').click(button='right', position={'x': 400, 'y': 6})
-        page.locator('#lec-menu button[data-i]', has_text='다른 근거함으로 옮기기').click()
+        menu_click(page, '다른 근거함으로 옮기기')
         page.wait_for_selector('#lec-boxpick:not([hidden])')
         page.locator('#lec-boxpick button', has_text='셋째').click()
         expect(page, '옮기면 여기서 빠지고 거기에', lambda: len(ids()) == 7 and '셋째 3' in boxes() and was[1] not in src('근거함.md'), boxes)
         page.locator('#lec-view .cb-card').first.locator('.cb-src').click(button='right', position={'x': 400, 'y': 6})
-        page.locator('#lec-menu button[data-i]', has_text='다른 근거함에 복사').click()
+        menu_click(page, '다른 근거함에 복사')
         page.wait_for_selector('#lec-boxpick:not([hidden])')
         page.locator('#lec-boxpick button', has_text='셋째').click()
         expect(page, '복사하면 둘 다에 — 제목과 메모째', lambda: len(ids()) == 7 and '셋째 4' in boxes() and '## 재고가 줄었다' in src('셋째.md'), boxes)
 
         print('[AI 에 맡기기]')
         page.click('#lec-view [data-act="ai"]')
-        page.wait_for_selector('#lec-menu:not([hidden]) .menu-term')
-        page.locator('#lec-menu .menu-term').first.click()
+        page.wait_for_selector('#lec-menu:not([hidden])')
+        menu_click(page, '요청 글을 Claude로 보내기')   # 터미널 단추 대신 보내기 한 줄 (D248)
         expect(page, '위치들과 근거함 파일을 한 줄로 — Enter 없이', lambda: len(page.evaluate(PASTED)) == 1 and "@조사/가격-동향.md 7~14행 ('재고가 줄었다')" in page.evaluate(PASTED)[0] and '@.lectern/clips/근거함.md' in page.evaluate(PASTED)[0] and '\n' not in page.evaluate(PASTED)[0], lambda: page.evaluate(PASTED))
         page.click('#lec-btn-term')
 
@@ -531,7 +531,7 @@ try:
         page.keyboard.press('Enter')
         expect(page, '모아 보기에서도 골라 담는다 — 없는 이름이면 새 근거함', lambda: '모아-본-것.md' in files() and src('모아-본-것.md').count('<!-- /lectern-clip -->') == 1, files)
         page.locator('#lec-view .pv-chunk .pv-src').first.click(button='right')
-        expect(page, '우클릭에 다른 근거함도', lambda: '다른 근거함에 담기…' in page.inner_text('#lec-menu'))
+        expect(page, '우클릭에 다른 근거함도 — 더 보기 ▸ 안 (D248)', lambda: page.is_visible('#lec-menu') and '다른 근거함에 담기…' in menu_items(page))
         page.keyboard.press('Escape')
 
         print('[다이어그램·그림·다시 켜기]')
@@ -566,12 +566,12 @@ try:
 
         print('[비우기·지우기]')
         page.locator('.bk-box', has_text='셋째').click(button='right')
-        page.locator('#lec-menu button[data-i]', has_text='비우기').click()
+        menu_click(page, '비우기')
         expect(page, '비우기', lambda: '셋째 0' in [x.rstrip('*') for x in boxes()], boxes)
         page.click('#lec-basket-undo button')
         expect(page, '— 되돌린다', lambda: '셋째 4' in [x.rstrip('*') for x in boxes()] and src('셋째.md').count('<!-- /lectern-clip -->') == 4, boxes)
         page.locator('.bk-box', has_text='셋째').click(button='right')
-        page.locator('#lec-menu button[data-i]', has_text='근거함 지우기').click()
+        menu_click(page, '근거함 지우기')
         expect(page, '근거함 지우기 — 휴지통으로 (이 드라이브에 휴지통이 있을 때)', lambda: '셋째.md' not in files() and not any('셋째' in x for x in boxes()), lambda: (files(), page.evaluate(TOAST)), ms=15000)
         page.locator('#lec-doctab-list .doc-tab.active .name').wait_for()
 

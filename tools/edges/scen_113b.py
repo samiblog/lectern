@@ -20,7 +20,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop, until
+from harness import menu_click, ROOT, check, fails, report, serve, stop, until
 
 FENCE = '```'
 REPORT = f"""# 3분기 물류비 점검
@@ -113,7 +113,7 @@ try:
         def picker(i, item, count):
             page.locator(ALL).nth(i).click(button='right', position={'x': 5, 'y': 5})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             page.wait_for_selector('#lec-dpick:not([hidden])', timeout=5000)
             until(page, lambda: page.locator('#lec-dpick-grid.dpick-done').count() == 1 and page.locator('#lec-dpick .dpick-card').count() == count, ms=30000)
 
@@ -121,7 +121,7 @@ try:
             n = page.evaluate("() => window.__pasted.length")
             page.locator(ALL).nth(i).click(button='right', position={'x': 5, 'y': 5})
             page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-            page.locator('#lec-menu button', has_text=item).first.click()
+            menu_click(page, item)
             until(page, lambda: page.evaluate("() => window.__pasted.length") > n, ms=5000)
             return page.evaluate("() => window.__pasted.at(-1)")
 

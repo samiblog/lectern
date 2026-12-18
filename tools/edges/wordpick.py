@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-wordpick-'))
 proj = base / 'proj'
@@ -203,11 +203,11 @@ try:
         xy = page.evaluate(WORD_AT, ['#lec-view p', '올랐다'])
         page.mouse.click(*xy, button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        labels = page.evaluate("[...document.querySelectorAll('#lec-menu button[data-i] > span')].map((e) => e.textContent)")
+        labels = menu_items(page, sub=False)   # 서식·형광펜·글자색은 한 줄에 칸 여럿 — 칸의 이름(aria-label)까지 (D248)
         head = page.evaluate("document.querySelector('#lec-menu .menu-head')?.textContent")
         check('고른 글의 선택 상자', head.startswith('고른 글') and labels[:4] == ['고른 글 복사', '굵게', '기울임', '취소선'] and '형광펜 — 분홍' in labels and '여기서 편집' in labels
               and '이 블록의 메뉴…' in labels, (head, labels))
-        page.locator('#lec-menu button', has_text='형광펜 — 분홍').click()
+        menu_click(page, '형광펜 — 분홍')
         check('고르면 그 색으로', until(page, lambda: '<mark class="pink">올랐다</mark>' in read()), read())
         check('고른 채 남는다', until(page, lambda: sel() == '올랐다'), sel())
 

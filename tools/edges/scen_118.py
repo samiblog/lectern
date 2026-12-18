@@ -23,7 +23,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, access_jwt, check, expect, fails, report, serve_remote, stop, until
+from harness import menu_pick, menu_items, menu_click, ROOT, access_jwt, check, expect, fails, report, serve_remote, stop, until
 
 HOST = 'lectern.example.com'
 USER = 'me@example.com'
@@ -299,9 +299,9 @@ try:
         expect(page, '새 문서가 트리에 있다', lambda: row.count() == 1, ms=8000)
         row.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        items = page.evaluate(MENU)
+        items = menu_items(page)
         check('트리 메뉴 — 탐색기·외부 편집기·터미널 붙여 넣기가 없다', not any('탐색기' in i or '외부 편집기' in i or '터미널' in i for i in items), items)
-        page.locator('#lec-menu button', has_text='이름 바꾸기…').click()
+        menu_click(page, '이름 바꾸기…')
         page.wait_for_selector('#lec-rename:not([hidden])', timeout=5000)
         page.fill('#lec-rename-input', '회의-메모-12월.md')
         page.keyboard.press('Enter')
@@ -311,7 +311,7 @@ try:
         until(page, lambda: page.locator(f'#lec-tree .row[data-doc="{rel2}"]').count() == 1, 8000)
         page.locator(f'#lec-tree .row[data-doc="{rel2}"]').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        page.locator('#lec-menu button', has_text='문서 삭제…').click()
+        menu_click(page, '문서 삭제…')
         page.wait_for_selector('#lec-delete:not([hidden])', timeout=5000)
         page.click('#lec-delete-yes')
         expect(page, '문서 삭제 — 물은 뒤 휴지통으로', lambda: not renamed.exists(), ms=8000)
@@ -343,7 +343,7 @@ try:
         first = next((i for i in asks if '요청' in i or '점검' in i), None)
         check('AI 요청 메뉴가 열린다', first is not None, asks)
         if first:
-            page.locator('#lec-menu button', has_text=first).first.click()
+            menu_click(page, first)
             expect(page, '— 요청 글을 클립보드에 복사했다고 알린다 (글이 사라지지 않는다)', lambda: '클립보드에 복사했습니다' in page.evaluate(TOAST), lambda: page.evaluate(TOAST), ms=6000)
             clip = page.evaluate("() => navigator.clipboard.readText()")
             check('— 클립보드에 요청 글', len(clip) > 20, clip[:80])
@@ -353,15 +353,16 @@ try:
         page.keyboard.press('Escape')
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
-        items = page.evaluate(MENU)
-        check("문서 여백 메뉴 — '인쇄 / PDF로 저장…'·'html로 저장…'·'Word로 저장…'", all(any(w in i for i in items) for w in ('인쇄 / PDF로 저장…', 'html로 저장…', 'Word로 저장…')), items)
-        tip = page.evaluate("() => [...document.querySelectorAll('#lec-menu button')].find((b) => b.textContent.includes('인쇄 / PDF'))?.title || ''")
+        items = menu_items(page)
+        check("문서 여백 메뉴의 '내보내기 ▸' — '인쇄 / PDF로 저장…'·'html로 저장…'·'Word로 저장…'", all(any(w in i for i in items) for w in ('인쇄 / PDF로 저장…', 'html로 저장…', 'Word로 저장…')), items)
+        btn = menu_pick(page, '인쇄 / PDF', click=False)
+        tip = (btn.get_attribute('title') if btn else '') or ''
         check('— 인쇄/PDF 의 설명은 브라우저의 인쇄 창 (Windows 프린터 이름이 아니다)', 'Microsoft Print to PDF' not in tip and 'PDF' in tip, tip)
         page.evaluate("() => { window.__printed = 0; window.print = () => { window.__printed += 1; }; }")
-        page.locator('#lec-menu button', has_text='인쇄 / PDF로 저장…').click()
+        menu_click(page, '인쇄 / PDF로 저장…')
         check('— 누르면 이 브라우저의 인쇄 창 (집 PC 에 PDF 를 쓰지 않는다)', until(page, lambda: page.evaluate('window.__printed') == 1, 8000))
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
-        page.locator('#lec-menu button', has_text='html로 저장…').click()
+        menu_click(page, 'html로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])', timeout=5000)
         until(page, lambda: page.is_enabled('#lec-print-html') and page.is_hidden('#lec-print-wait'), 30000)
         # 내려받기 요청에는 playwright 가 Access 머리를 붙이지 않는다 (실제로는 브라우저가 Access 쿠키를 보내고 Cloudflare 가 머리를 붙인다) —
@@ -374,7 +375,7 @@ try:
         check('html로 저장 — 이 기기로 내려받는다 (문서 이름.html, 그림은 파일 안에)', d.suggested_filename == '구리-수요-전망.html' and '구리 수요 전망' in body
               and 'data:image/png;base64,' in body, (d.suggested_filename, got.status))
         page.locator('#lec-view').click(button='right', position={'x': 6, 'y': 6})
-        page.locator('#lec-menu button', has_text='Word로 저장…').click()
+        menu_click(page, 'Word로 저장…')
         page.wait_for_selector('#lec-print:not([hidden])', timeout=5000)
         ok = until(page, lambda: page.is_enabled('#lec-print-docx') and page.is_hidden('#lec-print-wait'), 90000)
         if ok:
@@ -417,7 +418,7 @@ try:
         page.locator('#lec-tree .row[data-doc="보고서/구리-수요-전망.md"]').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])', timeout=5000)
         with ctx.expect_page(timeout=10000) as got:
-            page.locator('#lec-menu button', has_text='새 창에서 열기').click()
+            menu_click(page, '새 창에서 열기')
         solo = got.value
         solo.on('pageerror', lambda e: errors.append('새 창: ' + str(e)[:300]))
         ok = until(solo, lambda: solo.evaluate("() => document.querySelector('#lec-view h1')?.textContent.trim()") == '구리 수요 전망', 20000)

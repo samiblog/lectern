@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, fails, report, serve, stop
+from harness import menu_items, menu_click, ROOT, check, fails, report, serve, stop
 
 base = Path(tempfile.mkdtemp(prefix='lec-slides-'))
 proj = base / 'proj'
@@ -596,9 +596,9 @@ def run():
         t.scroll_into_view_if_needed()
         t.click(button='right')
         page.wait_for_timeout(200)
-        menu = page.locator('#lec-menu').inner_text()
-        check('우클릭 메뉴', all(x in menu for x in ('새 장…', '템플릿 바꾸기…', '이 장을 템플릿으로 저장…', '장 복제', '장 앞으로 옮기기', '장 뒤로 옮기기', '장 지우기')), menu[:200])
-        page.locator('#lec-menu').get_by_text('장 지우기').click()
+        menu = menu_items(page)   # '이 장 ▸' 안의 것까지 (D248)
+        check('우클릭 메뉴', all(x in menu for x in ('새 장…', '템플릿 바꾸기…', '이 장을 템플릿으로 저장…', '장 복제', '장 앞으로 옮기기', '장 뒤로 옮기기', '장 지우기')), menu)
+        menu_click(page, '장 지우기', exact=True)
         page.wait_for_timeout(1000)
         check('장 지우기는 묻고 지운다', answers == ['4장을 지울까요?'] and page.locator('#lec-view .lec-slide').count() == 6 and '## 표 장' not in TEXT(), answers)
         page.keyboard.press('Control+z')
@@ -701,9 +701,9 @@ def run():
             t.scroll_into_view_if_needed()
             t.click(button='right')
             page.wait_for_timeout(150)
-            page.locator('#lec-menu button', has_text='배치 넣기').click()
+            menu_click(page, '배치 넣기')
             page.wait_for_timeout(150)
-            page.locator('#lec-menu button', has_text=name).first.click()
+            menu_click(page, name)
             page.wait_for_timeout(1000)
 
         set_layout(1, '네 칸')

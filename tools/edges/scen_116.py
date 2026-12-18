@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-scen116-'))
 proj = base / '원자재'
@@ -162,7 +162,7 @@ try:
         bar = until(page, lambda: page.evaluate(BAR), ms=10000)
         check('지도 막대 — 연결 3·근거 1·빈 곳 없음', bar == {'links': '연결 3', 'ev': '근거 1', 'gaps': []}, bar)
         page.click('.rs-bar:visible .rs-ask')
-        page.locator('#lec-menu button[data-i]', has_text='종합 요청').click()
+        menu_click(page, '종합 요청')
         got = page.evaluate('() => window.__pasted')[-1]
         check('종합 요청 — 연결 셋과 근거함', all(x in got for x in ('@분석/q1.md', '@시장-동향.md', '@보고서.md', '@.lectern/clips/구리-근거.md')), got)
 
@@ -170,7 +170,7 @@ try:
         open_doc(page, '분석/q1.md')
         expect(page, '분석 문서 — 리서치 1', lambda: page.evaluate(ST) == '리서치 1')
         page.click('#lec-st-research')
-        page.locator('#lec-menu button[data-i]', has_text='구리 구매 시점').click()
+        menu_click(page, '구리 구매 시점')
         expect(page, '누르면 그 지도의 그 줄로', lambda: page.evaluate(VIEW) == 'doc|구리-구매.md' and page.evaluate('() => window.__S.pane?.here?.line') == 12, lambda: [page.evaluate(VIEW), page.evaluate('() => window.__S.pane?.here?.line')])
 
         print('[4. 사이드바 리서치 탭 — 담기는 지금 리서치의 근거함에]')
@@ -199,8 +199,8 @@ try:
         write(proj / '새-지도.md', '---\nlectern: research\nquestion: 다시 세운 질문\n---\n\n# 새 지도\n')
         until(page, lambda: any(r == 'G:새 지도' for r in page.evaluate(GROUPS)), ms=15000)
         page.locator('#lec-basket-list .bk-box', has_text='구리 구매 근거').click(button='right')
-        page.locator('#lec-menu button[data-i]', has_text='리서치에 붙이기…').click()
-        page.locator('#lec-menu button[data-i]', has_text='새 지도').click()
+        menu_click(page, '리서치에 붙이기…')
+        menu_click(page, '새 지도')
         expect(page, '다시 붙이면 그 리서치 아래로', lambda: (g := page.evaluate(GROUPS)) and g[:2] == ['G:새 지도', 'B:구리 구매 근거'], lambda: page.evaluate(GROUPS), ms=10000)
         check('조각은 그대로 둘', box.read_text(encoding='utf-8').count('<!-- lectern-clip ') == 2)
         check('화면 스크립트 오류 없음', not errors, errors[:3])

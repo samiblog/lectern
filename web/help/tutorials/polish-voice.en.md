@@ -23,7 +23,7 @@ For text you wrote, the AI first lists mistakes and hard-to-read places in a tab
 - [ ] On the tab bar press **AI requests** → **Ask for a polish check** — a request to read the polish check guide and check this text goes into the terminal. Press **Enter**
   <!-- check: paste polish\scheck\sguide -->
   <!-- show: #lec-btn-ai -->
-  <!-- hint: The same item is in the right-click menu of the document margin. Pick a few lines and right-click for **Ask for a polish check of this range** -->
+  <!-- hint: Pick a few lines and right-click for **Ask for a polish check of this range** -->
 - [ ] When the AI shows what to fix in a table, read it and answer with the numbers to fix, like `fix only 1 and 3` — only those change
   <!-- check: changed tutorial/polish-practice.md -->
   <!-- hint: The table splits mistakes (spelling, spacing) from hard-to-read places (long sentences, repeated words). You can also say fix them all -->

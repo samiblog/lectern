@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop, until
+from harness import menu_items, menu_click, check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-keystidy-'))
 proj = base / 'proj'
@@ -158,7 +158,7 @@ try:
         page.keyboard.press('Control+Enter')
         page.locator('#lec-view .callout, #lec-view blockquote').last.click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        page.locator('#lec-menu button', has_text='바꾸기').first.click()
+        menu_click(page, '바꾸기')
         page.wait_for_selector('#lec-put:not([hidden])')
         page.keyboard.type('팁')
         page.wait_for_timeout(200)
@@ -207,8 +207,8 @@ try:
         reset('표.md')
         page.locator('#lec-view p', has_text='강조글 아래 문단').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
-        items = page.evaluate("() => [...document.querySelectorAll('#lec-menu button')].map((b) => b.querySelector('span')?.textContent.trim() || b.textContent.trim())")
-        check("보통 줄 메뉴는 '전체 편집으로 열기'", '전체 편집으로 열기' in items and '여기서 편집' not in items, items)
+        items = menu_items(page)
+        check("보통 줄 메뉴는 맨 위에 '여기서 편집', 더 보기에 '편집 모드로 열기' (D248)", items[:1] == ['여기서 편집'] and '편집 모드로 열기' in items and '전체 편집으로 열기' not in items, items)
         page.keyboard.press('Escape')
         vi(True)
         page.locator('#lec-view p', has_text='강조글 아래 문단').dblclick()

@@ -435,9 +435,9 @@ function tabMenu(tab) {
   closes.push({ label: t('탭 닫기'), hint: tab === S.tab ? 'Ctrl+Shift+W' : '', action: () => closeTab(tab) });
   if (S.tabs.length > 1) closes.push({ label: t('다른 탭 모두 닫기'), action: () => closeOthers(tab) });
   const items = menuGroups([{ header: tab.root }],
-    [{ label: t('프로젝트 개요'), action: there(openOverview) },
+    [{ label: t('개요'), tip: t('이 프로젝트의 문서와 폴더를 한눈에'), action: there(openOverview) },
       { label: t('새 문서 만들기…'), action: there(() => emit('new-doc', { dir: '' })) },
-      { label: t('프로젝트의 표·그림 등 모아 보기'), tip: t('문서 탭 하나에 펼쳐 놓습니다'), action: there(() => emit('parts', { path: '' })) },
+      { label: t('모아 보기'), tip: t('이 프로젝트의 표·그림 등을 문서 탭 하나에 펼쳐 놓습니다'), action: there(() => emit('parts', { path: '' })) },
       { label: t('한 일'), tip: t('이 프로젝트에서 만들고 고친 문서와 Claude 에게 시킨 일, 날짜별로'), action: there(() => emit('activity', {})) }],
     [{ label: t('전체 경로 복사'), action: () => copy(tab.root) }, { label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer('', tab) }],
     closes);

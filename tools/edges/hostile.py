@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import ROOT, check, expect, fails, report, serve, stop
+from harness import menu_click, ROOT, check, expect, fails, report, serve, stop
 
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from test_sheet import make_xlsx  # noqa: E402
@@ -169,7 +169,7 @@ try:
         page.evaluate("""() => { window.__copied = null; navigator.clipboard.write = async (items) => {
           const out = {}; for (const type of items[0].types) out[type] = await (await items[0].getType(type)).text(); window.__copied = out; }; }""")
         page.locator('#lec-view td', has_text='a&b').first.click(button='right')
-        page.locator('#lec-menu button', has_text='표 복사').first.click()
+        menu_click(page, '표 복사')
         wait('!!window.__copied', 4000)
         copied = page.evaluate('window.__copied') or {}
         table_html = copied.get('text/html', '')
@@ -346,7 +346,7 @@ try:
         print('[글이 원문 그대로 나가는지]')
         page.evaluate("() => { window.__text = null; navigator.clipboard.writeText = async (v) => { window.__text = v; }; }")
         page.locator(f'#lec-tree .row.file[data-doc="{DOC}"]').click(button='right')
-        page.locator('#lec-menu button', has_text='복사').first.click()
+        menu_click(page, '복사')
         wait('window.__text !== null', 3000)
         check('경로 복사는 원문 그대로', page.evaluate('window.__text') == f'@{DOC}', page.evaluate('window.__text'))
         page.evaluate("(path) => import('/static/js/store.js').then(({ emit }) => emit('rename', { path }))", DOC)
