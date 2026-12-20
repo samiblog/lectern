@@ -1474,17 +1474,23 @@ def create_app(state: AppState) -> Flask:
 
     # ---- Equion 추가 기능 (D249 — lectern/equion.py): 등록된 equion 작업 프로세스와 JSON 한 줄씩 ---------------------------
 
+    def equion_remote_off() -> bool:
+        """원격 모드(D229)에서는 원격 터미널(remote_terminal)을 켠 때만 Equion 을 쓴다 (D250) — 작업 프로세스는 터미널보다
+        좁은 일(정한 요청 일곱 · 프로젝트 안의 .equion)이라, 터미널을 허용했으면 함께 허용한다"""
+        return state.mode == 'remote' and state.config.get('remote_terminal') is not True
+
     @app.get('/api/equion/status')
     def api_equion_status() -> Any:
-        """등록이 있는지 (탭을 보일지) — 작업 프로세스를 띄우지 않는다. 원격 모드에서는 늘 없음"""
-        if state.mode == 'remote':
+        """등록이 있는지 (탭을 보일지) — 작업 프로세스를 띄우지 않는다. 원격 모드는 원격 터미널을 켠 때만 (D250)"""
+        if equion_remote_off():
             return jsonify(registered=False)
         return jsonify(equion.status())
 
     @app.post('/api/equion/call')
     def api_equion_call() -> Any:
         """{p, op, args} — 정한 요청만(list·outline·catalog·view·run·new·check). run·new 는 사용자가 Equion 화면에서 누를 때만"""
-        pc_only()
+        if equion_remote_off():
+            abort(403, description=t('원격 모드에서는 Equion 탭이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 터미널과 함께 씁니다'))
         data = body()
         project = project_of(data.get('p'))
         op = data.get('op')

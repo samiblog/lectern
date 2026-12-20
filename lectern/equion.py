@@ -8,7 +8,7 @@
 - 원칙 1 의 예외: 사용자가 Equion 화면에서 '실행'·'만들기'를 누를 때만 그 .equion 파일 하나를 고치거나 새 .equion 파일 하나를 만든다.
   고치는 것은 equion 이 한다 (자물쇠·고친 차례 — 터미널의 Claude 와 함께 써도 꼬이지 않는다).
 - 경로: 화면이 보낸 path 는 여기서도 resolve_inside 로 프로젝트 안·숨김 아님·.equion 인지 본다 (equion 도 다시 본다).
-- 원격 모드에서는 쓰지 않는다 (server.py 의 pc_only — 첫 판은 집 PC 에서만).
+- 원격 모드에서는 원격 터미널(remote_terminal)을 켠 때만 쓴다 (D250 — server.py 의 equion_remote_off. 0.131 은 집 PC 에서만이었다).
 """
 from __future__ import annotations
 

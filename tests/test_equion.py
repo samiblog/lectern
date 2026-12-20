@@ -14,7 +14,9 @@ import pytest
 
 from conftest import write
 from lectern import equion
+from lectern import remote
 from lectern.config import Config
+from lectern.paths import config_dir
 from lectern.server import create_app
 from lectern.state import AppState
 
@@ -301,3 +303,46 @@ def test_closing_the_tab_stops_the_worker(app_state):
     assert w.alive
     app_state.close_tab(pid)
     assert not w.alive
+
+
+# ---- 원격 모드 (D250 — remote_terminal 을 켠 때만) --------------------------------------
+
+RHOST, RUSER, RTOKEN = 'lectern.example.com', 'me@example.com', 'page-token'
+
+
+def remote_headers() -> dict[str, str]:
+    import base64
+
+    def enc(d: object) -> str:
+        return base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b'=').decode()
+    return {'Host': RHOST, remote.HEADER: f"{enc({'alg': 'RS256'})}.{enc({'email': RUSER})}.sig",
+            'Origin': f'https://{RHOST}', 'X-Token': RTOKEN}
+
+
+@pytest.mark.parametrize('terminal', [False, True])
+def test_remote_mode_follows_remote_terminal(root, fake, terminal):
+    """원격 모드: remote_terminal 이 꺼져 있으면 탭(등록 없음)도 요청도 없고, 켜면 집 PC 에서와 같다 — 요청 거르기는 그대로"""
+    register()
+    path = config_dir() / 'remote' / 'config.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({'remote_host': RHOST, 'remote_users': [RUSER], 'remote_roots': [str(root)], 'remote_terminal': terminal}), encoding='utf-8')
+    st = AppState(Config(path), mode='remote')
+    st.token = RTOKEN
+    st.open(root)
+    st.equion = equion.Workers(factory=fake)
+    try:
+        c = create_app(st).test_client()
+        h = remote_headers()
+        got = c.get('/api/equion/status', headers=h).get_json()
+        r = c.post('/api/equion/call', json={'p': st.active, 'op': 'outline', 'args': {'path': '분석/소비.equion'}}, headers=h)
+        if terminal:
+            assert got['registered'] is True
+            assert r.status_code == 200 and r.get_json()['result'] == {'op': 'outline', 'args': {'path': '분석/소비.equion'}}
+            bad = c.post('/api/equion/call', json={'p': st.active, 'op': 'outline', 'args': {'path': '../x.equion'}}, headers=h)
+            assert bad.status_code == 403 and bad.get_json()['code'] == 'equion_denied'
+        else:
+            assert got == {'registered': False}
+            assert r.status_code == 403 and 'remote_terminal' in r.get_json()['error']
+            assert not st.equion.get(st.active, st.get(st.active).root).alive   # 작업 프로세스를 띄우지 않았다
+    finally:
+        st.close()

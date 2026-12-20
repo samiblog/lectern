@@ -10,7 +10,7 @@
 
 import { html, raw, setHtml } from './html.js';
 import { S, on, emit } from './store.js';
-import { getJSON, postJSON, remoteMode } from './api.js';
+import { getJSON, postJSON } from './api.js';
 import { showMenu } from './ui.js';
 import { setToc } from './toc.js';
 import { setStatus } from './status.js';
@@ -676,7 +676,7 @@ export async function initEquion() {
   on('view', markCurrent);
   on('touched', (tab) => { if (tab?.equion) refreshSoon(); });
   on('others', (tab) => { if (tab?.equion) refreshSoon(); });
-  if (remoteMode()) return;   // 원격 모드(D229)에서는 쓰지 않는다 — 첫 판은 집 PC 에서만
+  // 원격 모드(D229)는 원격 터미널을 켠 때만 — 서버가 정해 등록 없음으로 답한다 (D250)
   try {
     reg = await getJSON('/api/equion/status');
   } catch {

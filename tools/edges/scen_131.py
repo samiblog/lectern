@@ -8,7 +8,7 @@
 6. Claude 가 터미널에서 소득 자료를 고친다 — 사이드바의 소비식에 '낡음'. 사람이 폼으로 다시 추정하면 '낡음' 이 걷힌다.
 7. 노트북 창(1366×700) — 폼이 창 안에 들어가고 가로 스크롤이 생기지 않는다.
 8. 영어 화면 — 'Overview' · 'Ask Claude' · 'Run — changes the file'.
-9. 원격 모드 — Equion 탭이 없고 API 도 403 (첫 판은 집 PC 에서만).
+9. 원격 모드 — remote_terminal 이 꺼져 있으면 Equion 탭이 없고 API 도 403 (켜면 쓴다 — D250, scen_132).
 
 실제 equion 을 띄운다 (tools/edges/equion.py 와 같이 찾고, 없으면 건너뛴다)."""
 import json

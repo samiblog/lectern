@@ -237,6 +237,8 @@ EN: dict[str, str] = {
     '원격 모드에서 터미널을 쓰는지 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)': 'Whether the terminal works in remote mode — tighten Cloudflare Access first (short sessions, MFA)',
     '원격 모드에서는 하지 않는 일입니다 — 집 PC 의 화면·클립보드·개인 폴더에 닿습니다':
         'Not available in remote mode — it would reach the home PC\'s screen, clipboard or personal folder',
+    '원격 모드에서는 Equion 탭이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 터미널과 함께 씁니다':
+        'The Equion tab is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it along with the terminal',
     '원격 모드에서는 터미널이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 씁니다 (먼저 Cloudflare Access 를 세게 하세요)':
         'The terminal is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it (tighten Cloudflare Access first)',
     '원격 모드의 터미널입니다 — 이 PC 에 설명서 창을 띄우지 않습니다. 링크로 여세요: lectern:{at}':
