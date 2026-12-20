@@ -39,7 +39,8 @@ FAKE = textwrap.dedent('''
         if op == 'hello':
             ok = mode != 'old'
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 1, 'compatible': ok,
-                 'message': '' if ok else 'equion 을 새 판으로 올리세요', 'who': os.environ.get('EQUION_WHO')}})
+                 'message': '' if ok else 'equion 을 새 판으로 올리세요', 'who': os.environ.get('EQUION_WHO'),
+                 **({'ops': ['hello', 'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs']} if mode == 'docs' else {})}})
         elif mode == 'silent':
             time.sleep(60)
         elif mode == 'garbage':
@@ -47,6 +48,10 @@ FAKE = textwrap.dedent('''
         elif op == 'list':
             say({'id': rid, 'ok': True, 'result': {'files': [{'path': 'a.equion', 'revision': 3}], 'root': root, 'n': n,
                  'env': {k: os.environ.get(k) for k in ('PYTHONPATH', 'VIRTUAL_ENV', 'EQUION_WHO')}}})
+        elif op == 'docs':   # 설명서 (D251 — equion 0.10.1)
+            say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'docs': [
+                {'file': 'manual.md', 'title': 'Equion 사용설명서', 'text': '# Equion 사용설명서\\n\\n[따라하기](follow.md)'},
+                {'file': 'follow.md', 'title': '따라하기', 'text': '# 따라하기\\n\\n[설치](https://github.com/samiblog/equion/blob/v9.9.9/docs/start/install.md)'}]}})
         elif op == 'run' and args.get('action') == 'boom':
             say({'id': rid, 'ok': False, 'error': '파일이 그사이 바뀌었습니다', 'kind': 'conflict', 'detail': 'x' * 9000})
         else:
@@ -235,7 +240,7 @@ def root(tmp_path) -> Path:
 
 @pytest.mark.parametrize('op,args', [
     ('outline', {'path': '분석/소비.equion'}), ('view', {'path': '분석\\소비.equion', 'name': 'eq1'}), ('list', {}),
-    ('list', {'folder': '분석'}), ('catalog', {}), ('new', {'path': '분석/새.equion'}), ('new', {'path': '새.equion'}),
+    ('list', {'folder': '분석'}), ('catalog', {}), ('new', {'path': '분석/새.equion'}), ('new', {'path': '새.equion'}), ('docs', {}),
 ])
 def test_check_args_passes_good_requests(root, op, args):
     got = equion.check_args(root, op, args)
@@ -249,6 +254,7 @@ def test_check_args_passes_good_requests(root, op, args):
     ('outline', {'path': '\\\\server\\s\\x.equion'}, 'denied'), ('outline', {'path': '.숨김/x.equion'}, 'denied'),
     ('run', {'path': '../../x.equion', 'action': 'est'}, 'denied'), ('new', {'path': '없는폴더/x.equion'}, 'denied'),
     ('new', {'path': '.x.equion'}, 'denied'), ('new', {'path': '../x.equion'}, 'denied'), ('list', {'folder': '../'}, 'denied'),
+    ('docs', {'name': 'manual'}, 'input'), ('docs', [], 'input'),
 ])
 def test_check_args_refuses(root, op, args, kind):
     with pytest.raises(equion.EquionError) as err:
@@ -267,12 +273,28 @@ def app_state(root, fake):
     st.close()
 
 
+def test_api_docs_and_ops(root, fake):
+    """설명서 (D251): 답의 ops 가 그 equion 이 받는 요청 — docs 가 있을 때만 화면이 '설명서' 단추를 보인다. docs 는 인자 없이만"""
+    st = AppState(Config(), mode='browser')
+    st.open(root)
+    st.equion = equion.Workers(factory=lambda r: fake(r, 'docs'))
+    try:
+        client = create_app(st).test_client()
+        r = client.post('/api/equion/call', json={'p': st.active, 'op': 'docs', 'args': {}})
+        body = r.get_json()
+        assert r.status_code == 200 and 'docs' in body['ops'] and [d['file'] for d in body['result']['docs']] == ['manual.md', 'follow.md']
+        r = client.post('/api/equion/call', json={'p': st.active, 'op': 'docs', 'args': {'name': 'manual'}})
+        assert r.status_code == 400 and r.get_json()['code'] == 'equion_input'
+    finally:
+        st.close()
+
+
 def test_api_status_and_call(app_state):
     client = create_app(app_state).test_client()
     pid = app_state.active
     assert client.get('/api/equion/status').get_json() == {'registered': False}
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'outline', 'args': {'path': '분석/소비.equion'}})
-    assert r.status_code == 200 and r.get_json() == {'result': {'op': 'outline', 'args': {'path': '분석/소비.equion'}}, 'equion': '9.9.9'}
+    assert r.status_code == 200 and r.get_json() == {'result': {'op': 'outline', 'args': {'path': '분석/소비.equion'}}, 'equion': '9.9.9', 'ops': []}
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'run', 'args': {'path': '분석/소비.equion', 'action': 'boom'}})
     body = r.get_json()
     assert r.status_code == 409 and body['kind'] == 'conflict' and body['code'] == 'equion_conflict' and len(body['detail']) == 4000

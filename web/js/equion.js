@@ -28,6 +28,7 @@ import { aiName } from './aitool.js';
 import { $, $$, toast, copyText, basename, dirname, debounce, screenRect } from './util.js';
 import { t } from './i18n.js';
 import { fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings } from './equiondata.js';
+import { showEquionDocs } from './help.js';
 
 /** @type {{registered: boolean, ok?: boolean, tab?: string, version?: string, problem?: string}} */
 let reg = { registered: false };
@@ -41,6 +42,10 @@ const KIND_ICON = { equation: 'i-text', model: 'i-gather', text: 'i-note', graph
 async function call(tab, op, args = {}) {
   try {
     const r = await postJSON('/api/equion/call', { p: tab.id, op, args });
+    if (Array.isArray(r.ops)) {   // 이 equion 이 받는 요청 (hello 의 ops — 0.10.1 부터) — '설명서' 단추를 정한다 (D251)
+      eqOf(tab).ops = r.ops;
+      syncDocs(tab);
+    }
     return r.result;
   } catch (e) {
     const err = /** @type {any} */ (e);
@@ -52,6 +57,15 @@ async function call(tab, op, args = {}) {
 /** 탭마다의 상태 — 파일 목록·펼친 파일·개요 캐시·catalog */
 function eqOf(tab) {
   return (tab.equion ??= { files: null, open: new Set(), outlines: new Map(), catalog: null, error: '', loading: false });
+}
+
+/** '설명서' 단추 — 작업 프로세스가 docs 요청을 받을 때만 (equion 0.10.1 — 옛 equion 이면 없다, D251) */
+const hasDocs = (tab) => (eqOf(tab).ops || []).includes('docs');
+function syncDocs(tab) {
+  for (const pane of tab.panes || []) {
+    const b = isView(pane) ? pane.view.querySelector('.eq-bar [data-act="docs"]') : null;
+    if (b) /** @type {HTMLElement} */ (b).hidden = !hasDocs(tab);
+  }
 }
 
 async function loadCatalog(tab) {
@@ -210,6 +224,7 @@ function skeleton(pane) {
     <button type="button" class="parts-send" data-act="overview" title="${t('파일 개요 — 시리즈·객체·낡은 결과·최근에 한 일')}">${t('개요')}</button>
     <button type="button" class="parts-send" data-act="send" title="${t('보이는 결과를 새 문서나 편집 중인 문서로 보냅니다 — 저장은 직접')}">${t('문서로 보내기…')}</button>
     <button type="button" class="parts-send" data-act="copy" title="${t('보이는 결과를 Markdown 으로 복사합니다')}">${t('복사')}</button>
+    <button type="button" class="parts-send" data-act="docs" hidden title="${t('equion 과 함께 설치된 사용설명서와 따라하기를 따로 창에서 봅니다 — 옆에 두고 따라 해 보세요')}">${t('설명서')}</button>
     <button type="button" class="parts-send" data-act="ai" title="${t('이 파일로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)')}">${t('{ai} 에게 맡기기', { ai: aiName() })}</button>
   </div>`, html`<div class="eq-notice" role="status" hidden></div>`,
   html`<form class="eq-form" hidden autocomplete="off"></form>`,
@@ -250,6 +265,7 @@ export async function showEquion(pane, path, { hash = '', scrollTop } = {}) {
     if (!reg.ok) throw Object.assign(new Error(reg.problem || t('Equion 이 등록되어 있지 않습니다 — 터미널에서 equion lectern install 을 치면 등록됩니다')), { kind: 'missing' });
     const [catalog, outline] = await Promise.all([loadCatalog(pane.tab), loadOutline(pane.tab, path)]);
     if (id !== pane.renderId) return true;
+    syncDocs(pane.tab);
     st.outline = outline;
     st.revision = outline.revision;
     drawHead(pane);
@@ -499,7 +515,7 @@ async function runForm(pane) {
 async function drawStart(pane) {
   q(pane, '.eq-title').textContent = t('Equion');
   q(pane, '.eq-where').textContent = reg.ok ? t('equion {v} · 이 프로젝트의 Equion 파일', { v: reg.version || '' }) : '';
-  for (const b of $$('.eq-bar [data-act]', pane.view)) /** @type {HTMLElement} */ (b).hidden = b.dataset.act !== 'ai';
+  for (const b of $$('.eq-bar [data-act]', pane.view)) /** @type {HTMLElement} */ (b).hidden = b.dataset.act !== 'ai' && !(b.dataset.act === 'docs' && hasDocs(pane.tab));
   const out = q(pane, '.eq-out');
   if (!reg.ok) {
     setHtml(out, html`<p class="act-empty">${reg.problem || t('Equion 이 등록되어 있지 않습니다 — 터미널에서 equion lectern install 을 치면 등록됩니다')}</p>`);
@@ -616,6 +632,7 @@ function onPaneClick(e) {
     case 'overview': st.action = null; drawForm(pane); viewName(pane, ''); break;
     case 'copy': if (st.md) copyText(st.md).then(() => toast(t('복사했습니다'))); break;
     case 'send': sendOut(pane, btn); break;
+    case 'docs': showEquionDocs(); break;
     case 'ai': emit('term-paste', st.path ? askPrompt(st.path, st.name) : t('Equion 으로 일해 줘 — 먼저 equion guide 를 읽고: ')); break;
     case 'close-form': st.action = null; drawForm(pane); break;
     case 'stop': postJSON('/api/equion/stop', { p: pane.tab.id }).then(() => toast(t('그만두었습니다 — 파일은 그대로입니다'))); break;

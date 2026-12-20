@@ -9,6 +9,8 @@
   고치는 것은 equion 이 한다 (자물쇠·고친 차례 — 터미널의 Claude 와 함께 써도 꼬이지 않는다).
 - 경로: 화면이 보낸 path 는 여기서도 resolve_inside 로 프로젝트 안·숨김 아님·.equion 인지 본다 (equion 도 다시 본다).
 - 원격 모드에서는 원격 터미널(remote_terminal)을 켠 때만 쓴다 (D250 — server.py 의 equion_remote_off. 0.131 은 집 PC 에서만이었다).
+- 설명서 (D251): docs — equion 이 함께 설치한 사용설명서·따라하기 (인자 없음). 받는 요청은 hello 의 ops 로 알고(0.10.1 부터), 화면은 ops 에
+  docs 가 있을 때만 '설명서' 단추를 보인다 — 규약 판(1)은 그대로.
 """
 from __future__ import annotations
 
@@ -28,7 +30,7 @@ PROTOCOL = 1                # Lectern 이 아는 규약 판
 EXTENSION = '.equion'
 START_WAIT = 60.0           # 뜨는 데 (Python·equion 을 불러오는 데 몇 초)
 CALL_WAIT = 600.0           # 요청 하나 (풀기·전망도 보통 몇 초)
-OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check'})   # 화면이 부를 수 있는 요청 (hello 는 여기서)
+OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, equion 0.10.1)
 PATH_OPS = frozenset({'outline', 'view', 'run', 'new', 'check'})
 MODULE_ARGS = ['-I', '-m', 'equion']   # 등록의 args 로 받는 단 하나 — python.exe 로 equion 을 모듈로 띄울 때 (설치 파일의 런타임)
 _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -259,7 +261,7 @@ def check_args(root: Path, op: str, args: Any) -> dict[str, Any]:
     """화면이 보낸 요청을 거른다 — 정한 요청만, path 는 프로젝트 안의 .equion 만 (숨김·링크로 밖은 resolve_inside 가 막는다)."""
     if op not in OPS:
         raise EquionError(t('모르는 요청입니다: {op}', op=op), 'denied')
-    if not isinstance(args, dict):
+    if not isinstance(args, dict) or (op == 'docs' and args):   # docs 는 인자를 받지 않는다 (D251)
         raise EquionError(t('요청의 값이 맞지 않습니다'), 'input')
     if op in PATH_OPS or (op == 'list' and args.get('folder')):
         key = 'folder' if op == 'list' else 'path'

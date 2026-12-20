@@ -12,7 +12,8 @@ export const solo = q.get('solo') ? {
   deck: q.get('deck') === '1',
   help: q.get('help') === '1',
   guide: q.get('guide') === '1',
-  ref: q.get('help') === '1' || q.get('guide') === '1',
+  eqdocs: q.get('eqdocs') === '1',   // Equion 설명서 창 (D251) — 사용설명서 창과 같은 화면에 equion 의 문서
+  ref: q.get('help') === '1' || q.get('guide') === '1' || q.get('eqdocs') === '1',
   start: { type: q.get('type') === 'code' ? 'code' : 'doc', path: q.get('path') || '', hash: q.get('hash') || undefined, line: Number(q.get('line')) || undefined },
   top: Number(q.get('top')) || 0,
   present: /^\d{1,4}$/.test(q.get('present') || '') ? Number(q.get('present')) : null,   // 청중 화면 창 — 그 장부터 발표 (present.js, D243)
@@ -27,6 +28,7 @@ export function soloQuery(project, target, top = 0, deck = false, fresh = false)
   if (deck) fields.deck = '1';
   if (target.help) fields.help = '1';   // 사용설명서 창 (D181) — 첫 화면은 설명서, hash 는 읽던 장
   if (target.guide) fields.guide = '1';   // 예제 가이드 창 (D181) — 예제 프로젝트의 문서를 보기만
+  if (target.eqdocs) fields.eqdocs = '1';   // Equion 설명서 창 (D251) — 첫 화면은 equion 의 설명서
   if (fresh) fields.fresh = '1';
   return `?${new URLSearchParams(fields)}`;
 }

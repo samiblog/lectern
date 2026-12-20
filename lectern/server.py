@@ -1476,7 +1476,7 @@ def create_app(state: AppState) -> Flask:
 
     def equion_remote_off() -> bool:
         """원격 모드(D229)에서는 원격 터미널(remote_terminal)을 켠 때만 Equion 을 쓴다 (D250) — 작업 프로세스는 터미널보다
-        좁은 일(정한 요청 일곱 · 프로젝트 안의 .equion)이라, 터미널을 허용했으면 함께 허용한다"""
+        좁은 일(정한 요청 여덟 · 프로젝트 안의 .equion)이라, 터미널을 허용했으면 함께 허용한다"""
         return state.mode == 'remote' and state.config.get('remote_terminal') is not True
 
     @app.get('/api/equion/status')
@@ -1488,7 +1488,8 @@ def create_app(state: AppState) -> Flask:
 
     @app.post('/api/equion/call')
     def api_equion_call() -> Any:
-        """{p, op, args} — 정한 요청만(list·outline·catalog·view·run·new·check). run·new 는 사용자가 Equion 화면에서 누를 때만"""
+        """{p, op, args} — 정한 요청만(list·outline·catalog·view·run·new·check·docs). run·new 는 사용자가 Equion 화면에서 누를 때만.
+        답의 ops 는 그 equion 이 받는 요청 (hello 의 ops — 0.10.1 부터, 옛 equion 이면 빈 목록 — 화면이 '설명서' 단추를 정한다, D251)"""
         if equion_remote_off():
             abort(403, description=t('원격 모드에서는 Equion 탭이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 터미널과 함께 씁니다'))
         data = body()
@@ -1500,7 +1501,7 @@ def create_app(state: AppState) -> Flask:
                 return jsonify(error=t('보기만 하는 프로젝트라 Equion 파일을 고치지 않습니다 — 폴더를 복사해서 여세요'), kind='denied', code='equion_denied'), 403
             worker = state.equion.get(project.id, project.root)
             result = worker.call(op, args)
-            return jsonify(result=result, equion=worker.info.get('equion'))
+            return jsonify(result=result, equion=worker.info.get('equion'), ops=list(worker.info.get('ops') or []))
         except equion.EquionError as exc:
             code = {'input': 400, 'denied': 403, 'conflict': 409, 'busy': 423, 'missing': 404, 'old': 409}.get(exc.kind, 500)
             return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:]), code

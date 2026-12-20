@@ -4,6 +4,8 @@
 // 단축키 표와 설명서의 '단축키' 문서(10.1)는 같은 SHORTCUTS 로 만든다 — 단축키를 더하면 여기에 넣는다.
 // 사용설명서 창 (D181): 머리줄('사용설명서')·문서 트리를 우클릭해 '새 창에서 열기'(설명서를 보는 중의 Ctrl+Shift+N 도) — 문서의 새 창과 같은 독립창(D95)이
 // 폴더 개요 위에 설명서를 덮고 연다 (읽던 곳에서). 그 창에서 F1·Esc·✕ 는 창을 닫는다. 예제 링크는 메인 창에 맡긴다 (예제 프로젝트는 메인 창의 탭).
+// Equion 설명서 (D251): 같은 화면(차례·찾기·이전·다음·따로 창)에 equion 이 함께 설치한 사용설명서·따라하기를 — Equion 화면의 '설명서'.
+// 문서는 이 프로젝트의 equion 작업 프로세스에서 받고(docs 요청), 묶음 밖 문서의 링크(GitHub 의 같은 판)는 기본 브라우저로 연다.
 
 import { S, on, emit } from './store.js';
 import { renderMarkdown, slugify } from './markdown.js';
@@ -21,8 +23,8 @@ import { ask, askPrompt, canAsk, tryPrompt } from './askai.js';
 import { aiName } from './aitool.js';
 import { loadCourses } from './tutordata.js';
 
-/** 이 창이 사용설명서 창인지 (D181) */
-export const helpWindow = !!solo?.help;
+/** 이 창이 사용설명서 창인지 (D181) — Equion 설명서 창도 (D251) */
+export const helpWindow = !!(solo?.help || solo?.eqdocs);
 
 /**
  * 사용설명서·예제 가이드를 따로 창에서 여는지 (D181 — 기본). 설정 ref_windows: auto(앱 창에서는 따로 창, 브라우저 개발 모드에서는 덮는 보기 —
@@ -406,6 +408,11 @@ let docs = [];        // [{file, num, depth, parent, title, summary, text}] — 
 let cur = null;       // 지금 문서
 let heads = [];       // 지금 문서의 절 (h2)
 let query = '';       // 찾기 칸 (작은 글자)
+// 읽는 설명서 (D251): 'lectern' — web/help/manual/ · 'equion' — 등록된 equion 이 함께 설치한 문서. 바꾸면 받은 것을 비우고 다시 받는다
+let source = solo?.eqdocs ? 'equion' : 'lectern';
+let eqVersion = '';   // Equion 설명서를 낸 equion 의 판
+const EQ_NEED = '0.10.1';   // Equion 설명서가 든 첫 equion
+const lecVersion = () => document.querySelector('meta[name="lec-version"]')?.content || '';
 
 export const manualOpen = () => !helpBox().hidden;
 
@@ -431,6 +438,7 @@ function docOf(file, title, text) {
 
 /** 차례(index.json)의 문서를 모두 받는다 — 영어판은 같은 폴더의 index.en.json 과 '….en.md' (D182). 없는 문서는 text null */
 async function loadDocs() {
+  if (source === 'equion') return loadEquionDocs();
   const r = await fetch(`${MANUAL_DIR}${LANG === 'en' ? 'index.en.json' : 'index.json'}`);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const index = await r.json();
@@ -438,6 +446,14 @@ async function loadDocs() {
     const res = await fetch(MANUAL_DIR + encodeURIComponent(file)).catch(() => null);
     return docOf(file, title, res?.ok ? await res.text() : null);
   }));
+}
+
+/** Equion 설명서 (D251) — 이 프로젝트의 equion 작업 프로세스에서 (docs 요청). 이름에 번호가 없어 트리 없이 차례대로 */
+async function loadEquionDocs() {
+  if (!S.tab) throw new Error(t('먼저 폴더를 여세요'));
+  const r = await postJSON('/api/equion/call', { p: S.tab.id, op: 'docs', args: {} });
+  eqVersion = String(r.result?.equion || r.equion || '');
+  return (r.result?.docs || []).map((d) => docOf(String(d.file), String(d.title), String(d.text)));
 }
 
 const label = (d) => (d.num ? `${d.num} ${d.title}` : d.title);
@@ -511,7 +527,7 @@ async function showDoc(d, { anchor = '' } = {}) {
   tutorList ??= await loadCourses(LANG).catch(() => null);   // 처음 한 번 (받지 못하면 다음 쪽에서 다시)
   if (cur !== d) return;   // 받는 사이에 다른 쪽으로
   setHtml(view(), [pathHtml(d), raw(window.DOMPurify.sanitize(markup)), tryHtml(d), footHtml(d)]);
-  $('#lec-help-ask').hidden = !canAsk();
+  $('#lec-help-ask').hidden = source === 'equion' || !canAsk();   // Lectern 의 기능을 묻는 단추 — Equion 설명서에는 없다
   for (const a of $$('a[href]', view())) {   // 예제로 가는 링크 (예제 프로젝트의 그 문서를 연다)
     if (!samplePath(a.getAttribute('href'))) continue;
     a.classList.add('sample-link');
@@ -590,23 +606,39 @@ function headOf(anchor) {
 }
 
 /** hash: 읽을 곳 ('#파일.md#절' — 사용설명서 창이 읽던 곳에서 연다. 창 폭이 달라 스크롤 위치로는 같은 곳이 아니다) */
-export async function openManual({ hash = '' } = {}) {
-  $('#lec-help-samples').hidden = !S.samples;
+export async function openManual({ hash = '', from = source } = {}) {
+  if (from !== source) {   // 다른 설명서로 (D251) — 받은 것을 비우고 다시 받는다
+    source = from;
+    loaded = null;
+    docs = [];
+    cur = null;
+    heads = [];
+    query = '';
+    $('#lec-help-find').value = '';
+    setHtml(view(), '');
+  }
+  const eq = source === 'equion';
+  $('#lec-help-name').textContent = eq ? t('Equion 설명서') : t('사용설명서');
+  $('#lec-help-ver').textContent = eq ? '' : lecVersion();
+  $('#lec-help-samples').hidden = eq || !S.samples;
+  $('#lec-help-keys').hidden = eq;   // Lectern 의 단축키 표 — Equion 설명서에는 없다
   closeShortcuts();
   helpBox().hidden = false;
   setFindTarget({ root: view(), scroller: scroller() });   // Ctrl+F 는 설명서 안에서
   scroller().focus({ preventScroll: true });               // 화살표·PageDown 으로 설명서를 넘기게
   loaded ??= loadDocs().then((list) => { docs = list; }).catch((e) => {
     loaded = null;   // 다음에 다시 시도
-    setHtml(view(), html`<p>${t('사용설명서를 읽지 못했습니다 ({error}). Lectern 을 다시 설치하면 고쳐집니다.', { error: e.message })}</p>`);
+    setHtml(view(), html`<p>${eq ? t('Equion 설명서를 읽지 못했습니다 ({error}). 설명서는 equion {need} 부터 함께 설치됩니다 — equion 을 새 판으로 올리세요.', { error: e.message, need: EQ_NEED })
+      : t('사용설명서를 읽지 못했습니다 ({error}). Lectern 을 다시 설치하면 고쳐집니다.', { error: e.message })}</p>`);
   });
   await loaded;
+  if (eq && source === 'equion') $('#lec-help-ver').textContent = eqVersion ? `equion ${eqVersion}` : '';
   if (docs.length) {
     const { file, num, anchor } = parseHash(hash);
     const d = (file && docAt(file)) || (num && docs.find((x) => x.num === num)) || cur || docs[0];
     if (d !== cur || anchor || !view().childElementCount) await showDoc(d, { anchor });
   }
-  if (helpWindow) native.setTitle(`${t('사용설명서')} - Lectern`);
+  if (helpWindow) native.setTitle(`${eq ? t('Equion 설명서') : t('사용설명서')} - Lectern`);
 }
 
 /** user: 사용자가 닫았다 (F1·Esc·✕) — 사용설명서 창이면 창을 닫는다. 다른 화면으로 가서 걷히는 것은 user 가 아니다 */
@@ -628,8 +660,19 @@ export const toggleManual = () => (closeManual({ user: true }) || showManual());
  * at: {file, anchor} — 열 문서 (리서치 탭의 '사용설명서 — 리서치 지도' 등, 없으면 읽던 곳) */
 export async function showManual(at = null) {
   const where = at?.file ? at : null;
-  if (!helpWindow && refWindows() && S.tab && await manualToWindow(where, { quiet: true })) return true;
-  await openManual({ hash: where ? `#${where.file}${where.anchor || ''}` : '' });
+  if (!helpWindow && refWindows() && S.tab && await manualToWindow(where, { quiet: true, from: 'lectern' })) return true;
+  await openManual({ hash: where ? `#${where.file}${where.anchor || ''}` : '', from: 'lectern' });
+  return true;
+}
+
+/**
+ * Equion 설명서를 보인다 (D251 — Equion 화면의 '설명서'). 사용설명서처럼 따로 창이 기본이고, 창을 열지 못하면(원격 · 브라우저) 이 창에 덮어서.
+ * at: {file, anchor} — 열 문서 ('manual.md' 처럼, 없으면 첫 문서)
+ */
+export async function showEquionDocs(at = null) {
+  const where = at?.file ? at : null;
+  if (!helpWindow && refWindows() && S.tab && await manualToWindow(where, { quiet: true, from: 'equion' })) return true;
+  await openManual({ hash: where ? `#${where.file}${where.anchor || ''}` : '', from: 'equion' });
   return true;
 }
 
@@ -637,15 +680,16 @@ export async function showManual(at = null) {
  * 사용설명서를 새 창에서 연다 (D181) — 문서의 새 창과 같은 독립창이라 지금 프로젝트에 속한다.
  * at: {file, anchor} — 열 곳 (없으면 지금 읽는 문서와 절). 열리면 이 창의 설명서는 걷는다
  */
-export async function manualToWindow(at = null, { quiet = false } = {}) {
+export async function manualToWindow(at = null, { quiet = false, from = source } = {}) {
   if (helpWindow) return false;   // 이미 사용설명서 창
   if (!S.tab) {
     if (!quiet) toast(t('새 창은 프로젝트에 속합니다 — 먼저 폴더를 여세요'));
     return false;
   }
-  const where = at || (manualOpen() && cur ? { file: cur.file, anchor: heads[currentHead()]?.id ? `#${heads[currentHead()].id}` : '' } : null);
+  const where = at || (from === source && manualOpen() && cur ? { file: cur.file, anchor: heads[currentHead()]?.id ? `#${heads[currentHead()].id}` : '' } : null);
   const hash = where ? `#${where.file}${where.anchor || ''}` : '';
-  const done = await native.openWindow(soloQuery(S.tab.id, { type: 'doc', path: '', help: true, ...(hash && hash !== '#' ? { hash } : {}) }));
+  const kind = from === 'equion' ? { eqdocs: true } : { help: true };   // Equion 설명서 창 (D251)
+  const done = await native.openWindow(soloQuery(S.tab.id, { type: 'doc', path: '', ...kind, ...(hash && hash !== '#' ? { hash } : {}) }));
   if (!done) {
     if (!quiet) toast(t('새 창을 열지 못했습니다. 안 쓰는 창을 닫고 다시 하세요'), 'error');
     return false;
@@ -718,7 +762,7 @@ export function initHelp() {
   }
   on('manual-at', (at) => showManual(at));   // 그 문서를 펴서 (리서치 탭의 '사용설명서 — 리서치 지도' — D224)
   on('manual-page', (at) => openManualAt(at));   // 쪽 번호로 — --manual · 터미널의 lectern: 링크 (D241)
-  $('#lec-help-ver').textContent = document.querySelector('meta[name="lec-version"]')?.content || '';
+  $('#lec-help-ver').textContent = lecVersion();
   $('#lec-btn-help').addEventListener('click', toggleShortcuts);
   $('#lec-keys-close').addEventListener('click', closeShortcuts);
   $('#lec-keys-tabs').addEventListener('click', (e) => {   // 단축키 표의 탭 (D157)
@@ -799,6 +843,10 @@ export function initHelp() {
     const sample = samplePath(href);
     if (sample) {
       toSample(sample);
+      return;
+    }
+    if (source === 'equion' && /^https?:\/\//i.test(href)) {   // Equion 설명서의 묶음 밖 문서 — GitHub 의 같은 판을 기본 브라우저로 (D251)
+      window.open(href, '_blank', 'noopener');
       return;
     }
     let path = href;
