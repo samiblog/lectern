@@ -175,7 +175,7 @@ try:
         print('[열기 — 문서 탭 하나에, 실제 모습으로]')
         page.evaluate(OPEN, '2-조사/가격-동향.md')
         page.wait_for_selector('#lec-view h1:has-text("가격 동향")', timeout=20000)
-        check("사이드바에 '모아 보기' 탭이 없다 — 파일·최근 변경·검색·담기", page.evaluate("() => [...document.querySelectorAll('.side-tabs button')].map((x) => x.dataset.tab)") == ['files', 'recent', 'search', 'basket'],
+        check("사이드바에 '모아 보기' 탭이 없다 — 파일·최근 변경·검색·담기", page.evaluate("() => [...document.querySelectorAll('.side-tabs button:not([hidden])')].map((x) => x.dataset.tab)") == ['files', 'recent', 'search', 'basket'],
               page.evaluate("() => [...document.querySelectorAll('.side-tabs button')].map((x) => x.dataset.tab)"))
         gather(kind='table')
         expect(page, '보던 문서를 두고 새 문서 탭에 — 탭 이름은 모아 보기', lambda: page.evaluate(TABS) == ['가격-동향.md', '모아 보기*'], lambda: page.evaluate(TABS))

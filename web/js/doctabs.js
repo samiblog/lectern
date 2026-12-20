@@ -159,7 +159,7 @@ export async function openInNewTab(target) {
 /** 지금 탭이 문서·코드·모아 보기(D196 — 거르기와 읽던 자리가 있다)·펼친 근거함(D197)을 보여 주는지 — 그때만 새 문서 탭으로 연다 (D91). 폴더 개요·빈 탭에는 지킬 것이 없어 그 자리에서 */
 const holdsDoc = (pane) => {
   const v = pane && viewOf(pane);
-  return v?.type === 'doc' || v?.type === 'code' || v?.type === 'parts' || v?.type === 'clips' || v?.type === 'activity';
+  return v?.type === 'doc' || v?.type === 'code' || v?.type === 'parts' || v?.type === 'clips' || v?.type === 'activity' || v?.type === 'equion';
 };
 
 /** 한 일(D218)의 이름 — path '*' 는 Lectern 에서 연 프로젝트 모두 */
@@ -193,6 +193,12 @@ export async function openTarget(target) {
   }
   if (tab && target.type === 'activity') {   // 한 일 (D218): 프로젝트에 탭 하나 — 열려 있으면 그 탭에서 범위만 바꾸고, 문서를 보던 탭은 지킨다
     const open = tab.panes.find((p) => viewOf(p)?.type === 'activity');
+    if (open && open !== S.pane) await selectDocTab(open);
+    if (open) return navigate(target, { pane: open });
+    if (holdsDoc(S.pane)) return !!(await openInNewTab(target));
+  }
+  if (tab && target.type === 'equion') {   // Equion (D249): 파일마다 탭 하나 — 열려 있으면 그 탭에서 (볼 이름만 바꾼다)
+    const open = tab.panes.find((p) => { const v = viewOf(p); return v?.type === 'equion' && v.path === target.path; });
     if (open && open !== S.pane) await selectDocTab(open);
     if (open) return navigate(target, { pane: open });
     if (holdsDoc(S.pane)) return !!(await openInNewTab(target));
@@ -492,6 +498,7 @@ export function describe(pane) {
   if (v.type === 'overview') return { icon: folderIcon(), name: v.path ? basename(v.path) : tab.name, tip: t('폴더 개요: {path}', { path: v.path || tab.name }) };
   if (v.type === 'parts') return { icon: html`<svg class="ficon parts" aria-hidden="true"><use href="#i-gather"/></svg>`, name: v.path ? t('모아 보기 · {name}', { name: basename(v.path) }) : t('모아 보기'), tip: t('모아 보기: {path}', { path: v.path || tab.name }) };
   if (v.type === 'activity') return { icon: html`<svg class="ficon parts" aria-hidden="true"><use href="#i-activity"/></svg>`, name: activityName(v), tip: v.path === '*' ? t('한 일: Lectern 에서 연 프로젝트 모두') : t('한 일: {path}', { path: tab.name }) };
+  if (v.type === 'equion') return { icon: html`<svg class="ficon parts" aria-hidden="true"><use href="#i-chart"/></svg>`, name: v.path ? basename(v.path) : t('Equion'), tip: v.path ? t('Equion: {path}', { path: v.path }) : t('Equion — 새 파일') };
   if (v.type === 'clips') {
     const name = clipsTitle(tab, v.path);
     return { icon: html`<svg class="ficon parts" aria-hidden="true"><use href="#i-clip"/></svg>`, name, tip: t('근거함: {name}', { name }) };

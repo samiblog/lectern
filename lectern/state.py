@@ -21,6 +21,7 @@ from .scanner import DEFAULT_EXCLUDE_DIRS, DEFAULT_HTML_EXCLUDE_DIRS, Node, Titl
 from .titlecache import TitleCache
 from .search import TextCache
 from .terminal import Terminals
+from .equion import Workers as EquionWorkers
 from .windows import WindowBoard
 
 
@@ -173,6 +174,8 @@ class AppState:
         self.notices: list[dict[str, Any]] = []   # 화면에 알릴 말 [{id, text}] — 화면이 처음 보는 id 만 한 번 보인다
         # 오른쪽 터미널 (D38): 탭마다 셸. 터미널 API 는 페이지에 실어 주는 실행마다 새 비밀값(X-Term)도 확인한다
         self.terminals = Terminals()
+        # Equion 작업 프로세스 (D249): 프로젝트마다 하나 — 처음 부를 때 뜨고, 탭을 닫거나 앱이 끝날 때 끝난다
+        self.equion = EquionWorkers()
         # 저장하지 않은 파일 — 창마다 (메인 창은 '', 독립창은 창 id). D54·D95: 화면이 알리고 창을 닫을 때 묻는다
         self.unsaved_by: dict[str, list[str]] = {}
         # 독립창(D95 — windows.py)이 듣는다. 창 없이 띄우면 없다
@@ -278,6 +281,7 @@ class AppState:
             self.tabs_seq += 1
         project.stop()
         self.terminals.close_project(pid)   # 그 탭의 셸과 셸에서 띄운 프로그램도
+        self.equion.stop(pid)   # Equion 작업 프로세스도 (D249)
         self.remember_tabs()
         if picked:
             self.config.add_recent(str(picked.root))   # 닫으면 옆 탭으로 간다 — 이어서 쓰는 그 프로젝트가 최근의 맨 앞 (D223)
@@ -342,6 +346,7 @@ class AppState:
         for project in projects:
             project.stop()
         self.terminals.close_all()
+        self.equion.stop_all()
 
     def info(self) -> dict[str, Any]:
         with self._lock:

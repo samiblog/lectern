@@ -20,7 +20,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
-from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, equion, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
@@ -1471,5 +1471,38 @@ def create_app(state: AppState) -> Flask:
             return jsonify(error=getattr(err, 'description', str(err))), getattr(err, 'code', 500)
         return Response(re.sub(r'<[^>]+>', '', str(err)), status=getattr(err, 'code', 500),
                         content_type='text/plain; charset=utf-8')
+
+    # ---- Equion 추가 기능 (D249 — lectern/equion.py): 등록된 equion 작업 프로세스와 JSON 한 줄씩 ---------------------------
+
+    @app.get('/api/equion/status')
+    def api_equion_status() -> Any:
+        """등록이 있는지 (탭을 보일지) — 작업 프로세스를 띄우지 않는다. 원격 모드에서는 늘 없음"""
+        if state.mode == 'remote':
+            return jsonify(registered=False)
+        return jsonify(equion.status())
+
+    @app.post('/api/equion/call')
+    def api_equion_call() -> Any:
+        """{p, op, args} — 정한 요청만(list·outline·catalog·view·run·new·check). run·new 는 사용자가 Equion 화면에서 누를 때만"""
+        pc_only()
+        data = body()
+        project = project_of(data.get('p'))
+        op = data.get('op')
+        try:
+            args = equion.check_args(project.root, op if isinstance(op, str) else '', data.get('args') or {})
+            if op in ('run', 'new') and project.readonly:   # Lectern 프로그램 폴더 안 (D71)
+                return jsonify(error=t('보기만 하는 프로젝트라 Equion 파일을 고치지 않습니다 — 폴더를 복사해서 여세요'), kind='denied', code='equion_denied'), 403
+            worker = state.equion.get(project.id, project.root)
+            result = worker.call(op, args)
+            return jsonify(result=result, equion=worker.info.get('equion'))
+        except equion.EquionError as exc:
+            code = {'input': 400, 'denied': 403, 'conflict': 409, 'busy': 423, 'missing': 404, 'old': 409}.get(exc.kind, 500)
+            return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:]), code
+
+    @app.post('/api/equion/stop')
+    def api_equion_stop() -> Any:
+        """{p} — 그 프로젝트의 작업 프로세스를 끝낸다 (하던 일 취소 — 파일은 반쯤 쓴 채 남지 않는다). 다음 요청 때 다시 뜬다"""
+        project = project_of(body().get('p'))
+        return jsonify(stopped=state.equion.stop(project.id))
 
     return app

@@ -80,6 +80,7 @@ import { initSpread, spreadOn, leaveSpread } from './spread.js';
 import { initTabTools } from './tabtools.js';
 import { loadTree } from './project.js';
 import { initActivity, openActivity, showActivity } from './activity.js';
+import { initEquion, showEquion } from './equion.js';
 import { initResearch } from './research.js';
 import { initAsks } from './asks.js';
 import { initChecked } from './checked.js';
@@ -608,6 +609,7 @@ async function boot() {
   initParts();
   addRenderer('clips', showClips);   // 펼친 근거함 (D197)
   addRenderer('activity', showActivity);   // 한 일 (D218 — 문서 탭 하나에)
+  addRenderer('equion', showEquion);   // Equion 화면 (D249 — 파일마다 문서 탭 하나)
   addRenderer('pdf', showPdf);   // PDF 보기 (D201) — 문서 화면에서 경로가 .pdf 일 때 nav.js 가 부른다
   initPdf();
   initClipView();
@@ -659,6 +661,7 @@ async function boot() {
   initSpread();
   initTabTools();   // 탭 막대의 개요·모아 보기·바뀜·한 일·내보내기 (D193)
   initActivity();
+  initEquion();   // 등록이 있으면 사이드바에 Equion 탭 (D249)
   initResearch();   // 리서치 지도 — 지도 막대·거꾸로 연결 (D219)
   initAsks();   // 물음 — 상태줄·풀이의 ✓ (D235)
   initChecked();   // 확인 — 상태줄·지도 막대의 확인 수 (D236)

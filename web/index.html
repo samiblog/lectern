@@ -178,6 +178,8 @@
         <button role="tab" data-tab="recent">최근 변경<span id="lec-changed-count" class="count" hidden></span></button>
         <button role="tab" data-tab="search" title="문서·코드의 본문과 파일 이름에서 찾기 (Ctrl+Shift+F)">검색</button>
         <button role="tab" data-tab="basket" title="리서치 — 리서치 지도와 그 근거. 문서의 절·표·그림 등을 우클릭해 '담기'(Alt+C) 하면 지금 리서치의 근거함에 쌓입니다">리서치<span id="lec-basket-count" class="count" hidden></span></button>
+        <!-- Equion (equion.js, D249): equion 이 등록되어 있을 때만 보인다 -->
+        <button role="tab" data-tab="equion" hidden>Equion</button>
       </div>
       <div class="side-filter">
         <input id="lec-filter" type="search" placeholder="이름·제목으로 거르기" spellcheck="false" autocomplete="off">
@@ -274,6 +276,15 @@
           </ol>
           <p class="rs-start-links"><button type="button" id="lec-rs-example" class="text-btn">예제 리서치 지도 보기</button><span aria-hidden="true">·</span><button type="button" id="lec-rs-manual" class="text-btn">사용설명서 — 리서치 지도</button></p>
         </section>
+      </div>
+      <!-- Equion (equion.js, D249): 이 프로젝트의 .equion 파일과 그 안의 객체 — 누르면 문서 탭에 Equion 화면 -->
+      <div id="lec-equion" hidden>
+        <div class="side-filter">
+          <input id="lec-equion-filter" type="search" placeholder="Equion 파일 거르기" spellcheck="false" autocomplete="off">
+          <button type="button" id="lec-equion-new" class="icon-btn small" title="새 Equion 파일" aria-label="새 Equion 파일"><svg><use href="#i-plus"/></svg></button>
+        </div>
+        <p id="lec-equion-info" class="side-info"></p>
+        <nav id="lec-equion-list" class="side-list" aria-label="Equion 파일"></nav>
       </div>
     </aside>
 

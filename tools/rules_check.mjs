@@ -107,6 +107,10 @@ const notes = await load('web/js/notesdata.js');
   say('한 일 표 점검', r.fails, r.n);
 }
 {
+  const r = cases('tools/edges/equion_cases.js', await load('web/js/equiondata.js'));   // Equion 화면의 폼 (D249)
+  say('Equion 폼 표 점검', r.fails, r.n);
+}
+{
   const r = cases('tools/edges/research_cases.js', await load('web/js/researchdata.js'));   // 리서치 지도 (D219)
   say('리서치 지도 표 점검', r.fails, r.n);
 }

@@ -2223,3 +2223,37 @@ html[data-mode="remote"] .pc-only { display: none !important; }
 .lec-tutor-more { margin: 0 0 6px; color: var(--ui-muted); }
 .lec-tutor-flash { outline: 3px solid var(--ui-accent) !important; outline-offset: 2px; animation: lec-tutor-flash .6s ease-in-out 4; }
 @keyframes lec-tutor-flash { 50% { outline-color: transparent; } }
+
+/* ---- Equion (D249 — equion.js): 사이드바 탭과 문서 탭 하나의 화면 ---- */
+#lec-equion { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#lec-equion .side-filter { flex: none; }
+#lec-equion-list { flex: 1 1 auto; padding-bottom: 8px; }
+#lec-equion-list .row:focus { outline: none; background: var(--ui-hover); }
+#lec-equion-list .eq-kind { color: var(--ui-muted); font-size: 11.5px; }
+#lec-equion-list .eq-stale, .eq-view .eq-stale { margin-left: auto; padding: 0 5px; border-radius: 4px; color: var(--ui-danger); font-size: 11px; font-weight: 650; }
+#lec-equion-list .row.stale .label { opacity: .85; }
+.eq-view { max-width: 1040px; margin: 0 auto; padding: 26px 40px 96px; color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); font-size: 13px; }
+.eq-view [hidden] { display: none !important; }
+.eq-view .eq-groups { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.eq-notice { margin: 4px 0 10px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); font-size: 12.5px; }
+.eq-notice.bad { border-color: color-mix(in srgb, var(--ui-danger) 45%, var(--ui-border)); }
+.eq-form { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); }
+.eq-form-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.eq-form-head b { font-size: 14px; }
+.eq-form-head .eq-help { flex: 1; min-width: 200px; color: var(--ui-muted); }
+.eq-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 14px; }
+.eq-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.eq-field .eq-label { font-weight: 600; }
+.eq-field .eq-label b { margin-left: 2px; color: var(--ui-accent); }
+.eq-field small { color: var(--ui-faint); font-size: 11.5px; line-height: 1.4; }
+.eq-field :is(input[type=text], input[type=number], select, textarea) { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; }
+.eq-field textarea { resize: vertical; font-family: var(--code-font, monospace); }
+.eq-field:has(textarea) { grid-column: 1 / -1; }
+.eq-check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.eq-check small { flex-basis: 100%; }
+.eq-example { margin: 10px 0 0; color: var(--ui-muted); font-size: 12px; }
+.eq-form-acts { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.eq-form-acts .primary { height: 28px; padding: 0 14px; font-size: 12.5px; }
+.eq-run-info { color: var(--ui-muted); font-size: 12.5px; }
+.eq-cmd { margin: 0 0 8px; color: var(--ui-muted); font-size: 12px; overflow-wrap: anywhere; }
+.eq-out { margin-top: 6px; }
