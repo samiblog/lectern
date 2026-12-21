@@ -96,7 +96,7 @@ DEFAULTS: dict[str, Any] = {
     'table_align': 'auto',   # md 문서 표의 칸 맞춤: auto(글 왼쪽·숫자 오른쪽·위) | report(보고서식 — 머리행·짧은 열 가운데, 세로 가운데) (D174 — 설정 창)
     'projects': {},          # 프로젝트별 마지막 문서와 문서별 스크롤 위치, 지금 근거함(clip — D199) (서버가 기록)
     'activity_claude': True,  # 한 일(D218)이 Claude Code 의 기록(~/.claude 의 요청·대화 기록)을 읽는지 — 끄면 파일 날짜만. 설정 창 'AI 도구'
-    'ai_seen': '',  # AI 에 넣어 둔 것의 새 판 알림(D221)을 마지막으로 본 Lectern 판 — Lectern 이 기록, 판마다 한 번
+    'ai_seen': '',  # AI 에 넣어 둔 것의 새 판 알림(D221)을 마지막으로 본 판 — 'Lectern 판' 이나 'Lectern 판 equion@판'(D253). Lectern 이 기록, 판마다 한 번
     'print_font': 'serif',   # 인쇄·PDF 의 본문 글꼴: serif(명조) | sans(고딕) (D131 — 설정 창, 보고서 인쇄 양식 web/themes/print.css)
     'print_margin': 'normal',  # 인쇄·PDF 의 여백: normal(위 25·아래 22·좌우 22mm) | narrow(사방 15mm) | wide(위 30·아래 25·좌우 30mm) | custom(print_margin_mm) (D134·D200 — PDF·인쇄 창)
     'print_margin_mm': [25, 22, 22, 22],  # 여백 '직접' 의 숫자 — 위·오른쪽·아래·왼쪽 mm (0~80, D200)

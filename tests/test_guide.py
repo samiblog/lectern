@@ -105,7 +105,7 @@ def test_manual_argument():
     assert app.parse_args(['--manual', '7.6#세-갈래']).manual == '7.6#세-갈래'
     assert app.parse_args([]).manual is None
     ok = instance.MANUAL_AT.fullmatch
-    assert ok('7') and ok('7.6') and ok('10.3#증상마다-할-일') and ok('7.6#세 갈래')
+    assert ok('7') and ok('7.6') and ok('11.3#증상마다-할-일') and ok('7.6#세 갈래')
     assert not ok('') and not ok('7.6#') and not ok(r'C:\x.md') and not ok('../7.6') and not ok('7.6#a\nb') and not ok('7.6#' + 'a' * 121)
 
 

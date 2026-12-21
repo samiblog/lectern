@@ -440,3 +440,41 @@ def test_remote_mode_follows_remote_terminal(root, fake, terminal):
             assert not st.equion.get(st.active, st.get(st.active).root).alive   # 작업 프로세스를 띄우지 않았다
     finally:
         st.close()
+
+
+# ---- 스킬 (D253 — 설정 'AI 도구' 의 'Equion 스킬') ---------------------------------------------
+
+def _skill(tmp_path: Path, name: str = 'equion', body: str = '본문') -> Path:
+    d = tmp_path / 'skill'
+    d.mkdir(exist_ok=True)
+    (d / 'SKILL.md').write_text(f'---\nname: {name}\ndescription: 시험\n---\n\n# {name}\n\n{body}\n', encoding='utf-8')
+    return d
+
+
+def test_registration_skill_dir(tmp_path):
+    src = _skill(tmp_path)
+    register(skill=str(src), version='0.11.1')
+    assert equion.registration()['skill'] == str(src)
+    assert equion.addon_skills() == [{'name': 'equion', 'tab': 'Equion', 'version': '0.11.1', 'src': str(src)}]
+
+
+@pytest.mark.parametrize('skill', [None, 3, 'skill', '\\\\server\\share\\skill', 'missing'])
+def test_registration_without_a_good_skill_has_none(tmp_path, skill):
+    """옛 equion(스킬 자리 없음) · 상대 경로 · UNC · SKILL.md 없는 폴더 — 스킬 줄이 없다 (탭은 그대로)"""
+    over = {} if skill is None else {'skill': str(tmp_path / 'nothing') if skill == 'missing' else skill}
+    register(**over)
+    assert equion.registration()['skill'] is None
+    assert equion.addon_skills() == []
+    assert equion.status()['ok'] is True
+
+
+def test_skill_name_from_its_front_matter(tmp_path):
+    register(skill=str(_skill(tmp_path, name='equion-tools')))
+    assert equion.addon_skills()[0]['name'] == 'equion-tools'
+    register(skill=str(_skill(tmp_path, name='../밖')))   # 폴더 이름이 될 수 없는 이름 — 등록 이름으로
+    assert equion.addon_skills()[0]['name'] == 'equion'
+
+
+def test_broken_registration_has_no_skill(tmp_path):
+    register(skill=str(_skill(tmp_path)), exe='equion.exe')
+    assert equion.addon_skills() == []

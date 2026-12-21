@@ -88,8 +88,8 @@ try:
         R.check('나라.equion 이 생기고 열린다', R.wait(lambda: (proj / '나라.equion').is_file() and page.evaluate(PATH) == '나라.equion', 90))
         R.check('— 알림: 따라하기 1 열기', R.wait(lambda: '따라하기 1' in page.evaluate(NOTICE), 30), page.evaluate(NOTICE))
         page.locator('.eq-view:visible .eq-notice button', has_text='따라하기 1 열기').click()
-        dw = R.new_window(b, None, 40, key='eqdocs=1')
-        R.check('— Equion 설명서 창 (따로 창)', dw is not None)
+        dw = R.new_window(b, None, 40, key='help=1')   # 0.135 부터 사용설명서 창의 8.11.1 (D253 — 그 전은 Equion 설명서 창 eqdocs)
+        R.check('— 사용설명서 창 (따로 창)', dw is not None)
         if dw is not None:
             R.check('— 따라하기 1 이 열린다', R.wait(lambda: dw.inner_text('#lec-help-view h1').startswith('따라하기 1.'), 60), dw.inner_text('#lec-help-view h1'))
             dw.locator('#lec-help-scroll').focus()

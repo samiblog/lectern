@@ -630,7 +630,7 @@ def create_app(state: AppState) -> Flask:
         project = state.get(request.args.get('p'))
         en = i18n.language() == 'en'
         return jsonify(aistatus.status(aistatus.home_dir(), state.config.get('ai_tool'), skills_dir(), aistatus.lectern_styles(web_dir() / 'help', en),
-                                       project.root if project is not None else None, en))
+                                       project.root if project is not None else None, en, addons=equion.addon_skills()))
 
     def raw_catalog() -> tuple[list[dict[str, Any]], str]:
         """설정 원문 보기의 목록 (D160 — rawfiles.py). 경로는 여기서만 정한다. 원격 모드는 보이지 않는다 (개인 폴더의 설정 파일 — D229)"""

@@ -130,6 +130,11 @@ def skill_state(bundled: Path, installed: Path) -> str:
     return 'same'
 
 
+def _addon(addon: dict[str, Any], skills: Path) -> dict[str, Any]:
+    """추가 기능의 스킬 하나 (D253): {name, tab, version, src, path, state} — state 는 skill_state (missing|same|differs)"""
+    return {**addon, 'path': str(skills / addon['name']), 'state': skill_state(Path(addon['src']), skills / addon['name'])}
+
+
 def _mentions(path: Path, word: str = 'Lectern') -> bool | None:
     """지시 파일에 그 낱말이 있는지. 파일이 없으면 None"""
     text = _read(path)
@@ -174,9 +179,11 @@ def lectern_styles(help_dir: Path, en: bool = False) -> list[dict[str, Any]]:
     return out
 
 
-def status(home: Path, tool: str, skills_dir: Path, styles: list[dict[str, Any]], project: Path | None = None, en: bool = False) -> dict[str, Any]:
+def status(home: Path, tool: str, skills_dir: Path, styles: list[dict[str, Any]], project: Path | None = None, en: bool = False,
+           addons: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """설정 창에 보일 지금 상태. tool: config ai_tool (any 면 Claude Code 의 것을 보인다 — 도구마다의 파일은 요청 글이 적는다).
-    styles: lectern_styles() — 스타일마다 설치됐는지 (D161)"""
+    styles: lectern_styles() — 스타일마다 설치됐는지 (D161). addons: 등록된 추가 기능의 스킬 (D253 — equion.addon_skills()) —
+    그 스킬 폴더와 넣은 곳의 같은 이름 폴더를 견준다"""
     key = tool if tool in TOOLS else 'claude'
     info = TOOLS[key]
     at = lambda *parts: home.joinpath(*parts)   # noqa: E731
@@ -188,6 +195,7 @@ def status(home: Path, tool: str, skills_dir: Path, styles: list[dict[str, Any]]
         'rules': _rules(at(*info['rules'])),
         'summary_now': SUMMARY_NOW,
         'project': None,
+        'addons': [_addon(a, skills) for a in addons or []],
     }
     if 'override' in info:   # Codex: 이 파일이 있으면 개인 AGENTS.md 는 읽히지 않는다
         out['rules']['override'] = str(at(*info['override'])) if at(*info['override']).is_file() else None
@@ -232,6 +240,7 @@ def status(home: Path, tool: str, skills_dir: Path, styles: list[dict[str, Any]]
         }
         pskills = project.joinpath(*info['project_skills'])
         proj['skills'] = {'dir': str(pskills), 'items': {n: skill_state(skills_dir / n, pskills / n) for n in LECTERN_SKILLS}}
+        proj['addons'] = [_addon(a, pskills) for a in addons or []]
         if key == 'claude':
             proj['settings'] = {}
             for name, parts in PROJECT_SETTINGS:

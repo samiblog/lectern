@@ -83,7 +83,7 @@ Four small headings — **Lectern settings** (the AI tool) belongs to Lectern, *
 | My voice | A request to make your voice note (one in your personal folder) from writing you wrote yourself — add the samples as `@paths` at the end | [Writing styles and polish](7.4-writing-styles-and-polish.en.md) |
 | Lectern skills | Where they go → a request to install only the ones that are missing or different | [Skills](7.3-skills.en.md) |
 | Things the AI makes | My styles · page layouts · my diagram styles · a new writing style — click to go to that section or window | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md#made) |
-| Use Claude records in Activity | When on (default), Activity reads that project's session titles · typed prompts · paths of written files from Claude Code's records. When off, file dates only | [Activity](8-activity.en.md) |
+| Use Claude records in Activity | When on (default), Activity reads that project's session titles · typed prompts · paths of written files from Claude Code's records. When off, file dates only | [Activity](9-activity.en.md) |
 
 | Teaching | What happens |
 |---|---|
@@ -138,7 +138,7 @@ Settings are kept in `%APPDATA%\Lectern`. They stay when you uninstall Lectern, 
 
 | Document | What |
 |---|---|
-| [When files change](10.2-when-files-change.en.md) | The only place Lectern writes on its own is the settings folder |
+| [When files change](11.2-when-files-change.en.md) | The only place Lectern writes on its own is the settings folder |
 | [Working with AI tools](7-working-with-ai-tools.en.md) | What differs per tool |
 | [Teaching your AI about Lectern](7.6-teaching-ai-about-lectern.en.md) | Kept · made · handed over — guide, where it is handed over, what it does |
-| [Troubleshooting](10.3-troubleshooting.en.md) | Settings file errors · when web images do not show |
+| [Troubleshooting](11.3-troubleshooting.en.md) | Settings file errors · when web images do not show |

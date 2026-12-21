@@ -96,7 +96,7 @@ try:
         if win:
             win.on('pageerror', lambda e: errors.append('설명서 창: ' + str(e)[:300]))
             tree = win.evaluate(TREE)
-            R.check('— 차례가 1 시작하기부터 10.5 원격에서 쓰기까지', tree[0] == '1 시작하기' and tree[-1] == '10.5 원격에서 쓰기' and '5.1 슬라이드 쓰기' in tree, (tree[:2], tree[-2:]))
+            R.check('— 차례가 1 시작하기부터 11.5 원격에서 쓰기까지', tree[0] == '1 시작하기' and tree[-1] == '11.5 원격에서 쓰기' and '5.1 슬라이드 쓰기' in tree, (tree[:2], tree[-2:]))
             R.check('— 처음은 시작하기, 경로가 보인다', win.evaluate(CUR) == '1 시작하기' and win.locator('#lec-help-view .help-path').count() == 1)
             mer = win.evaluate(MER)
             R.check('— 시작하기의 흐름도를 그린다 (WebView2)', mer[0] >= 1 and mer[1] == mer[0] and mer[2] == 0, mer)
@@ -118,9 +118,9 @@ try:
             R.check('— Enter 는 첫 문서를 연다', R.wait(lambda: win.evaluate(CUR) == found[0], 10), (win.evaluate(CUR), found[0]))
             win.fill('#lec-help-find', '')
             win.wait_for_timeout(300)
-            click_doc(win, '10.1')
+            click_doc(win, '11.1')
             kbd = win.evaluate("document.querySelectorAll('#lec-help-view table kbd').length")
-            R.check('10.1 단축키 — 앱이 단축키 표를 넣는다', kbd >= 40, kbd)
+            R.check('11.1 단축키 — 앱이 단축키 표를 넣는다', kbd >= 40, kbd)
             click_doc(win, '2.3')
             win.locator('#lec-help-toc li.sec a', has_text='닫기').click()
             top = lambda: win.evaluate("() => { const h = [...document.querySelectorAll('#lec-help-view h2')].find((x) => x.textContent === '닫기'); return h.getBoundingClientRect().top - document.querySelector('#lec-help-scroll').getBoundingClientRect().top; }")  # noqa: E731
@@ -143,8 +143,8 @@ try:
         R.check('F1 — 영어 사용설명서 창에 문서 50개', win is not None and win.evaluate(OPEN))
         if win:
             tree = win.evaluate(TREE)
-            R.check('— 영어 차례', tree[0] == '1 Getting started' and tree[-1] == '10.5 Using it remotely' and '6.2 One html file' in tree, (tree[:2], tree[-2:]))
-            for num in ('1', '4.1', '10.1'):
+            R.check('— 영어 차례', tree[0] == '1 Getting started' and tree[-1] == '11.5 Using it remotely' and '6.2 One html file' in tree, (tree[:2], tree[-2:]))
+            for num in ('1', '4.1', '11.1'):
                 click_doc(win, num)
                 left = win.evaluate(HANGUL)
                 mer = win.evaluate(MER)

@@ -230,7 +230,7 @@ function skeleton(pane) {
     <button type="button" class="parts-send" data-act="overview" title="${t('파일 개요 — 시리즈·객체·낡은 결과·최근에 한 일')}">${t('개요')}</button>
     <button type="button" class="parts-send" data-act="send" title="${t('보이는 결과를 새 문서나 편집 중인 문서로 보냅니다 — 저장은 직접')}">${t('문서로 보내기…')}</button>
     <button type="button" class="parts-send" data-act="copy" title="${t('보이는 결과를 Markdown 으로 복사합니다')}">${t('복사')}</button>
-    <button type="button" class="parts-send" data-act="docs" hidden title="${t('equion 과 함께 설치된 사용설명서와 따라하기를 따로 창에서 봅니다 — 옆에 두고 따라 해 보세요')}">${t('설명서')}</button>
+    <button type="button" class="parts-send" data-act="docs" hidden title="${t('사용설명서의 Equion 장(8장)을 따로 창에서 봅니다 — 설치한 equion 이 낸 화면 설명 · 따라하기 · 명령줄 설명서, 옆에 두고 따라 해 보세요')}">${t('설명서')}</button>
     <button type="button" class="parts-send" data-act="ai" title="${t('이 파일로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)')}">${t('{ai} 에게 맡기기', { ai: aiName() })}</button>
   </div>`, html`<div class="eq-notice" role="status" hidden></div>`,
   html`<div class="eq-before" hidden></div>`,

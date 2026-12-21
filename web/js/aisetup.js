@@ -1,5 +1,7 @@
 // {cli} 에 Lectern 알려 주기 (D159·D221): 설정 창 'AI 도구' 분류 — AI 도구에 넣어 두는 넷: 문서 규칙(작성 안내 요약), 글쓰기 스타일, 내 문체, Lectern 스킬.
 // 한눈에(넷의 지금 상태)와 모두 맞추기(요청 글 하나), 새 판을 처음 켤 때의 알림(checkAiNotice)도 여기에.
+// 등록된 추가 기능의 스킬 (D253 — 'Equion 스킬'): 등록 파일이 알린 그 판의 스킬 폴더를 Lectern 스킬과 같은 곳에 — 상태·바뀌는 파일·요청 글·한눈에에
+// 한 줄씩, 추가 기능을 새 판으로 올려 스킬이 바뀌면 알림도 (Lectern 은 그 스킬의 내용을 모른다 — 폴더를 견주기만 한다).
 // 넣을 곳은 사람이 고른다 (설정 ai_scope_guide·ai_scope_skills·ai_style_where — 기본은 개인 폴더, 글쓰기 스타일을 켜는 곳은 그 폴더).
 // 보내기 전에 '바뀌는 파일'(전체 경로와 무엇을 하는지)을 보이고, 같은 것을 요청 글에도 적는다. 지금 상태는 서버가 정해진 파일만 읽어 준다
 // (/api/ai-status — aistatus.py). Lectern 은 이 파일들을 쓰지 않는다 — 요청 글을 받은 AI 도구가 지금 상태를 알리고 물은 뒤 쓴다 (D57·D98·D132·D148).
@@ -107,6 +109,12 @@ function skillRows() {
     const [act, note] = skillRow(box?.items?.[n]);
     return { act, path: `${dir}${S.sep || '\\'}${n}`, note };
   });
+  for (const a of (all ? now?.addons : now?.project?.addons) || []) {   // 등록된 추가 기능의 스킬 (D253)
+    const [act] = skillRow(a.state);
+    const v = { tab: a.tab, v: a.version };
+    const note = a.state === 'same' ? t('{tab} 스킬 — 설치한 {tab} {v} 의 것과 같음', v) : a.state === 'differs' ? t('{tab} 스킬 — 설치한 {tab} {v} 의 것과 다름', v) : t('{tab} 스킬 — 설치한 {tab} {v} 의 것', v);
+    out.push({ act, path: a.path, note });
+  }
   if (!all && claude() && SKILLS.some((n) => ['same', 'differs'].includes(now?.skills?.items?.[n]))) {
     out.push({ act: 'keep', path: now.skills.dir, note: t('개인 스킬 폴더에도 있어 그쪽이 먼저 쓰입니다') });
   }
@@ -279,10 +287,27 @@ function skillsState(st) {
   return { state, text: parts.join(' · ') };
 }
 
-/** 넣어 두는 넷 — [{key, name, state, text}]. key 는 그 블록의 이름 (lec-<key>-title) */
+/** 추가 기능의 스킬 하나 (D253) — 모든 폴더와 (넣었으면) 이 폴더 */
+function addonState(st, a) {
+  const say = (x) => ({ same: t('같음'), differs: t('다름'), missing: t('설치하지 않음') })[x] || t('설치하지 않음');
+  let state = a.state === 'differs' ? 'old' : a.state === 'same' ? 'ok' : 'none';
+  const parts = [t('모든 폴더: {v}', { v: say(a.state) })];
+  const proj = folderOf(st);
+  const here = (proj?.addons || []).find((x) => x.name === a.name);
+  if (here && here.state !== 'missing') {
+    state = worse(state, here.state === 'differs' ? 'old' : 'ok');
+    parts.push(t('{name} 폴더: {v}', { name: proj.name, v: say(here.state) }));
+  }
+  parts.push(t('설치한 {tab} {v}', { tab: a.tab, v: a.version }));
+  return { state, text: parts.join(' · ') };
+}
+
+/** 넣어 두는 넷과 등록된 추가 기능의 스킬 (D253) — [{key, name, state, text}]. key 는 그 블록의 이름 (lec-<key>-title) */
 export function overview(st = now) {
   const items = [['aiguide', t('문서 규칙'), guideState], ['wstyle', t('글쓰기 스타일'), styleState], ['voice', t('내 문체'), voiceState], ['skills', t('Lectern 스킬'), skillsState]];
-  return items.map(([key, name, fn]) => (st ? { key, name, ...fn(st) } : { key, name, state: st === undefined ? 'wait' : 'unknown', text: '' }));
+  const out = items.map(([key, name, fn]) => (st ? { key, name, ...fn(st) } : { key, name, state: st === undefined ? 'wait' : 'unknown', text: '' }));
+  for (const a of st?.addons || []) out.push({ key: 'skills', name: t('{tab} 스킬', { tab: a.tab }), addon: a.name, ...addonState(st, a) });
+  return out;
 }
 
 function renderOverview() {
@@ -385,7 +410,13 @@ export function skillsPrompt() {
     : (one ? t('이 프로젝트의 {dir}', { dir: one.projectSkills }) : t('이 프로젝트의 스킬 폴더 (Claude Code 는 .claude/skills, Codex·Antigravity·OpenCode 는 .agents/skills)'));
   const first = !all && claude() ? t(' 개인 스킬 폴더(~/.claude/skills)에 같은 이름이 있으면 그쪽이 먼저 쓰인다는 것도 알려 줘.') : '';
   return t('Lectern 에 {cli} 스킬 네 개가 들어 있어: {src} 의 pptx-to-lectern, lectern-to-pptx, lectern-to-docx, lectern-guide(Lectern 사용법 길잡이). 먼저 그 폴더의 README.md 를 읽고 무엇을 하는지 짧게 알려 줘. 그다음 {dir} 에 지금 그 스킬이 있는지, 있으면 Lectern 의 것과 같은지 확인해 알려 주고 설치할지 나에게 물어봐. 내가 그렇다고 하면 없는 것과 다른 것만 {dir} 에 복사해 — 같은 것은 그대로 두고, 다른 것을 바꾸기 전에는 다시 물어봐.{first}',
-    { cli: aiCli(), src: S.skillsDir, dir, first });
+    { cli: aiCli(), src: S.skillsDir, dir, first }) + addonsPrompt(dir);
+}
+
+/** 등록된 추가 기능의 스킬 (D253) — 스킬 요청 글 끝에. 상태를 받기 전이거나 등록이 없으면 빈 글 */
+function addonsPrompt(dir) {
+  const list = now?.addons || [];
+  return list.map((a) => ` ${t('그리고 Lectern 에 등록된 {tab} 의 스킬도 같은 곳에 맞춰 줘: {src} 폴더를 {dir} 의 {name} 폴더로 (설치한 {tab} {v} 의 것 — README 는 없으니 SKILL.md 를 읽고 무엇을 하는지 짧게 알려 줘). 위와 같이 있는지 · 같은지 알려 주고 물은 뒤, 없거나 다르면 그 폴더를 통째로 복사해 — {tab} 을 새 판으로 올리면 이 스킬도 바뀌니 그때 다시 맞춘다.', { tab: a.tab, src: a.src, dir, name: a.name, v: a.version })}`).join('');
 }
 
 /** 글쓰기 스타일 (D132·D159): 파일은 늘 개인 폴더에, 켜는 곳은 고른 대로 (Claude Code). 다른 도구는 '글쓰기' 절로 (D138) */
@@ -438,8 +469,9 @@ function voiceCheckPrompt() {
  * 넷의 요청 글을 그대로 잇는다 (고른 넣을 곳·도구를 따른다)
  */
 export function allPrompt() {
+  const extra = (now?.addons || []).map((a) => t('{tab} 스킬', { tab: a.tab }));
   const head = t('{cli} 에 Lectern 을 알려 둔 것을 한 번에 맞추려고 해 — (1) 문서 규칙 (작성 안내 요약) (2) 글쓰기 스타일 (3) Lectern 스킬 (4) 내 문체. 먼저 넷의 지금 상태를 확인해 한 표로 알려 줘 — 있는지, Lectern 의 것과 같은지, 예전 판인지. 그다음 없는 것·다른 것·예전 판인 것만 (1) 부터 차례로, 하나씩 넣을 글이나 바뀌는 것을 보여 주고 물은 뒤 해. 같은 것은 그대로 두고, 내가 건너뛰라고 하면 다음으로 넘어가. 하나하나는 아래대로.',
-    { cli: aiCli() });
+    { cli: aiCli() }) + (extra.length ? ` ${t('(3) 에는 Lectern 에 등록된 추가 기능의 스킬({names})도 든다.', { names: extra.join(', ') })}` : '');
   return [head, `(1) ${guidePrompt()}`, `(2) ${writingStylePrompt()}`, `(3) ${skillsPrompt()}`, `(4) ${voiceCheckPrompt()}`].join(' ');
 }
 
@@ -453,21 +485,30 @@ const version = () => document.querySelector('meta[name="lec-version"]')?.conten
  */
 export async function checkAiNotice() {
   const ver = version();
-  if (!ver || S.config?.ai_seen === ver || S.mode === 'remote') return;   // 원격 모드는 집 PC 에서 볼 일 (D229)
+  if (!ver || S.mode === 'remote') return;   // 원격 모드는 집 PC 에서 볼 일 (D229)
+  // 판 표시 (D253): Lectern 의 판과 등록된 equion 의 판 — 'Lectern 판 equion@판'. equion 만 올려도 한 번 본다 (그 스킬이 바뀌었을 수 있다)
+  const eq = await getJSON('/api/equion/status').catch(() => null);
+  const sig = eq?.registered && eq.ok && eq.version ? `${ver} equion@${eq.version}` : ver;
+  const seen = String(S.config?.ai_seen || '');
+  if (seen === sig) return;
   let st;
   try {
     st = await getJSON(`/api/ai-status${S.tab ? `?p=${encodeURIComponent(S.tab.id)}` : ''}`);
   } catch {
     return;   // 다음에 켤 때 다시
   }
-  await saveConfig({ ai_seen: ver });
-  const old = overview(st).filter((r) => r.state === 'old');
+  await saveConfig({ ai_seen: sig });
+  const lecternNew = seen.split(' ')[0] !== ver;
+  const old = overview(st).filter((r) => r.state === 'old' && (lecternNew || r.addon));   // Lectern 은 그대로면 추가 기능의 스킬만
   if (!old.length) return;
+  const by = lecternNew ? 'Lectern' : old.map((r) => r.name).join(', ');
   const btn = $('#lec-st-ai');
   btn.querySelector('span').textContent = t('AI 안내 맞추기 {n}', { n: old.length });
-  btn.title = [t('새 Lectern 의 안내가 바뀌었습니다 — 누르면 설정의 AI 도구로'), ...old.map((r) => `· ${r.name} — ${r.text}`)].join('\n');
+  btn.title = [lecternNew ? t('새 Lectern 의 안내가 바뀌었습니다 — 누르면 설정의 AI 도구로') : t('{what} 이 바뀌었습니다 — 누르면 설정의 AI 도구로', { what: by }),
+    ...old.map((r) => `· ${r.name} — ${r.text}`)].join('\n');
   btn.hidden = false;
-  toast(t('Lectern 의 안내가 바뀌었습니다 — AI 에 넣어 둔 것 {n}개를 맞출 때입니다 (상태줄 단추)', { n: old.length }), '', 9000);
+  toast(lecternNew ? t('Lectern 의 안내가 바뀌었습니다 — AI 에 넣어 둔 것 {n}개를 맞출 때입니다 (상태줄 단추)', { n: old.length })
+    : t('{what} 이 바뀌었습니다 — AI 에 넣어 둔 것을 맞출 때입니다 (상태줄 단추)', { what: by }), '', 9000);
 }
 
 // ---- 고르기 --------------------------------------------------------------------------------------------

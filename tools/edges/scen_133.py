@@ -1,4 +1,5 @@
 """0.133.0 사람 시나리오 — 처음 쓰는 분석가가 Equion 설명서를 옆에 두고 따라하기 1 을 Equion 탭에서 해 본다 (Equion 설명서 D251).
+0.135.0 부터 '설명서' 는 사용설명서 창의 8장 'Equion' 을 연다 (D253 — 8.1… 은 equion 이 낸 쪽). 이야기는 같고 창만 사용설명서다.
 
 1. 빈 프로젝트에서 Equion 탭을 연다 — 아직 파일이 없는 시작 화면에도 '설명서' 단추.
 2. '설명서' — 따로 창(사용설명서 창과 같은 모양)에 Equion 설명서: 사용설명서와 따라하기, 창 이름 · equion 판. 메인 창은 Equion 화면 그대로.
@@ -69,6 +70,7 @@ OUT = f"() => {CUR}?.querySelector('.eq-out')?.innerText || ''"
 INFO = f"() => {CUR}?.querySelector('.eq-run-info')?.textContent || ''"
 OPEN = "() => !document.querySelector('#lec-help').hidden"
 TOC = "() => [...document.querySelectorAll('#lec-help-toc li.doc a')].map((a) => a.textContent.trim())"
+EQ_TOC = f"() => ({TOC})().filter((x) => /^8\\.\\d/.test(x))"   # Equion 장 아래 (D253)
 DOCS_BTN = '.eq-view:visible .eq-bar [data-act=docs]'
 USER = 'me@example.com'
 
@@ -112,21 +114,21 @@ try:
         win = info.value
         win.on('pageerror', lambda e: errors.append('설명서 창: ' + str(e)[:300]))
         win.wait_for_selector('#lec-help-toc a', timeout=60000)
-        check('Equion 설명서 창 (eqdocs=1)', 'eqdocs=1' in win.url and win.evaluate(OPEN), win.url)
-        expect(win, '— 이름은 Equion 설명서, 창 제목도', lambda: win.inner_text('#lec-help-name') == 'Equion 설명서' and win.title().startswith('Equion 설명서'),
-               lambda: [win.inner_text('#lec-help-name'), win.title()])
-        toc = win.evaluate(TOC)
-        check('— 차례: 사용설명서 · 따라하기 · 따라하기 1~4', len(toc) == 6 and toc[0].startswith('Equion 사용설명서') and toc[2].startswith('따라하기 1.') and toc[5].startswith('따라하기 4.'), toc)
-        check('— equion 판이 보인다', win.inner_text('#lec-help-ver').startswith('equion 0.'), win.inner_text('#lec-help-ver'))
-        check('— Lectern 의 단축키 표 · 예제 · AI 에게 묻기는 없다', not win.is_visible('#lec-help-keys') and not win.is_visible('#lec-help-samples') and not win.is_visible('#lec-help-ask'))
+        check('사용설명서 창 (help=1 — 0.135 부터 Equion 장으로, D253)', 'help=1' in win.url and win.evaluate(OPEN), win.url)
+        expect(win, '— 8 Equion 이 열린다', lambda: win.inner_text('#lec-help-view h1') == 'Equion', lambda: win.inner_text('#lec-help-view h1'), ms=30000)
+        expect(win, '— 그 아래에 equion 이 낸 쪽 (따라하기 1~4 는 8.11.1~)', lambda: any(x.startswith('8.11.1 따라하기 1.') for x in win.evaluate(EQ_TOC))
+               and any(x.startswith('8.11.4 따라하기 4.') for x in win.evaluate(EQ_TOC)), lambda: win.evaluate(EQ_TOC), ms=60000)
+        expect(win, '— equion 판이 보인다 (장의 첫 쪽)', lambda: re.search(r'설치한 equion 0\.\d+\.\d+ 이 낸 쪽', win.inner_text('#lec-help-view')),
+               lambda: win.inner_text('#lec-help-view')[:300])
         check('메인 창은 Equion 시작 화면 그대로 (설명서를 덮지 않는다)', not page.evaluate(OPEN) and page.evaluate(f"() => !!{CUR}"))
 
         print("[3. '국민소득 항등식' 으로 찾아 따라하기 1]")
+        n_all = len(win.evaluate(TOC))
         win.fill('#lec-help-find', '국민소득 항등식')
-        expect(win, '찾기 — 낱말이 모두 든 문서만 (따라하기 1 이 있고, 2 · 4 는 없다)', lambda: any(x.startswith('따라하기 1.') for x in win.evaluate(TOC))
-               and not any(x.startswith(('따라하기 2.', '따라하기 4.')) for x in win.evaluate(TOC)), lambda: win.evaluate(TOC))
+        expect(win, '찾기 — 낱말이 모두 든 문서만 (따라하기 1 이 있고, 2 · 4 는 없다)', lambda: any(x.startswith('8.11.1 따라하기 1.') for x in win.evaluate(TOC))
+               and not any(x.startswith(('8.11.2 따라하기 2.', '8.11.4 따라하기 4.')) for x in win.evaluate(TOC)), lambda: win.evaluate(TOC))
         win.press('#lec-help-find', 'Escape')
-        expect(win, '— Esc 로 지우면 모두', lambda: len(win.evaluate(TOC)) == 6)
+        expect(win, '— Esc 로 지우면 모두', lambda: len(win.evaluate(TOC)) == n_all)
         win.locator('#lec-help-toc li.doc a', has_text='따라하기 1.').click()
         expect(win, '따라하기 1 이 열림', lambda: win.inner_text('#lec-help-view h1').startswith('따라하기 1.'))
         text = win.inner_text('#lec-help-view')
@@ -162,7 +164,7 @@ try:
         check('묶음 밖 문서는 GitHub 의 같은 판 주소', gh.count() == 1 and '/docs/' in (gh.get_attribute('href') or ''), gh.get_attribute('href') if gh.count() else None)
         gh.click()
         opened = win.evaluate('() => window.__opened')
-        check('— 누르면 기본 브라우저로 (창은 그대로 설명서)', opened and opened[0].startswith('https://github.com/samiblog/equion/') and win.evaluate(OPEN)
+        check('— 누르면 기본 브라우저로 (창은 그대로 설명서)', bool(opened) and opened[0].startswith('https://github.com/samiblog/equion/') and win.evaluate(OPEN)
               and win.inner_text('#lec-help-view h1').startswith('따라하기 1.'), opened)
         win.locator('#lec-help-view a[href="follow-02-monthly.md"]').first.click()
         expect(win, '따라하기 2 로 (창 안에서)', lambda: win.inner_text('#lec-help-view h1').startswith('따라하기 2.'))
@@ -205,8 +207,9 @@ try:
         expect(page, '파일 화면에 설명서 단추', lambda: page.locator(DOCS_BTN).is_visible(), ms=60000)
         pages0 = len(ctx.pages)
         page.locator(DOCS_BTN).click()
-        expect(page, '— 새 창 없이 덮어서 Equion 설명서', lambda: page.evaluate(OPEN) and page.inner_text('#lec-help-name') == 'Equion 설명서' and len(page.evaluate(TOC)) == 6,
-               lambda: [page.evaluate(OPEN), page.inner_text('#lec-help-name')], ms=30000)
+        expect(page, '— 새 창 없이 덮어서 사용설명서의 Equion 장', lambda: page.evaluate(OPEN) and page.inner_text('#lec-help-view h1') == 'Equion'
+               and any(x.startswith('8.11.4 따라하기 4.') for x in page.evaluate(EQ_TOC)),
+               lambda: [page.evaluate(OPEN), page.inner_text('#lec-help-name'), page.evaluate(EQ_TOC)], ms=60000)
         check('— 새 창은 열리지 않음', len(ctx.pages) == pages0, len(ctx.pages))
         page.locator('#lec-help-toc li.doc a', has_text='따라하기 4.').click()
         expect(page, '— 따라하기 4 (Claude 와 대화하며)', lambda: page.inner_text('#lec-help-view h1').startswith('따라하기 4.'))
@@ -215,7 +218,7 @@ try:
         expect(page, 'Esc — 닫으면 Equion 화면 그대로', lambda: not page.evaluate(OPEN) and page.evaluate(f"() => window.__S?.pane?.eqv?.path === '{FILE}'"))
         page.locator('#lec-content').focus()
         page.keyboard.press('F1')
-        expect(page, '다시 F1 — Lectern 사용설명서 (덮어서)', lambda: page.evaluate(OPEN) and page.inner_text('#lec-help-name') == '사용설명서'
+        expect(page, '다시 F1 — Lectern 사용설명서 (덮어서 — 읽던 곳에서)', lambda: page.evaluate(OPEN) and page.inner_text('#lec-help-name') == '사용설명서'
                and (page.evaluate(TOC) or [''])[0].startswith('1 '), lambda: [page.inner_text('#lec-help-name'), page.evaluate(TOC)[:2]], ms=20000)
         check('화면 오류 없음', not errors, errors)
         b.close()

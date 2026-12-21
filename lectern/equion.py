@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -89,7 +90,36 @@ def registration() -> dict[str, Any] | None:
     tab = raw.get('tab') if isinstance(raw.get('tab'), str) and 0 < len(raw['tab']) <= 20 else 'Equion'
     proto = raw.get('protocol') if isinstance(raw.get('protocol'), int) else None
     ver = raw.get('version') if isinstance(raw.get('version'), str) else ''
-    return {'tab': tab, 'exe': exe, 'args': list(MODULE_ARGS) if args else [], 'version': ver[:40], 'protocol': proto}
+    return {'tab': tab, 'exe': exe, 'args': list(MODULE_ARGS) if args else [], 'version': ver[:40], 'protocol': proto,
+            'skill': _skill_dir(raw.get('skill'))}
+
+
+SKILL_NAME = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
+
+
+def _skill_dir(value: Any) -> str | None:
+    """등록의 스킬 폴더 (D253 — equion 0.11.1 부터): 전체 경로이고 SKILL.md 가 든 폴더만. 없거나 틀렸으면 None (옛 equion 이면 없다)"""
+    if not isinstance(value, str) or not os.path.isabs(value) or value.startswith('\\\\'):
+        return None
+    return value if os.path.isfile(os.path.join(value, 'SKILL.md')) else None
+
+
+def addon_skills() -> list[dict[str, Any]]:
+    """AI 도구에 넣을 추가 기능의 스킬 (D253 — 설정 'AI 도구' 의 'Equion 스킬'): [{name, tab, version, src}].
+    name 은 스킬 폴더의 이름 — SKILL.md 맨 앞 설정의 name (영문 소문자 · 숫자 · '-'), 없으면 등록 이름. 등록이 없거나 틀렸으면 빈 목록"""
+    reg = registration()
+    src = reg.get('skill') if reg and 'problem' not in reg else None
+    if not src:
+        return []
+    name = 'equion'
+    try:
+        head = Path(src, 'SKILL.md').read_text(encoding='utf-8-sig')[:2000]
+        m = re.search(r'^name:\s*([^\s#]+)\s*$', head.split('\n---', 1)[0], re.M) if head.startswith('---') else None
+        if m and SKILL_NAME.match(m.group(1)):
+            name = m.group(1)
+    except OSError:
+        return []
+    return [{'name': name, 'tab': reg['tab'], 'version': reg['version'], 'src': src}]
 
 
 def status() -> dict[str, Any]:

@@ -130,7 +130,7 @@ def test_mermaid_labels_are_quoted(index: str) -> None:
 
 @pytest.mark.parametrize('index', LANGS)
 def test_shortcut_table_placeholder(index: str) -> None:
-    docs = [d for d in load(index) if num_of(d['file']) == '10.1']
+    docs = [d for d in load(index) if num_of(d['file']) == '11.1']
     assert docs and '<!-- 단축키 표 -->' in (HELP / docs[0]['file']).read_text(encoding='utf-8')   # i18n-ok
 
 
@@ -141,7 +141,7 @@ def test_english_docs_have_no_korean() -> None:
     bad = []
     for d in load('index.en.json'):
         text = (HELP / d['file']).read_text(encoding='utf-8')
-        text = text.replace('<!-- 하위 문서 -->', '').replace('<!-- 단축키 표 -->', '')   # i18n-ok
+        text = text.replace('<!-- 하위 문서 -->', '').replace('<!-- 단축키 표 -->', '').replace('<!-- Equion 쪽 -->', '')   # i18n-ok
         text = re.sub(r'`[^`\n]*`', '', re.sub(r'```.*?```', '', text, flags=re.S))
         for line in text.split('\n'):
             if re.search(r'[가-힣]', line.replace('한국어', '')):
@@ -155,3 +155,15 @@ def test_english_tree_matches_korean() -> None:
     ko = [num_of(d['file']) for d in load('index.json')]
     en = [num_of(d['file']) for d in load('index.en.json')]
     assert ko == en, '영어판과 한국어판의 트리가 다르다'
+
+
+@pytest.mark.parametrize('index', ['index.json', 'index.en.json'])
+def test_equion_chapter_placeholder(index: str) -> None:
+    """Equion 장 (D253): 8장의 첫 쪽에만 '<!-- Equion 쪽 -->' 하나 — 그 자리에 등록된 equion 이 낸 쪽의 목록이 들어간다 (help.js)"""
+    docs = load(index)
+    heads = [d['file'] for d in docs if num_of(d['file']) == '8']
+    assert len(heads) == 1 and 'equion' in heads[0].lower(), heads
+    for d in docs:
+        n = (HELP / d['file']).read_text(encoding='utf-8').count('<!-- Equion 쪽 -->')   # i18n-ok
+        assert n == (1 if d['file'] == heads[0] else 0), f"{d['file']}: Equion 쪽 자리 표시 {n}"
+    assert not [d for d in docs if num_of(d['file']).startswith('8.')], '8 아래는 equion 이 낸다 — 설명서에 8.N 문서를 두지 않는다'
