@@ -104,7 +104,7 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'terminal_composer': (N_('터미널 입력창 — auto(원격 모드에서만 켬)·on·off'), W_TERM),
     'csv_stats': (N_('CSV 표 위의 통계 줄'), W_TABLE),
     'table_align': (N_('Lectern 문서 표의 칸 맞춤 — auto(글 왼쪽·숫자 오른쪽)·report(보고서식 — 머리행·짧은 열 가운데)'), W_VIEW),
-    'projects': (N_('프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함 (스무 프로젝트까지)'), W_RECORD),
+    'projects': (N_('프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함·Equion 명령 줄에서 친 줄 (스무 프로젝트까지)'), W_RECORD),
     'activity_claude': (N_('한 일이 Claude Code 의 기록(요청·대화 기록)을 읽는지 — 끄면 파일 날짜만'), W_AI),
     'ai_seen': (N_('AI 에 넣어 둔 것의 새 판 알림을 마지막으로 본 판 (D221 — 등록된 equion 의 판도, D253) — 새 판을 처음 켤 때 한 번 본다'), W_RECORD),
     'practice_dir': (N_("따라 해 보기의 연습 폴더 (D242) — 과정 창의 '만들기'로 만든 폴더. 그 폴더의 .lectern/practice.json 이 없으면 쓰지 않는다"), W_RECORD),

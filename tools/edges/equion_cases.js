@@ -1,5 +1,6 @@
 // equiondata.js 의 계산 점검 — Equion 화면 (D249). rules_check.mjs 가 돌린다 (m: equiondata.js, 끝에서 {n, fails} 를 돌려준다).
-const { splitWords, splitLines, fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings, V2_UI, groupSections, parseDo, fillPrompt, foldersOf, acceptsFile } = m;
+const { splitWords, splitLines, fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings, V2_UI, groupSections, parseDo, fillPrompt, foldersOf, acceptsFile,
+  joinNames, splitNames, filterSections, rangeNames, aliveNames, splitVerbs, replaceRange, restGhost, wantsList, helpTopic } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -86,5 +87,39 @@ eq(foldersOf(['자료/원자료/a.csv', '분석/b.equion', 'c.md', '자료\\d.cs
 eq([acceptsFile('자료/A.XLSX', ['.csv', '.xlsx']), acceptsFile('a.md', ['.csv']), acceptsFile('a.md', []), acceptsFile('a.md')], [true, false, true, true], '받는 확장자');
 eq(Object.keys(V2_UI), ['blocks', 'fields', 'commands', 'features', 'icons'], '낱말의 묶음');
 eq(V2_UI.fields.includes('project-file') && V2_UI.blocks.includes('form') && V2_UI.commands.includes('ask'), true, '쓰는 낱말이 들어 있다');
+
+// 객체 중심 (D255)
+eq(fillPrompt('@{path} 의 {names} · {name}', { path: 'a.equion', names: 'Y CP' }), '@a.equion 의 Y CP · ', '여러 이름의 요청 글');
+eq(splitNames(joinNames(['Y', 'nara:s1', '내 메모'])), ['Y', 'nara:s1', '내 메모'], '이름들을 자리에 넣고 읽기');
+eq(splitNames(''), [], '빈 자리 — 파일 전체');
+const osecs = [{ kind: 'series', items: [{ name: 'Y', info: '실질 생산' }, { name: 'CP', info: '민간소비' }] }, { kind: 'scenario', items: [{ name: 'nara:s1', label: 'nara · s1' }] }];
+eq(filterSections(osecs, '소비').map((s) => s.items.map((x) => x.name)), [['CP']], '설명으로 거르기 — 빈 묶음은 뺀다');
+eq(filterSections(osecs, '· s1').map((s) => s.kind), ['scenario'], '보일 글로 거르기');
+eq(filterSections(osecs, ''), osecs, '말이 없으면 그대로');
+eq(filterSections(null, 'x'), [], '묶음 없음');
+eq(rangeNames(['Y', 'CP', 'I', 'G'], 'I', 'Y'), ['I', 'CP', 'Y'], '거꾸로 고른 범위 — 앞서 누른 것이 첫째');
+eq(rangeNames(['Y', 'CP'], 'X', 'CP'), ['CP'], '앞서 누른 것이 보이지 않으면 하나');
+eq(rangeNames(['Y', 'CP'], null, 'Y'), ['Y'], '앞서 누른 것이 없음');
+eq(aliveNames(['Y', '없음'], osecs), ['Y'], '없어진 이름은 뺀다');
+eq(aliveNames(['Y'], undefined), ['Y'], '목록을 모르면 그대로');
+const vs = (a, b) => [...Array.from({ length: a }, (_, i) => ({ id: `v${i}`, group: '보기' })), ...Array.from({ length: b }, (_, i) => ({ id: `d${i}`, group: '할 일' }))];
+const sizes = (r) => [r.main.map((g) => g.length), r.more.map((g) => g.length)];
+eq(sizes(splitVerbs(vs(1, 2), 9)), [[1, 2], []], '짧으면 모두');
+eq(sizes(splitVerbs(vs(7, 7), 9)), [[4, 4], [3, 3]], '길면 갈래마다 넷');
+eq(sizes(splitVerbs(vs(7, 3), 9)), [[5, 3], [2]], '짧은 갈래의 남은 자리는 다른 갈래가');
+eq(sizes(splitVerbs([], 9)), [[], []], '할 일 없음');
+eq(splitVerbs([{ id: 'a', group: '할 일' }, { id: 'b', group: '보기' }, { id: 'c', group: '할 일' }], 9).main.map((g) => g.map((x) => x.id)), [['a', 'c'], ['b']], '섞여 와도 갈래로 모은다');
+eq(replaceRange('ls CP c dlog(C', 13, 14, 'CP'), { value: 'ls CP c dlog(CP', cursor: 15 }, '치던 낱말만 바꾼다');
+eq(replaceRange('an gr Y', 3, 5, 'granger'), { value: 'an granger Y', cursor: 10 }, '가운데 낱말');
+eq(replaceRange('ab', 9, 1, 'x'), { value: 'abx', cursor: 3 }, '범위가 이상하면 끝에');
+eq(restGhost('an granger', 'an gra'), 'nger', '이어 치면 남은 흐린 글자');
+eq(restGhost('an granger', 'an x'), '', '달라지면 지운다');
+eq(restGhost('an', 'an'), '', '다 쳤으면 없음');
+eq(wantsList({ text: 'an gr', token: { text: 'gr' }, items: [{ insert: 'granger', kind: 'analysis' }] }), true, '치던 낱말');
+eq(wantsList({ text: 'ls CP c Y', token: { text: 'Y' }, items: [{ insert: 'Y', kind: 'series' }] }), false, '친 그대로인 하나');
+eq(wantsList({ text: 'ls CP c Y ', token: { text: '' }, items: [{ insert: 'Y', kind: 'series' }, { insert: 'CP', kind: 'series' }] }), false, '식 안의 빈자리 — 모두 맞는다');
+eq(wantsList({ text: 'ls CP c Y --method ', token: null, items: [{ insert: 'ls', kind: 'choice' }] }), true, '고를 값');
+eq(wantsList({ text: '', items: [{ insert: 'ls CP c Y', kind: 'history' }] }), false, '빈 줄의 기록은 저절로 펼치지 않는다');
+eq(['ls CP c Y', 'an granger Y', 'an ', 'YD = Y - T', '', '? est', '  show Y'].map(helpTopic), ['ls', 'granger', 'an', 'genr', '', 'est', 'show'], '설명서를 물을 이름');
 
 return { n, fails };

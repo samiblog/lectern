@@ -36,7 +36,14 @@ FAKE = textwrap.dedent('''
         req = json.loads(line)
         op, args, rid = req['op'], req.get('args') or {}, req['id']
         n += op != 'hello'
-        if op == 'hello' and mode == 'v2':   # 판 2 (D252 — equion 0.11): 화면 낱말을 받고 쓸 것·요청 글을 알린다
+        if op == 'hello' and mode == 'v3':   # 객체 중심 (D255 — equion 0.12): 요청 다섯과 명령 줄의 안내 글
+            say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 2, 'compatible': True, 'ui': args.get('ui'),
+                 'ops': ['hello', 'list', 'outline', 'run', 'screen', 'form', 'objects', 'verbs', 'line', 'complete', 'history'],
+                 'quick': {'placeholder': '빠른 실행', 'help': '?', 'complete': True, 'history': True}, 'prompts': {'objects': '@{path} 의 {names}'}}})
+        elif op == 'run' and mode == 'v3':
+            time.sleep(1.5)
+            say({'id': rid, 'ok': True, 'result': {'md': '# 오래', 'changed': False}})
+        elif op == 'hello' and mode == 'v2':   # 판 2 (D252 — equion 0.11): 화면 낱말을 받고 쓸 것·요청 글을 알린다
             two = args.get('protocol') == 2
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 2 if two else 1, 'compatible': True, 'supported': [1, 2],
                  'ops': ['hello', 'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form'],
@@ -288,10 +295,17 @@ def root(tmp_path) -> Path:
     ('form', {'action': 'est', 'path': '분석/소비.equion', 'values': {'a:name': 'eq1', 'o:lags': 4}, 'changed': 'a:name', 'context': {'name': ''}}),
     ('run', {'action': 'new', 'values': {'source': 'data', 'data': '자료/a.csv', 'x': None, 'y': True, 'z': ['a', 'b']}}),
     ('run', {'path': '분석/소비.equion', 'action': 'est', 'values': {'a:name': 'eq1'}, 'revision': 3}),
+    # 객체 중심 (D255) — 객체 목록, 고른 것으로 할 일, 객체 화면, 명령 줄, 제안, 한 일
+    ('objects', {'path': '분석/소비.equion'}), ('verbs', {'path': '분석\\소비.equion', 'names': ['Y', 'nara:s1']}), ('verbs', {'path': '분석/소비.equion', 'names': []}),
+    ('screen', {'name': 'object', 'context': {'path': '분석\\소비.equion', 'names': ['Y', 'CP']}}), ('screen', {'name': 'object', 'context': {'path': '분석/소비.equion', 'names': []}}),
+    ('line', {'path': '분석/소비.equion', 'text': 'ls CP c Y', 'revision': 3}), ('line', {'path': '분석/소비.equion', 'text': '? est', 'dry': True}),
+    ('line', {'path': '분석/소비.equion', 'text': 'x = 1', 'revision': None}),
+    ('complete', {'path': '분석/소비.equion', 'text': 'ls C', 'cursor': 4, 'history': ['ls CP c Y']}), ('complete', {'path': '분석/소비.equion', 'text': ''}),
+    ('history', {'path': '분석/소비.equion'}), ('history', {'path': '분석/소비.equion', 'limit': 200}),
 ])
 def test_check_args_passes_good_requests(root, op, args):
     got = equion.check_args(root, op, args)
-    assert '\\' not in got.get('path', '')
+    assert '\\' not in got.get('path', '') and '\\' not in got.get('context', {}).get('path', '')
 
 
 @pytest.mark.parametrize('op,args,kind', [
@@ -306,6 +320,20 @@ def test_check_args_passes_good_requests(root, op, args):
     ('form', {'action': 'new', 'values': '글'}, 'input'), ('form', {'action': 'new', 'values': {'a': {'b': 1}}}, 'input'),
     ('form', {'action': 'new', 'values': {'a': [1, 2]}}, 'input'), ('form', {'action': 'new', 'context': {'f': ['x']}}, 'input'),
     ('run', {'action': 'new', 'values': {'t': 'x' * 300_000}}, 'input'), ('screen', {'path': '../x.equion'}, 'input'),
+    # 객체 중심 (D255) — 정한 칸과 꼴만, 화면의 문맥 속 경로도 본다
+    ('objects', {}, 'input'), ('objects', {'path': '../x.equion'}, 'denied'), ('objects', {'path': '분석/소비.equion', 'x': 1}, 'input'),
+    ('verbs', {'path': '분석/소비.equion'}, 'input'), ('verbs', {'path': '분석/소비.equion', 'names': 'Y'}, 'input'), ('verbs', {'path': '분석/소비.equion', 'names': ['']}, 'input'),
+    ('verbs', {'path': '분석/소비.equion', 'names': [1]}, 'input'), ('verbs', {'path': '분석/소비.equion', 'names': ['x'] * 501}, 'input'),
+    ('screen', {'name': 'object', 'context': {'path': '../x.equion', 'names': []}}, 'denied'), ('screen', {'name': 'object', 'context': {'path': 'a.md'}}, 'denied'),
+    ('screen', {'name': 'object', 'context': {'path': '분석/소비.equion', 'names': [['Y']]}}, 'input'), ('screen', {'context': ['x']}, 'input'),
+    ('form', {'action': 'est', 'path': '분석/소비.equion', 'context': {'names': ['Y']}}, 'input'),
+    ('line', {'path': '../x.equion', 'text': 'ls'}, 'denied'), ('line', {'text': 'ls'}, 'input'), ('line', {'path': '분석/소비.equion'}, 'input'),
+    ('line', {'path': '분석/소비.equion', 'text': 'a\nb'}, 'input'), ('line', {'path': '분석/소비.equion', 'text': 'x' * 4001}, 'input'),
+    ('line', {'path': '분석/소비.equion', 'text': 'ls', 'dry': 'yes'}, 'input'), ('line', {'path': '분석/소비.equion', 'text': 'ls', 'revision': '3'}, 'input'),
+    ('line', {'path': '분석/소비.equion', 'text': 'ls', 'who': 'claude'}, 'input'),
+    ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'cursor': -1}, 'input'), ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'cursor': True}, 'input'),
+    ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'history': 'ls'}, 'input'), ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'history': ['x'] * 201}, 'input'),
+    ('history', {'path': '분석/소비.equion', 'limit': 0}, 'input'), ('history', {'path': '분석/소비.equion', 'limit': 'all'}, 'input'),
 ])
 def test_check_args_refuses(root, op, args, kind):
     with pytest.raises(equion.EquionError) as err:
@@ -360,13 +388,90 @@ def test_api_protocol_2_screen_and_form(root, fake):
         st.close()
 
 
+def test_quick_and_changing_requests():
+    """치는 동안의 짧은 요청(제안·미리보기)과 파일을 고칠 수 있는 요청 (D255)"""
+    assert equion.quick('complete', {}) and equion.quick('line', {'dry': True})
+    assert not equion.quick('line', {}) and not equion.quick('history', {}) and not equion.quick('run', {})
+    assert equion.changes_file('run', {}) and equion.changes_file('new', {}) and equion.changes_file('line', {'text': 'x = 1'})
+    assert not equion.changes_file('line', {'dry': True}) and not equion.changes_file('complete', {}) and not equion.changes_file('objects', {})
+
+
+def test_api_line_in_a_readonly_project_and_quick(root, fake):
+    """명령 줄 (D255): 답에 안내 글(quick), 보기만 하는 프로젝트에서는 미리보기만"""
+    st = AppState(Config(), mode='browser')
+    st.open(root)
+    st.equion = equion.Workers(factory=lambda r: fake(r, 'v3'))
+    try:
+        client = create_app(st).test_client()
+
+        def call(op, **args):
+            return client.post('/api/equion/call', json={'p': st.active, 'op': op, 'args': {'path': '분석/소비.equion', **args}})
+        r = call('objects')
+        assert r.status_code == 200 and r.get_json()['quick']['placeholder'] == '빠른 실행' and 'line' in r.get_json()['ops']
+        assert call('line', text='ls CP c Y', revision=3).get_json()['result']['args'] == {'path': '분석/소비.equion', 'text': 'ls CP c Y', 'revision': 3}
+        st.projects[st.active].readonly = True
+        assert call('line', text='ls CP c Y').status_code == 403 and call('line', text='ls CP c Y', dry=True).status_code == 200
+    finally:
+        st.close()
+
+
+def test_typing_does_not_wait_for_a_long_run(root, fake):
+    """계산이 도는 동안 제안은 곧 busy — 줄 서서 기다리지 않는다. 계산은 그대로 끝난다 (D255)"""
+    import threading
+    import time
+    w = fake(root, 'v3')
+    w.call('objects', {'path': '분석/소비.equion'})
+    done = []
+    t = threading.Thread(target=lambda: done.append(w.call('run', {'action': 'est'})))
+    t.start()
+    time.sleep(0.2)
+    began = time.monotonic()
+    with pytest.raises(equion.EquionError) as err:
+        w.call('complete', {'path': '분석/소비.equion', 'text': 'ls'}, wait=0.1)
+    assert err.value.kind == 'busy' and time.monotonic() - began < 1
+    t.join()
+    assert done == [{'md': '# 오래', 'changed': False}]
+    assert w.call('complete', {'path': '분석/소비.equion', 'text': 'ls'}, wait=0.1)['op'] == 'complete'
+
+
+def test_api_lines_are_kept_per_project(app_state, tmp_path):
+    """명령 줄에서 친 줄 (D255): 새것 먼저 50줄, 같은 줄은 하나로, 틀린 줄은 표시. 스크롤을 기억해도 남는다"""
+    client = create_app(app_state).test_client()
+    pid = app_state.active
+    lines = lambda: client.get(f'/api/equion/lines?p={pid}').get_json()['lines']
+    add = lambda line, **more: client.post('/api/equion/lines', json={'p': pid, 'line': line, **more})
+    assert lines() == []
+    add('ls CP c Y')
+    add('lss CP', bad=True)
+    assert add('  ls CP c Y ').get_json()['lines'] == [{'line': 'ls CP c Y'}, {'line': 'lss CP', 'bad': True}] == lines()
+    for i in range(60):
+        add(f'x{i} = Y')
+    assert len(lines()) == 50 and lines()[0] == {'line': 'x59 = Y'}
+    root = str(app_state.get(pid).root)
+    app_state.config.remember_position(root, 'a.md', 3, ['a.md'])
+    assert len(lines()) == 50 and Config().equion_lines(root) == lines()
+    for bad in ('', '   ', 'a\nb', 'x' * 4001, None, 3):
+        assert add(bad).status_code == 400
+    assert client.get('/api/equion/lines?p=nope').status_code == 404
+    other = write(tmp_path / 'other' / 'a.md').parent
+    app_state.open(other)
+    assert app_state.config.equion_lines(str(other)) == []
+
+
+def test_broken_lines_in_the_config_are_dropped(tmp_path):
+    root = os.path.normcase(str(tmp_path))
+    path = tmp_path / 'config.json'
+    path.write_text(json.dumps({'projects': {root: {'doc': None, 'equion_lines': ['x', {'line': ''}, {'line': 3}, {'line': 'ls', 'bad': 'no'}]}}}), encoding='utf-8')
+    assert Config(path).equion_lines(str(tmp_path)) == [{'line': 'ls'}]
+
+
 def test_api_status_and_call(app_state):
     client = create_app(app_state).test_client()
     pid = app_state.active
     assert client.get('/api/equion/status').get_json() == {'registered': False}
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'outline', 'args': {'path': '분석/소비.equion'}})
     assert r.status_code == 200 and r.get_json() == {'result': {'op': 'outline', 'args': {'path': '분석/소비.equion'}}, 'equion': '9.9.9', 'ops': [],
-                                                     'protocol': 1, 'prompts': {}}
+                                                     'protocol': 1, 'prompts': {}, 'quick': {}}
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'run', 'args': {'path': '분석/소비.equion', 'action': 'boom'}})
     body = r.get_json()
     assert r.status_code == 409 and body['kind'] == 'conflict' and body['code'] == 'equion_conflict' and len(body['detail']) == 4000

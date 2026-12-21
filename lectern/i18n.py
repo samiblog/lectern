@@ -451,7 +451,7 @@ EN: dict[str, str] = {
     '폴더를 열 때 트리의 첫 단계 폴더를 펼쳐 둠': 'Expand the first level of folders in the tree when a folder opens',
     '폴더를 열면 마지막에 보던 문서와 위치로': 'Opening a folder returns to the last document and position',
     '표 막대': 'the table bar',
-    '프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함 (스무 프로젝트까지)': 'For each project: the last document, open document tabs and the scroll position of each document (up to twenty projects)',
+    '프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함·Equion 명령 줄에서 친 줄 (스무 프로젝트까지)': 'For each project: the last document, open document tabs, the scroll position of each document, the current evidence box and the lines typed in the Equion command line (up to twenty projects)',
     '프로젝트의 MCP 서버를 묻지 않고 모두 켜기': 'Turn on all project MCP servers without asking',
     '하면 안 되는 일': 'Must not do',
     '할 때마다 묻는 일': 'Asked about each time',

@@ -108,6 +108,8 @@ declare global {
     actv?: any;
     /** Equion 화면의 상태 (equion.js — D249): 파일·볼 이름·개요·고친 차례·고른 기능과 폼의 값·보이는 결과 md */
     eqv?: any;
+    /** Equion 화면 맨 아래의 명령 줄 (equionline.js — D255): 제안·미리보기·앞의 줄·기록 창의 상태 */
+    eqline?: any;
     /** PDF 보기의 상태 (pdfview.js — D201) */
     pdf?: any;
     /** 찾기(find.js)를 화면이 스스로 할 때 — PDF (D201) */

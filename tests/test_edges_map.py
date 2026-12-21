@@ -11,7 +11,7 @@ import ui_edges  # noqa: E402
 
 
 def test_every_suite_file_is_listed():
-    files = sorted(p.stem for p in (ROOT / 'tools' / 'edges').glob('*.py') if p.stem != 'harness')
+    files = sorted(p.stem for p in (ROOT / 'tools' / 'edges').glob('*.py') if p.stem not in ('harness', 'equionkit'))   # 함께 쓰는 도구
     assert sorted(ui_edges.SUITES) == files, set(files) ^ set(ui_edges.SUITES)
     assert len(set(ui_edges.SUITES)) == len(ui_edges.SUITES), '같은 묶음이 두 번'
 

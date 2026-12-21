@@ -9,11 +9,14 @@
 // - 'Claude 에게 맡기기'는 요청 글을 터미널에 Enter 없이 넣는다 (D51). '문서로 보내기'는 사람이 경로를 정한 새 문서·편집 중인 문서에 넣고 저장은 사람이 (D65).
 // - 규약 판 2 (D252 — equion 0.11 부터): 시작 화면·폼·폼의 값으로 실행·요청 글·아이콘·머리 한 줄을 equion 이 화면 자료로 보내고, 여기서는
 //   화면 낱말(V2_UI — equiondata.js)로 그리기만 한다. equion 에 기능·흐름이 늘어도 이 파일은 그대로다. 판 1(equion 0.10.x)이면 예전 화면.
+// - 객체 중심 (D255 — equion 0.12 부터, hello 의 ops 에 objects 가 있을 때): 사이드바의 객체 목록(묶음마다 — 여럿 고르기), 고른 것으로 할 일의
+//   오른쪽 메뉴(verbs), 객체 화면(screen 의 object — 머리·보기·할 일은 폼 위에, 첫 보기는 결과 자리에), 맨 아래의 명령 줄(equionline.js).
+//   무엇을 고르고 무엇을 할 수 있는지는 모두 equion 이 보낸다. 옛 equion(0.11)이면 개요 행·고정 메뉴 그대로.
 
 import { html, raw, setHtml } from './html.js';
 import { S, on, emit } from './store.js';
 import { getJSON, postJSON } from './api.js';
-import { showMenu } from './ui.js';
+import { showMenu, menuGroups, moreItems } from './ui.js';
 import { setToc } from './toc.js';
 import { setStatus } from './status.js';
 import { clearChanges } from './diffmark.js';
@@ -27,10 +30,15 @@ import { createDoc } from './newdoc.js';
 import { insertIntoDoc, editingDoc } from './editor.js';
 import { askText, projectFiles } from './putmenu.js';
 import { aiName } from './aitool.js';
-import { $, $$, toast, copyText, basename, dirname, debounce, screenRect } from './util.js';
+import { $, $$, toast, copyText, basename, dirname, debounce, screenRect, keepFocus, repeatClick } from './util.js';
 import { t } from './i18n.js';
-import { fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings, V2_UI, groupSections, parseDo, fillPrompt, foldersOf, acceptsFile } from './equiondata.js';
+import {
+  fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings, V2_UI, groupSections, parseDo, fillPrompt, foldersOf, acceptsFile,
+  joinNames, splitNames, filterSections, rangeNames, aliveNames, splitVerbs,
+} from './equiondata.js';
 import { showEquionDocs } from './help.js';
+import { attachLine, dropLine } from './equionline.js';
+import { sendRowKey } from './tree.js';
 
 /** @type {{registered: boolean, ok?: boolean, tab?: string, version?: string, problem?: string}} */
 let reg = { registered: false };
@@ -50,6 +58,7 @@ async function call(tab, op, args = {}) {
     }
     if (r.protocol) eqOf(tab).protocol = r.protocol;   // 그 equion 과 정한 규약 판 — 2 면 화면 자료로 그린다 (D252)
     if (r.prompts && Object.keys(r.prompts).length) eqOf(tab).prompts = r.prompts;
+    if (r.quick) eqOf(tab).quick = r.quick;   // 명령 줄의 안내 글 (D255)
     return r.result;
   } catch (e) {
     const err = /** @type {any} */ (e);
@@ -60,8 +69,12 @@ async function call(tab, op, args = {}) {
 
 /** 탭마다의 상태 — 파일 목록·펼친 파일·개요 캐시·catalog */
 function eqOf(tab) {
-  return (tab.equion ??= { files: null, open: new Set(), outlines: new Map(), catalog: null, error: '', loading: false });
+  return (tab.equion ??= { files: null, open: new Set(), outlines: new Map(), catalog: null, error: '', loading: false, secs: new Map(), pick: { path: '', names: [], anchor: null } });
 }
+
+/** 이 equion 이 받는 요청인지 (객체 중심의 다섯 — D255). 판 2 로 정했을 때만 — 판 1 이면 낱말을 알리지 않았다 */
+const canOp = (tab, op) => isV2(tab) && (eqOf(tab).ops || []).includes(op);
+const hasObjects = (tab) => canOp(tab, 'objects');
 
 /** '설명서' 단추 — 작업 프로세스가 docs 요청을 받을 때만 (equion 0.10.1 — 옛 equion 이면 없다, D251) */
 const hasDocs = (tab) => (eqOf(tab).ops || []).includes('docs');
@@ -93,8 +106,10 @@ async function loadList(tab) {
   return st.files || [];
 }
 
+/** 파일 하나의 안 — 객체 목록(objects: 묶음 sections, D255)이나 옛 equion 의 개요(outline: series·objects) */
 async function loadOutline(tab, path) {
-  const o = await call(tab, 'outline', { path });
+  if (eqOf(tab).protocol == null) await loadCatalog(tab);   // 받는 요청을 안 뒤에
+  const o = await call(tab, hasObjects(tab) ? 'objects' : 'outline', { path });
   eqOf(tab).outlines.set(path, o);
   return o;
 }
@@ -112,7 +127,8 @@ function fileRow(f, st) {
 
 function objectRows(f, st) {
   const o = st.outlines.get(f.path);
-  if (!o) return html`<div class="row eq-more" style="--d:1"><span class="caret-space"></span><span class="label">${t('읽는 중…')}</span></div>`;
+  if (!o) return html`<div class="row eq-wait" style="--d:1"><span class="caret-space"></span><span class="label">${t('읽는 중…')}</span></div>`;
+  if (o.sections) return sectionRows(f, o, st);
   const rows = [html`<div class="row eq-obj" tabindex="-1" data-eq="${f.path}" data-obj="" style="--d:1" title="${t('파일 개요 — 시리즈·객체·낡은 결과·최근에 한 일')}"><span class="caret-space"></span><svg class="ficon" aria-hidden="true"><use href="#i-toc"/></svg><span class="label">${t('개요 · 시리즈 {n}개', { n: o.series.length })}</span></div>`];
   for (const x of o.objects) {
     const icon = (x.icon && V2_ICON[x.icon]) || KIND_ICON[x.kind] || 'i-text';   // 판 2 는 equion 이 아이콘 낱말을 준다
@@ -120,6 +136,28 @@ function objectRows(f, st) {
   }
   return rows;
 }
+
+/** 묶음(시리즈·식·모형…)마다 접고 펼치는 행과 그 항목 (D255). 거르는 말이 있으면 맞는 항목만, 접힌 묶음도 펼쳐서 */
+function sectionRows(f, o, st) {
+  const secs = filterSections(o.sections, filterWord());
+  const found = !!filterWord() && secs.length > 0;
+  const rows = [html`<div class="row eq-obj" tabindex="-1" data-eq="${f.path}" data-obj="" style="--d:1" title="${[t('파일 전체 — 개요와 할 일'), o.head].filter(Boolean).join('\n')}"><span class="caret-space"></span><svg class="ficon" aria-hidden="true"><use href="#i-toc"/></svg><span class="label">${t('개요')}</span></div>`];
+  for (const s of found ? secs : o.sections) {
+    const open = found || secOpen(st, f.path, s);
+    rows.push(html`<div class="row eq-sec" tabindex="-1" data-eq="${f.path}" data-sec="${s.kind}" aria-expanded="${open ? 'true' : 'false'}" style="--d:1" title="${o.select || ''}"><span class="caret${open ? ' open' : ''}" aria-hidden="true"></span><span class="label">${s.label} <span class="eq-kind">${found ? s.items.length : s.count}</span></span></div>`);
+    if (!open) continue;
+    for (const x of s.items) {
+      const icon = V2_ICON[x.icon] || KIND_ICON[x.kind] || 'i-text';
+      rows.push(html`<div class="row eq-obj${x.stale ? ' stale' : ''}" tabindex="-1" data-eq="${f.path}" data-obj="${x.name}" style="--d:2" title="${[x.info, x.stale ? t('추정·풀이 뒤에 식이나 자료가 바뀌었습니다 — 다시 하면 맞습니다') : ''].filter(Boolean).join('\n')}"><span class="caret-space"></span><svg class="ficon" aria-hidden="true"><use href="#${icon}"/></svg><span class="label">${x.label || x.name}</span>${x.stale ? html`<span class="eq-stale">${t('낡음')}</span>` : ''}</div>`);
+    }
+  }
+  return rows;
+}
+
+const secKey = (path, kind) => `${path}\n${kind}`;
+/** 묶음이 펼쳐져 있는지 — 사람이 접고 펼친 것이 먼저, 아니면 equion 이 접어 두라고 한 것(folded)만 접는다 */
+const secOpen = (st, path, s) => st.secs.get(secKey(path, s.kind)) ?? !s.folded;
+const filterWord = () => ($('#lec-equion-filter').value || '').trim().toLowerCase();
 
 function renderSide() {
   const tab = S.tab;
@@ -137,14 +175,17 @@ function renderSide() {
     return;
   }
   const st = eqOf(tab);
-  const word = ($('#lec-equion-filter').value || '').trim().toLowerCase();
-  const files = (st.files || []).filter((f) => !word || f.path.toLowerCase().includes(word) || (f.title || '').toLowerCase().includes(word));
+  const word = filterWord();
+  // 펼친 파일은 그 안의 항목도 본다 (D255) — 맞는 것이 있으면 그 파일도 남는다
+  const inside = (f) => st.open.has(f.path) && filterSections(st.outlines.get(f.path)?.sections, word).length > 0;
+  const files = (st.files || []).filter((f) => !word || f.path.toLowerCase().includes(word) || (f.title || '').toLowerCase().includes(word) || inside(f));
   if (st.error) info.textContent = t('Equion 파일을 읽지 못했습니다: {error}', { error: st.error });
   else if (!st.files) info.textContent = t('읽는 중…');
   else if (!st.files.length) info.textContent = t('이 폴더에 Equion 파일(.equion)이 없습니다 — 위의 + 로 새로 만듭니다');
   else info.textContent = word && !files.length ? t('맞는 파일이 없습니다') : '';
-  setHtml(list, files.map((f) => (st.open.has(f.path) ? [fileRow(f, st), objectRows(f, st)] : fileRow(f, st))));
+  keepFocus($('#lec-equion'), () => setHtml(list, files.map((f) => (st.open.has(f.path) ? [fileRow(f, st), objectRows(f, st)] : fileRow(f, st)))));
   markCurrent();
+  markPicked();
 }
 
 /** 보고 있는 파일·객체의 행을 강조 */
@@ -152,9 +193,57 @@ function markCurrent() {
   const pane = S.pane;
   const v = isView(pane) ? pane.eqv : null;
   for (const r of $$('.row', side())) {
-    const here = !!v && r.dataset.eq === v.path && (r.classList.contains('eq-file') ? false : (r.dataset.obj || '') === (v.name || ''));
-    r.classList.toggle('active', here);
+    const name = r.dataset.obj;   // 파일·묶음의 행에는 없다
+    r.classList.toggle('active', !!v && r.dataset.eq === v.path && name != null && (name ? v.names.includes(name) : !v.names.length));
   }
+}
+
+// ---- 여럿 고르기 (D255) — 한 파일 안에서. 고른 차례를 지킨다 ('식 추정(첫째가 목표)'처럼 equion 이 첫째를 본다) ---------------
+
+/** 고른 것을 정한다 (names 가 비면 파일 전체) */
+function pickNames(tab, path, names, anchor = names.at(-1) ?? null) {
+  eqOf(tab).pick = { path, names, anchor };
+  markPicked();
+}
+
+function markPicked() {
+  const { path, names } = S.tab ? eqOf(S.tab).pick : { path: '', names: [] };
+  for (const r of $$('.row.eq-obj[data-obj]', side())) {
+    const on = r.dataset.eq === path && !!r.dataset.obj && names.includes(r.dataset.obj);
+    r.classList.toggle('picked', on);
+    if (r.dataset.obj) r.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+}
+
+/** 그 파일의 보이는 항목들의 이름 (Shift 로 고르는 범위) */
+const shownNames = (path) => $$('.row.eq-obj', side()).filter((r) => r.dataset.eq === path && r.dataset.obj).map((r) => r.dataset.obj);
+
+function togglePick(tab, path, name) {
+  const p = eqOf(tab).pick;
+  const names = p.path === path ? p.names : [];   // 다른 파일의 것이면 비우고 이것부터
+  pickNames(tab, path, names.includes(name) ? names.filter((n) => n !== name) : [...names, name], name);
+}
+
+function rangePick(tab, path, name) {
+  const p = eqOf(tab).pick;
+  const anchor = p.path === path ? p.anchor : null;
+  pickNames(tab, path, rangeNames(shownNames(path), anchor, name), anchor ?? name);
+}
+
+/** 고른 것 가운데 없어진 것을 뺀다 (터미널이나 '지우기' 가 지웠을 때) */
+function prunePick(tab, path) {
+  const p = eqOf(tab).pick;
+  if (p.path !== path) return;
+  const names = aliveNames(p.names, eqOf(tab).outlines.get(path)?.sections);
+  if (names.length !== p.names.length) eqOf(tab).pick = { path, names, anchor: names.includes(p.anchor) ? p.anchor : null };
+}
+
+function toggleSection(tab, path, kind) {
+  const st = eqOf(tab);
+  const s = st.outlines.get(path)?.sections?.find((x) => x.kind === kind);
+  if (!s || filterWord()) return;   // 거르는 동안은 맞는 것이 모두 펼쳐져 있다
+  st.secs.set(secKey(path, kind), !secOpen(st, path, s));
+  renderSide();
 }
 
 async function toggleFile(path) {
@@ -173,11 +262,93 @@ function onSideClick(e) {
   if (!row?.dataset.eq) return;
   if (row.classList.contains('eq-file')) {
     if (/** @type {HTMLElement} */ (e.target).closest('[data-toggle]')) { toggleFile(row.dataset.eq); return; }
+    if (repeatClick(e)) return;
+    pickNames(S.tab, row.dataset.eq, []);
     openEquion(row.dataset.eq);
     if (!eqOf(S.tab).open.has(row.dataset.eq)) toggleFile(row.dataset.eq);
     return;
   }
-  if (row.classList.contains('eq-obj')) openEquion(row.dataset.eq, row.dataset.obj || '');
+  const path = row.dataset.eq;
+  if (row.classList.contains('eq-sec')) { toggleSection(S.tab, path, row.dataset.sec); return; }
+  if (!row.classList.contains('eq-obj')) return;
+  const name = row.dataset.obj || '';
+  if (name && hasObjects(S.tab) && (e.ctrlKey || e.metaKey)) { togglePick(S.tab, path, name); return; }
+  if (name && hasObjects(S.tab) && e.shiftKey) { rangePick(S.tab, path, name); return; }
+  if (repeatClick(e)) return;
+  pickNames(S.tab, path, name ? [name] : []);
+  openEquion(path, name ? [name] : []);
+}
+
+/**
+ * 목록의 키 (D255 — 문서 트리와 같게): ↑·↓·Home·End, → 펼치기·첫 항목, ← 접기·위 행, Enter 는 누르기(고른 것 위면 고른 것 모두의 화면),
+ * Space 는 더하고 빼기, Shift+↑·↓ 는 범위. Shift+→ 는 '@경로' 를 터미널로 (D195). 오른쪽 메뉴는 메뉴 키·Shift+F10 (main.js 의 menuHere)
+ */
+function onSideKey(e) {
+  const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.row'));
+  if (!row?.dataset.eq || !S.tab || e.isComposing) return;
+  const tab = S.tab;
+  const path = row.dataset.eq;
+  const name = row.dataset.obj || '';
+  const rows = $$('.row[data-eq]', side());
+  const i = rows.indexOf(row);
+  const go = (r) => { r?.focus({ preventScroll: true }); r?.scrollIntoView({ block: 'nearest' }); };
+  const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+  if (e.shiftKey && step && !e.ctrlKey && !e.altKey && name && hasObjects(tab)) {
+    const next = rows[i + step];
+    if (eqOf(tab).pick.path !== path || !eqOf(tab).pick.anchor) pickNames(tab, path, [name]);
+    if (next?.dataset.eq === path && next.dataset.obj) { go(next); rangePick(tab, path, next.dataset.obj); }
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
+  if (sendRowKey(e, path)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  const caret = row.classList.contains('eq-file') || row.classList.contains('eq-sec');
+  const open = row.getAttribute('aria-expanded') === 'true';
+  const flip = () => (row.classList.contains('eq-file') ? toggleFile(path) : toggleSection(tab, path, row.dataset.sec));
+  if (step) go(rows[Math.max(0, Math.min(rows.length - 1, i + step))]);
+  else if (e.key === 'Home') go(rows[0]);
+  else if (e.key === 'End') go(rows[rows.length - 1]);
+  else if (e.key === 'ArrowRight') { if (caret && !open) flip(); else if (caret) go(rows[i + 1]); }
+  else if (e.key === 'ArrowLeft') {
+    if (caret && open) flip();
+    else go(rows.slice(0, i).reverse().find((r) => r.classList.contains('eq-file') || (name && r.classList.contains('eq-sec'))));
+  } else if (e.key === 'Enter') {
+    const p = eqOf(tab).pick;
+    if (name && p.path === path && p.names.length > 1 && p.names.includes(name)) openEquion(path, p.names);
+    else row.click();
+  } else if (e.key === ' ' && name && hasObjects(tab)) togglePick(tab, path, name);
+  else return;
+  e.preventDefault();
+  e.stopPropagation();   // 현재 줄의 ↑·↓ 등 앱 단축키로 가지 않게
+}
+
+let menuSeq = 0;
+
+/**
+ * 고른 것의 오른쪽 메뉴 (D255 — verbs): 열기, equion 이 준 할 일('보기' · '할 일' — 길면 뒤의 것은 '더 보기'), 맡기기 · 경로 복사.
+ * 할 일이 없으면(섞어 골랐을 때) 그 까닭을 누를 수 없는 한 줄로
+ */
+async function objectMenu(tab, path, names, x, y) {
+  menuSeq += 1;
+  const seq = menuSeq;
+  let r;
+  try {
+    r = await call(tab, 'verbs', { path, names });
+  } catch (e) {
+    r = { items: [], message: /** @type {any} */ (e).message };
+  }
+  if (seq !== menuSeq || tab !== S.tab) return;
+  const item = (v) => ({ label: v.form && !/…$/.test(v.label) ? `${v.label}…` : v.label, tip: v.tip || '', action: () => openEquion(path, names, v.do) });
+  const { main, more } = splitVerbs(r.items || [], 9);   // 열기 · 맡기기 · 경로 복사와 함께 열두 줄 (D248)
+  showMenu(x, y, menuGroups(
+    [{ label: names.length > 1 ? t('{n}개를 함께 열기', { n: names.length }) : t('열기'), hint: 'Enter', action: () => openEquion(path, names) }],
+    ...main.map((g) => g.map(item)),
+    r.items?.length ? [] : r.message ? [{ header: r.message }] : [],
+    moreItems(...more.map((g) => g.map(item))),
+    [{ label: t('{ai} 에게 맡기기', { ai: aiName() }), tip: t('고른 것으로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)'), send: true, action: () => emit('term-paste', askPrompt(path, names, tab)) },
+      { label: t('경로 복사'), action: () => copyText(path) }],
+  ));
 }
 
 function onSideMenu(e) {
@@ -186,9 +357,17 @@ function onSideMenu(e) {
   e.preventDefault();
   const path = row.dataset.eq;
   const name = row.dataset.obj || '';
+  if (hasObjects(S.tab)) {
+    if (row.classList.contains('eq-sec')) return;
+    const p = eqOf(S.tab).pick;
+    if (!name || p.path !== path || !p.names.includes(name)) pickNames(S.tab, path, name ? [name] : []);   // 고르지 않은 행이면 그것 하나만
+    objectMenu(S.tab, path, eqOf(S.tab).pick.names, e.clientX, e.clientY);
+    return;
+  }
+  const names = name ? [name] : [];
   showMenu(e.clientX, e.clientY, [
-    { label: t('열기'), action: () => openEquion(path, name) },
-    { label: t('{ai} 에게 맡기기', { ai: aiName() }), tip: t('이 파일로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)'), send: true, action: () => emit('term-paste', askPrompt(path, name)) },
+    { label: t('열기'), action: () => openEquion(path, names) },
+    { label: t('{ai} 에게 맡기기', { ai: aiName() }), tip: t('이 파일로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)'), send: true, action: () => emit('term-paste', askPrompt(path, names)) },
     { label: t('경로 복사'), action: () => copyText(path) },
   ]);
 }
@@ -202,7 +381,7 @@ async function refreshList(tab = S.tab) {
   const changed = files.filter((f) => before.has(f.path) && before.get(f.path) !== f.revision).map((f) => f.path);
   const listed = files.length !== before.size || files.some((f) => !before.has(f.path));   // 파일이 생기거나 없어졌다
   for (const p of [...st.outlines.keys()]) if (!files.some((f) => f.path === p)) st.outlines.delete(p);
-  await Promise.all(changed.filter((p) => st.open.has(p) || st.outlines.has(p)).map((p) => loadOutline(tab, p).catch(() => st.outlines.delete(p))));
+  await Promise.all(changed.filter((p) => st.open.has(p) || st.outlines.has(p)).map((p) => loadOutline(tab, p).then(() => prunePick(tab, p), () => st.outlines.delete(p))));
   if (tab === S.tab) renderSide();
   for (const pane of tab.panes || []) {
     if (isView(pane) && !pane.eqv.path && listed && isV2(tab)) refreshStartBlocks(pane);   // 시작 화면의 목록 (적던 폼은 그대로)
@@ -216,10 +395,31 @@ const refreshSoon = debounce(() => refreshList(), 400);
 
 // ---- 메인 화면 -------------------------------------------------------------------------
 
-/** 파일(과 그 안의 이름)을 문서 탭에 연다 — 파일마다 탭 하나 */
-export function openEquion(path, name = '') {
-  emit('open', { type: 'equion', path, hash: name });
+let nextAct = null;   // 열고 나서 할 일 (오른쪽 메뉴의 항목 — {path, act}). showEquion 이 가져간다
+
+/**
+ * 파일(과 그 안의 이름들)을 문서 탭에 연다 — 파일마다 탭 하나
+ * @param {string} path
+ * @param {string[]} [names] 볼 것 (비면 파일 전체)
+ * @param {any} [act] 연 뒤에 할 일 — 화면 자료의 명령 (D255)
+ */
+export function openEquion(path, names = [], act = null) {
+  nextAct = act ? { path, act } : null;
+  emit('open', { type: 'equion', path, hash: joinNames(names) });
 }
+
+/** 화면의 자리에서 이름들을 — 링크를 거쳐 왔으면 % 로 적혀 있을 수 있다 */
+function namesOf(hash) {
+  const text = String(hash || '').replace(/^#/, '');
+  try { return splitNames(decodeURIComponent(text)); } catch { return splitNames(text); }
+}
+
+/** 지금 보는 이름들 — name 은 하나일 때 그 이름 (폼의 첫 칸·옛 equion 의 view) */
+function setNames(st, names) {
+  st.names = names;
+  st.name = names.length === 1 ? names[0] : '';
+}
+const viewKey = (names) => `view:${joinNames(names)}`;
 
 function skeleton(pane) {
   return [html`<header class="parts-head eq-head">
@@ -237,7 +437,8 @@ function skeleton(pane) {
   html`<form class="eq-form" hidden autocomplete="off"></form>`,
   html`<div class="eq-after" hidden></div>`,
   html`<p class="eq-cmd" hidden></p>`,
-  html`<div class="eq-out md-body"></div>`];
+  html`<div class="eq-out md-body"></div>`,
+  html`<div class="eq-tail" hidden></div>`];
 }
 
 /**
@@ -250,10 +451,12 @@ export async function showEquion(pane, path, { hash = '', scrollTop } = {}) {
   pane.renderId += 1;
   const id = pane.renderId;
   const { view } = pane;
-  const name = decodeURIComponent(String(hash || '').replace(/^#/, ''));
+  const names = namesOf(hash);
+  const act = nextAct?.path === path ? nextAct.act : null;
+  nextAct = null;
   const kept = isView(pane) && pane.eqv.path === path;
   if (!kept) {
-    pane.eqv = { path, name, revision: null, outline: null, action: null, analysis: null, md: '', running: false, values: {}, shown: '', form: null, formSeq: 0, lastSent: '' };
+    pane.eqv = { path, name: '', names: [], revision: null, outline: null, action: null, analysis: null, md: '', running: false, values: {}, shown: '', form: null, formSeq: 0, lastSent: '', screen: null, into: '', seq: 0 };
     view.className = 'eq-view';
     delete view.dataset.docPath;
     setHtml(view, skeleton(pane));
@@ -261,7 +464,8 @@ export async function showEquion(pane, path, { hash = '', scrollTop } = {}) {
     clearChanges(pane);
   }
   const st = pane.eqv;
-  st.name = name;
+  const before = st.names;
+  setNames(st, names);
   setStatus({ text: path ? t('Equion: {path}', { path }) : t('Equion') }, pane);
   if (!path) {
     await drawStart(pane);
@@ -271,14 +475,28 @@ export async function showEquion(pane, path, { hash = '', scrollTop } = {}) {
   q(pane, '.eq-title').textContent = basename(path);
   try {
     if (!reg.ok) throw Object.assign(new Error(reg.problem || t('Equion 이 등록되어 있지 않습니다 — 터미널에서 equion lectern install 을 치면 등록됩니다')), { kind: 'missing' });
-    const [catalog, outline] = await Promise.all([loadCatalog(pane.tab), loadOutline(pane.tab, path)]);
+    const catalog = await loadCatalog(pane.tab);
+    const outline = await loadOutline(pane.tab, path);
     if (id !== pane.renderId) return true;
     syncDocs(pane.tab);
     st.outline = outline;
     st.revision = outline.revision;
+    const lost = names.filter((n) => !aliveNames(names, outline.sections).includes(n));   // 지운 것을 가리키던 링크 등
+    if (lost.length) setNames(st, aliveNames(names, outline.sections));
     drawHead(pane);
     drawGroups(pane, catalog);
-    if (!kept || st.shown !== `view:${name}`) await viewName(pane, name);
+    syncLine(pane);
+    if (!hasObjects(pane.tab)) {
+      if (!kept || st.shown !== viewKey(st.names)) await viewName(pane, st.name);
+    } else {
+      const same = kept && !!st.screen && joinNames(before) === joinNames(st.names);
+      if (!same && st.form && !st.touched) { st.action = null; drawForm(pane); }   // 앞의 객체에서 열어 둔 폼 — 적던 것이 있으면 둔다
+      const runs = typeof act?.run === 'string';   // 바로 하는 일이면 첫 보기를 그리지 않는다 — 그 자리에 결과가 온다
+      if (runs) { if (!same) { clearOut(pane); await drawObject(pane, { view: false }); } } else if (!same || (!act && st.shown !== viewKey(st.names))) await drawObject(pane);
+      if (id !== pane.renderId) return true;
+      if (act) setTimeout(() => { if (pane.eqv === st) doVerb(pane, act); });   // 오래 걸려도 화면을 여는 일은 끝난 것으로
+    }
+    if (lost.length) notice(pane, t('이 파일에 없는 이름입니다: {names} — 지웠거나 이름이 바뀌었습니다', { names: lost.join(', ') }));
     showPending(pane);
   } catch (e) {
     showError(pane, e);
@@ -291,7 +509,8 @@ export async function showEquion(pane, path, { hash = '', scrollTop } = {}) {
 
 function drawHead(pane) {
   const o = pane.eqv.outline;
-  q(pane, '.eq-title').textContent = o.title || basename(pane.eqv.path);
+  const seen = pane.eqv.screen;   // 객체 화면이면 그 객체의 제목 (D255)
+  q(pane, '.eq-title').textContent = (seen && joinNames(seen.names) === joinNames(pane.eqv.names) && seen.title) || pane.eqv.name || o.title || basename(pane.eqv.path);
   if (o.head) { q(pane, '.eq-where').textContent = o.head; return; }   // 판 2 — 머리 한 줄도 equion 이
   const range = o.range ? `${o.range[0]}~${o.range[1]}` : t('기간 없음');
   const freq = { Q: t('분기'), M: t('월'), A: t('연') }[o.freq] || o.freq || '';
@@ -319,15 +538,212 @@ async function viewName(pane, name) {
   const st = pane.eqv;
   try {
     const r = await call(pane.tab, 'view', name ? { path: st.path, name } : { path: st.path });
-    st.shown = `view:${name}`;
+    st.shown = viewKey(st.names);
     await drawOut(pane, r.md, '');
   } catch (e) {
     showError(pane, e);
   }
 }
 
-/** 결과 md 를 본문과 같은 규칙으로 */
-async function drawOut(pane, md, command) {
+// ---- 객체 화면 (D255) — 머리·'보기'·'할 일' 단추는 폼 위에(.eq-before), 첫 보기는 결과 자리(.eq-out)에. 폼·명령 줄의 결과도 그 자리로 와서
+// 단추를 둔 채 결과만 바뀐다 ----------------------------------------------------------------------------------------
+
+/**
+ * 고른 것의 화면을 그린다. view: true 는 첫 보기까지, false 는 머리와 단추만(결과는 그대로), 'again' 은 눌러 둔 보기를 다시
+ * @param {Pane} pane
+ * @param {{view?: boolean | 'again'}} [options]
+ */
+async function drawObject(pane, { view = true } = {}) {
+  const st = pane.eqv;
+  const { names } = st;
+  st.seq += 1;
+  const seq = st.seq;
+  let screen;
+  try {
+    screen = await call(pane.tab, 'screen', { name: 'object', context: { path: st.path, names } });
+  } catch (e) {
+    showError(pane, e);
+    return;
+  }
+  if (pane.eqv !== st || st.names !== names || !isView(pane)) return;   // 그사이 다른 것을 골랐다
+  const blocks = screen.blocks || [];
+  const at = blocks.findIndex((b) => b.id === 'view');
+  const top = at < 0 ? blocks : blocks.slice(0, at);
+  const rest = at < 0 ? [] : blocks.slice(at + 1);
+  st.screen = screen;
+  const items = top.flatMap((b) => (b.type === 'buttons' ? b.items || [] : []));
+  const first = items.find((x) => x.into === 'view' && x.primary) || items.find((x) => x.into === 'view');
+  for (const [sel, list] of /** @type {[string, any[]][]} */ ([['.eq-before', top], ['.eq-tail', rest]])) {
+    const box = q(pane, sel);
+    setHtml(box, list.map((b) => blockHtml(b, true)));
+    box.hidden = !list.length;
+  }
+  drawHead(pane);
+  if (screen.sub) q(pane, '.eq-where').textContent = screen.sub;
+  const pressed = view === 'again' && st.into !== first?.id ? items.find((x) => x.id === st.into && x.into === 'view') : null;
+  if (pressed) await runInto(pane, pressed.id, pressed.do);
+  else if (view && seq === st.seq) {
+    st.into = first?.id || '';
+    st.shown = viewKey(names);
+    await drawOut(pane, at < 0 ? '' : String(blocks[at].md || ''), '');
+  }
+  markInto(pane);
+}
+
+/** 고른 것을 바꿔 그린다 (개요 단추 · 화면 자료의 보기 명령) */
+async function showNames(pane, names) {
+  setNames(pane.eqv, names);
+  if (hasObjects(pane.tab)) await drawObject(pane);
+  else await viewName(pane, pane.eqv.name);
+  markCurrent();
+}
+
+/** 지금 보이는 보기의 단추를 눌린 모양으로 */
+function markInto(pane) {
+  for (const b of $$('[data-into]', pane.view)) {
+    const on = b.dataset.vid === pane.eqv.into;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+/** '보기' 단추 — 결과 자리만 바꾼다 (파일은 바꾸지 않으니 고친 차례를 보내지 않는다) */
+async function runInto(pane, id, cmd) {
+  const st = pane.eqv;
+  const { names } = st;
+  st.seq += 1;
+  const seq = st.seq;
+  try {
+    const r = await call(pane.tab, 'run', { path: st.path, action: cmd.run, values: cmd.values || {} });
+    if (pane.eqv !== st || seq !== st.seq) return;   // 그사이 다른 것을 눌렀다
+    st.into = id;
+    st.shown = viewKey(names);
+    await drawOut(pane, r.md, r.command);
+    markInto(pane);
+    if (r.changed) await afterChange(pane);
+    showOut(pane);
+  } catch (e) {
+    if (pane.eqv === st) showError(pane, e);
+  }
+}
+
+/** 오른쪽 메뉴에서 고른 일 — 객체 화면의 '보기' 단추와 같은 것이면 그 단추를 누른 것처럼 */
+function doVerb(pane, act) {
+  const same = JSON.stringify(act);
+  const seen = (pane.eqv.screen?.blocks || []).flatMap((b) => (b.type === 'buttons' ? b.items || [] : [])).find((x) => x.into === 'view' && JSON.stringify(x.do) === same);
+  if (seen) runInto(pane, seen.id, act);
+  else doCommand(pane, act);
+}
+
+/** 결과가 화면 아래로 밀려 있으면(폼·단추가 길 때) 보이게 올린다 */
+function showOut(pane) {
+  const cmd = q(pane, '.eq-cmd');
+  const el = cmd.hidden ? q(pane, '.eq-out') : cmd;
+  const bar = q(pane, '.eq-bar').offsetHeight;
+  const top = el.getBoundingClientRect().top - pane.scroller.getBoundingClientRect().top;
+  if (top < bar || top > pane.scroller.clientHeight * 0.5) pane.scroller.scrollTop += top - bar - 8;
+}
+
+function clearOut(pane) {
+  Object.assign(pane.eqv, { md: '', shown: '', into: '' });
+  setHtml(q(pane, '.eq-out'), '');
+  q(pane, '.eq-cmd').hidden = true;
+}
+
+/** 파일을 고친 뒤 — 객체 목록·머리·폼·단추를 새 내용으로 (결과는 그대로 둔다) */
+async function afterChange(pane) {
+  const st = pane.eqv;
+  const tab = pane.tab;
+  const o = await loadOutline(tab, st.path);
+  prunePick(tab, st.path);
+  st.outline = o;
+  st.revision = o.revision;
+  const f = (eqOf(tab).files || []).find((x) => x.path === st.path);
+  if (f) f.revision = o.revision;
+  const live = aliveNames(st.names, o.sections);
+  if (live.length !== st.names.length) setNames(st, live);   // 보던 것을 지웠다 — 남은 것(없으면 파일 전체)의 화면으로
+  drawHead(pane);
+  if (st.form) refreshFormV2(pane, '');
+  renderSide();
+  await drawObject(pane, { view: false });
+}
+
+/** 계산하는 동안 다른 곳(터미널)이 고친 것을 놓치지 않게 — 끝난 뒤 한 번 본다 */
+function catchUp(pane) {
+  const st = pane.eqv;
+  const f = (eqOf(pane.tab).files || []).find((x) => x.path === st?.path);
+  if (f && isView(pane) && st.revision != null && f.revision > st.revision) fileChanged(pane);
+}
+
+/** 맨 아래의 명령 줄을 붙이거나 뗀다 (equionline.js — equion 이 line 을 받고, 고칠 수 있는 프로젝트의 파일 화면에만) */
+function syncLine(pane) {
+  const { tab, eqv: st } = pane;
+  if (!st.path || !canOp(tab, 'line') || tab.readonly) { dropLine(pane); return; }
+  const { path } = st;
+  attachLine(pane, {
+    path,
+    quick: eqOf(tab).quick,
+    can: (op) => canOp(tab, op),
+    call: (op, args) => call(tab, op, args),
+    run: (text) => runLine(pane, text),
+    help: (topic) => lineHelp(pane, topic),
+    stop: () => stopWork(tab),
+  });
+}
+
+const rest = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+/** 명령 줄의 한 줄 — equion 의 line 으로만 간다. 결과는 결과 자리에, 고쳤으면 목록·머리·단추도 */
+async function runLine(pane, text) {
+  const st = pane.eqv;
+  st.running = true;
+  st.seq += 1;
+  try {
+    let r;
+    for (let i = 0; !r; i += 1) {
+      try {
+        r = await call(pane.tab, 'line', { path: st.path, text, revision: st.revision });
+      } catch (e) {
+        if (/** @type {any} */ (e).kind !== 'busy' || i >= 4) throw e;
+        await rest(600);   // 터미널이 같은 파일을 쓰는 중 — 잠시 뒤 다시
+      }
+    }
+    if (pane.eqv !== st || !isView(pane)) return { ok: true };
+    await afterFileRun(pane, 'line', r, text);
+    showOut(pane);
+    return { ok: true };
+  } catch (e) {
+    const err = /** @type {any} */ (e);
+    if (err.kind === 'input' || err.kind === 'denied') return { ok: false, bad: true, error: err.message };
+    if (err.kind === 'conflict' && pane.eqv === st && isView(pane)) {   // 폼과 달리 줄은 지금 파일에 대고 친 것 — 새 내용을 읽어 두고 한 번 더 누르게
+      await fileChanged(pane);
+      return { ok: false, error: t('그사이 파일이 바뀌어 하지 않았습니다 — 새 내용을 읽었습니다. Enter 를 다시 누르면 합니다') };
+    }
+    if (pane.eqv === st && isView(pane)) showError(pane, e);
+    return { ok: false };
+  } finally {
+    st.running = false;
+    if (pane.eqv === st) catchUp(pane);
+  }
+}
+
+/** 명령의 설명서 — '? est' (모르는 이름이면 equion 이 까닭과 꼴 표를) */
+async function lineHelp(pane, topic) {
+  const st = pane.eqv;
+  try {
+    const r = await call(pane.tab, 'line', { path: st.path, text: topic ? `? ${topic}` : '?' });
+    if (pane.eqv !== st || !isView(pane)) return;
+    await afterFileRun(pane, 'help', r);
+    showOut(pane);
+  } catch (e) {
+    showError(pane, e);
+  }
+}
+
+const stopWork = (tab) => postJSON('/api/equion/stop', { p: tab.id }).then(() => toast(t('그만두었습니다 — 파일은 그대로입니다')));
+
+/** 결과 md 를 본문과 같은 규칙으로. typed: 명령 줄에서 친 글 (D255) */
+async function drawOut(pane, md, command, typed = '') {
   const st = pane.eqv;
   st.md = md;
   const out = q(pane, '.eq-out');
@@ -337,8 +753,8 @@ async function drawOut(pane, md, command) {
   finishPart(out, st.path, pane.tab);
   fitTables(out);
   const cmd = q(pane, '.eq-cmd');
-  cmd.hidden = !command;
-  if (command) setHtml(cmd, html`${t('같은 일을 터미널에서:')} <code>equion ${st.path} ${command}</code>`);
+  cmd.hidden = !command && !typed;
+  if (!cmd.hidden) setHtml(cmd, [typed ? html`<span class="eq-typed"><b>›</b> <code>${typed}</code></span>` : '', command ? html`${t('같은 일을 터미널에서:')} <code>equion ${st.path} ${command}</code>` : '']);
   setToc(pane, out);
   if (out.querySelector('pre.mermaid, pre.lec-chart')) {
     await renderMermaid(out);
@@ -375,11 +791,19 @@ async function fileChanged(pane) {
     const was = st.revision;
     st.outline = o;
     st.revision = o.revision;
+    const live = aliveNames(st.names, o.sections);
+    const lost = st.names.filter((n) => !live.includes(n));
+    if (lost.length) setNames(st, live);
     drawHead(pane);
     if (st.form?.scope === 'file') refreshFormV2(pane, '');
-    else if (st.action) refreshLists(pane);
-    if (st.shown.startsWith('view:')) {
-      await viewName(pane, st.name);
+    else if (st.action && !hasObjects(pane.tab)) refreshLists(pane);
+    const viewing = st.shown.startsWith('view:');
+    if (hasObjects(pane.tab)) await drawObject(pane, { view: viewing ? (lost.length ? true : 'again') : false });
+    if (lost.length) {
+      markCurrent();
+      notice(pane, t('보던 것이 없어졌습니다: {names} (고친 차례 {a} → {b})', { names: lost.join(', '), a: was ?? '–', b: o.revision }));
+    } else if (viewing) {
+      if (!hasObjects(pane.tab)) await viewName(pane, st.name);
       notice(pane, t('파일이 바뀌어 다시 읽었습니다 (고친 차례 {a} → {b})', { a: was ?? '–', b: o.revision }));
     } else notice(pane, t('파일이 바뀌었습니다 (고친 차례 {a} → {b}) — 폼은 새 내용으로 실행합니다', { a: was ?? '–', b: o.revision }), { button: { act: 'overview', label: t('개요 보기') } });
   } catch (e) {
@@ -403,7 +827,7 @@ function chooseAction(pane, action) {
     return;
   }
   if (st.name && action.args[0] && ['model', 'name', 'series', 'target'].includes(action.args[0].kind)) {   // 보던 이름을 첫 칸에 (모형 칸은 모형일 때만)
-    const x = st.outline?.objects.find((o) => o.name === st.name);
+    const x = (st.outline?.objects || []).find((o) => o.name === st.name);
     const isSeries = (st.outline?.series || []).some((s) => s.name === st.name);
     const fits = { model: x?.kind === 'model', series: isSeries }[action.args[0].kind] ?? true;
     if (fits) st.values[`a:${action.args[0].name}`] = st.name;
@@ -511,10 +935,12 @@ async function runForm(pane) {
   try {
     const r = await call(pane.tab, 'run', req);
     // 판 2 의 폼은 고친 뒤 새 내용으로 다시 그려진다 — 그때도 이 한 줄이 남게 (runNote, drawFormV2)
+    st.touched = false;
     st.runNote = r.changed ? t('고쳤습니다 — {summary}', { summary: r.summary || '' }) : t('끝났습니다');
     await afterFileRun(pane, req.action, r);
     const info2 = q(pane, '.eq-run-info');
     if (info2) info2.textContent = st.runNote;
+    setTimeout(() => { if (pane.eqv === st && !st.running) catchUp(pane); });   // 하지 못했으면 부르지 않는다 — 충돌이면 다시 읽을지는 사람이 (알림의 단추)
   } catch (e) {
     const info2 = q(pane, '.eq-run-info');
     if (info2) info2.textContent = '';
@@ -529,10 +955,17 @@ async function runForm(pane) {
 }
 
 /** 실행한 결과를 그린다 — 고쳤으면 개요·머리·사이드바, 판 2 의 폼은 새 내용으로 (이름 후보) */
-async function afterFileRun(pane, action, r) {
+async function afterFileRun(pane, action, r, typed = '') {
   const st = pane.eqv;
   st.shown = `run:${action}`;
-  await drawOut(pane, r.md, r.command);
+  st.into = '';
+  st.seq += 1;
+  await drawOut(pane, r.md, r.command, typed);
+  markInto(pane);
+  if (hasObjects(pane.tab)) {
+    if (r.changed) await afterChange(pane);
+    return;
+  }
   if (r.changed && r.outline) {
     st.outline = r.outline;
     st.revision = r.outline.revision;
@@ -549,6 +982,7 @@ async function afterFileRun(pane, action, r) {
 // ---- 시작 화면 · 새 파일 ------------------------------------------------------------------
 
 async function drawStart(pane) {
+  dropLine(pane);   // 명령 줄은 파일을 연 화면에만 (D255)
   q(pane, '.eq-title').textContent = t('Equion');
   q(pane, '.eq-where').textContent = reg.ok ? t('equion {v} · 이 프로젝트의 Equion 파일', { v: reg.version || '' }) : '';
   for (const b of $$('.eq-bar [data-act]', pane.view)) /** @type {HTMLElement} */ (b).hidden = b.dataset.act !== 'ai' && !(b.dataset.act === 'docs' && hasDocs(pane.tab));
@@ -620,7 +1054,7 @@ async function createFile(pane) {
 // 시작 화면(screen)·폼(form)·실행(run 의 values)의 무엇은 모두 equion 이 정한다. 여기는 낱말(V2_UI)을 그리기만 — 모르는 칸은 글 칸으로.
 
 const isV2 = (tab) => (eqOf(tab).protocol || 1) >= 2;
-const V2_ICON = { equation: 'i-text', model: 'i-gather', note: 'i-note', chart: 'i-chart', table: 'i-table', other: 'i-text' };
+const V2_ICON = { equation: 'i-text', model: 'i-gather', note: 'i-note', chart: 'i-chart', table: 'i-table', other: 'i-text', series: 'i-series', group: 'i-group', scenario: 'i-scenario' };
 const doAttr = (cmd) => JSON.stringify(cmd || {});
 
 /** 지금 보던 폴더 — 이 탭의 다른 칸에서 보던 문서·폴더 개요 (새 파일의 '둘 곳' 처음 값) */
@@ -667,8 +1101,8 @@ async function drawStartV2(pane) {
   }
   const before = q(pane, '.eq-before');
   const after = q(pane, '.eq-after');
-  setHtml(before, pre.map(blockHtml));
-  setHtml(after, post.map(blockHtml));
+  setHtml(before, pre.map((b) => blockHtml(b)));
+  setHtml(after, post.map((b) => blockHtml(b)));
   before.hidden = !pre.length;
   after.hidden = !post.length;
   setHtml(q(pane, '.eq-out'), '');
@@ -691,15 +1125,15 @@ async function refreshStartBlocks(pane) {
     }
     const before = q(pane, '.eq-before');
     const after = q(pane, '.eq-after');
-    setHtml(before, pre.map(blockHtml));
-    setHtml(after, post.map(blockHtml));
+    setHtml(before, pre.map((b) => blockHtml(b)));
+    setHtml(after, post.map((b) => blockHtml(b)));
     before.hidden = !pre.length;
     after.hidden = !post.length;
   } catch { /* 다음 알림 때 다시 */ }
 }
 
-/** 블록 하나 — md · list · buttons (form 은 폼 자리에) */
-function blockHtml(b) {
+/** 블록 하나 — md · list · buttons (form 은 폼 자리에). object: 객체 화면 — 결과 자리에 보일 단추(into)는 눌린 모양을 갖고, 폼이 열리는 것은 이름 뒤에 … */
+function blockHtml(b, object = false) {
   if (b.type === 'md') return html`<div class="eq-block md-body">${raw(sanitizeHtml(renderMarkdown(String(b.md || '')).html))}</div>`;
   const title = b.title ? html`<div class="eq-block-title">${b.title}</div>` : '';
   if (b.type === 'list') {
@@ -707,6 +1141,11 @@ function blockHtml(b) {
     return html`<section class="eq-block eq-list">${title}${items.length
       ? items.map((x) => html`<button type="button" class="eq-list-item" data-do="${doAttr(x.do)}" title="${x.tip || x.desc || ''}"><span class="eq-list-label">${x.label}</span>${x.desc ? html`<small>${x.desc}</small>` : ''}</button>`)
       : html`<p class="eq-empty">${b.empty || ''}</p>`}</section>`;
+  }
+  if (b.type === 'buttons' && object) {
+    return html`<section class="eq-block eq-buttons eq-verbs" title="${b.note || ''}">${title}<div class="eq-button-row">${(b.items || []).map((x) => (x.into === 'view'
+      ? html`<button type="button" class="parts-send" data-into="view" data-vid="${x.id || ''}" data-do="${doAttr(x.do)}" aria-pressed="false" title="${x.tip || ''}">${x.label}</button>`
+      : html`<button type="button" class="parts-send" data-do="${doAttr(x.do)}" title="${x.tip || ''}">${x.do?.form && !/…$/.test(x.label) ? `${x.label}…` : x.label}</button>`))}</div></section>`;
   }
   if (b.type === 'buttons') {
     return html`<section class="eq-block eq-buttons">${title}<div class="eq-button-row">${(b.items || []).map((x) => html`<button type="button" class="${x.primary ? 'primary' : 'parts-send'}" data-do="${doAttr(x.do)}" title="${x.tip || ''}">${x.label}</button>`)}</div>${b.note ? html`<p class="eq-note">${b.note}</p>` : ''}</section>`;
@@ -719,6 +1158,7 @@ async function openFormV2(pane, action, values = {}) {
   const st = pane.eqv;
   st.lastSent = '';
   st.runNote = '';
+  st.touched = false;   // 적은 것이 있는지 — 없으면 다른 객체로 갈 때 닫는다 (D255)
   st.formSeq += 1;
   const seq = st.formSeq;
   const args = { action, values, context: formContext(pane) };
@@ -937,29 +1377,43 @@ function showPending(pane) {
   notice(pane, n.text || '', n.do ? { button: { label: n.label || t('열기'), do: n.do } } : null);
 }
 
-/** 화면 자료의 명령 — 열기 · 폼 · 실행 · 보기 · 설명서 · Claude 에게 (낱말 V2_UI.commands) */
+/** 연 폼의 첫 칸으로 — 폼이 보이게 */
+function focusForm(pane) {
+  const el = q(pane, '.eq-form input:not([type=hidden]), .eq-form textarea, .eq-form select');
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  q(pane, '.eq-form').scrollIntoView({ block: 'nearest' });
+}
+
+/** 화면 자료의 명령 — 열기 · 폼 · 실행 · 보기 · 설명서 · Claude 에게 · 객체 화면 (낱말 V2_UI.commands) */
 async function doCommand(pane, cmd) {
   if (!cmd) return;
   const st = pane.eqv;
   try {
-    if (typeof cmd.open === 'string') openEquion(cmd.open, typeof cmd.name === 'string' ? cmd.name : '');
-    else if (typeof cmd.ask === 'string') emit('term-paste', cmd.ask);
+    if (typeof cmd.open === 'string') openEquion(cmd.open, typeof cmd.name === 'string' && cmd.name ? [cmd.name] : []);
+    else if (cmd.object && typeof cmd.object === 'object') {   // 객체 화면 (D255) — 경로가 없으면 이 파일
+      const names = Array.isArray(cmd.object.names) ? cmd.object.names.filter((n) => typeof n === 'string') : [];
+      openEquion(typeof cmd.object.path === 'string' ? cmd.object.path : st.path, names);
+    } else if (typeof cmd.ask === 'string') emit('term-paste', cmd.ask);
     else if (typeof cmd.docs === 'string' || cmd.docs === true) {
       const [file, anchor] = typeof cmd.docs === 'string' ? cmd.docs.split('#') : [];
       await showEquionDocs(file ? { file, anchor: anchor ? `#${anchor}` : '' } : null);
     } else if (typeof cmd.view === 'string' && st.path) {
       st.action = null;
       drawForm(pane);
-      await viewName(pane, cmd.view);
+      await showNames(pane, cmd.view ? [cmd.view] : []);
     } else if (typeof cmd.form === 'string') {
       const a = (eqOf(pane.tab).catalog?.actions || []).find((x) => x.name === cmd.form);
       if (a) st.action = a;
       await openFormV2(pane, cmd.form, cmd.values || {});
+      if (st.path && hasObjects(pane.tab)) focusForm(pane);
     } else if (typeof cmd.run === 'string') {
       if (!st.path) await runProject(pane, cmd.run, cmd.values);
       else {
         const r = await call(pane.tab, 'run', { path: st.path, action: cmd.run, values: cmd.values || {}, revision: st.revision });
+        if (pane.eqv !== st) return;
         await afterFileRun(pane, cmd.run, r);
+        if (hasObjects(pane.tab)) showOut(pane);
       }
     }
   } catch (e) {
@@ -969,11 +1423,12 @@ async function doCommand(pane, cmd) {
 
 // ---- 결과 보내기 ------------------------------------------------------------------------
 
-/** 'Claude 에게 맡기기' 의 요청 글 — 판 2 는 equion 이 준 글 ({path}·{name} 을 채운다) */
-function askPrompt(path, name = '', tab = S.tab) {
+/** 'Claude 에게 맡기기' 의 요청 글 — 판 2 는 equion 이 준 글 ({path}·{name}·{names} 를 채운다). 여럿이면 objects (D255) */
+function askPrompt(path, names = [], tab = S.tab) {
   const p = tab ? eqOf(tab).prompts : null;
-  const tpl = p && (name ? p.object : p.file);
-  if (tpl) return fillPrompt(tpl, { path, name });
+  const name = names.join(' ');
+  const tpl = p && (names.length > 1 && p.objects ? p.objects : name ? p.object : p.file);
+  if (tpl) return fillPrompt(tpl, { path, name, names: name });
   return name
     ? t('Equion 파일 @{path} 의 {name} 을(를) 다뤄 줘 — 먼저 equion guide 를 읽고, equion {path} show {name} 으로 지금 상태를 본 뒤: ', { path, name })
     : t('Equion 파일 @{path} 로 일해 줘 — 먼저 equion guide 를 읽고, equion {path} show 로 지금 상태를 본 뒤: ', { path });
@@ -1020,20 +1475,25 @@ function onPaneClick(e) {
   const pick = /** @type {HTMLElement | null} */ (target.closest('[data-pick]'));
   if (pick) { pickValue(pane, pick); return; }
   const cmd = /** @type {HTMLElement | null} */ (target.closest('[data-do]'));
-  if (cmd) { doCommand(pane, parseDo(cmd.dataset.do)); return; }
+  if (cmd) {
+    const what = parseDo(cmd.dataset.do);
+    if (cmd.dataset.into && typeof what?.run === 'string') runInto(pane, cmd.dataset.vid || '', what);
+    else doCommand(pane, what);
+    return;
+  }
   const btn = /** @type {HTMLElement | null} */ (target.closest('[data-act]'));
   if (!btn) return;
   const st = pane.eqv;
   switch (btn.dataset.act) {
-    case 'overview': st.action = null; drawForm(pane); viewName(pane, ''); break;
+    case 'overview': st.action = null; drawForm(pane); showNames(pane, []); break;
     case 'copy': if (st.md) copyText(st.md).then(() => toast(t('복사했습니다'))); break;
     case 'send': sendOut(pane, btn); break;
     case 'docs': showEquionDocs(); break;
-    case 'ai': emit('term-paste', st.path ? askPrompt(st.path, st.name, pane.tab) : (eqOf(pane.tab).prompts?.start || t('Equion 으로 일해 줘 — 먼저 equion guide 를 읽고: '))); break;
+    case 'ai': emit('term-paste', st.path ? askPrompt(st.path, st.names, pane.tab) : (eqOf(pane.tab).prompts?.start || t('Equion 으로 일해 줘 — 먼저 equion guide 를 읽고: '))); break;
     case 'close-form': st.action = null; drawForm(pane); break;
-    case 'stop': postJSON('/api/equion/stop', { p: pane.tab.id }).then(() => toast(t('그만두었습니다 — 파일은 그대로입니다'))); break;
+    case 'stop': stopWork(pane.tab); break;
     case 'reload': fileChanged(pane); break;
-    case 'retry': showEquion(pane, st.path, { hash: st.name }); break;
+    case 'retry': showEquion(pane, st.path, { hash: joinNames(st.names) }); break;
     default: break;
   }
 }
@@ -1056,6 +1516,7 @@ function onPaneInput(e) {
   if (!view || !el.closest('.eq-form')) return;
   const pane = (S.tab?.panes || []).find((p) => p.view === view);
   if (!pane) return;
+  pane.eqv.touched = true;
   if (pane.eqv.form) { onInputV2(pane, e); return; }   // 판 2 — 살아 있는 칸이면 equion 에 다시 묻는다
   if (!pane.eqv.path) {   // 새 파일 — 자료의 종류에 맞는 칸만
     const src = /** @type {HTMLSelectElement | null} */ (view.querySelector('[name=source]'))?.value;
@@ -1077,6 +1538,7 @@ function showTabButton() {
 export async function initEquion() {
   side()?.addEventListener('click', onSideClick);
   side()?.addEventListener('contextmenu', onSideMenu);
+  side()?.addEventListener('keydown', onSideKey);
   $('#lec-equion-filter')?.addEventListener('input', debounce(renderSide, 150));
   $('#lec-equion-new')?.addEventListener('click', () => emit('open', { type: 'equion', path: '' }));
   const panes = document.getElementById('lec-panes');
@@ -1090,6 +1552,9 @@ export async function initEquion() {
   });
   on('tab', () => { if (panelShown) { renderSide(); refreshList(); } });
   on('view', markCurrent);
+  const leave = () => { for (const p of S.panes || []) if (p.eqline && !isView(p)) dropLine(p); };   // 그 칸이 다른 화면으로 갔다 (D255)
+  on('rendered', leave);
+  on('view', leave);
   on('touched', (tab) => { if (tab?.equion) refreshSoon(); });
   on('others', (tab) => { if (tab?.equion) refreshSoon(); });
   // 원격 모드(D229)는 원격 터미널을 켠 때만 — 서버가 정해 등록 없음으로 답한다 (D250)

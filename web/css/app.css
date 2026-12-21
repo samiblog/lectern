@@ -2301,3 +2301,63 @@ html[data-mode="remote"] .pc-only { display: none !important; }
 .eq-preview .md-body > :last-child, .eq-block.md-body > :last-child { margin-bottom: 0; }
 .eq-preview .eq-button-row { margin-top: 8px; }
 .eq-out { margin-top: 6px; }
+/* 객체 중심 (D255) — 묶음 행, 여럿 고르기, 객체 화면의 단추, 맨 아래의 명령 줄 */
+#lec-equion-list .row.eq-sec .label { font-weight: 600; font-size: 12px; }
+#lec-equion-list .row.picked { background: var(--ui-active-bg); }
+#lec-equion-list .row.picked:not(.active) .label { font-weight: 600; }
+.eq-verbs { display: flex; align-items: baseline; gap: 10px; }
+.eq-verbs .eq-block-title { flex: 0 0 auto; min-width: 48px; margin: 0; color: var(--ui-muted); font-size: 12px; }
+.eq-verbs .eq-button-row { flex: 1; min-width: 0; gap: 6px; }
+.eq-verbs .parts-send { margin: 0; }
+.eq-verbs .parts-send.on { border-color: var(--ui-accent); background: var(--ui-active-bg); color: var(--ui-accent); font-weight: 650; }
+.eq-block + .eq-verbs { margin-top: 10px; }
+.eq-tail { margin-top: 18px; }
+.eq-typed { display: block; margin-bottom: 3px; color: var(--ui-fg); font-size: 13px; }
+.eq-typed b { color: var(--ui-accent); }
+.eq-cmd code { font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
+.eq-typed code { font-size: 13px; }
+.eq-dock { position: relative; flex: none; padding: 5px 14px 8px; border-top: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; }
+.eq-dock [hidden] { display: none !important; }
+.lec-pane:not(:has(.eq-view)) > .eq-dock { display: none; }
+.eq-hintline { display: flex; align-items: center; gap: 14px; height: 20px; color: var(--ui-muted); font-size: 12px; white-space: nowrap; }
+.eq-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eq-hint .eq-usage { font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
+.eq-hint .eq-usage b { color: var(--ui-accent); }
+.eq-pre { flex: 0 1 auto; min-width: 0; max-width: 55%; display: flex; align-items: center; gap: 8px; }
+.eq-pre-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
+.eq-hint.bad, .eq-pre.bad .eq-pre-text { color: var(--ui-danger); font-family: var(--ui-font); }
+.eq-badge { flex: none; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, var(--ui-border)); border-radius: 8px; color: var(--ui-accent); font-size: 11px; line-height: 16px; }
+.eq-line { display: flex; align-items: center; gap: 6px; }
+.eq-prompt { flex: 0 1 auto; max-width: 28%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); cursor: text; }
+.eq-prompt b { color: var(--ui-fg); font-weight: 600; }
+.eq-linebox { position: relative; flex: 1 1 auto; min-width: 0; height: 30px; overflow: hidden; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); }
+.eq-linebox:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.eq-input, .eq-ghost { box-sizing: border-box; padding: 0 9px; border: 0; font: 13.5px/28px var(--md-mono, ui-monospace, Consolas, monospace); letter-spacing: 0; }
+.eq-input { position: relative; display: block; width: 100%; height: 28px; background: transparent; color: var(--ui-fg); outline: none; }
+.eq-input::placeholder { color: var(--ui-faint); font-family: var(--ui-font); font-size: 13px; }
+.eq-ghost { position: absolute; top: 0; left: 0; white-space: pre; pointer-events: none; }
+.eq-ghost i { visibility: hidden; font-style: normal; }
+.eq-ghost b { color: var(--ui-faint); font-weight: 400; }
+.eq-line .parts-send { flex: none; margin: 0; }
+.eq-pop { position: absolute; bottom: calc(100% - 4px); z-index: 30; min-width: 260px; max-width: min(620px, calc(100% - 16px)); max-height: min(320px, 46vh); overflow: auto; padding: 4px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); box-shadow: 0 -6px 24px rgb(0 0 0 / .16); }
+.eq-sug { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.eq-sug .ficon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ui-faint); }
+.eq-sug-label { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
+.eq-sug small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-size: 12px; }
+.eq-sug:hover { background: var(--ui-hover); }
+.eq-sug.on, .eq-hist-row.on { background: var(--ui-active-bg); }
+.eq-pop.hist { left: 14px; right: 14px; display: flex; flex-direction: column; max-width: none; max-height: min(460px, 62vh); overflow: hidden; padding: 8px; }
+.eq-hist-find { flex: none; height: 28px; margin-bottom: 6px; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; }
+.eq-hist-list { flex: 1; min-height: 0; overflow: auto; }
+.eq-hist-head { position: sticky; top: 0; padding: 5px 8px 3px; background: var(--ui-bg); color: var(--ui-muted); font-size: 11.5px; font-weight: 650; }
+.eq-hist-row { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 4px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
+.eq-hist-row:hover { background: var(--ui-hover); }
+.eq-hist-row code { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--md-mono, ui-monospace, Consolas, monospace); font-size: 13px; }
+.eq-hist-row small { flex: 1 1 0; min-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); font-size: 12px; text-align: right; }
+.eq-hist-row.bad code { color: var(--ui-faint); text-decoration: line-through; }
+.eq-hist-list .eq-empty { padding: 2px 8px 6px; }
+.eq-hist-foot { flex: none; margin: 6px 8px 0; color: var(--ui-faint); font-size: 11.5px; }
+/* 명령 줄과 그 단추를 가리지 않게 — 팁·과제 카드의 자리는 tips.js·tutor.js 가 칸에 맞춰 정하므로 바깥 여백으로 올린다 */
+body:has(.lec-pane.active > .eq-dock) :is(#lec-tip, #lec-tutor-card) { margin-bottom: 68px; }
+body:has(.lec-pane.active > .eq-dock) #lec-toast { bottom: 112px; }
+@media print { .eq-dock { display: none !important; } }

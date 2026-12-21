@@ -25,6 +25,7 @@ MAX_PROJECTS = 20     # 마지막 위치를 기억하는 프로젝트 수
 MAX_POSITIONS = 100   # 프로젝트마다 스크롤 위치를 기억하는 문서 수
 MAX_DOC_TABS = 40     # 프로젝트 탭마다 여는 문서 탭 수 (D64·D67·D140 — 화면의 doctabs.js MAX_DOCS 와 같게)
 MAX_TABS = 10         # 한 번에 여는 프로젝트 탭 수
+MAX_EQUION_LINES = 50  # 프로젝트마다 기억하는 Equion 명령 줄 (D255)
 
 CONFIG_VERSION = 5   # 설정 형식 판. 올리면 _upgrade 에 옛 판을 바꾸는 코드를 둔다
 TERM_FONT = (10, 24)   # 터미널 글자 크기(px)의 범위 (D130 — 화면 terminal.js 의 TERM_FONT 와 같게)
@@ -260,6 +261,13 @@ def _expected(key: str, lang: str) -> str:
     return t(_EXAMPLE.get(kind, N_('맞는 형식')), lang)
 
 
+def _equion_lines(entry: Any) -> list[dict[str, Any]]:
+    """프로젝트 칸의 Equion 명령 줄 (D255) — 사용자가 고친 값도 있으므로 꼴이 맞는 것만"""
+    rows = entry.get('equion_lines') if isinstance(entry, dict) else None
+    good = [x for x in rows if isinstance(x, dict) and isinstance(x.get('line'), str) and x['line']] if isinstance(rows, list) else []
+    return [{'line': x['line'], 'bad': True} if x.get('bad') is True else {'line': x['line']} for x in good][:MAX_EQUION_LINES]
+
+
 class Config:
     def __init__(self, path: Path | None = None):
         self.path = path or (config_dir() / 'config.json')
@@ -425,7 +433,7 @@ class Config:
             scrolls = entry.get('scroll') if isinstance(entry, dict) and isinstance(entry.get('scroll'), dict) else {}
             scrolls.pop(doc, None)
             scrolls[doc] = max(0, int(scroll))
-            kept = {'clip': entry['clip']} if isinstance(entry, dict) and isinstance(entry.get('clip'), str) else {}
+            kept = {k: entry[k] for k, kind in (('clip', str), ('equion_lines', list)) if isinstance(entry.get(k), kind)} if isinstance(entry, dict) else {}
             projects[key] = {'doc': doc, 'scroll': dict(list(scrolls.items())[-MAX_POSITIONS:]), 'docs': list(docs or [doc])[:MAX_DOC_TABS], **kept}
             data['projects'] = dict(list(projects.items())[-MAX_PROJECTS:])
         self._update(change)
@@ -457,6 +465,25 @@ class Config:
         entry = projects.get(os.path.normcase(root)) if isinstance(projects, dict) else None
         file = entry.get('clip') if isinstance(entry, dict) else None
         return file if isinstance(file, str) else ''
+
+    def add_equion_line(self, root: str, line: str, bad: bool = False) -> None:
+        """Equion 명령 줄에서 친 줄 (D255) — 같은 줄은 맨 앞으로 옮기고, 오래된 것부터 버린다. bad: equion 이 받지 않은 줄 (기록 창에서 흐리게)"""
+        def change(data: dict[str, Any]) -> None:
+            projects = data.get('projects') if isinstance(data.get('projects'), dict) else {}
+            key = os.path.normcase(root)
+            entry = projects.pop(key, None)
+            entry = entry if isinstance(entry, dict) else {'doc': None, 'scroll': {}, 'docs': []}
+            old = [x for x in _equion_lines(entry) if x['line'] != line]
+            entry['equion_lines'] = [{'line': line, 'bad': True} if bad else {'line': line}, *old][:MAX_EQUION_LINES]
+            projects[key] = entry
+            data['projects'] = dict(list(projects.items())[-MAX_PROJECTS:])
+        self._update(change)
+
+    def equion_lines(self, root: str) -> list[dict[str, Any]]:
+        """add_equion_line 이 적은 것 (새것 먼저) — 없거나 형식이 틀린 것은 뺀다"""
+        projects = self.get('projects')
+        entry = projects.get(os.path.normcase(root)) if isinstance(projects, dict) else None
+        return _equion_lines(entry)
 
     def position(self, root: str) -> dict[str, Any]:
         """{doc, scroll:{문서: 위치}, docs:[열어 둔 문서 탭들의 문서]}. 사용자가 고친 값도 있으므로 형식이 틀린 것은 버린다.

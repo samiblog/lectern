@@ -81,6 +81,7 @@ import { initTabTools } from './tabtools.js';
 import { loadTree } from './project.js';
 import { initActivity, openActivity, showActivity } from './activity.js';
 import { initEquion, showEquion } from './equion.js';
+import { lineKey } from './equionline.js';
 import { initResearch } from './research.js';
 import { initAsks } from './asks.js';
 import { initChecked } from './checked.js';
@@ -384,6 +385,10 @@ function bindKeys() {
     if (inEditor(e.target) && !(mod && (e.key === 'Tab' || key === 'e' || key === 'p' || key === 'n' || e.key === ',' || /^[1-9]$/.test(e.key))) && !helpKey && !docTabKey) return;
     // 읽는 화면에서 고른 글 (D142 — wordpick.js): 낱말 옮기기·넓히기, 고른 글의 서식 키, F2. vi 키보다 먼저 — 글을 고른 동안은 B·I·S·M·F 가 서식이다
     if (!typing(e) && docKeyTarget(e) && !overlayOpen() && !manualOpen() && wordKey(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (!typing(e) && docKeyTarget(e) && !overlayOpen() && !manualOpen() && lineKey(e)) {   // Equion 화면의 / — 맨 아래 명령 줄로 (D255)
       e.preventDefault();
       return;
     }
