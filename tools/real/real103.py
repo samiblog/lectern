@@ -96,7 +96,7 @@ try:
 
         print('[모아 보기 — 문서 탭 하나에 실제 표를 펼친다 (D196)]')
         R.check('가격 문서를 연다', R.open_doc(page, '조사/가격.md'))
-        R.check("사이드바에 '모아 보기' 탭이 없다", page.evaluate("() => [...document.querySelectorAll('.side-tabs button')].map((x) => x.dataset.tab)") == ['files', 'recent', 'search', 'basket'])
+        R.check("사이드바에 '모아 보기' 탭이 없다", page.evaluate("() => [...document.querySelectorAll('.side-tabs button:not([hidden])')].map((x) => x.dataset.tab)") == ['files', 'recent', 'search', 'basket'])   # Equion 탭은 등록이 있을 때만 (D249)
         page.click('#lec-btn-overview')
         page.wait_for_selector('#lec-view.overview .ov-parts button[data-parts="table"]', timeout=15000)
         R.check('개요 단추는 보던 문서의 탭을 폴더 개요로 바꾼다 (전과 같다)', page.evaluate(TABS) == ['연구*'], page.evaluate(TABS))
@@ -143,7 +143,7 @@ try:
         page.fill('#lec-view .parts-filter', '구리')
         R.wait(lambda: len(page.evaluate(CHUNKS)) == 1, 10)
         page.click('#lec-view .parts-send[data-act="ai"]')
-        R.wait(lambda: '@조사/가격.md' in flat(0), 60)
+        R.wait(lambda: "@조사/가격.md5~10행('표1.구리분기별가격')" in flat(0), 60)   # 글이 나뉘어 들어와도 다 들어올 때까지
         R.check('터미널을 열어 위치를 넣는다 — 캡션까지', "@조사/가격.md5~10행('표1.구리분기별가격')" in flat(0), text(0)[-160:])
         R.check('Enter 는 누르지 않는다 (새 프롬프트가 생기지 않는다)', text(0).count('PS ') == 1, text(0).count('PS '))
         page.keyboard.press('Control+c')

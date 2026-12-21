@@ -21,6 +21,10 @@ from playwright.sync_api import sync_playwright
 
 import realwin as R
 
+if tuple(map(int, R.VERSION.split('.'))) >= (0, 135, 0):   # 0.135 부터 Equion 설명서는 사용설명서의 8장 — real135 가 본다 (D253)
+    print(f'Lectern {R.VERSION}: Equion 설명서 창은 0.135 에서 사용설명서의 8장이 되어 real135 가 본다 — 건너뜀\n0개 중 실패 0개')
+    sys.exit(0)
+
 args = R.args
 EQ = None
 if '--equion' in args:
