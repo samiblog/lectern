@@ -110,8 +110,9 @@ def test_writing_style_files():
         head = text.split('---', 2)[1]
         assert f'name: {title}' in head and 'description:' in head
         assert 'keep-coding-instructions' not in head
-        # 세션마다 함께 가는 글이라 짧게 — D148 에서 글 종류·개발자 글버릇·남의 글을 다듬을 때를 더해 6,000자 → 10,000자
-        assert len(text) < 10000
+        # 세션마다 함께 가는 글이라 짧게 — D148 에서 글 종류·개발자 글버릇·남의 글을 다듬을 때를 더해 6,000자 → 10,000자,
+        # D254 에서 본보기(같은 내용, 두 가지 글)를 더해 12,000자 (영어판 — 한국어판은 그 절반쯤)
+        assert len(text) < 12000
 
 
 def test_writing_style_kinds_habits_and_review():

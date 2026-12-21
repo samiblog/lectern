@@ -218,16 +218,16 @@ try:
 
         ai_settings()
         check("칸 이름 'Lectern 스킬'", page.inner_text('#lec-skills-title').strip() == 'Lectern 스킬', page.inner_text('#lec-skills-title'))
-        expect(page, '바뀌는 파일 — 스킬 넷 (길잡이 lectern-guide 포함)', lambda: page.locator('#lec-skills-files li').count() >= 4 and 'lectern-guide' in page.inner_text('#lec-skills-files'),
+        expect(page, '바뀌는 파일 — 스킬 다섯 (길잡이 lectern-guide 포함)', lambda: page.locator('#lec-skills-files li').count() >= 5 and 'lectern-guide' in page.inner_text('#lec-skills-files'),
                lambda: page.inner_text('#lec-skills-files'))
         row = page.locator('#lec-aiov tr', has_text='Lectern 스킬')
-        expect(page, '셋만 설치돼 있으면 한눈에 — 맞출 것 (같음 3 · 없음 1)', lambda: 'ai-ov-old' in (row.get_attribute('class') or '') and '같음 3' in row.inner_text() and '없음 1' in row.inner_text(),
+        expect(page, '셋만 설치돼 있으면 한눈에 — 맞출 것 (같음 3 · 없음 2 — 길잡이·보고서 쓰기)', lambda: 'ai-ov-old' in (row.get_attribute('class') or '') and '같음 3' in row.inner_text() and '없음 2' in row.inner_text(),
                lambda: (row.get_attribute('class'), row.inner_text()))
         box = page.locator('#lec-settings input[data-key="ai_suggest"]')
         check('기능 권하기 — 기본 켬', box.is_checked())
         page.click('#lec-skills-term')
         page.wait_for_function("() => (window.__pasted || []).at(-1)?.includes('lectern-guide(Lectern 사용법 길잡이)')")
-        check('스킬 요청 글 — 네 개, 길잡이 포함', '스킬 네 개' in page.evaluate(LAST), page.evaluate(LAST)[:120])
+        check('스킬 요청 글 — 다섯 개, 길잡이·보고서 쓰기 포함', '스킬 다섯 개' in page.evaluate(LAST), page.evaluate(LAST)[:120])
         ai_settings()
         page.click('#lec-aiguide-term')
         page.wait_for_function("() => (window.__pasted || []).at(-1)?.includes('작성 안내')")

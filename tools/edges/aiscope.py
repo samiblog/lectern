@@ -100,7 +100,7 @@ try:
         print('[바뀌는 파일 — 지금 상태]')
         check('알려 주기: 개인 규칙 파일 — 있으니 바꿈, 판 표시가 없는 예전 요약이라고 알린다', rows(page, 'aiguide') == [['바꿈', P(home, '.claude', 'rules', 'lectern.md'), '예전 판의 요약 — 그 뒤에 더한 규칙(표의 주·자료, 그림·차트의 색 등)이 없습니다. 요청 글로 새 요약으로 바꿉니다']], rows(page, 'aiguide'))
         sk = rows(page, 'skills')
-        check('스킬: 같음·다름·없음', [r[0] for r in sk] == ['그대로', '바꿈', '새로 만듦', '새로 만듦'] and sk[1][1] == P(home, '.claude', 'skills', 'lectern-to-pptx') and sk[1][2] == 'Lectern 의 것과 다름', sk)
+        check('스킬: 같음·다름·없음', [r[0] for r in sk] == ['그대로', '바꿈', '새로 만듦', '새로 만듦', '새로 만듦'] and sk[1][1] == P(home, '.claude', 'skills', 'lectern-to-pptx') and sk[1][2] == 'Lectern 의 것과 다름', sk)
         ws = rows(page, 'wstyle')
         check('글쓰기 스타일: 파일 그대로, 끝의 내 문체는 옮김, 폴더 값은 이미 그대로',
               [r[0] for r in ws] == ['그대로', '옮김', '그대로'] and ws[0][1] == P(home, '.claude', 'output-styles', 'research-writing.md')
@@ -126,7 +126,7 @@ try:
         page.check('#lec-settings input[name="ai_scope_skills"][value="folder"]')
         sk = rows(page, 'skills')
         check('스킬 이 폴더만: 그 폴더의 .claude/skills — 개인 스킬이 먼저 쓰인다고 알림',
-              [r[0] for r in sk] == ['새로 만듦'] * 4 + ['그대로'] and sk[0][1] == P(proj, '.claude', 'skills', 'pptx-to-lectern') and '먼저 쓰입니다' in sk[4][2], sk)
+              [r[0] for r in sk] == ['새로 만듦'] * 5 + ['그대로'] and sk[0][1] == P(proj, '.claude', 'skills', 'pptx-to-lectern') and '먼저 쓰입니다' in sk[5][2], sk)   # 스킬 다섯 (D254)
         s = prompt(page, 'skills')
         check('스킬 요청: 이 프로젝트의 .claude/skills, 없는 것과 다른 것만', '이 프로젝트의 .claude/skills' in s and '없는 것과 다른 것만' in s and '그쪽이 먼저 쓰인다' in s, s[-200:])
         w = prompt(page, 'wstyle')
@@ -152,7 +152,7 @@ try:
         until(page, lambda: '확인 중…' not in page.inner_text('#lec-set-content'))
         check('끄기는 Claude Code 만 — 단추가 숨고 이 폴더로', page.locator('#lec-settings input[name="ai_style_where"][value="off"]').evaluate('(x) => x.closest("label").hidden') and checked('ai_style_where') == 'folder')
         sk = rows(page, 'skills')
-        check('스킬 이 폴더만: .agents/skills', sk[0][1] == P(proj, '.agents', 'skills', 'pptx-to-lectern') and len(sk) == 4, sk)
+        check('스킬 이 폴더만: .agents/skills', sk[0][1] == P(proj, '.agents', 'skills', 'pptx-to-lectern') and len(sk) == 5, sk)   # 스킬 다섯 (D254)
         page.check('#lec-settings input[name="ai_scope_skills"][value="all"]')
         sk = rows(page, 'skills')
         check('스킬 모든 폴더: ~/.agents/skills', sk[0][1] == P(home, '.agents', 'skills', 'pptx-to-lectern'), sk)

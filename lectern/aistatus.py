@@ -27,7 +27,7 @@ TOOLS: dict[str, dict[str, tuple[str, ...]]] = {
     'opencode': {'skills': ('.config', 'opencode', 'skills'), 'project_skills': ('.agents', 'skills'),
                  'rules': ('.config', 'opencode', 'AGENTS.md'), 'file': ('AGENTS.md',)},
 }
-LECTERN_SKILLS = ('pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide')   # 길잡이 lectern-guide (D241)
+LECTERN_SKILLS = ('pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide', 'lectern-report')   # 길잡이 lectern-guide (D241), 보고서 쓰기 lectern-report (D254)
 # Claude Code: 내 문체 노트는 개인 규칙 폴더의 한 파일 (D159 — 글쓰기 스타일 파일 끝에서 꺼냈다). 화면 언어마다 이름이 다르다
 VOICE_FILES = ('내-문체.md', 'my-voice.md')   # i18n-ok (파일 이름)
 STYLES_DIR = ('.claude', 'output-styles')
@@ -40,7 +40,8 @@ VOICE_HEADS = ('## 내 문체', '## My style')   # i18n-ok (파일 속 제목) �
 #   4 — 0.115.1: impress.js 발표 html 은 Lectern 의 html 로 전환이 만든다 — html 을 직접 쓰지 않고 장의 자리만 (사용자가 Lectern 슬라이드에서 impress html 을 많이 만든다)
 #   5 — 0.117: 표에 붙여 쓴 주·자료 줄은 빈 줄 하나를 둔 아래에 (D227)
 #   6 — 0.126: 기능 권하기 — 일을 마친 뒤 Lectern 기능을 한 줄로, 길잡이 스킬 lectern-guide (D241). 설정 '기능 권하기' 를 끄면 요청 글이 이 줄을 빼게 한다
-SUMMARY_NOW = 6
+#   7 — 0.136: 글이 형식보다 먼저 — 보고서는 설계도가 아니다, 문체 견본, 보고서 쓰기 스킬 lectern-report (D254). 형식 줄은 줄이고 작성 안내를 읽게
+SUMMARY_NOW = 7
 SUMMARY_MARK = re.compile(r'<!--\s*lectern-summary:\s*(\d+)\s*-->')
 MAX_READ = 1_000_000   # 지시·설정 파일을 읽는 크기 (넘으면 읽지 않는다)
 SKIP_DIRS = {'__pycache__'}

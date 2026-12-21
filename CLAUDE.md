@@ -5,7 +5,7 @@ Lectern 의 핵심은 **Lectern 문서**다 — 보통 Markdown(`.md`)에 Lecter
 Lectern 문서(`.md`)와 HTML(`.html`) 문서, PDF 를 본다. HTML은 문서로 보기만 하고 스크립트는 돌리지 않는다 (D27). PDF 도 보기만 한다 — pdf.js 로 그리고 PDF 안의 스크립트는 돌리지 않는다 (D201). 문서 형식은 서버가 `scanner.DOC_TYPES`, 화면이 `util.js` 의 `isMd`·`isHtml`·`isPdf` 로 정한다 (형식을 더하면 둘 다).
 구성: Python(pywebview 창 + Flask 로컬 서버, waitress 로 띄움 — D82) + 빌드 단계 없는 순수 JS(ES modules).
 
-현재 버전 0.135.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
+현재 버전 0.136.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
 
 ## 반드시 지킬 원칙
 
@@ -113,7 +113,7 @@ web/
   manifest.json         원격 모드의 웹 앱 매니페스트 (D230 — 브라우저의 '앱 설치'. server.py 가 원격 모드에서만 링크를 넣는다), 아이콘은 icons/ (tools/make_icon.py --web)
   vendor/               외부 라이브러리 (tools/update_vendor.py 로만 갱신, 직접 수정 금지)
 samples/                사람·AI 용 예제 프로젝트 (D57 — 설치 파일에 들어가고 '예제 열기'로 연다. 점검용 함정은 넣지 않는다. slides/ 는 Lectern 슬라이드 예제의 입구 — 기초, 상황별 모범 예제 10개와 만드는 과정, 복잡한 배치. 시험에서 나온 문서는 tests/corpus/slides — D96)
-skills/                 AI 도구의 스킬 (D98 — 'Lectern 스킬'. pptx-to-lectern, lectern-to-pptx, lectern-guide(사용법 길잡이 — references/manual-index.md 는 tools/manual_index.py 가 짓는다, D241), lectern-to-docx(D146 — lectern_md.py·figure_png.py 는 pptx 스킬의 것과 같은 파일. templates/ 는 지면 틀과 짝인 Word 양식 18가지와 index.json — D147, tools/make_docx_templates.py 가 짓고, 자리는 scripts/template_fill.py 가 채운다). SKILL.md 형식이라 Claude Code·Codex·Antigravity·OpenCode 가 함께 쓴다 — D138. 설치 파일에 들어가고 앱은 경로만 준다. 설치는 사용자가 시킬 때 Claude 가 물은 뒤 한다. 스크립트는 표준 라이브러리, PowerPoint·Pillow 는 있으면 쓴다. 설치 폴더의 lectern-skill.exe 로 돌아 Python 없이 된다 — D99)
+skills/                 AI 도구의 스킬 (D98 — 'Lectern 스킬'. pptx-to-lectern, lectern-to-pptx, lectern-guide(사용법 길잡이 — references/manual-index.md 는 tools/manual_index.py 가 짓는다, D241), lectern-report(보고서 쓰기 — D254, scripts/habits.py 는 글버릇 셈 — 읽기만), lectern-to-docx(D146 — lectern_md.py·figure_png.py 는 pptx 스킬의 것과 같은 파일. templates/ 는 지면 틀과 짝인 Word 양식 18가지와 index.json — D147, tools/make_docx_templates.py 가 짓고, 자리는 scripts/template_fill.py 가 채운다). SKILL.md 형식이라 Claude Code·Codex·Antigravity·OpenCode 가 함께 쓴다 — D138. 설치 파일에 들어가고 앱은 경로만 준다. 설치는 사용자가 시킬 때 Claude 가 물은 뒤 한다. 스크립트는 표준 라이브러리, PowerPoint·Pillow 는 있으면 쓴다. 설치 폴더의 lectern-skill.exe 로 돌아 Python 없이 된다 — D99)
 assets/                 앱 아이콘 (lectern.svg → tools/make_icon.py → lectern.ico)
 installer/              lectern.iss — Inno Setup 설치 파일 스크립트 (build.bat 이 씀)
 tests/                  pytest. tests/corpus/ 는 표 읽기의 기준 자료, tests/fixture/ 는 화면 점검(ui_smoke)이 쓰는 점검용 프로젝트 (숨김·제외 케이스 포함 — 파일 이름·문장을 점검이 확인한다)

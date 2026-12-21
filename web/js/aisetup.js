@@ -18,7 +18,7 @@ let now;
 let asking = 0;
 
 const KEYS = { guide: 'ai_scope_guide', skills: 'ai_scope_skills', wstyle: 'ai_style_where' };
-const SKILLS = ['pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide'];   // 길잡이 lectern-guide (D241)
+const SKILLS = ['pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide', 'lectern-report'];   // 길잡이 lectern-guide (D241), 보고서 쓰기 lectern-report (D254)
 
 /** '이 폴더'로 고를 수 있는지 — 프로젝트가 열려 있고, 보기만 하는 폴더(D71 — 프로그램 폴더 안의 예제)가 아닐 때 */
 export const canFolder = () => !!S.tab && !S.tab.readonly;
@@ -314,7 +314,10 @@ function renderOverview() {
   const el = $('#lec-aiov tbody');
   if (!el) return;
   const names = STATES();
-  setHtml(el, overview().map((r) => html`<tr class="ai-ov-${r.state}"><th><button type="button" class="ai-go" data-go="lec-${r.key}-title">${r.name}</button></th><td><span class="ai-ov-state">${names[r.state]}</span> ${r.text}</td></tr>`));
+  const rowsNow = overview();
+  setHtml(el, rowsNow.map((r) => html`<tr class="ai-ov-${r.state}"><th><button type="button" class="ai-go" data-go="lec-${r.key}-title">${r.name}</button></th><td><span class="ai-ov-state">${names[r.state]}</span> ${r.text}</td></tr>`));
+  // 새 판의 알림 단추 (D221): 맞출 것이 다 맞았으면 거둔다 — 단추를 누르지 않고 툴바로 설정 창을 열어 맞춘 사람에게도 (D254 사람 시나리오)
+  if (now && !rowsNow.some((r) => r.state === 'old')) $('#lec-st-ai').hidden = true;
 }
 
 /** 넣을 곳 단추의 이름·설명과 고른 것, 바뀌는 파일 */
@@ -387,12 +390,12 @@ export function guidePrompt() {
     : t('이 프로젝트의 지시 파일 (Claude Code 는 CLAUDE.md, Codex·Antigravity·OpenCode 는 AGENTS.md — 둘 다 쓰는 프로젝트면 AGENTS.md 에 넣고 CLAUDE.md 에는 @AGENTS.md 한 줄만 둬)');
   const rules = now?.rules?.lectern === true
     ? (oldSummary(now.rules)
-      ? t('형식 규칙은 내 개인 폴더({file})에 있으니 넣지 마 — 다만 그 요약은 예전 판이라(맨 위에 lectern-summary 줄이 없거나 숫자가 작다) 그림·차트의 색 규칙 등이 없다. 그 파일의 요약도 안내 끝의 새 요약으로 바꿔도 되는지 물어봐.', { file: now.rules.path })
+      ? t('형식 규칙은 내 개인 폴더({file})에 있으니 넣지 마 — 다만 그 요약은 예전 판이라(맨 위에 lectern-summary 줄이 없거나 숫자가 작다) 새 판의 규칙(보고서 글이 형식보다 먼저 등)이 없다. 그 파일의 요약도 안내 끝의 새 요약으로 바꿔도 되는지 물어봐.', { file: now.rules.path })
       : t('형식 규칙은 내 개인 폴더({file})에 이미 있으니 넣지 마.', { file: now.rules.path }))
     : now?.rules?.lectern === false
       ? t('안내 끝의 요약도 이 프로젝트에 맞게 다듬어 함께 넣어.')
       : t('내 개인 폴더의 Lectern 요약({file})이 이미 있으면 형식 규칙은 넣지 말고, 없으면 안내 끝의 요약도 이 프로젝트에 맞게 다듬어 함께 넣어.', { file: one?.rules ?? '~/.claude/rules/lectern.md' });
-  return t('이 프로젝트의 문서는 사람이 {lectern}으로 읽고 그 자리에서 고쳐. 먼저 작성 안내 {guide} 를 읽어. {where} 에 이 프로젝트의 글을 누가 읽고 무엇에 쓰는지와 말투를 적어 줘 — 모르면 나에게 물어봐. {rules} 넣을 글을 먼저 보여 준 뒤 물어봐. 앞으로 이 프로젝트의 문서는 그 규칙대로 써.',
+  return t("이 프로젝트의 문서는 사람이 {lectern}으로 읽고 그 자리에서 고쳐. 먼저 작성 안내 {guide} 를 읽어. {where} 맨 앞에 '이 폴더의 글' 절을 두고, 이 프로젝트의 글을 누가 읽고 무엇에 쓰는지, 글 종류, 말투, 그리고 내가 직접 쓴 지난 글이 있으면 그 이름과 종류를 '문체 견본'으로 적어 줘 — 모르면 나에게 물어보고, 폴더의 글을 내가 썼는지 짐작하지 마. 그 파일이 코드 저장소용 틀(Claude Code 의 /init 이 만든 것 같은)이면 그 틀이 글을 설계 문서처럼 만든다는 것을 알려 주고 이 절로 바꿀지 물어봐. {rules} 넣을 글을 먼저 보여 준 뒤 물어봐. 앞으로 이 프로젝트의 문서는 그 규칙대로 써.",
     { lectern: LECTERN(), guide, where, rules }) + noSuggest();
 }
 
@@ -409,7 +412,7 @@ export function skillsPrompt() {
     ? (one ? one.skills : t('네 개인 스킬 폴더 (Claude Code 는 ~/.claude/skills, Codex 는 ~/.agents/skills, Antigravity 는 ~/.gemini/config/skills, OpenCode 는 ~/.config/opencode/skills)'))
     : (one ? t('이 프로젝트의 {dir}', { dir: one.projectSkills }) : t('이 프로젝트의 스킬 폴더 (Claude Code 는 .claude/skills, Codex·Antigravity·OpenCode 는 .agents/skills)'));
   const first = !all && claude() ? t(' 개인 스킬 폴더(~/.claude/skills)에 같은 이름이 있으면 그쪽이 먼저 쓰인다는 것도 알려 줘.') : '';
-  return t('Lectern 에 {cli} 스킬 네 개가 들어 있어: {src} 의 pptx-to-lectern, lectern-to-pptx, lectern-to-docx, lectern-guide(Lectern 사용법 길잡이). 먼저 그 폴더의 README.md 를 읽고 무엇을 하는지 짧게 알려 줘. 그다음 {dir} 에 지금 그 스킬이 있는지, 있으면 Lectern 의 것과 같은지 확인해 알려 주고 설치할지 나에게 물어봐. 내가 그렇다고 하면 없는 것과 다른 것만 {dir} 에 복사해 — 같은 것은 그대로 두고, 다른 것을 바꾸기 전에는 다시 물어봐.{first}',
+  return t('Lectern 에 {cli} 스킬 다섯 개가 들어 있어: {src} 의 pptx-to-lectern, lectern-to-pptx, lectern-to-docx, lectern-guide(Lectern 사용법 길잡이), lectern-report(보고서 쓰기). 먼저 그 폴더의 README.md 를 읽고 무엇을 하는지 짧게 알려 줘. 그다음 {dir} 에 지금 그 스킬이 있는지, 있으면 Lectern 의 것과 같은지 확인해 알려 주고 설치할지 나에게 물어봐. 내가 그렇다고 하면 없는 것과 다른 것만 {dir} 에 복사해 — 같은 것은 그대로 두고, 다른 것을 바꾸기 전에는 다시 물어봐.{first}',
     { cli: aiCli(), src: S.skillsDir, dir, first }) + addonsPrompt(dir);
 }
 

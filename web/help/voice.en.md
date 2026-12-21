@@ -65,7 +65,27 @@ Summed up from 4 pieces this person wrote (2 narrative reports, 2 bullet-point r
 - Bullets: "Splitting purchases across the quarter is the safer option", with the sub-point "prices sit near the top of the forecast range, so buying everything now is expensive".
 ```
 
+## This folder's style samples
+
+The note holds rules used in every folder; style samples are real text used in one folder. When the person's earlier writing is named by file name and kind in the 'Writing in this folder' section of that folder's instruction file (CLAUDE.md, AGENTS.md), read it before writing the same kind of document and follow its grain. Confidential earlier writing is read only inside that folder and does not leak into others.
+
+- When the person says 'make this this folder's style sample', check that they wrote it themselves (writing done together with AI is not a sample), show the line `- Style sample: file name (kind — own writing, year)` and ask before adding it. If there is no 'Writing in this folder' section, create it at the top of the instruction file.
+- For writing outside the folder, give the full path. For docx, hwpx and pdf, pull the text out each time.
+- Keep one or two samples per kind, recent ones. If there are many, ask whether to drop older ones.
+- Do not copy the sample's sentences, numbers or names — follow only its grain (sentence endings, paragraph length, how strongly judgements are put, favourite words).
+
+## Learning from the person's edits
+
+When the person says 'add to my style from what I changed in the AI draft', the places they edited are the best sample: they show at once what the person dislikes and how they change it.
+
+1. Get the draft and the edited text. If the draft was written in this conversation, compare the draft still in the conversation with the file now. If it came from an earlier conversation, use the folder's git history, a draft copy the person kept, or the two files the person points to. If you cannot find the draft, ask rather than guess.
+2. Group the edits: tone and sentence endings, replaced words and terms, number, unit and date formats, sentences split or joined, words removed (padding, AI phrasing), words added (caveats, evidence), structure (section order, headings).
+3. Take only repeated edits as candidates — more than three times in one document, or in the same direction as the note already says. Edits that correct content (numbers, facts) are not style: leave them out of the note and say separately what was wrong.
+4. Show the candidates as a table: an edited example (short, numbers and names removed) · how often · which column and kind. AI phrasing the person removes or changes every time goes under 'Keep' as 'Do not write: …'. **Do not write any file at this stage.**
+5. Add only what the person picks. If the note grows past one page, ask whether to merge overlapping or stale items.
+6. If an edit fits only one folder (formal register for one institution, say), ask whether it belongs in that folder's 'Writing in this folder' section instead of the note.
+
 ## Adding to the note
 
-- You can add to the note from writing the person edited in Lectern, or from "Came up often" in a polish check. Only what repeats, and only after showing the change and asking.
+- You can add to the note from writing the person edited in Lectern (see 'Learning from the person's edits' above), or from "Came up often" in a polish check. Only what repeats, and only after showing the change and asking.
 - If, as in earlier versions, the note still sits as a "## My style" section at the end of a writing style file, ask when the style is reinstalled whether to move that section into the personal rule file (see "Where" above) — do not attach it to the end of the new style file again.

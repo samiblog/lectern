@@ -89,8 +89,8 @@ def test_guide_tables_name_real_pages():
 
 
 def test_summary_carries_the_suggest_line():
-    """문서 규칙 요약 6 (D241): 기능 권하기 줄 — 설정 '기능 권하기' 를 끄면 요청 글이 이 줄을 빼게 한다"""
-    assert aistatus.SUMMARY_NOW == 6
+    """문서 규칙 요약 6 부터 (D241): 기능 권하기 줄 — 설정 '기능 권하기' 를 끄면 요청 글이 이 줄을 빼게 한다 (7 — D254 — 에도 그대로)"""
+    assert aistatus.SUMMARY_NOW >= 6
     for name, word in (('writing.md', '기능 권하기:'), ('writing.en.md', 'Suggesting features:')):
         summary = (ROOT / 'web' / 'help' / name).read_text(encoding='utf-8').rsplit('```markdown', 1)[1]
         assert word in summary and 'lectern-guide' in summary, name

@@ -2,12 +2,12 @@
 
 People read and edit in place this project's documents with **Lectern** (an Integrated Research Environment for Windows, centred on Markdown, where people work together with AI). Follow these rules when writing or editing documents. The full rules are in Lectern's writing guide (`web/help/writing.en.md` — 'Teach Claude Code about Lectern' in Lectern's settings shows the path).
 
-<!-- lectern-summary: 6 -->
+<!-- lectern-summary: 7 -->
 
 ## Writing first
 
 - In this sample, the research notes and the weekly report are read by a buyer at a company that purchases copper, who uses them to decide when and how much to buy next quarter (the sample's assumption — if a request names another reader, follow that reader). Before writing, decide what that reader must judge.
-- Follow the request for the kind of document (narrative or bullet-point); without one, write research notes as narrative. Either way, conclusion first, give every number its comparison (against what, by how much), and keep sources (document name and link) for facts you bring in. No file paths or code formatting in the body.
+- Follow the request for the kind of document (narrative or bullet-point); without one, write research notes as narrative. Either way, conclusion first, give every number its comparison (against what, by how much), and keep sources (document name and link) for facts you bring in. A report is not a design spec: no file paths, code formatting, arrows (→), 'Bold name: explanation' lines or work steps ('Step 1', 'I checked and') in the body. When writing or rewriting a report or memo, use the skill `lectern-report` (Report writing).
 - When done, reread from the start as the reader and fix sections without a conclusion and repeated sentence openings. The formatting below comes after that.
 
 ## Files

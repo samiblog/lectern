@@ -117,7 +117,7 @@ try:
         check(f'문서 규칙 — 모든 폴더는 예전 판, 이 폴더의 CLAUDE.md 는 판 {NOW}', ov and '모든 폴더: 예전 판' in ov[0][2] and f'보고서 폴더의 CLAUDE.md: 판 {NOW}' in ov[0][2], ov and ov[0])
         check('글쓰기 스타일 — 다름과 켜진 곳', ov and '리서치 글쓰기: Lectern 의 것과 다름' in ov[1][2] and '켜진 곳: 모든 폴더 리서치 글쓰기' in ov[1][2], ov and ov[1])
         check('내 문체 — 없음, 견본으로 만든다', ov and ov[2][2].startswith('없음') and '견본' in ov[2][2], ov and ov[2])
-        check('스킬 — 같음 1 · 다름 1 · 없음 2 (넷 — D241)', ov and '모든 폴더: 같음 1 · 다름 1 · 없음 2' in ov[3][2], ov and ov[3])
+        check('스킬 — 같음 1 · 다름 1 · 없음 3 (다섯 — D241·D254)', ov and '모든 폴더: 같음 1 · 다름 1 · 없음 3' in ov[3][2], ov and ov[3])
         check('묶음 제목과 문서 규칙 칸의 이름', [page.inner_text('#lec-aiteach-title'), page.inner_text('#lec-aiguide-title')] == ['Claude Code 에 Lectern 알려 주기', '문서 규칙 (작성 안내 요약)'])
         blocks = page.evaluate("() => [...document.querySelectorAll('#lec-settings .set-sec[data-set=ai] .opt-block')].map((x) => x.getAttribute('aria-labelledby'))")
         check('칸의 차례 — 한눈에 → 문서 규칙 → 글쓰기 스타일 → 내 문체 → 스킬', blocks == ['lec-aiov-title', 'lec-aiguide-title', 'lec-wstyle-title', 'lec-voice-title', 'lec-skills-title'], blocks)
@@ -138,7 +138,7 @@ try:
         part = lambda i: body[heads[i - 1]:heads[i] if i < 4 else None]   # noqa: E731
         check('(1) 문서 규칙 — 개인 규칙 파일·작성 안내 경로·예전 요약은 새 요약으로', '~/.claude/rules/lectern.md' in part(1) and 'writing.md' in part(1) and '숫자가 작은 예전 요약' in part(1), part(1)[:160])
         check('(2) 글쓰기 스타일 — 고른 스타일 파일과 output-styles', 'research-writing.md' in part(2) and '~/.claude/output-styles/' in part(2), part(2)[:160])
-        check('(3) 스킬 — 네 스킬과 개인 스킬 폴더', all(n in part(3) for n in ('pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide', '~/.claude/skills')), part(3)[:160])
+        check('(3) 스킬 — 다섯 스킬과 개인 스킬 폴더', all(n in part(3) for n in ('pptx-to-lectern', 'lectern-to-pptx', 'lectern-to-docx', 'lectern-guide', 'lectern-report', '~/.claude/skills')), part(3)[:160])
         check('(4) 내 문체 — 있는지만, 만들지 않는다', '내 문체 노트' in part(4) and '여기서는 하지 마' in part(4), part(4))
         page.click('#lec-settings input[name="ai_scope_guide"][value="folder"]')
         text2 = all_prompt(page)

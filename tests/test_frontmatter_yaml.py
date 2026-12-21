@@ -53,7 +53,7 @@ def heads() -> list[Path]:
 
 def test_there_are_heads_to_check():
     names = {p.parent.name if p.name == 'SKILL.md' else p.name for p in heads()}
-    assert {'lectern-to-pptx', 'lectern-to-docx', 'pptx-to-lectern', 'lectern-guide', 'research-writing.md'} <= names
+    assert {'lectern-to-pptx', 'lectern-to-docx', 'pptx-to-lectern', 'lectern-guide', 'lectern-report', 'research-writing.md'} <= names
 
 
 @pytest.mark.parametrize('path', heads(), ids=lambda p: str(p.relative_to(ROOT)))

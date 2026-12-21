@@ -87,7 +87,7 @@ try:
         check('문서 규칙 — 모든 폴더: 예전 판', ov and '모든 폴더: 예전 판' in ov[0][2], ov and ov[0])
         check('글쓰기 스타일 — 다름, 모든 폴더에서 켜 둠', ov and 'Lectern 의 것과 다름' in ov[1][2] and '켜진 곳: 모든 폴더 리서치 글쓰기' in ov[1][2], ov and ov[1])
         check('내 문체 — 있음 (지킬 것)', ov and ov[2][2].startswith('맞음 있음'), ov and ov[2])
-        check('스킬 — 같음 3 · 다름 1 (넷 — D241)', ov and '같음 3 · 다름 1' in ov[3][2], ov and ov[3])
+        check('스킬 — 같음 3 · 다름 1 · 없음 1 (다섯 — 보고서 쓰기는 0.136 에 새로, D254)', ov and '같음 3 · 다름 1 · 없음 1' in ov[3][2], ov and ov[3])
         page.click('#lec-aiov button[data-go="lec-wstyle-title"]')
         expect(page, '글쓰기 스타일을 눌러 그 칸으로 — 바뀌는 파일이 바꿈', lambda: page.evaluate("() => [...document.querySelectorAll('#lec-wstyle-files li')].some((li) => li.textContent.startsWith('바꿈'))"))
 
@@ -105,6 +105,7 @@ try:
         (c / 'output-styles' / 'research-writing.md').write_text(STYLE, encoding='utf-8')
         shutil.rmtree(c / 'skills' / 'lectern-to-pptx')
         shutil.copytree(ROOT / 'skills' / 'lectern-to-pptx', c / 'skills' / 'lectern-to-pptx', ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copytree(ROOT / 'skills' / 'lectern-report', c / 'skills' / 'lectern-report', ignore=shutil.ignore_patterns('__pycache__'))   # 0.136 에 새로 (D254)
         page.click('#lec-btn-settings')   # 초점은 터미널에 있다 — 툴바의 톱니로
         page.wait_for_selector('#lec-settings:not([hidden])')
         page.click('#lec-settings .set-nav button[data-set="ai"]')

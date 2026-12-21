@@ -69,7 +69,7 @@ def test_installed_things_are_seen(home, tmp_path):
     (sk / 'lectern-to-pptx' / 'SKILL.md').write_text('옛 판\n', encoding='utf-8')
     (sk / 'pptx-to-lectern' / '내가-더한.txt').write_text('더한 파일은 보지 않는다', encoding='utf-8')
     st = aistatus.status(home, 'claude', skills_dir(), STYLES, proj)
-    assert st['skills']['items'] == {'pptx-to-lectern': 'same', 'lectern-to-pptx': 'differs', 'lectern-to-docx': 'missing', 'lectern-guide': 'missing'}
+    assert st['skills']['items'] == {'pptx-to-lectern': 'same', 'lectern-to-pptx': 'differs', 'lectern-to-docx': 'missing', 'lectern-guide': 'missing', 'lectern-report': 'missing'}
     assert st['rules']['exists'] and st['rules']['lectern']
     c = st['claude']
     assert c['voice'] == str(home / '.claude' / 'rules' / '내-문체.md')
