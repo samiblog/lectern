@@ -504,14 +504,17 @@ async function runForm(pane) {
     req = { path: st.path, action: a.name, args, opts, revision: st.revision };
   }
   st.running = true;
+  st.runNote = '';
   info.textContent = t('계산하는 중…');
   q(pane, '.eq-form [data-act=stop]').hidden = false;
   q(pane, '.eq-form [type=submit]').disabled = true;
   try {
     const r = await call(pane.tab, 'run', req);
+    // 판 2 의 폼은 고친 뒤 새 내용으로 다시 그려진다 — 그때도 이 한 줄이 남게 (runNote, drawFormV2)
+    st.runNote = r.changed ? t('고쳤습니다 — {summary}', { summary: r.summary || '' }) : t('끝났습니다');
     await afterFileRun(pane, req.action, r);
     const info2 = q(pane, '.eq-run-info');
-    if (info2) info2.textContent = r.changed ? t('고쳤습니다 — {summary}', { summary: r.summary || '' }) : t('끝났습니다');
+    if (info2) info2.textContent = st.runNote;
   } catch (e) {
     const info2 = q(pane, '.eq-run-info');
     if (info2) info2.textContent = '';
@@ -715,6 +718,7 @@ function blockHtml(b) {
 async function openFormV2(pane, action, values = {}) {
   const st = pane.eqv;
   st.lastSent = '';
+  st.runNote = '';
   st.formSeq += 1;
   const seq = st.formSeq;
   const args = { action, values, context: formContext(pane) };
@@ -754,8 +758,18 @@ function restoreFocus(form, at) {
   try { if (at.start != null && el.setSelectionRange) el.setSelectionRange(at.start, at.end); } catch { /* 수 칸 */ }
 }
 
-/** equion 이 보낸 폼을 그린다 — 절(1·2·3)마다, '더 보기'에 접은 칸, 미리보기, 만들 수 없으면 까닭 */
-async function drawFormV2(pane, f) {
+/** 폼을 그리는 데 쓸 프로젝트의 파일·폴더 (project-file · project-folder 칸이 있을 때만 받는다) */
+async function formLists(pane, f) {
+  const wantFiles = (f.fields || []).some((x) => x.kind === 'project-file' || x.kind === 'project-folder');
+  const files = wantFiles ? await projectFiles().catch(() => []) : [];
+  const wantDirs = (f.fields || []).some((x) => x.kind === 'project-folder');
+  return { pane, files, dirs: wantDirs ? await folderChoices(pane.tab, files) : [] };
+}
+
+/** equion 이 보낸 폼을 그린다 — 절(1·2·3)마다, '더 보기'에 접은 칸, 미리보기, 만들 수 없으면 까닭.
+ * 목록(ctx)을 받아 둔 뒤 기다림 없이 그린다 — 기다리는 사이 사람이 적은 글자를 덮지 않게 (그 확인은 부르는 쪽이) */
+async function drawFormV2(pane, f, lists = null) {
+  const ctx = lists || await formLists(pane, f);
   const st = pane.eqv;
   st.form = f;
   st.values = { ...(f.values || {}) };
@@ -763,10 +777,6 @@ async function drawFormV2(pane, f) {
   const focus = rememberFocus(form);
   form.hidden = false;
   form.classList.toggle('eq-new', f.scope === 'project');
-  const wantFiles = (f.fields || []).some((x) => x.kind === 'project-file' || x.kind === 'project-folder');
-  const files = wantFiles ? await projectFiles().catch(() => []) : [];
-  const wantDirs = (f.fields || []).some((x) => x.kind === 'project-folder');
-  const ctx = { pane, files, dirs: wantDirs ? await folderChoices(pane.tab, files) : [] };
   const sections = groupSections(f.fields || []);
   const pv = f.preview || null;
   const pvAt = pv ? sections.findIndex((s) => [...s.fields, ...s.more].some((x) => x.name === pv.before)) : -1;
@@ -779,7 +789,7 @@ async function drawFormV2(pane, f) {
   });
   if (pv && pvAt < 0) parts.push(previewHtml(pv));
   if (f.example) parts.push(html`<p class="eq-example">${t('예:')} <code>${f.example}</code></p>`);
-  parts.push(html`<div class="eq-form-acts"><button type="submit" class="primary"${f.ready === false ? html` disabled` : ''}>${f.submit || t('실행')}</button><span class="eq-run-info" aria-live="polite">${f.ready === false && f.why ? f.why : ''}</span>${file ? html`<button type="button" class="text-btn" data-act="stop" hidden>${t('그만두기')}</button>` : ''}</div>`);
+  parts.push(html`<div class="eq-form-acts"><button type="submit" class="primary"${f.ready === false ? html` disabled` : ''}>${f.submit || t('실행')}</button><span class="eq-run-info" aria-live="polite">${f.ready === false && f.why ? f.why : (pane.eqv.runNote || '')}</span>${file ? html`<button type="button" class="text-btn" data-act="stop" hidden>${t('그만두기')}</button>` : ''}</div>`);
   setHtml(form, parts);
   restoreFocus(form, focus);
 }
@@ -871,11 +881,16 @@ async function refreshFormV2(pane, changed) {
   try {
     const f = await call(pane.tab, 'form', args);
     if (seq !== st.formSeq || !st.form) return;
-    if (JSON.stringify(readFormV2(pane)) !== JSON.stringify(values)) {
-      st.liveTimer = setTimeout(() => refreshFormV2(pane, changed), 200);
+    const lists = await formLists(pane, f);
+    if (seq !== st.formSeq || !st.form) return;
+    const now = readFormV2(pane);
+    if (JSON.stringify(now) !== JSON.stringify(values)) {   // 그사이 더 적었다 — 그 값으로 다시 (적은 글자를 덮지 않는다), 바뀐 것은 그사이 고친 칸
+      const later = Object.keys(now).find((k) => JSON.stringify(now[k]) !== JSON.stringify(values[k])) || changed;
+      clearTimeout(st.liveTimer);
+      st.liveTimer = setTimeout(() => refreshFormV2(pane, later), 200);
       return;
     }
-    await drawFormV2(pane, f);
+    await drawFormV2(pane, f, lists);
   } catch (e) {
     showError(pane, e);
   }

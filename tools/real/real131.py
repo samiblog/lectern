@@ -86,11 +86,24 @@ try:
 
         print('[새 파일 — 예제 자료]')
         page.click('#lec-equion-new')
-        R.check('예제 자료 고르기에 가상 나라', R.wait(lambda: page.evaluate(f"() => [...({CUR}?.querySelectorAll('[name=example] option') || [])].some((o) => o.value === 'macro_q')"), 90))
+        V1 = f"() => [...({CUR}?.querySelectorAll('[name=example] option') || [])].some((o) => o.value === 'macro_q')"
+        V2 = f"() => !!{CUR}?.querySelector('.eq-form [data-pick=source]')"   # 규약 판 2 (Lectern 0.134 · equion 0.11 — D252): equion 이 보낸 새 파일 폼
+        R.check('새 파일 폼 (예전 폼 또는 판 2 의 카드)', R.wait(lambda: page.evaluate(V1) or page.evaluate(V2), 90))
         view = page.locator('.eq-view:visible')
-        view.locator('[name=path]').fill(FILE)
-        view.locator('[name=title]').fill('소비 연습')
-        view.locator('[name=example]').select_option('macro_q')
+        if page.evaluate(V2):
+            view.locator('[data-pick=source][data-value=example]').click()
+            R.check('— 예제 카드에 가상 나라 분기', R.wait(lambda: view.locator('[data-pick=example][data-value=macro_q]').count() == 1, 30))
+            view.locator('[data-pick=example][data-value=macro_q]').click()
+            R.wait(lambda: page.evaluate(f"() => {CUR}?.querySelector('.eq-form [name=name]')?.value === '나라'"), 30)
+            view.locator('.eq-form [name=name]').fill(FILE.removesuffix('.equion'))
+            view.locator('.eq-form details.eq-more summary').first.click()
+            view.locator('.eq-form [name=title]').fill('소비 연습')
+            R.check('— 단추에 만들 파일 이름', R.wait(lambda: view.locator('.eq-form [type=submit]').inner_text() == f'{FILE} 만들기', 30),
+                    view.locator('.eq-form [type=submit]').inner_text())
+        else:
+            view.locator('[name=path]').fill(FILE)
+            view.locator('[name=title]').fill('소비 연습')
+            view.locator('[name=example]').select_option('macro_q')
         view.locator('.eq-form [type=submit]').click()
         R.check('파일이 생김', R.wait(lambda: (proj / FILE).is_file(), 60))
         R.check('개요에 시리즈 표', R.wait(lambda: 'CP' in page.evaluate(OUT), 30), page.evaluate(OUT)[:300])
