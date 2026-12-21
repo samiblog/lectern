@@ -4103,7 +4103,7 @@ def run_english(headed: bool) -> None:
             page.wait_for_selector('#lec-tree .row.file')
             page.wait_for_selector('#lec-view.overview h1')
             ui = page.evaluate('''() => ({ lang: document.documentElement.lang, open: document.querySelector('#lec-btn-palette span').textContent,
-              tabs: [...document.querySelectorAll('.side-tabs button')].map(b => b.firstChild.textContent.trim()),
+              tabs: [...document.querySelectorAll('.side-tabs button:not([hidden])')].map(b => b.firstChild.textContent.trim()),   // Equion 탭은 등록이 있을 때만 (D249)
               sub: document.querySelector('.ov-sub').textContent, when: document.querySelector('.ov-files .when')?.textContent })''')
             shot('en-01-overview')
             scan('개요')
