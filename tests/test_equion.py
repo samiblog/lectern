@@ -36,7 +36,19 @@ FAKE = textwrap.dedent('''
         req = json.loads(line)
         op, args, rid = req['op'], req.get('args') or {}, req['id']
         n += op != 'hello'
-        if op == 'hello':
+        if op == 'hello' and mode == 'v2':   # 판 2 (D252 — equion 0.11): 화면 낱말을 받고 쓸 것·요청 글을 알린다
+            two = args.get('protocol') == 2
+            say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 2 if two else 1, 'compatible': True, 'supported': [1, 2],
+                 'ops': ['hello', 'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form'],
+                 **({'ui': args.get('ui'), 'prompts': {'file': '파일 @{path} 로', 'object': '@{path} 의 {name}', 'start': '시작'}} if two else {})}})
+        elif op == 'hello' and mode == 'v1only':   # equion 0.10.x: ui 는 모르는 인자(input), 판 2 는 맞지 않음
+            if 'ui' in args:
+                say({'id': rid, 'ok': False, 'error': '모르는 인자: ui', 'kind': 'input'})
+            else:
+                one = args.get('protocol') == 1
+                say({'id': rid, 'ok': True, 'result': {'equion': '0.10.1', 'protocol': 1, 'compatible': one, 'supported': [1],
+                     'message': '' if one else 'Lectern 을 올리세요', 'hellos': n}})
+        elif op == 'hello':
             ok = mode != 'old'
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 1, 'compatible': ok,
                  'message': '' if ok else 'equion 을 새 판으로 올리세요', 'who': os.environ.get('EQUION_WHO'),
@@ -211,6 +223,36 @@ def test_silent_worker_times_out_and_restarts(tmp_path, fake, monkeypatch):
     assert w.call('list', {})['n'] == 1   # 다음 요청 때 새로 뜬다
 
 
+def test_worker_speaks_protocol_2_with_new_equion(tmp_path, fake):
+    """판 2 (D252): hello 에 판 2 와 화면 낱말 — equion 이 맞다고 하면 판 2, 요청 글·받는 요청을 기억한다"""
+    w = fake(tmp_path, 'v2')
+    w.call('list', {})
+    assert w.info['protocol'] == 2 and w.info['ui'] == equion.UI and w.info['prompts']['file'] == '파일 @{path} 로'
+    assert {'screen', 'form'} <= set(w.info['ops'])
+
+
+@pytest.mark.parametrize('mode', ['v1only', ''])
+def test_worker_falls_back_to_protocol_1_with_old_equion(tmp_path, fake, mode):
+    """equion 0.10.x 는 ui 를 모르는 인자로 거절한다 — 판 1 로 다시 인사해 예전처럼 쓴다 (화면은 판 1 화면)"""
+    w = fake(tmp_path, mode)
+    assert w.call('list', {})['files'] and w.info['protocol'] == 1 and w.info['compatible'] is True and w.alive
+    assert 'prompts' not in w.info
+
+
+@pytest.mark.parametrize('reg,want', [(None, 2), ({'protocol': 1}, 1), ({'protocol': 2}, 2), ({'protocol': 7}, 2),
+                                      ({'protocol': 0}, 2), ({'protocol': True}, 2), ({'protocol': '1'}, 2), ({'protocol': None}, 2)])
+def test_wanted_protocol_follows_registration(reg, want):
+    """먼저 청할 판 — 등록에 적힌 판이 더 낮으면 그것 (옛 equion 을 등록했으면 첫 인사부터 판 1)"""
+    assert equion.wanted_protocol(reg) == want
+
+
+def test_ui_vocabulary_matches_the_screen():
+    """화면 낱말은 둘이 같아야 한다 — Lectern 이 equion 에 알리는 것(equion.UI)과 화면이 그리는 것(equiondata.js 의 V2_UI)"""
+    text = (Path(__file__).resolve().parents[1] / 'web' / 'js' / 'equiondata.js').read_text(encoding='utf-8')
+    line = next(x for x in text.splitlines() if x.startswith('export const V2_UI = '))
+    assert json.loads(line.split('=', 1)[1].strip().rstrip(';')) == equion.UI
+
+
 def test_workers_one_per_project(tmp_path, fake):
     a, b = tmp_path / 'a', tmp_path / 'b'
     a.mkdir()
@@ -241,6 +283,11 @@ def root(tmp_path) -> Path:
 @pytest.mark.parametrize('op,args', [
     ('outline', {'path': '분석/소비.equion'}), ('view', {'path': '분석\\소비.equion', 'name': 'eq1'}), ('list', {}),
     ('list', {'folder': '분석'}), ('catalog', {}), ('new', {'path': '분석/새.equion'}), ('new', {'path': '새.equion'}), ('docs', {}),
+    # 판 2 (D252) — 파일 없는 화면·폼·프로젝트 동작, 폼의 값
+    ('screen', {}), ('screen', {'name': 'start', 'context': {'folder': '분석'}}), ('form', {'action': 'new', 'values': {'source': 'example'}}),
+    ('form', {'action': 'est', 'path': '분석/소비.equion', 'values': {'a:name': 'eq1', 'o:lags': 4}, 'changed': 'a:name', 'context': {'name': ''}}),
+    ('run', {'action': 'new', 'values': {'source': 'data', 'data': '자료/a.csv', 'x': None, 'y': True, 'z': ['a', 'b']}}),
+    ('run', {'path': '분석/소비.equion', 'action': 'est', 'values': {'a:name': 'eq1'}, 'revision': 3}),
 ])
 def test_check_args_passes_good_requests(root, op, args):
     got = equion.check_args(root, op, args)
@@ -255,6 +302,10 @@ def test_check_args_passes_good_requests(root, op, args):
     ('run', {'path': '../../x.equion', 'action': 'est'}, 'denied'), ('new', {'path': '없는폴더/x.equion'}, 'denied'),
     ('new', {'path': '.x.equion'}, 'denied'), ('new', {'path': '../x.equion'}, 'denied'), ('list', {'folder': '../'}, 'denied'),
     ('docs', {'name': 'manual'}, 'input'), ('docs', [], 'input'),
+    ('form', {'action': 'est', 'path': '../x.equion'}, 'denied'), ('form', {'action': 'est', 'path': 'a.md'}, 'denied'),
+    ('form', {'action': 'new', 'values': '글'}, 'input'), ('form', {'action': 'new', 'values': {'a': {'b': 1}}}, 'input'),
+    ('form', {'action': 'new', 'values': {'a': [1, 2]}}, 'input'), ('form', {'action': 'new', 'context': {'f': ['x']}}, 'input'),
+    ('run', {'action': 'new', 'values': {'t': 'x' * 300_000}}, 'input'), ('screen', {'path': '../x.equion'}, 'input'),
 ])
 def test_check_args_refuses(root, op, args, kind):
     with pytest.raises(equion.EquionError) as err:
@@ -289,12 +340,33 @@ def test_api_docs_and_ops(root, fake):
         st.close()
 
 
+def test_api_protocol_2_screen_and_form(root, fake):
+    """판 2 (D252): 답에 정한 규약 판과 요청 글 — 시작 화면·새 파일 폼은 경로 없이, 보기만 하는 프로젝트는 새 파일도 만들지 않는다"""
+    st = AppState(Config(), mode='browser')
+    st.open(root)
+    st.equion = equion.Workers(factory=lambda r: fake(r, 'v2'))
+    try:
+        client = create_app(st).test_client()
+        r = client.post('/api/equion/call', json={'p': st.active, 'op': 'screen', 'args': {'name': 'start'}})
+        body = r.get_json()
+        assert r.status_code == 200 and body['protocol'] == 2 and body['prompts']['object'] == '@{path} 의 {name}'
+        assert body['result'] == {'op': 'screen', 'args': {'name': 'start'}}
+        r = client.post('/api/equion/call', json={'p': st.active, 'op': 'form', 'args': {'action': 'new', 'values': {'source': 'empty'}}})
+        assert r.status_code == 200 and r.get_json()['result']['args'] == {'action': 'new', 'values': {'source': 'empty'}}
+        st.projects[st.active].readonly = True
+        r = client.post('/api/equion/call', json={'p': st.active, 'op': 'run', 'args': {'action': 'new', 'values': {}}})
+        assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
+    finally:
+        st.close()
+
+
 def test_api_status_and_call(app_state):
     client = create_app(app_state).test_client()
     pid = app_state.active
     assert client.get('/api/equion/status').get_json() == {'registered': False}
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'outline', 'args': {'path': '분석/소비.equion'}})
-    assert r.status_code == 200 and r.get_json() == {'result': {'op': 'outline', 'args': {'path': '분석/소비.equion'}}, 'equion': '9.9.9', 'ops': []}
+    assert r.status_code == 200 and r.get_json() == {'result': {'op': 'outline', 'args': {'path': '분석/소비.equion'}}, 'equion': '9.9.9', 'ops': [],
+                                                     'protocol': 1, 'prompts': {}}
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'run', 'args': {'path': '분석/소비.equion', 'action': 'boom'}})
     body = r.get_json()
     assert r.status_code == 409 and body['kind'] == 'conflict' and body['code'] == 'equion_conflict' and len(body['detail']) == 4000

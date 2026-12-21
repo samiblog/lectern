@@ -78,6 +78,7 @@ EN: dict[str, str] = {
     "모르는 요청입니다: {op}": "Unknown request: {op}",
     "보기만 하는 프로젝트라 Equion 파일을 고치지 않습니다 — 폴더를 복사해서 여세요": "This project is view-only, so Equion files are not changed — copy the folder and open the copy",
     "요청의 값이 맞지 않습니다": "The request values are not valid",
+    "요청의 값이 너무 큽니다": "The request values are too large",
     "이 equion 과 Lectern 의 규약 판이 맞지 않습니다 — 둘 가운데 옛 것을 새 판으로 올리세요": "This equion and Lectern use different protocol versions — update the older of the two",
     "프로젝트 밖이거나 숨긴 경로입니다: {path}": "The path is outside the project or hidden: {path}",
     "프로젝트 안의 있는 폴더에만 만듭니다: {path}": "Files are made only in existing folders inside the project: {path}",

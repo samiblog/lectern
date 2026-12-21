@@ -1,5 +1,5 @@
 // equiondata.js 의 계산 점검 — Equion 화면 (D249). rules_check.mjs 가 돌린다 (m: equiondata.js, 끝에서 {n, fails} 를 돌려준다).
-const { splitWords, splitLines, fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings } = m;
+const { splitWords, splitLines, fieldShape, nameLists, buildRequest, cleanEquionPath, demoteHeadings, V2_UI, groupSections, parseDo, fillPrompt, foldersOf, acceptsFile } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -72,5 +72,19 @@ eq(cleanEquionPath('//서버/x'), '서버/x.equion', '앞의 빗금은 뗀다(�
 eq(demoteHeadings('# eq_cp — 나라.equion\n\n요약\n\n## 계수\n\n```text\n# 주석\n```'), '## eq_cp — 나라.equion\n\n요약\n\n### 계수\n\n```text\n# 주석\n```', '제목을 한 단계씩 · 코드 안은 그대로');
 eq(demoteHeadings('###### 끝', 2), '###### 끝', '6단계를 넘지 않는다');
 eq(demoteHeadings('# 가', 1), '# 가', '단계 1 이면 그대로');
+
+// 판 2 (D252) — 화면 자료를 그리는 계산
+const secs = groupSections([{ name: 'source', section: '1. 시작' }, { name: 'name', section: '3. 확인' }, { name: 'title', section: '3. 확인', more: true }, { name: 'example', section: '2. 고르기' }, { name: 'folder', section: '3. 확인' }]);
+eq(secs.map((s) => [s.title, s.fields.map((f) => f.name), s.more.map((f) => f.name)]), [['1. 시작', ['source'], []], ['3. 확인', ['name', 'folder'], ['title']], ['2. 고르기', ['example'], []]], '절은 처음 나온 차례 · 접은 칸은 more');
+eq(groupSections([{ name: 'a' }, { name: 'b', more: true }]).map((s) => [s.title, s.fields.length, s.more.length]), [['', 1, 1]], '절이 없으면 한 절');
+eq(groupSections(null), [], '칸이 없으면 빈 목록');
+eq(parseDo('{"open":"나라.equion"}'), { open: '나라.equion' }, '명령 JSON');
+eq([parseDo('[1]'), parseDo('글'), parseDo(''), parseDo(null)], [null, null, null, null], '객체가 아니면 null');
+eq(fillPrompt('Equion 파일 @{path} 의 {name} — {path}', { path: '분석/나라.equion', name: 'eq_cp' }), 'Equion 파일 @분석/나라.equion 의 eq_cp — 분석/나라.equion', '경로·이름을 채운다');
+eq(fillPrompt('{x} @{path}', { path: 'a' }), '{x} @a', '모르는 자리는 그대로');
+eq(foldersOf(['자료/원자료/a.csv', '분석/b.equion', 'c.md', '자료\\d.csv']), ['분석', '자료', '자료/원자료'], '위 폴더까지 · 역슬래시');
+eq([acceptsFile('자료/A.XLSX', ['.csv', '.xlsx']), acceptsFile('a.md', ['.csv']), acceptsFile('a.md', []), acceptsFile('a.md')], [true, false, true, true], '받는 확장자');
+eq(Object.keys(V2_UI), ['blocks', 'fields', 'commands', 'features', 'icons'], '낱말의 묶음');
+eq(V2_UI.fields.includes('project-file') && V2_UI.blocks.includes('form') && V2_UI.commands.includes('ask'), true, '쓰는 낱말이 들어 있다');
 
 return { n, fails };

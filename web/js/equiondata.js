@@ -147,3 +147,62 @@ export function demoteHeadings(md, level = 2) {
     return h ? `${'#'.repeat(Math.min(6, h[1].length + shift))}${h[2]}` : line;
   }).join('\n');
 }
+
+// ---- 판 2 (D252) — 화면 낱말과 그 계산 ----------------------------------------------------------------
+
+/** 화면 낱말 — 이 화면이 그릴 줄 아는 것 (lectern/equion.py 의 UI 와 같아야 한다 — tests/test_equion.py 가 본다) */
+export const V2_UI = {"blocks": ["md", "form", "list", "buttons"], "fields": ["text", "textarea", "number", "check", "select", "cards", "buttons", "project-file", "project-folder", "period"], "commands": ["open", "form", "run", "view", "docs", "ask"], "features": ["suggest", "suffix", "more", "sections", "preview", "live", "notice"], "icons": ["equation", "model", "note", "chart", "table", "other"]};
+
+/**
+ * 폼의 칸을 절로 — 처음 나온 차례대로, 절마다 접지 않은 칸과 '더 보기'에 접은 칸(more)
+ * @param {any[]} fields
+ * @returns {{title: string, fields: any[], more: any[]}[]}
+ */
+export function groupSections(fields) {
+  const out = [];
+  const byTitle = new Map();
+  for (const f of fields || []) {
+    const title = typeof f.section === 'string' ? f.section : '';
+    let s = byTitle.get(title);
+    if (!s) {
+      s = { title, fields: [], more: [] };
+      byTitle.set(title, s);
+      out.push(s);
+    }
+    (f.more ? s.more : s.fields).push(f);
+  }
+  return out;
+}
+
+/** 단추의 명령(data-do 의 JSON) — 객체가 아니면 null */
+export function parseDo(text) {
+  try {
+    const v = JSON.parse(String(text ?? ''));
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** equion 이 준 요청 글에 경로·이름을 채운다 ({path} · {name}) */
+export function fillPrompt(template, vars) {
+  return String(template ?? '').replace(/\{(path|name)\}/g, (_, k) => String(vars?.[k] ?? ''));
+}
+
+/** 파일 경로들 → 그 폴더들 (위 폴더까지, 가나다 차례) */
+export function foldersOf(paths) {
+  const set = new Set();
+  for (const p of paths || []) {
+    const parts = String(p).replace(/\\/g, '/').split('/').slice(0, -1);
+    for (let i = 1; i <= parts.length; i += 1) set.add(parts.slice(0, i).join('/'));
+  }
+  return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+
+/** 파일이 받는 확장자인가 — accept 가 비면 모두 */
+export function acceptsFile(path, accept) {
+  if (!Array.isArray(accept) || !accept.length) return true;
+  const low = String(path ?? '').toLowerCase();
+  return accept.some((x) => low.endsWith(String(x).toLowerCase()));
+}
+

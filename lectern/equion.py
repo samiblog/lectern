@@ -4,13 +4,16 @@
   거기서 쓰는 값은 실행 파일의 전체 경로 하나뿐이고, 인자는 Lectern 이 정한다 (`serve --stdio <프로젝트 폴더>`). 이름만으로 띄우지 않는다 (원칙 5 — D29).
   equion 설치 파일의 런타임처럼 equion.exe 가 없으면 python.exe 와 정해진 인자 `-I -m equion` 하나만 받는다 (`MODULE_ARGS` — 다른 인자는 받지 않는다).
 - 작업 프로세스: 프로젝트마다 하나, 처음 부를 때 띄우고 탭을 닫거나 앱이 끝날 때 끝낸다. Lectern 이 죽어도 입력이 닫혀 저절로 끝난다.
-  표준 입출력으로 JSON 한 줄씩 (equion 의 규약 판 1 — equion 저장소 docs/reference/protocol.md). 요청은 한 번에 하나.
+  표준 입출력으로 JSON 한 줄씩 (equion 의 규약 판 1·2 — equion 저장소 docs/reference/protocol.md). 요청은 한 번에 하나.
 - 원칙 1 의 예외: 사용자가 Equion 화면에서 '실행'·'만들기'를 누를 때만 그 .equion 파일 하나를 고치거나 새 .equion 파일 하나를 만든다.
   고치는 것은 equion 이 한다 (자물쇠·고친 차례 — 터미널의 Claude 와 함께 써도 꼬이지 않는다).
 - 경로: 화면이 보낸 path 는 여기서도 resolve_inside 로 프로젝트 안·숨김 아님·.equion 인지 본다 (equion 도 다시 본다).
 - 원격 모드에서는 원격 터미널(remote_terminal)을 켠 때만 쓴다 (D250 — server.py 의 equion_remote_off. 0.131 은 집 PC 에서만이었다).
 - 설명서 (D251): docs — equion 이 함께 설치한 사용설명서·따라하기 (인자 없음). 받는 요청은 hello 의 ops 로 알고(0.10.1 부터), 화면은 ops 에
   docs 가 있을 때만 '설명서' 단추를 보인다 — 규약 판(1)은 그대로.
+- 규약 판 2 (D252 · equion D74 — equion 0.11 부터): 화면은 '화면 낱말'(UI — 블록·칸·명령·기능·아이콘)만 알고, 시작 화면(screen)·폼(form)·
+  폼의 값으로 실행(run 의 values)·요청 글·아이콘·머리 한 줄을 모두 equion 이 보낸다 — equion 에 기능·흐름이 늘어도 Lectern 은 그대로다.
+  Lectern 을 고치는 것은 낱말을 늘릴 때뿐. hello 에 판 2 와 낱말을 보내고, 옛 equion(판 1 만 — 0.10.x)이면 판 1 로 다시 인사해 예전처럼 쓴다.
 """
 from __future__ import annotations
 
@@ -26,12 +29,22 @@ from .i18n import t
 from .paths import config_dir
 from .scanner import resolve_inside
 
-PROTOCOL = 1                # Lectern 이 아는 규약 판
+PROTOCOL = 2                # Lectern 이 아는 가장 새 규약 판 (판 1 의 equion 과도 쓴다 — D252)
+# 화면 낱말 (D252) — 화면(web/js/equion.js)이 그릴 줄 아는 것. equion 은 이 안에서만 쓴다 (모르는 것은 대체 낱말로).
+# 늘릴 때는 화면의 그리는 코드와 함께 (tests/test_equion.py 가 화면 쪽 목록과 같은지 본다)
+UI = {
+    'blocks': ['md', 'form', 'list', 'buttons'],
+    'fields': ['text', 'textarea', 'number', 'check', 'select', 'cards', 'buttons', 'project-file', 'project-folder', 'period'],
+    'commands': ['open', 'form', 'run', 'view', 'docs', 'ask'],
+    'features': ['suggest', 'suffix', 'more', 'sections', 'preview', 'live', 'notice'],
+    'icons': ['equation', 'model', 'note', 'chart', 'table', 'other'],
+}
+MAX_ARGS = 256 * 1024       # 요청 하나의 값 (폼의 글) — 넘으면 거른다
 EXTENSION = '.equion'
 START_WAIT = 60.0           # 뜨는 데 (Python·equion 을 불러오는 데 몇 초)
 CALL_WAIT = 600.0           # 요청 하나 (풀기·전망도 보통 몇 초)
-OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, equion 0.10.1)
-PATH_OPS = frozenset({'outline', 'view', 'run', 'new', 'check'})
+OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252)
+PATH_OPS = frozenset({'outline', 'view', 'new', 'check'})     # path 가 꼭 있는 요청 (run·form 은 판 2 에서 없어도 된다 — 프로젝트 동작)
 MODULE_ARGS = ['-I', '-m', 'equion']   # 등록의 args 로 받는 단 하나 — python.exe 로 equion 을 모듈로 띄울 때 (설치 파일의 런타임)
 _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
@@ -89,6 +102,13 @@ def status() -> dict[str, Any]:
     return {'registered': True, 'ok': True, 'tab': reg['tab'], 'version': reg['version'], 'protocol': reg['protocol']}
 
 
+def wanted_protocol(reg: dict[str, Any] | None) -> int:
+    """먼저 청할 규약 판 — Lectern 이 아는 가장 새 판, 등록에 적힌 판(그 equion 이 말하는 판)이 더 낮으면 그것 (D252).
+    등록은 equion 을 설치·올릴 때마다 다시 쓰인다 (equion lectern install) — 판이 없거나 이상하면 Lectern 의 판으로 인사해 본다"""
+    p = (reg or {}).get('protocol')
+    return min(PROTOCOL, p) if isinstance(p, int) and not isinstance(p, bool) and p >= 1 else PROTOCOL
+
+
 # ---- 작업 프로세스 ---------------------------------------------------------------------
 
 class Worker:
@@ -132,7 +152,17 @@ class Worker:
             self.stop()
             raise EquionError(ready.get('error') or t('Equion 이 뜨지 못했습니다'), ready.get('kind') or 'gone')
         self.info = {k: ready.get(k) for k in ('equion', 'protocol', 'pid')}
-        hello = self._exchange('hello', {'protocol': PROTOCOL, 'client': 'Lectern', 'client_version': _lectern_version()}, START_WAIT)
+        base = {'client': 'Lectern', 'client_version': _lectern_version()}
+        want = PROTOCOL if self._command else wanted_protocol(registration())
+        hello: dict[str, Any] = {'compatible': False, 'supported': [1]}
+        if want >= 2:
+            try:
+                hello = self._exchange('hello', {**base, 'protocol': want, 'ui': UI}, START_WAIT)
+            except EquionError as e:   # 옛 equion(0.10.x)은 ui 를 모르는 인자로 거절한다 — 판 1 로 다시
+                if e.kind != 'input':
+                    raise
+        if not hello.get('compatible') and 1 in (hello.get('supported') or []):
+            hello = self._exchange('hello', {**base, 'protocol': 1}, START_WAIT)
         self.info.update(hello)
         if not hello.get('compatible'):
             self.stop()
@@ -257,13 +287,43 @@ class Workers:
             w.stop()
 
 
+def _plain_values(values: Any, nested: bool = True) -> bool:
+    """폼의 값 — 글·수·참거짓·없음, 글의 목록만 (판 2 의 values·context — 무엇을 뜻하는지는 equion 이 정하고 다시 본다)"""
+    if not isinstance(values, dict) or len(values) > 200:
+        return False
+    for k, v in values.items():
+        if not isinstance(k, str) or len(k) > 100:
+            return False
+        if isinstance(v, list):
+            if not nested or len(v) > 500 or not all(isinstance(x, str) for x in v):
+                return False
+        elif not (v is None or isinstance(v, (str, bool, int, float))):
+            return False
+    return True
+
+
 def check_args(root: Path, op: str, args: Any) -> dict[str, Any]:
-    """화면이 보낸 요청을 거른다 — 정한 요청만, path 는 프로젝트 안의 .equion 만 (숨김·링크로 밖은 resolve_inside 가 막는다)."""
+    """화면이 보낸 요청을 거른다 — 정한 요청만, path 는 프로젝트 안의 .equion 만 (숨김·링크로 밖은 resolve_inside 가 막는다).
+    판 2 의 values·context 는 모양만 본다 (글·수·참거짓 — 경로인 칸은 equion 이 폴더 안인지 다시 본다)."""
     if op not in OPS:
         raise EquionError(t('모르는 요청입니다: {op}', op=op), 'denied')
     if not isinstance(args, dict) or (op == 'docs' and args):   # docs 는 인자를 받지 않는다 (D251)
         raise EquionError(t('요청의 값이 맞지 않습니다'), 'input')
-    if op in PATH_OPS or (op == 'list' and args.get('folder')):
+    try:
+        size = len(json.dumps(args, ensure_ascii=False))
+    except (TypeError, ValueError):
+        size = MAX_ARGS + 1
+    if size > MAX_ARGS:
+        raise EquionError(t('요청의 값이 너무 큽니다'), 'input')
+    if 'values' in args and not _plain_values(args['values']):
+        raise EquionError(t('요청의 값이 맞지 않습니다'), 'input')
+    if 'context' in args and not _plain_values(args['context'], nested=False):
+        raise EquionError(t('요청의 값이 맞지 않습니다'), 'input')
+    if op == 'screen' and 'path' in args:   # 시작 화면은 파일에 매이지 않는다
+        raise EquionError(t('요청의 값이 맞지 않습니다'), 'input')
+    if op in ('run', 'form', 'screen') and not args.get('path'):   # 판 2 — 파일 없는 화면·프로젝트 동작(새 파일): 경로 없음
+        return {k: v for k, v in args.items() if k != 'path'}
+    if op in PATH_OPS or op in ('run', 'form') or (op == 'list' and args.get('folder')):
         key = 'folder' if op == 'list' else 'path'
         rel = args.get(key)
         if not isinstance(rel, str) or not rel.strip():

@@ -2256,4 +2256,47 @@ html[data-mode="remote"] .pc-only { display: none !important; }
 .eq-form-acts .primary { height: 28px; padding: 0 14px; font-size: 12.5px; }
 .eq-run-info { color: var(--ui-muted); font-size: 12.5px; }
 .eq-cmd { margin: 0 0 8px; color: var(--ui-muted); font-size: 12px; overflow-wrap: anywhere; }
+/* 판 2 (D252) — equion 이 보낸 화면 자료: 블록·절·카드·고르기·미리보기 */
+.eq-before, .eq-after { margin: 8px 0 14px; }
+.eq-block + .eq-block { margin-top: 14px; }
+.eq-block-title { margin: 0 0 6px; font-weight: 650; font-size: 13.5px; }
+.eq-button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.eq-buttons .primary { height: 30px; padding: 0 16px; font-size: 13px; }
+.eq-note { margin: 6px 0 0; color: var(--ui-muted); font-size: 12.5px; }
+.eq-list { display: flex; flex-direction: column; gap: 2px; }
+.eq-list-item { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
+.eq-list-item:hover, .eq-list-item:focus-visible { background: var(--ui-hover); }
+.eq-list-label { font-weight: 600; }
+.eq-list-item small, .eq-empty { color: var(--ui-muted); font-size: 12px; }
+.eq-empty { margin: 2px 0; }
+.eq-section + .eq-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.eq-section-title { margin-bottom: 8px; font-weight: 650; }
+.eq-field[data-kind=cards], .eq-field[data-kind=project-file] { grid-column: 1 / -1; }
+.eq-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.eq-seg, .eq-files { display: flex; flex-wrap: wrap; gap: 6px; }
+.eq-files { flex-direction: column; flex-wrap: nowrap; max-height: 220px; overflow: auto; gap: 2px; }
+.eq-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
+.eq-pick small { color: var(--ui-muted); font-size: 11.5px; line-height: 1.4; }
+.eq-pick:hover { background: var(--ui-hover); }
+.eq-pick.on { border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); }
+.eq-seg .eq-pick { padding: 4px 12px; }
+.eq-files .eq-pick { padding: 4px 10px; border-color: transparent; border-radius: 6px; font-size: 12.5px; }
+.eq-files .eq-pick b { font-weight: 500; }
+.eq-files .eq-pick.on { border-color: var(--ui-accent); }
+.eq-inline { display: flex; align-items: center; gap: 4px; }
+.eq-inline input { flex: 1; min-width: 0; }
+.eq-suffix { color: var(--ui-muted); }
+.eq-field .eq-err { color: var(--ui-danger); }
+.eq-field.has-err :is(input, select, textarea) { border-color: color-mix(in srgb, var(--ui-danger) 55%, var(--ui-border)); }
+.eq-more { margin-top: 10px; }
+.eq-more summary { cursor: pointer; color: var(--ui-muted); }
+.eq-more[open] summary { margin-bottom: 8px; }
+.eq-preview { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--ui-border); border-radius: 8px; }
+.eq-preview.bad { border-color: color-mix(in srgb, var(--ui-danger) 45%, var(--ui-border)); }
+.eq-preview-title { margin-bottom: 4px; color: var(--ui-muted); font-size: 12px; font-weight: 650; }
+.eq-preview .md-body, .eq-block.md-body { max-width: none; margin: 0; padding: 0; }
+.eq-preview .md-body { font-size: 12.5px; }
+.eq-preview .md-body > :first-child, .eq-block.md-body > :first-child { margin-top: 0; }
+.eq-preview .md-body > :last-child, .eq-block.md-body > :last-child { margin-bottom: 0; }
+.eq-preview .eq-button-row { margin-top: 8px; }
 .eq-out { margin-top: 6px; }

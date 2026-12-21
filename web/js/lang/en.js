@@ -6,6 +6,8 @@ export default {
 "Equion — 이 프로젝트의 .equion 파일과 그 안의 식·모형 (equion {v})": "Equion — this project's .equion files and their equations and models (equion {v})",
 "Equion 기능": "Equion actions",
 "Equion 설명서": "Equion manual",
+"(맨 위)": "(top)",
+"이 프로젝트에 맞는 파일이 없습니다": "No matching files in this project",
 "설명서": "Manual",
 "equion 과 함께 설치된 사용설명서와 따라하기를 따로 창에서 봅니다 — 옆에 두고 따라 해 보세요": "Opens the manual and tutorials installed with equion in a separate window — keep it beside you while you follow along",
 "Equion 설명서를 읽지 못했습니다 ({error}). 설명서는 equion {need} 부터 함께 설치됩니다 — equion 을 새 판으로 올리세요.": "Could not read the Equion manual ({error}). The manual is installed with equion {need} and later — upgrade equion.",
