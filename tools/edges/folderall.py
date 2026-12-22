@@ -150,6 +150,8 @@ try:
         check('새 md 문서는 문서 트리에도', until(page, lambda: page.evaluate("() => import('/static/js/store.js').then(({ S }) => S.fileMap.has('자료/보고서.md'))"), ms=10000))
         fileclip.put([outside / '보고서.md'])
         page.click(row('보고서.md'))
+        page.wait_for_timeout(400)
+        page.focus(row('보고서.md'))   # 누르면 문서가 열리며 초점이 문서로 가므로 행에 다시 초점을
         page.keyboard.press('Control+v')
         check("이름이 겹치면 '- 복사본' (덮어쓰지 않음)", until(page, lambda: (proj / '보고서 - 복사본.md').exists(), ms=15000) and (proj / '보고서.md').read_text(encoding='utf-8') == '# 보고서\n\n글\n',
               sorted(x.name for x in proj.iterdir()))
@@ -157,6 +159,8 @@ try:
         page.click(f'{row("보고")} [data-toggle]')
         page.wait_for_timeout(300)
         page.click(row('보고/초안.md'))
+        page.wait_for_timeout(400)
+        page.focus(row('보고/초안.md'))   # 누르면 문서가 열리며 초점이 문서로 가므로 행에 다시 초점을
         page.keyboard.press('Control+v')
         check('폴더를 그 안으로는 붙이지 않는다', until(page, lambda: '그 폴더 안으로' in toast()) and not (proj / '보고' / '보고').exists(), toast())
 
@@ -176,6 +180,8 @@ try:
         user.DestroyWindow(hwnd)
         check('준비: 클립보드가 잘라내기', clip_paths() == (['잘라낸.txt'], True), clip_paths())
         page.click(row('calc.py'))
+        page.wait_for_timeout(400)
+        page.focus(row('calc.py'))   # 누르면 문서가 열리며 초점이 문서로 가므로 행에 다시 초점을
         page.keyboard.press('Control+v')
         check('잘라낸 것도 복사만 — 원본은 남는다', until(page, lambda: (proj / '잘라낸.txt').exists(), ms=15000) and cut_src.exists(), (cut_src.exists(), (proj / '잘라낸.txt').exists()))
         check('알림 — 옮기지 않음', until(page, lambda: '복사만 했습니다' in toast()), toast())

@@ -129,7 +129,7 @@ try:
         print('[경로 칸에 적어 가기]')
         page.fill('#lec-fpick-input', str(roots / '2장'))
         page.keyboard.press('Enter')
-        s = ready(page, roots / '2장')
+        s = until(page, lambda: (x := st(page)) and x['path'] == str(roots / '2장') and x['rows'] == [] and x, 6000)   # 칸의 글은 적은 순간 같다 — 목록(빈 폴더)까지 바뀐 뒤에
         check('경로를 적고 Enter — 그 폴더로', bool(s), st(page))
         page.fill('#lec-fpick-input', str(base / '밖'))
         page.keyboard.press('Enter')
