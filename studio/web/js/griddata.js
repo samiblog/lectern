@@ -150,6 +150,12 @@ export function rebase(draft, now) {
   return { draft: out, clash, lost };
 }
 
+/** 적던 칸들을 바뀐 이름으로 옮긴다 (격자를 열어 둔 채 시리즈의 이름을 바꿨다) */
+export function renameDraft(draft, pairs) {
+  const to = new Map(pairs);
+  return new Map([...draft.values()].map((c) => { const name = to.get(c.name) ?? c.name; return [cellKey(name, c.period), name === c.name ? c : { ...c, name }]; }));
+}
+
 /** 고친 칸들 → equion 에 보낼 칸들 (열 차례, 그 안에서 기간 차례 — 한 일의 명령이 짧아진다) */
 export const cellsToSend = (/** @type {Map<string, Cell>} */ draft) => [...draft.values()].sort((a, b) => a.col - b.col || a.row - b.row);
 

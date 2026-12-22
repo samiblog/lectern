@@ -32,10 +32,11 @@ Pick first, then decide what to do. equion says what is possible, so the menu de
 
 | To | Do this |
 |---|---|
-| See an object | Double-click or **Enter** — a window opens. If it is open already, you go to it |
+| See an object | Double-click or **Enter** — a window opens. The **view** buttons, or the number keys **1–9** on them, show it another way |
 | See several together | **Ctrl+click** one by one or **Shift+click** for everything between, then double-click or **Enter** — one window for all (not a saved group; use Save as group in the context menu to keep it) |
 | Act on the selection | The context menu — with two series: correlation, Granger causality, estimate an equation and so on. … after a name means a form opens |
-| See it another way | The **view** buttons, or the number keys **1–9** on them |
+| Rename | **Rename…** among the actions — the equations, models and solutions that use the name change with it, and so do the open windows. Tables already in a report can't find the old name, so send them again from the renamed window |
+| Compare with last quarter's workfile | **Compare with another file…** in the file's window — a table of which series differ and since when, and what only one file has |
 | Find among many series | **Ctrl+F** — a name or a word from the description. It filters the objects of expanded files too. The button at the right of the series heading offers **With descriptions**, **By name** and **Select all** |
 
 When an equation or the data changes after estimating or solving, the result is marked **stale**. Nothing is recalculated behind your back — you decide. Click **2 stale** on the top line to see which results they are and why; **Recalculate all** runs them again in order, the same way as the first time.
@@ -46,9 +47,8 @@ Split the middle with the button at the right of the tabs, or with **Ctrl+\\**. 
 
 | To | Do this |
 |---|---|
-| Open an object in the next pane | **Ctrl+Enter** on the object, or **Open beside the current window** in the context menu |
+| Open an object in the next pane | **Ctrl+Enter** on the object, or **Open beside the current window** in the context menu. For an open window, click the pane, then the tab |
 | Move between windows, close one | **Ctrl+Tab** · **Alt+1–9** · **Ctrl+W** |
-| Move an open window to a pane | Click the pane, then the tab. **Put beside the current window** in the tab's context menu works too |
 
 ## Edit values in a table
 

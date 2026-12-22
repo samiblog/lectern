@@ -14,7 +14,7 @@ import { emit } from '/static/js/store.js';
 import { t } from '/static/js/i18n.js';
 import { call } from './engine.js';
 import { undoFile } from './undo.js';
-import { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod, fillOn } from './griddata.js';
+import { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod, fillOn, renameDraft } from './griddata.js';
 
 const ROW = 24;       // 행의 높이 (studio.css 의 .st-gr 과 같게)
 const PERIOD = 78;    // 기간 열의 폭
@@ -723,6 +723,13 @@ function editKey(w, e, mod) {
     case 'ArrowRight': return fresh && !e.shiftKey ? leave(r, c + 1) : false;
     default: return false;
   }
+}
+
+/** 시리즈의 이름이 바뀌었다 — 적던 칸과 되돌릴 걸음도 새 이름으로 */
+export function renameGrid(g, pairs) {
+  g.draft = renameDraft(g.draft, pairs);
+  g.undo = g.undo.map((d) => renameDraft(d, pairs));
+  g.redo = g.redo.map((d) => renameDraft(d, pairs));
 }
 
 /** 채우기 손잡이를 끈다 — 놓은 데까지 (위로도). 끄는 동안 빈 기간이 이어서 나오고 가장자리에서는 따라 움직인다. Esc 는 그만두기 */

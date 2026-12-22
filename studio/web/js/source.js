@@ -15,7 +15,7 @@ import { solo } from '/static/js/solo.js';
 import { $$, basename, debounce, screenRect, toast } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
 import { engineInfo, stateOf, filesNow, lookAt, namesNow } from './engine.js';
-import { hasMarks, sourcesIn, findFile, namesIn, judge, edited, cellsChanged, renewAll, unlink, oldNumbers, oldIn, swapOld } from './sourcedata.js';
+import { hasMarks, sourcesIn, findFile, namesIn, judge, edited, cellsChanged, renewAll, unlink, oldNumbers, oldIn, swapOld, placeOf } from './sourcedata.js';
 import { openView } from './windows.js';
 
 const BUSY_WAIT = 4000;   // 분석이 다른 계산을 하는 중이면 이만큼 뒤에 다시 묻는다
@@ -104,7 +104,7 @@ function diffText(pane, s) {
   if (s.state !== 'changed') return '';
   const { cells, shape } = cellsChanged(pane.source.lines, s, s.now) || { cells: [], shape: true };
   const grew = s.kind === 'chart' ? t('차트의 자료가 바뀌었습니다') : shape ? t('표의 행이나 열이 바뀌었습니다') : '';
-  if (!cells.length) return grew || t('캡션이 바뀌었습니다: {title}', { title: s.now.list[s.item - 1].title });
+  if (!cells.length) return grew || t('캡션이 바뀌었습니다: {title}', { title: s.now.list[placeOf(s, s.now)].title });
   const some = cells.slice(0, 3).map((c) => `${c.at} ${c.was || '…'} → ${c.now || '…'}`.trim()).join(', ');
   return [grew, cells.length > 3 ? t('칸 {n}개: {some} …', { n: cells.length, some }) : t('칸 {n}개: {some}', { n: cells.length, some })].filter(Boolean).join(' · ');
 }

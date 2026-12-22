@@ -131,6 +131,24 @@ export function withSources(md, from, only = -1) {
   return pieces.flat().join('\n').trim();
 }
 
+const headOf = (lines, ex) => (ex.kind === 'table' ? cellsOf(lines[ex.a]) : null);
+const alike = (a, b) => !a || !b || 2 * a.filter((x) => b.includes(x)).length >= Math.min(a.length, b.length);
+
+/**
+ * 이어진 표·차트가 지금 보기의 몇째인지 (0부터, 없으면 -1). 결과에 표가 하나 더 생기거나 없어지면 순번이 밀린다 — 순번만 믿으면 다른 표로 바꿔 끼운다.
+ * 보낼 때의 제목(cap)이 같은 것을 먼저 찾고, 제목이 달라졌으면(표본 기간 등) 그 순번의 것이 머리행까지 비슷할 때만 그것으로 본다
+ * @param {{item: number, kind: string, cap: string, head?: string[] | null}} src
+ * @param {{lines: string[], list: any[]}} now
+ */
+export function placeOf(src, now) {
+  const at = src.item - 1;
+  const near = (x) => alike(src.head, headOf(now.lines, x));
+  const named = now.list.flatMap((x, i) => (x.kind === src.kind && capOf(x) === src.cap && (x.title || near(x)) ? [i] : []));
+  if (named.includes(at)) return at;
+  if (named.length) return named.length === 1 ? named[0] : -1;   // 같은 제목이 여럿이고 순번도 밀렸다 — 짐작하지 않는다
+  return now.list[at]?.kind === src.kind && near(now.list[at]) ? at : -1;
+}
+
 /**
  * 보이는 결과의 표·차트마다 같은 것이 나오는 보기 명령과 순번 — 없으면 null. 식을 막 추정한 결과처럼 파일을 고친 명령의 결과도 '보기'에 같은 표가 있으면 잇는다
  * @param {string} md
@@ -146,7 +164,8 @@ export function linksOf(md, looks, own = false) {
       const j = same(now.list[i]) ? i : now.list.findIndex(same);
       if (j >= 0) return { view, item: j + 1 };
     }
-    return own && looks[0]?.now.list[i]?.kind === ex.kind ? { view: looks[0].view, item: i + 1 } : null;
+    const at = own && looks[0] ? placeOf({ item: i + 1, kind: ex.kind, cap: capOf(ex), head: headOf(lines, ex) }, looks[0].now) : -1;
+    return at < 0 ? null : { view: looks[0].view, item: at + 1 };
   });
 }
 
@@ -155,7 +174,7 @@ export function linksOf(md, looks, own = false) {
  * 이름으로 짝지을 수 없거나 차트면 null
  */
 export function cellsChanged(lines, src, now) {
-  const next = now.list[src.item - 1];
+  const next = now.list[placeOf(src, now)];
   if (src.kind !== 'table' || next?.kind !== 'table') return null;
   const rows = (ls, ex) => ls.slice(ex.a, ex.b + 1).filter((_, i) => i !== 1).map(cellsOf);
   const [was, is] = [rows(lines, src.ex), rows(now.lines, next)];
@@ -177,7 +196,7 @@ export function sourcesIn(lines) {
   return exhibitsIn(lines).flatMap((ex) => {
     const i = ex.notes.find((n) => parseMark(lines[n]));
     return i === undefined ? [] : [{ ...parseMark(lines[i]), line: i + 1, from: (ex.caption < 0 ? ex.a : ex.caption) + 1, to: ex.end + 1,
-      ex, kind: ex.kind, title: ex.title, docSum: sumOf(lines, ex), docCap: capOf(ex) }];
+      ex, kind: ex.kind, head: headOf(lines, ex), title: ex.title, docSum: sumOf(lines, ex), docCap: capOf(ex) }];
   });
 }
 
@@ -270,8 +289,8 @@ export const edited = (src) => src.docSum !== src.sum;
  * @param {{lines: string[], list: any[], stale?: boolean}} now 지금 보기의 글과 표·차트
  */
 export function judge(src, now) {
-  const ex = now.list[src.item - 1];
-  if (!ex || ex.kind !== src.kind) return 'gone';
+  const ex = now.list[placeOf(src, now)];
+  if (!ex) return 'gone';
   const sum = sumOf(now.lines, ex);
   const cap = capOf(ex);
   if (sum !== src.sum && sum !== src.docSum) return 'changed';
@@ -282,7 +301,8 @@ export function judge(src, now) {
 /** 표·차트 하나를 지금 값으로 바꾼 줄들 (캡션이나 몸체의 첫 줄부터 끝 줄까지). 사람이 고친 캡션·자료 글·열 맞춤·차트의 표시 줄은 둔다 */
 export function renew(lines, src, now, rev) {
   const { ex } = src;
-  const next = now.list[src.item - 1];
+  const place = placeOf(src, now);
+  const next = now.list[place];
   const fresh = now.lines.slice(next.a, next.b + 1);
   const old = lines.slice(ex.a, ex.b + 1);
   let body = fresh;
@@ -300,7 +320,7 @@ export function renew(lines, src, now, rev) {
       const at = s.lastIndexOf(src.title);
       s = s.slice(0, at) + next.title + s.slice(at + src.title.length);
     } else if (i === src.line - 1) {
-      s = s.replace(MARK, () => ` ${markText({ path: src.path, view: src.view, item: src.item, rev, sum: sumOf(now.lines, next), cap: capOf(next) })}`).replace(REVISION, (_, w) => `${w} ${rev}`);
+      s = s.replace(MARK, () => ` ${markText({ path: src.path, view: src.view, item: place + 1, rev, sum: sumOf(now.lines, next), cap: capOf(next) })}`).replace(REVISION, (_, w) => `${w} ${rev}`);
     }
     out.push(s);
   }

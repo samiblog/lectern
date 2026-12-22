@@ -1,5 +1,5 @@
 // sourcedata.js 의 계산 점검 (S5) — tools/rules_check.mjs 가 돌린다. m: sourcedata.js, core: {captionAt, SOURCE} (코어와 같은 줄을 캡션·자료로 읽는지)
-const { exhibitsIn, titleOf, sumOf, capOf, hashOf, markText, parseMark, withSources, sourcesIn, judge, renew, renewAll, edited, namesIn, bareView, findFile, hasMarks, linksOf, cellsChanged, unlink, levelAt, oldNumbers, oldIn, dropGaps, swapOld } = m;
+const { exhibitsIn, titleOf, sumOf, capOf, hashOf, markText, parseMark, withSources, sourcesIn, judge, renew, renewAll, edited, namesIn, bareView, findFile, hasMarks, linksOf, cellsChanged, unlink, levelAt, oldNumbers, oldIn, dropGaps, placeOf, swapOld } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -112,7 +112,7 @@ eq(s3.map(edited), [false, false, false], '캡션·맞춤·색은 값을 고친 
 eq(renew(styled, s3[0], fresh, 7).slice(0, 5), ['표 3. 소비함수의 계수', '', '| 계수 | 추정값 |', '|:---|---:|', '| const | 0.0099 |'], '사람이 고친 캡션과 열 맞춤은 둔다');
 eq(renew(styled, s3[0], fresh, 7).at(-1).startsWith('자료: 저자 추정 <!-- equion'), true, '사람이 고친 자료 글은 둔다');
 eq(renew(styled, s3[2], fresh, 7).slice(0, 5), ['그림 1. Y(표본 1990Q1~2024Q4)', '', '```vega-lite', '// 스타일: 3', '{"data": {"values": [{"값": 7}]}}'], '차트의 표시 줄은 두고 캡션의 기간은 새로');
-const wide = now('표 1. 가\n\n| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |');
+const wide = now('표 1. 계수\n\n| 계수 | 추정값 | 표준오차 |\n|---|---|---|\n| const | 2 | 3 |');
 eq(renew(styled, s3[0], wide, 8)[3], '|---|---|---|', '열 수가 달라지면 새 맞춤 줄');
 const part2 = renewAll(doc1, [{ src: s1[1], now: fresh, rev: 7 }]);
 eq([part2.start, part2.before.length], [s1[1].from, s1[1].to - s1[1].from + 1], '하나면 그 줄만');
@@ -129,7 +129,7 @@ eq(cellsChanged(doc1, s1[0], fresh), { cells: [{ was: '0.0012', now: '0.0099', a
 eq(cellsChanged(doc1, s1[0], now('표 1. 계수 추정값\n\n| 계수 | p값 | 추정값 |\n|---|---|---|\n| const | 0.1 | 0.0012 |\n| dlog(I) | 0.2 | 0.3 |\n| dlog(Y) | 0.0 | 0.8123 |')),
   { cells: [{ was: '0.9067', now: '0.8123', at: 'dlog(Y) · 추정값' }], shape: true }, '행과 열이 늘어도 이름이 같은 칸끼리');
 eq(cellsChanged(doc1, s1[0], now('| 계수 | 계수 |\n|---|---|\n| const | 0.1 |')), null, '이름이 겹치면 짝짓지 않는다');
-eq([cellsChanged(doc1, s1[0], wide), cellsChanged(doc1, s1[2], fresh)], [{ cells: [], shape: true }, null], '같은 이름이 없는 표 · 차트');
+eq([cellsChanged(doc1, s1[0], now('표 1. 계수 추정값\n\n| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |')), cellsChanged(doc1, s1[2], fresh)], [{ cells: [], shape: true }, null], '같은 이름이 없는 표 · 차트');
 eq(unlink(doc1[s1[0].line - 1]), '자료: 소비.equion · eq_c · 고친 차례 4', '연결 끊기 — 글은 남는다');
 
 // 글에 남은 옛 값
@@ -172,4 +172,20 @@ eq([swapOld('탄력성은 0.91이고, 0.911 과 10.91 은 아니다', '0.91', '0
 // 이름에 빈칸이 있는 작업 파일 — equion 은 따옴표 없이 준다 (사람 시나리오 141 에서 고친 것)
 eq([bareView('equion 거시 자료.equion show cons'), bareView('equion 내 자료/거시 자료.equion an diag eq_c'), bareView('equion a.equion.bak.equion show'), bareView('equion 소비.EQUION show Y'), bareView('equion "거시 자료.equion" show Y')],
   ['show cons', 'an diag eq_c', 'show', 'show Y', 'show Y'], '빈칸이 있는 이름');
+// 결과에 표가 하나 더 생기면 순번이 밀린다 (사람 시나리오 141c 에서 고친 것)
+{
+  const T = (title, head, v) => `표 1. ${title}\n\n| ${head.join(' | ')} |\n|---|---|\n| ${v} | 1 |\n`;
+  const at = (md) => { const lines = L(md); return { lines, list: exhibitsIn(lines) }; };
+  const diff = T('값이 다른 시리즈', ['시리즈', '기간'], 'G');
+  const only = T('한쪽에만 있는 것', ['종류', '이름'], '시리즈');
+  const doc = L(withSources(diff, { text: '자료: 가.equion', path: '가.equion', rev: 1, links: [{ view: 'compare 나.equion', item: 1 }] }));
+  const [src] = sourcesIn(doc);
+  const both = at(`${only}\n${T('값이 다른 시리즈', ['시리즈', '기간'], 'CP')}`);
+  eq([placeOf(src, at(diff)), placeOf(src, both), judge(src, both)], [0, 1, 'changed'], '제목이 같은 표를 찾는다');
+  const done = renew(doc, src, both, 2);
+  eq([done.some((s) => s.startsWith('| CP')), done.some((s) => s.includes('한쪽에만')), sourcesIn(done)[0].item], [true, false, 2], '— 그 표로 바꾸고 새 순번을 적는다');
+  eq(judge(src, at(only)), 'gone', '그 표가 없어졌으면 순번이 맞는 다른 표로 바꾸지 않는다');
+  eq(judge(src, at(T('값이 다른 시리즈 — 2025Q1', ['시리즈', '기간'], 'G'))), 'changed', '제목만 달라진 것은 그 표다');
+  eq(placeOf(src, at(`${only}\n${diff}\n${diff}`)), -1, '같은 제목이 여럿이고 순번이 밀렸으면 짐작하지 않는다');
+}
 return { n, fails };

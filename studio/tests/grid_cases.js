@@ -1,5 +1,5 @@
 // griddata.js 의 계산 점검 — 값 격자 (S6). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/griddata.js, 끝에서 {n, fails} 를 돌려준다).
-const { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod, fillOn } = m;
+const { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod, fillOn, renameDraft } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -62,4 +62,6 @@ eq([fillOn([1, 2, 4], 4), fillOn([1, null], 3), fillOn(['Infinity', 2], 2), fill
 eq([fillOn([3, 5], 2, 'same'), fillOn([3, 5], 2, 'step'), fillOn([100, 110], 2, 'rate')], [[5, 5], [7, 9], [121, 133.1]], '고른 방법으로');
 eq([fillOn([5], 2, 'step'), fillOn([null, 5], 2, 'rate'), fillOn([0, 5], 2, 'rate'), fillOn([-1, 5], 2, 'rate'), fillOn([], 2), fillOn([1], 0)], [null, null, null, null, null, null], '이을 수 없는 것');
 eq([fillOn([1e9, 1e9 + 1], 1), fillOn([1.1, 1.2, 1.3], 1), fillOn([0, 0], 1, 'step')], [[1000000002], [1.4], [0]], '끝자리의 오차');
+const moved = renameDraft(new Map([['x', { name: 'CP', period: '2020Q1', value: 1 }], ['y', { name: 'Y', period: '2020Q1', value: 2 }]]), [['CP', 'CONS']]);
+eq([[...moved.keys()], [...moved.values()].map((c) => c.name)], [[cellKey('CONS', '2020Q1'), cellKey('Y', '2020Q1')], ['CONS', 'Y']], '적던 칸을 새 이름으로');
 return { n, fails };

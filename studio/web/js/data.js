@@ -167,6 +167,15 @@ export function aliveNames(names, sections) {
   return (names || []).filter((n) => have.has(n));
 }
 
+/** 이름이 바뀐 것들 — equion 의 답의 data.renamed ([[옛, 새], …]). 꼴이 다른 것은 뺀다 */
+export const renamedOf = (r) => (Array.isArray(r?.data?.renamed) ? r.data.renamed : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every((n) => n && typeof n === 'string'));
+
+/** 이름들에 바뀐 이름을 — 열어 둔 창과 고른 것이 따라가게. 식('dlog(CP)')이나 '모형:시나리오' 안의 이름도 */
+export function renameIn(names, pairs) {
+  const to = new Map(pairs);
+  return names.map((n) => n.replace(/[\p{L}_][\p{L}\p{N}_]*/gu, (x) => to.get(x) ?? x));
+}
+
 /**
  * 할 일 메뉴를 나눈다 — equion 이 준 차례대로 갈래(group)마다, 메뉴가 room 줄을 넘으면 갈래마다 앞의 몇만 두고 나머지는 '더 보기' 로 (D248 의 열두 줄)
  * @param {any[]} items

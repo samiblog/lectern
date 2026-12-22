@@ -16,7 +16,7 @@ import { showManual } from '/static/js/help.js';
 import { t } from '/static/js/i18n.js';
 import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, askPrompt, filesNow, lookAt } from './engine.js';
 import { doing, stopDoing, drawWork, longNow } from './work.js';
-import { joinNames, aliveNames, parseDo, madeName, worthWindow, shellPath } from './data.js';
+import { joinNames, aliveNames, parseDo, madeName, worthWindow, shellPath, renamedOf, renameIn } from './data.js';
 import { bareView } from './sourcedata.js';
 import { blockHtml, viewCount, drawMd, iconOf, doAttr } from './blocks.js';
 import { formBox, runInfo, startContext, openForm, closeForm, focusForm, readForm, refreshForm, restyleForm, pickValue, onFormInput } from './forms.js';
@@ -27,7 +27,7 @@ import { drawOutput, refreshLog, noteOutput, dropLog, setShowAgain } from './out
 import { initUndo, drawUndo, undoFile } from './undo.js';
 import { initSend, sendOut, gripMenu, drawGrips } from './send.js';
 import { initTiles, setTiles, shapeNow, shownWins, takeSeat, leaveSeat, placeWins } from './tiles.js';
-import { gridMarkup, drawGrid, gridDraft, gridAct, focusGrid, initGrid } from './grid.js';
+import { gridMarkup, drawGrid, gridDraft, gridAct, focusGrid, initGrid, renameGrid } from './grid.js';
 
 const winsBox = () => /** @type {HTMLElement} */ (part('.st-windows'));
 const alive = (w) => w.el.isConnected;
@@ -498,6 +498,18 @@ async function refreshWins(tab, path, from, skip = null) {
 }
 
 /** 고친 뒤 — 객체 목록과 창들을 새 내용으로 */
+/** 이름이 바뀌었다 — 열어 둔 창과 고른 것도 새 이름으로 (그러지 않으면 '없는 이름' 이라며 닫힌다) */
+function moveNames(tab, path, pairs) {
+  if (!pairs.length) return;
+  const st = stateOf(tab);
+  for (const w of st.wins) {
+    if (w.path !== path) continue;
+    w.names = renameIn(w.names, pairs);
+    if (w.grid) renameGrid(w.grid, pairs);
+  }
+  if (st.pick.path === path) st.pick = { ...st.pick, names: renameIn(st.pick.names, pairs), anchor: st.pick.anchor && renameIn([st.pick.anchor], pairs)[0] };
+}
+
 async function applied(tab, path, skip = null, from = 'own') {
   await loadOutline(tab, path);
   prunePick(tab, path);
@@ -540,6 +552,9 @@ function goneOutside(tab, path) {
  */
 async function finish(tab, path, r, { w = null, typed = '' } = {}) {
   noteOutput(tab, path, { cmd: r.command || typed, typed, summary: r.summary || r.title || '', md: r.md || '', changed: !!r.changed, view: r.view || '' });
+  const moved = renamedOf(r);
+  moveNames(tab, path, moved);
+  if (moved.length && w?.form) closeForm(w);   // 옛 이름을 적어 둔 폼 — 그대로 두면 없는 이름이라고 한다
   if (r.changed) await applied(tab, path, w);
   const made = madeName(r, stateOf(tab).outlines.get(path)?.sections);
   if (made && !(w && w.names.length === 1 && w.names[0] === made)) {
@@ -944,7 +959,7 @@ export function initWindows() {
     e.preventDefault();
     e.stopPropagation();
   });
-  part('.st-groups').addEventListener('click', (e) => {
+  part('.st-top').addEventListener('click', (e) => {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.eq-group'));
     if (b) groupMenu(b);
     const top = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.st-part, .st-old'));

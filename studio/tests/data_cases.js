@@ -1,6 +1,6 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
 const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
-  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid, TILES, seat, fillSeats, shellPath } = m;
+  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid, TILES, seat, fillSeats, shellPath, renamedOf, renameIn } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -115,4 +115,8 @@ eq(Object.values(TILES), [2, 2, 4], '모양마다의 자리');
 
 eq(['소비.equion', '분석/나라-2.equion', '거시 자료.equion', 'a&b.equion', 'a(1).equion', ''].map(shellPath), ['소비.equion', '분석/나라-2.equion', '"거시 자료.equion"', '"a&b.equion"', '"a(1).equion"', ''], '터미널에 붙일 경로');
 eq(fillPrompt('@{path} — equion {path} show {name}', { path: '거시 자료.equion', name: 'Y' }), '@거시 자료.equion — equion "거시 자료.equion" show Y', '요청 글의 명령에도');
+eq(renamedOf({ data: { renamed: [['CP', 'CONS'], ['a'], 'x', ['CP_0', 'CONS_0'], [1, 2]] } }), [['CP', 'CONS'], ['CP_0', 'CONS_0']], '바뀐 이름');
+eq([renamedOf({}), renamedOf(null), renamedOf({ data: { renamed: 'CP' } })], [[], [], []], '바뀐 이름이 없으면 빈 목록');
+eq(renameIn(['CP', 'CPI', 'dlog(CP)', 'dlog(CP(-1)) / CPI', 'nara:CP', 'Y'], [['CP', 'CONS'], ['CONS', 'X']]), ['CONS', 'CPI', 'dlog(CONS)', 'dlog(CONS(-1)) / CPI', 'nara:CONS', 'Y'], '이름 전체가 같은 것만, 한 번만');
+eq(renameIn(['소비', '소비_0'], [['소비', '민간소비']]), ['민간소비', '소비_0'], '한글 이름');
 return { n, fails };

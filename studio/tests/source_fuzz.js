@@ -15,7 +15,9 @@ const chart = (v) => `\`\`\`vega-lite\n{"data": {"values": [${v()}, ${v()}]},\n 
 function results() {
   const shape = Array.from({ length: 1 + rnd(4) }, (_, i) => ({ chart: !rnd(3), rows: 1 + rnd(4), cols: 1 + rnd(4), title: `결과 ${i} (표본 ${1980 + rnd(9)}~2024)`, note: !rnd(4), cap: !!rnd(6) }));
   const draw = () => ['# 결과 — 가.equion', '', ...shape.flatMap((s, i) => [`## ${i}`, '', ...(s.cap ? [`${s.chart ? '그림' : '표'} ${i + 1}. ${s.title}`, ''] : []), s.chart ? chart(num) : table(s.rows, s.cols, num), '', ...(s.note ? ['주: 잠정치', ''] : []), ...(rnd(2) ? ['덧붙인 글.', ''] : [])])].join('\n');
-  return [draw(), draw()];
+  const more = shape.every((s) => s.cap) && !rnd(2);   // 다시 보니 표가 더 생겼다 — 순번이 밀려도 제 표를 찾아야 한다
+  const late = draw();
+  return [draw(), more ? late.split(/\n(?=## )/).flatMap((x, i) => (i && !rnd(3) ? [`## 덧 ${i}\n\n표 9. 덧붙은 것 ${i}\n\n${rnd(2) ? '| 딴 | 것 |\n|---|---|\n| 1 | 2 |' : table(2, 2, num)}\n`, x] : [x])).join('\n') : late];
 }
 const now = (md) => { const lines = md.split('\n'); return { lines, list: exhibitsIn(lines) }; };
 
@@ -39,12 +41,12 @@ for (let k = 0; k < runs && problems.length < 8; k += 1) {
   const next = [...doc.slice(0, start - 1), ...after, ...doc.slice(end)];
   // 고른 것의 줄을 지우고 남은 글은 앞뒤가 같다
   const rest = (lines, list) => lines.filter((_, i) => !list.some((s) => s.from - 1 <= i && i < s.to)).join('\n');
-  const items = new Set(picks.map((s) => s.item));
+  const chosen = new Set(picks.map((s) => srcs.indexOf(s)));   // 문서의 차례는 그대로다 (순번 item 은 바뀔 수 있다)
   const there = sourcesIn(next);
   if (there.length !== count) { say(`바꾼 뒤 이어진 것 ${there.length} ≠ ${count}`); continue; }
-  if (rest(doc, picks) !== rest(next, there.filter((s) => items.has(s.item)))) { say('고르지 않은 줄이 바뀌었다'); continue; }
-  for (const s of there) {
-    if (items.has(s.item) ? judge(s, fresh) !== 'ok' || edited(s) || s.rev !== 9 : s.rev !== 3) { say(`바꾼 뒤의 상태 ${s.item}`); break; }
+  if (rest(doc, picks) !== rest(next, there.filter((_, i) => chosen.has(i)))) { say('고르지 않은 줄이 바뀌었다'); continue; }
+  for (const [i, s] of there.entries()) {
+    if (chosen.has(i) ? judge(s, fresh) !== 'ok' || edited(s) || s.rev !== 9 : s.rev !== 3) { say(`바꾼 뒤의 상태 ${s.item}`); break; }
   }
   const back = there.map((s) => ({ src: s, now: now(was), rev: 3 }));
   const again = renewAll(next, back);
