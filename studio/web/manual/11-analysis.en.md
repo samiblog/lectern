@@ -63,7 +63,42 @@ Type something short like `ls CP c Y` and equion does what it means. New objects
 
 ## Results into the report
 
-**Send to document…** in a window sends the result shown to a new document, or to the cursor of the document being edited. Results already have the form of a Lectern document (heading, summary, captioned tables, charts without fixed colours), so they become a section of the report as they are. You save the document yourself. **Copy** copies the same text as Markdown.
+**Send to document…** in a window sends the result shown to a report. Results already have the form of a Lectern document (heading, summary, captioned tables, charts without fixed colours), so they become a section of the report as they are.
+
+| Where it goes | Saving |
+|---|---|
+| Below the current line of the open document | Saved right away. `Ctrl+Z` undoes it |
+| At the cursor of the document being edited | You save it |
+| To a new document… | You save it |
+
+- With several tables or charts, choose one under **Send just one** at the bottom of the menu. Only the caption, the table and the source line go in.
+- In the open document, caption numbers and heading levels are fitted to the place.
+- **Copy** copies the same text as Markdown. What you paste that way is not linked to the analysis.
+
+## When a table in the report goes stale
+
+A table or chart you send gets a source line right below it, and stays linked to the analysis.
+
+`Source: consumption.equion · eq_c · revision 4`
+
+The report never changes by itself. When you open the document, and when the workfile changes, Studio compares it with the analysis and only adds a mark at the end of the source line. If the values are the same, it is not stale even when the workfile was changed.
+
+| Mark | Meaning | When clicked |
+|---|---|---|
+| Green dot | Matches the analysis | Open in the analysis |
+| Stale — resend… | The values in the analysis changed | The cells that differ (old → new) and resending |
+| Stale — recalculate… | The equation or data changed after estimating or solving | Open it in the analysis and calculate again. The mark then becomes the one above |
+| No source | The workfile or the object is gone | The reason |
+| Grey dot | Not compared yet (a calculation is running, or there is no equion) | The reason |
+
+- **Resend** replaces only that table or chart with the current values and saves. A rewritten caption or source text, the column alignment and the chosen chart look are kept. `Ctrl+Z` undoes it.
+- Click **Stale tables/charts 2/5** in the status bar for the list, and **Resend everything stale** to change them at once. Tables you edited by hand after sending are left alone and reported, so choose them one at a time.
+- Numbers in the text are not changed. If an old value from a resent table is still in the text, the status bar says **old values in text 1**, and clicking it takes you to the line. It also finds `0.9067` written as `0.91`. This list is gone when you close Studio.
+- Right-click the table or the source line for **Open in the analysis** and **Unlink from the analysis**.
+
+You may rewrite the source text freely. It stays linked even as `Source: Bank of Korea, author's estimates`. The link is an invisible comment at the end of that line (`<!-- equion … -->`), so just leave it in place when you edit the source. The comment does not go into print, PDF, html, Word or pptx. A table that no view can show again, such as the result of a solve, gets only the source text.
+
+In Lectern the same document shows the table and the source text, without marks.
 
 ## Follow-alongs
 
@@ -120,7 +155,7 @@ To have the tool know equion all the time, match **Equion skill** under **Settin
 
 ## When files change and when they do not
 
-The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, or press Enter for on the command line. Everything else is as in [When files change](10.2-when-files-change.en.md).
+The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, or press Enter for on the command line. A report changes only when you choose **Send to document** or **Resend**, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
 
 | Case | What happens |
 |---|---|
@@ -128,6 +163,7 @@ The only file Studio changes from the analysis space is the workfile you press *
 | The file changes while you fill in a form | Running does nothing and tells you — **Read again**, then run |
 | The file changes while you type a line | It is not run and the new contents are loaded — press Enter again to run it |
 | A calculation takes long | **Stop** — the file is never left half-written |
+| Marks in a report and the status bar | The workfile is only read. A command written in a document is not run if it would change the file |
 | A view-only project (samples) | Nothing is run or created and there is no command line — copy the folder and open the copy |
 | Remote mode | Works only when `remote_terminal` is `true` in the remote settings. The home PC does the calculating. [Using it remotely](10.5-remote-use.en.md) |
 | Not a workfile, or outside the project or hidden | Not opened |

@@ -111,6 +111,14 @@ const notes = await load('web/js/notesdata.js');
   say('분석 공간 표 점검', r.fails, r.n);
 }
 {
+  const refs = await load('web/js/refs.js');
+  const r = new Function('m', 'core', readFileSync(join(root, 'studio/tests/source_cases.js'), 'utf-8'))(await load('studio/web/js/sourcedata.js'), { captionAt: refs.captionAt, SOURCE: lineops.SOURCE });   // 보고서로 보낸 표의 출처 (S5)
+  say('보낸 표의 출처 표 점검', r.fails, r.n);
+  globalThis.SOURCE_FUZZ_DOCS = process.env.LECTERN_TEST_FUZZ === 'all' ? 20000 : 1500;
+  const z = cases('studio/tests/source_fuzz.js', await load('studio/web/js/sourcedata.js'));
+  say('다시 보내기 임의의 문서', z.problems, z.runs);
+}
+{
   const r = cases('tools/edges/research_cases.js', await load('web/js/researchdata.js'));   // 리서치 지도 (D219)
   say('리서치 지도 표 점검', r.fails, r.n);
 }

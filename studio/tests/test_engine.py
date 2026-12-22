@@ -61,6 +61,8 @@ FAKE = textwrap.dedent('''
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'docs': [
                 {'file': 'manual.md', 'title': 'Equion 사용설명서', 'text': '# Equion 사용설명서\\n\\n[따라하기](follow.md)'},
                 {'file': 'follow.md', 'title': '따라하기', 'text': '# 따라하기\\n\\n[설치](https://github.com/samiblog/equion/blob/v9.9.9/docs/start/install.md)'}]}})
+        elif op == 'line' and args.get('dry') and args.get('text', '').startswith(('show', 'delete')):   # 미리보기 (S5)
+            say({'id': rid, 'ok': True, 'result': {'line': args['text'], 'changes': args['text'].startswith('delete')}})
         elif op == 'run' and args.get('action') == 'boom':
             say({'id': rid, 'ok': False, 'error': '파일이 그사이 바뀌었습니다', 'kind': 'conflict', 'detail': 'x' * 9000})
         else:
@@ -423,6 +425,19 @@ def test_api_line_in_a_readonly_project_and_quick(app_state):
     assert call('line', text='ls CP c Y').status_code == 403 and call('line', text='ls CP c Y', dry=True).status_code == 200
 
 
+def test_api_look(app_state):
+    """문서의 출처를 다시 본다 (S5) — 보기만 하는 프로젝트에서도, 고치는 명령은 하지 않는다"""
+    client = create_app(app_state).test_client()
+
+    def look(text, **more):
+        return client.post('/api/equion/look', json={'p': app_state.active, 'path': '분석/소비.equion', 'text': text, **more})
+    app_state.projects[app_state.active].readonly = True
+    assert look('show Y').get_json()['result'] == {'op': 'line', 'args': {'path': '분석/소비.equion', 'text': 'show Y'}}
+    r = look('delete Y')
+    assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
+    assert client.post('/api/equion/look', json={'p': app_state.active, 'path': '../x.equion', 'text': 'show'}).status_code == 403
+
+
 def test_typing_does_not_wait_for_a_long_run(root, fake):
     """계산이 도는 동안 제안은 곧 busy — 줄 서서 기다리지 않는다. 계산은 그대로 끝난다 (옛 D255)"""
     import threading
@@ -557,6 +572,8 @@ def test_remote_mode_follows_remote_terminal(root, studio, terminal):
     h = remote_headers()
     got = c.get('/api/equion/status', headers=h).get_json()
     r = c.post('/api/equion/call', json={'p': st.active, 'op': 'outline', 'args': {'path': '분석/소비.equion'}}, headers=h)
+    look = c.post('/api/equion/look', json={'p': st.active, 'path': '분석/소비.equion', 'text': 'show Y'}, headers=h)   # 문서의 출처 (S5)
+    assert look.status_code == (200 if terminal else 403)
     if terminal:
         assert got['ready'] is True
         assert r.status_code == 200 and r.get_json()['result'] == {'op': 'outline', 'args': {'path': '분석/소비.equion'}}

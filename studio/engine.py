@@ -45,6 +45,7 @@ EXTENSION = '.equion'
 START_WAIT = 60.0           # 뜨는 데 (Python·equion 을 불러오는 데 몇 초)
 CALL_WAIT = 600.0           # 요청 하나 (풀기·전망도 보통 몇 초)
 QUICK_WAIT = 0.4            # 치는 동안 부르는 짧은 요청(제안·미리보기)이 앞의 계산을 기다리는 데 — 넘으면 busy, 화면은 조용히 넘기고 다음에 다시 묻는다 (D255)
+LOOK_WAIT = 3.0             # 문서의 출처를 다시 볼 때 앞의 계산을 기다리는 데 — 넘으면 busy (S5)
 OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form',
                  'objects', 'verbs', 'line', 'complete', 'history'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252, 뒤의 다섯 — D255)
 # 객체 중심의 요청 다섯이 받는 값 (D255) — 이 밖의 것은 받지 않는다. path 는 모두 꼭 있어야 한다
@@ -405,6 +406,16 @@ def quick(op: str, args: dict[str, Any]) -> bool:
 def changes_file(op: str, args: dict[str, Any]) -> bool:
     """파일을 고칠 수 있는 요청인지 — 보기만 하는 프로젝트(D71)에서 막는다. 명령 줄(line)은 미리보기(dry)만 두고 막는다 (D255)"""
     return op in ('run', 'new') or (op == 'line' and args.get('dry') is not True)
+
+
+def look(worker: Worker, root: Path, args: Any, wait: float | None = None) -> Any:
+    """보기 명령 하나 (S5) — 문서에 적힌 출처를 다시 볼 때 쓴다. 문서의 글은 믿을 수 없으므로 equion 의 미리보기(dry)가 파일을 고치지 않는다고
+    답한 줄만 한다. 설명서('? est')도 보기가 아니다. args: {path, text}"""
+    args = check_args(root, 'line', args if isinstance(args, dict) and args.keys() <= {'path', 'text'} else None)
+    plan = worker.call('line', {**args, 'dry': True}, wait=wait)
+    if not isinstance(plan, dict) or plan.get('changes') is not False:
+        raise EquionError(t('보기만 하는 명령이 아니어서 하지 않았습니다: {text}', text=args['text']), 'denied')
+    return worker.call('line', args, wait=wait)
 
 
 def _context(root: Path, op: str, context: Any) -> dict[str, Any]:

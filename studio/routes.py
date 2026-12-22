@@ -2,6 +2,7 @@
 
 GET  /api/equion/status          쓸 equion — {ready, version, bundled, problem?, newer?}. 작업 프로세스를 띄우지 않는다
 POST /api/equion/call            {p, op, args} → {result, equion, prompts, quick}
+POST /api/equion/look            {p, path, text} → {result} — 문서의 출처를 다시 본다 (S5). 보기 명령만, 파일을 고치지 않는다
 GET·POST /api/equion/lines       명령 줄에서 친 줄 — 프로젝트마다 최근 50줄, 새것 먼저
 POST /api/equion/stop            {p} — 하던 일 그만두기
 POST /api/studio/state           그 프로젝트의 분석 공간이 열어 둔 것 — 다음에 켤 때 되살린다
@@ -90,6 +91,19 @@ def add(app: Flask, state: AppState, workers: engine.Workers, project_of: Callab
             worker = workers.get(project.id, project.root)
             result = worker.call(op, args, wait=engine.QUICK_WAIT if engine.quick(op, args) else None)
             return jsonify(result=result, equion=worker.info.get('equion'), prompts=worker.info.get('prompts') or {}, quick=worker.info.get('quick') or {})
+        except engine.EquionError as exc:
+            return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:]), CODES.get(exc.kind, 500)
+
+    @app.post('/api/equion/look')
+    def api_equion_look() -> Any:
+        """문서에 적힌 보기 명령 (S5) — 문서를 열 때 저절로 부르므로 앞의 계산을 오래 기다리지 않는다 (busy 면 화면이 나중에 다시)"""
+        if remote_off():
+            abort(403, description=off_text())
+        data = body()
+        project = project_of(data.get('p'))
+        try:
+            worker = workers.get(project.id, project.root)
+            return jsonify(result=engine.look(worker, project.root, {k: data[k] for k in ('path', 'text') if k in data}, wait=engine.LOOK_WAIT))
         except engine.EquionError as exc:
             return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:]), CODES.get(exc.kind, 500)
 

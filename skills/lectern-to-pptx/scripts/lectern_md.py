@@ -102,7 +102,7 @@ def fingerprint(part):
 
 # ---- 글 안의 표시
 
-INLINE = re.compile(r'(\\[\\`*_{}\[\]()#+\-.!|>~$])|(\*\*)|(\*)|(`[^`]*`)|(<br\s*/?>)|(</?(?:sub|sup|u|b|strong|i|em)>)|(!?\[(?:[^\]\\]|\\.)*\]\((?:<[^>]*>|[^)\s]*)\))|(&lt;|&gt;|&amp;|&nbsp;)|(~~)|(<mark(?: class="(green|pink|blue|ask)")?>|</mark>)|(<span style="color:(red|blue|green|goldenrod)">|</span>)')
+INLINE = re.compile(r'(\\[\\`*_{}\[\]()#+\-.!|>~$])|(\*\*)|(\*)|(`[^`]*`)|(<br\s*/?>)|(</?(?:sub|sup|u|b|strong|i|em)>)|(!?\[(?:[^\]\\]|\\.)*\]\((?:<[^>]*>|[^)\s]*)\))|(&lt;|&gt;|&amp;|&nbsp;)|(~~)|(<mark(?: class="(green|pink|blue|ask)")?>|</mark>)|(<span style="color:(red|blue|green|goldenrod)">|</span>)|([ \t]*<!--.*?-->)')
 ENTITIES = {'&lt;': '<', '&gt;': '>', '&amp;': '&', '&nbsp;': ' '}
 
 
@@ -125,7 +125,7 @@ def inline(text, base=None):
     for m in INLINE.finditer(text):
         add(text[pos:m.start()])
         pos = m.end()
-        esc, bold, ital, code, br, tag, link, ent, strike, mark, mark_color, span, span_color = m.groups()
+        esc, bold, ital, code, br, tag, link, ent, strike, mark, mark_color, span, span_color, _comment = m.groups()   # 주석은 보이지 않는 글 — 아무것도 넣지 않는다
         if esc:
             add(esc[1])
         elif bold:

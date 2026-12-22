@@ -18,6 +18,7 @@ EN: dict[str, str] = {
     "Equion 등록의 인자가 맞지 않습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The arguments in the Equion registration are not valid — typing equion lectern install in the terminal again fixes it",
     "이 equion 은 Lectern Studio 에 함께 든 것입니다 — Lectern Studio 를 새 판으로 올리면 열립니다": "This equion came with Lectern Studio — update Lectern Studio to open the file",
     "경로가 없습니다": "No path given",
+    "보기만 하는 명령이 아니어서 하지 않았습니다: {text}": "Not run, because it is not a view-only command: {text}",
     "모르는 요청입니다: {op}": "Unknown request: {op}",
     "요청의 값이 맞지 않습니다": "The request values are not valid",
     "요청의 값이 너무 큽니다": "The request values are too large",

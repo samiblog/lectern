@@ -224,3 +224,15 @@
 /* 명령 줄과 그 단추를 가리지 않게 — 팁 · 과제 카드 · 알림을 그 위로 */
 :root.space-over :is(#lec-tip, #lec-tutor-card) { margin-bottom: 76px; }
 :root:is(.space-over, .space-split) #lec-toast { bottom: 112px; }
+
+/* 보고서로 보낸 표·차트의 표시 (S5 — source.js). 글자가 아니라 CSS 로 그려 복사·선택에 섞이지 않는다. 결과물에서는 코어가 lec-ext-mark 를 걷는다 */
+.md-body .st-src { display: inline-block; margin-left: .55em; vertical-align: baseline; cursor: pointer; font-family: var(--ui-font); font-weight: 600; line-height: 1.5; }
+.md-body .st-src::before { content: attr(data-label); padding: .05em .5em; border: 1px solid currentColor; border-radius: 5px; white-space: nowrap; }
+.md-body .st-src:hover::before { background: color-mix(in srgb, currentColor 14%, transparent); }
+.md-body .src-changed, .md-body .src-stale { color: var(--md-alert-warning, #9a6700); }
+.md-body .src-gone { color: var(--md-alert-caution, #d1242f); }
+.md-body .src-ok::before, .md-body .src-wait::before { content: ""; display: inline-block; width: 7px; height: 7px; padding: 0; border-radius: 50%; }
+.md-body .src-ok { color: var(--md-alert-tip, #3f9a5a); }
+.md-body .src-ok::before { background: currentColor; }
+.md-body .src-wait { color: var(--ui-faint); }
+#lec-status .st-sent.warn { color: var(--ui-fresh); }

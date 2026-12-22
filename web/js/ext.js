@@ -1,7 +1,7 @@
 // 꽂힌 것의 자리 (D256 — 서버 쪽은 lectern/extension.py). 같은 코드로 짓는 다른 판이 화면을 더하는 곳이고, Lectern 판은 아무것도 꽂지 않는다.
 // 코어는 꽂힌 것의 이름도 하는 일도 모른다 — 아래의 자리에 넣은 함수를 부를 뿐이다 (tests/test_editions.py 가 지킨다).
 // - 스크립트: index.html 의 <meta name="lec-ext"> 가 주소를 준다. boot() 이 맨 먼저 불러 register() 를, 화면이 다 이어진 뒤 init() 을 부른다 (main.js)
-// - 키(addKeys)·F6 의 초점 자리(addStop)·파일 열기(addOpener)는 여기, 작업 공간은 spaces.js, 설명서의 장·단축키 묶음은 help.js, 문구는 i18n.js
+// - 키(addKeys)·F6 의 초점 자리(addStop)·파일 열기(addOpener)·문서의 우클릭 메뉴(addDocItems)는 여기, 작업 공간은 spaces.js, 설명서의 장·단축키 묶음은 help.js, 문구는 i18n.js
 
 const meta = /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="lec-ext"]'));
 
@@ -35,6 +35,11 @@ export const extKey = (/** @type {KeyboardEvent} */ e) => [...keys].some((fn) =>
 const stops = [];
 export const addStop = (/** @type {{el: () => Element | null, shown: () => boolean, go: () => void}} */ stop) => { stops.push(stop); };
 export const extStops = () => stops.filter((s) => s.shown());
+
+/** 문서의 우클릭 메뉴에 더할 항목 (문서 안에 다는 표시는 class lec-ext-mark 로 — 인쇄·PDF·html 에서 걷는다) — (그 블록의 원문 줄 범위 [첫, 끝]) → 항목들. 블록만의 일 바로 다음에 붙는다 */
+const docItems = [];
+export const addDocItems = (/** @type {(range: number[]) => MenuItem[]} */ fn) => { docItems.push(fn); };
+export const extDocItems = (/** @type {number[] | null} */ range) => (range ? docItems.flatMap((fn) => fn(range)) : []);
 
 /** 파일 여는 법: 확장자('.x') → 그 파일을 여는 함수 (경로). 목록·링크에서 연 파일이 기본 앱으로 가기 전에 본다 */
 const openers = new Map();

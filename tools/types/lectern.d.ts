@@ -117,6 +117,9 @@ declare global {
     /** 주장-근거 표의 근거 상태 (claims.js — D237, GET /api/claims 의 답) */
     claims?: { path: string; mtime: number; tables: { line: number; end: number; claim: number; rows: { line: number; claim: string; kind: string; state: string; links: any[] }[] }[] } | null;
     claimGen?: number;
+    /** 분석에서 보낸 표·차트의 상태 (studio/web/js/source.js — S5) */
+    sources?: { path: string; list: any[] } | null;
+    sourceGen?: number;
   }
 
   /** 프로젝트 탭 (tabs.js 의 makeTab). 뒤쪽은 다른 모듈이 나중에 붙이는 것 */

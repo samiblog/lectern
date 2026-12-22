@@ -6,6 +6,7 @@ import { getJSON, postJSON } from '/static/js/api.js';
 import { toast } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
 import { fillPrompt } from './data.js';
+import { exhibitsIn } from './sourcedata.js';
 
 /** @type {{ready: boolean, version?: string, problem?: string, bundled?: boolean, newer?: string}} */
 let engine = { ready: false };
@@ -76,6 +77,49 @@ export async function loadOutline(tab, path) {
 
 /** 그 파일의 객체 하나 (없으면 null) */
 export const itemOf = (tab, path, name) => (stateOf(tab).outlines.get(path)?.sections || []).flatMap((s) => s.items || []).find((x) => x.name === name) || null;
+
+// ---- 보고서로 보낸 표의 출처가 묻는 것 (S5 — source.js · 보내기) -------------------------------------
+// 분석 공간의 목록(files · outlines)은 건드리지 않는다 — files.js 가 앞의 고친 차례와 견주어 창을 새로 그리므로, 여기서 먼저 바꾸면 그 일을 놓친다.
+
+/** 지금의 작업 파일들 — 함께 물으면 한 번만 */
+export function filesNow(tab) {
+  const st = stateOf(tab);
+  st.listing ??= call(tab, 'list').then((r) => r.files || []).finally(() => { st.listing = null; });
+  return st.listing;
+}
+
+/** 그 파일의 지금 내용으로 본 것들을 담아 두는 곳 — 파일이 바뀌면 비운다 */
+function lookBox(tab, file) {
+  const looks = (stateOf(tab).looks ??= new Map());
+  const key = [file.revision, file.modified, file.size].join(' ');
+  if (looks.get(file.path)?.key !== key) looks.set(file.path, { key, views: new Map(), names: null });
+  return looks.get(file.path);
+}
+
+/** 그 파일의 객체 이름 → 낡았는지 */
+export function namesNow(tab, file) {
+  const box = lookBox(tab, file);
+  box.names ??= call(tab, 'objects', { path: file.path })
+    .then((o) => new Map((o.sections || []).flatMap((s) => s.items || []).map((x) => [x.name, !!x.stale])), (e) => { box.names = null; throw e; });
+  return box.names;
+}
+
+/** 보기 명령 하나의 지금 결과 — {lines, list: 표·차트들}. 파일을 고치는 명령은 서버가 하지 않는다 */
+export function lookAt(tab, file, view) {
+  const { views } = lookBox(tab, file);
+  if (!views.has(view)) {
+    views.set(view, postJSON('/api/equion/look', { p: tab.id, path: file.path, text: view }).then(({ result }) => {
+      const lines = String(result?.md || '').replace(/\r\n?/g, '\n').split('\n');
+      return { lines, list: exhibitsIn(lines) };
+    }, (e) => {
+      const err = /** @type {any} */ (e);
+      err.kind = String(err.code || '').replace(/^equion_/, '') || 'internal';
+      if (!/^(input|missing|denied)$/.test(err.kind)) views.delete(view);   // 바쁘거나 끊긴 것은 다시 묻는다
+      throw err;
+    }));
+  }
+  return views.get(view);
+}
 
 /** 하던 계산을 그만둔다 — 다음 요청 때 작업 프로세스가 다시 뜬다 */
 export const stopWork = (tab) => postJSON('/api/equion/stop', { p: tab.id }).then(() => toast(t('그만두었습니다 — 파일은 그대로입니다')));

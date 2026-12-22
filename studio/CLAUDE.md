@@ -4,14 +4,15 @@ Lectern Studio 는 Lectern 전부에 **분석 공간**을 더한 판이다 (D256
 
 ## 지킬 것
 
-1. **의존은 한 방향.** `studio/` 가 코어(`lectern/`·`web/js/`)를 부른다. 코어 파일에는 `studio` 도 `equion` 도 분석의 낱말도 적지 않는다 — `tests/test_editions.py` 가 잡는다. 코어에 필요한 자리는 이름 없이 낸다 (`extension.py`, `ext.js` 의 `addKeys`·`addStop`·`addOpener`, `spaces.js` 의 `addSpace`, `help.js` 의 `addShortcuts`·`addChapter`).
+1. **의존은 한 방향.** `studio/` 가 코어(`lectern/`·`web/js/`)를 부른다. 코어 파일에는 `studio` 도 `equion` 도 분석의 낱말도 적지 않는다 — `tests/test_editions.py` 가 잡는다. 코어에 필요한 자리는 이름 없이 낸다 (`extension.py`, `ext.js` 의 `addKeys`·`addStop`·`addOpener`·`addDocItems`, `spaces.js` 의 `addSpace`, `help.js` 의 `addShortcuts`·`addChapter`).
 2. **보고서에 쓰는 기능은 코어에.** 분석 공간이 있어야만 뜻이 서는 것만 여기에 둔다.
 3. **할 일·폼·결과는 equion 이 보낸다.** 화면은 `engine.UI` 의 화면 낱말만 그린다. 특정 분석(추정법·검정 이름)을 화면 코드에 적지 않는다. 낱말을 늘릴 때는 `engine.UI`, `web/js/data.js` 의 `V2_UI`, 그리는 코드, equion 의 규약 문서를 함께 고친다.
-4. **파일을 고치는 때는 둘뿐이다** — 사람이 '실행'·'만들기'를 누를 때, 명령 줄에서 Enter 를 칠 때. 그 `.equion` 파일 하나만. 미리보기·제안·보기는 고치지 않는다 (`engine.changes_file` 이 가른다). 보기만 하는 프로젝트(D71)에서는 하지 않는다.
+4. **파일을 고치는 때는 둘뿐이다** — 사람이 '실행'·'만들기'를 누를 때, 명령 줄에서 Enter 를 칠 때. 그 `.equion` 파일 하나만. 미리보기·제안·보기는 고치지 않는다 (`engine.changes_file` 이 가른다). 보기만 하는 프로젝트(D71)에서는 하지 않는다. 보고서(md)는 사람이 '문서로 보내기'·'다시 보내기'·'연결 끊기'를 고를 때만, 그 문서의 그 자리만, 코어의 저장 길(`insertLines`·`insertIntoDoc`·`replaceLines`)로 고친다 (S5).
 5. **셸이 아니다.** 명령 줄의 글은 equion 의 요청 `line` 으로만 간다. 터미널에 넣는 것은 'AI 에게 맡기기' 하나고, Enter 는 누르지 않는다 (D51).
 6. **equion 은 전체 경로로 띄운다** (D29). 인자는 코드가 정한다. 경로는 `resolve_inside` 를 거친다.
 7. **결과는 Lectern 문서의 꼴**이다 (제목·요약·캡션이 붙은 표·색을 적지 않은 차트). 코어의 문서 렌더러로 그리고, 보고서로 그대로 옮긴다.
-8. equion 저장소는 따로다. 고칠 것이 있으면 이 저장소에서 고치지 말고 그쪽과 맞춘다.
+8. **문서에 적힌 명령은 믿지 않는다** (S5). 문서의 출처를 다시 볼 때는 `engine.look` 으로만 — equion 의 미리보기가 '파일을 고치지 않는다'고 한 줄만 한다. 표시는 낡음을 알리기만 하고 문서를 고치지 않는다.
+9. equion 저장소는 따로다. 고칠 것이 있으면 이 저장소에서 고치지 말고 그쪽과 맞춘다.
 
 ## 실행과 확인
 
@@ -54,6 +55,8 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 | output.js | 출력 기록 — 한 일 한 줄씩, 다시 보기, 명령 모두 복사 |
 | cmdline.js | 명령 줄 — 흐린 글자·제안·기록 창·설명서 |
 | manual.js | 설명서 11장 — 첫 쪽과 equion 이 낸 쪽 |
+| source.js | 보고서의 표·차트와 분석을 잇는다 (S5) — 자료 줄 끝의 표시, 상태줄, 다시 보내기, 분석에서 열기, 연결 끊기. 독립창에서도 돈다 |
+| sourcedata.js | 출처의 계산 (DOM 없음) — 표·차트 찾기, 지문, 주석 쓰기·읽기, 견주기, 바꿀 줄, 글에 남은 옛 값. `tests/source_cases.js`(표)·`source_fuzz.js`(임의의 문서) |
 | data.js | DOM 없는 계산 — `tests/data_cases.js` 가 Node 에서 시험한다 |
 | strings.js | 영어 문구를 넣는다 (맨 먼저 import) |
 
@@ -65,6 +68,7 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 |---|---|---|
 | `GET /api/equion/status` | | 쓸 equion — `{ready, version, bundled, problem?, newer?}`. 작업 프로세스를 띄우지 않는다. `newer`: 따로 설치한 것이 더 새 판 |
 | `POST /api/equion/call` | `{p, op, args}` | equion 에 요청 하나 (`engine.OPS` 만) → `{result, equion, prompts, quick}`. 오류는 `{error, kind, code, detail}` — `input` 400 · `denied` 403 · `missing` 404 · `conflict`·`old` 409 · `busy` 423 · 그 밖 500 |
+| `POST /api/equion/look` | `{p, path, text}` | 문서의 출처를 다시 본다 (S5) → `{result}`. `line` 을 `dry` 로 먼저 물어 파일을 고치지 않는 줄만 한다 (아니면 403). 보기만 하는 프로젝트에서도 된다. 앞의 계산은 3초만 기다린다 (`busy`) |
 | `POST /api/equion/stop` | `{p}` | 하던 일 그만두기 — 파일은 반쯤 쓴 채 남지 않는다 |
 | `GET·POST /api/equion/lines` | `{p, line, bad?}` | 명령 줄에서 친 줄 — 프로젝트마다 최근 50줄, 새것 먼저 |
 | `POST /api/studio/state` | `{p, state}` | 그 프로젝트의 분석 공간이 열어 둔 것 (`routes.clean_state` 의 꼴만). 읽는 것은 프로젝트 정보의 `ext` |
@@ -74,6 +78,8 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 - 덮는 공간은 보고서 공간을 `visibility: hidden` 으로만 가린다 (`docs/PITFALLS.md` 의 화면 구조). 분석 공간에서 문서를 열거나 문서에 넣는 일은 먼저 `showSpace('doc')` — 나란히 볼 때는 그대로 둔다.
 - Claude Code 안에서 `equion` 을 부르면 한 일이 'Claude' 로 남는다. 시험에서 사람의 일은 `CLAUDE*` 환경을 빼고 부른다 (`edges/kit.py` 의 `eq`), Claude 의 일은 `claude`.
 - 되살릴 상태는 0.5초 모았다가 적는다. 점검에서 껐다 켤 때는 그만큼 기다린다.
+- 문서의 출처가 묻는 것(`filesNow`·`namesNow`·`lookAt`)은 분석 공간의 `files`·`outlines` 를 바꾸지 않는다 — `files.js` 가 앞의 고친 차례와 견주어 창을 새로 그리므로, 먼저 바꾸면 그 일을 놓친다.
+- 이어진 주석의 꼴(`<!-- equion path=… view=… item=… rev=… sum=… -->`)은 이미 나간 문서에 남는다. 바꾸면 옛 꼴도 읽는다.
 - equion 의 `guide skill --path` 는 폴더가 아니라 `SKILL.md` 의 경로를 준다.
 - `.equion` 의 이름을 바꾸거나 지우는 일은 코어의 길(사이드바)로 한다. 객체의 이름 바꾸기·지우기는 equion 의 동작으로.
 

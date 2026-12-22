@@ -17,6 +17,7 @@ import { initFiles, drawFiles, refreshList, refreshSoon, focusFiles, focusFilter
 import { initWindows, openWin, openStart, openDocs, askAi, restoreWins, showActive, activate, closeWin, activeWin, stepWin, nthWin, nthView, restyle, dropTabs } from './windows.js';
 import { initOutput, drawOutput } from './output.js';
 import { focusLine, hasLine } from './cmdline.js';
+import { initSources, checkAll } from './source.js';
 import { chapter } from './manual.js';
 
 /** 분석 공간의 아이콘 — 코어의 아이콘(index.html)과 같은 결 */
@@ -125,7 +126,8 @@ export async function init() {
     width: () => (S.tab ? stateOf(S.tab).layout.width : null),
     saveWidth: (w) => { if (S.tab) { stateOf(S.tab).layout.width = w; save(); } },
   });
-  if (!box) return;   // 독립창 — 공간은 메인 창에만
+  initSources();
+  if (!box) { loadStatus().then(checkAll); return; }   // 독립창 — 공간은 메인 창에만
   const icons = document.createElement('div');
   setHtml(icons, raw(ICONS));
   document.body.prepend(icons);
@@ -154,4 +156,5 @@ export async function init() {
   on('ai-tool', () => { part('.st-ai').textContent = t('{ai} 에게 맡기기', { ai: aiName() }); });
   await loadStatus();
   drawOutput();
+  checkAll();
 }

@@ -35,6 +35,7 @@ import { colName, columnMenu, chartRange, markRange } from './csvview.js';
 import { openChart, domTable } from './quickchart.js';
 import { $, toast, copyText, rangeText, lineRef, isMd, isHtml, basename, linkTargets } from './util.js';
 import { t } from './i18n.js';
+import { extDocItems } from './ext.js';
 import { aiName, reviewPrompt, slidePrompt, sendItem } from './aitool.js';
 import { printDoc, openPrint, canSavePdf, canExportHtml } from './printdoc.js';
 import { copyParts, copyTable, tableSize } from './tablecopy.js';
@@ -471,6 +472,7 @@ function uniqueItems(el, target, deck = false) {
   } else if (el.matches('.math-block')) {
     items.push(texItem(el));
   }
+  if (!HEADING.test(tag)) items.push(...extDocItems(lineRange(el)));   // 꽂힌 것의 항목 (ext.js — Lectern 판은 없다)
   return { main: items, more };
 }
 

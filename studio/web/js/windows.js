@@ -11,14 +11,18 @@ import { S, emit } from '/static/js/store.js';
 import { showMenu, menuGroups } from '/static/js/ui.js';
 import { createDoc } from '/static/js/newdoc.js';
 import { insertIntoDoc, editingDoc } from '/static/js/editor.js';
+import { insertLines, linesEditable } from '/static/js/lineedit.js';
+import { hereLine } from '/static/js/spotlight.js';
+import { placeLine, placeText } from '/static/js/snippet.js';
 import { askText } from '/static/js/putmenu.js';
 import { aiName } from '/static/js/aitool.js';
-import { $$, toast, copyText, basename, dirname, screenRect } from '/static/js/util.js';
+import { $$, toast, copyText, basename, dirname, isMd, screenRect } from '/static/js/util.js';
 import { showManual } from '/static/js/help.js';
 import { showSpace } from '/static/js/spaces.js';
 import { t } from '/static/js/i18n.js';
-import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, stopWork, askPrompt } from './engine.js';
+import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, stopWork, askPrompt, filesNow, namesNow, lookAt } from './engine.js';
 import { joinNames, aliveNames, parseDo, demoteHeadings, madeName, worthWindow } from './data.js';
+import { exhibitsIn, withSources, linksOf, bareView, namesIn, levelAt } from './sourcedata.js';
 import { blockHtml, viewCount, drawMd, iconOf, doAttr } from './blocks.js';
 import { formBox, runInfo, startContext, openForm, closeForm, focusForm, readForm, refreshForm, pickValue, onFormInput } from './forms.js';
 import { part, save } from './frame.js';
@@ -196,6 +200,18 @@ export async function openWin(tab, path, names = [], { act = null, focus = true 
   return w;
 }
 
+/** 문서의 출처에서 (S5) — 그 객체의 창에 그 보기를. 단추에 없는 보기(명령 줄에서 친 것 등)는 결과 창에 */
+export async function openView(tab, path, names, view) {
+  const w = await openWin(tab, path, names);
+  if (!alive(w)) return;
+  const { items = [] } = await call(tab, 'verbs', { path, names });
+  const verb = items.find((x) => x.changes === false && x.do?.run && bareView(x.command) === view);
+  if (verb && verb.id === w.into) return;   // 첫 보기 — 이미 보인다
+  if (verb) { await runInto(w, verb.id, verb.do); return; }
+  const now = await lookAt(tab, (await filesNow(tab)).find((f) => f.path === path) || { path }, view);
+  await putResult(resultWin(tab, path), { md: now.lines.join('\n'), command: view }, '');
+}
+
 /** 새 작업 파일의 창 (시작 화면) */
 export function openStart({ focus = true } = {}) {
   const tab = S.tab;
@@ -324,6 +340,8 @@ function markInto(w) {
 /** 결과 md 를 결과 자리에. typed: 명령 줄에서 친 글, command: 터미널에서 같은 일을 하는 명령 */
 async function drawOut(w, md, command, typed = '') {
   w.md = md;
+  w.command = command || '';   // 보낼 때 다시 볼 명령을 찾는 데 (S5)
+  w.rev = revisionOf(w);
   const cmd = q(w, '.eq-cmd');
   cmd.hidden = !command && !typed;
   if (!cmd.hidden) setHtml(cmd, [typed ? html`<span class="eq-typed"><b>›</b> <code>${typed}</code></span>` : '', command ? html`${t('같은 일을 터미널에서:')} <code>equion ${w.path} ${command}</code>` : '']);
@@ -710,32 +728,112 @@ async function runProject(w, action, values) {
 
 // ---- 결과 보내기 ------------------------------------------------------------------------
 
+/**
+ * 보이는 결과가 나오는 보기 명령들 — 이 결과의 명령부터, 다음은 그 객체의 다른 보기. own: 첫 것이 바로 이 결과다.
+ * 파일을 고친 명령(추정·풀이)의 결과도 '보기' 에 같은 표가 있으면 이을 수 있다
+ */
+async function viewsOf(w) {
+  const seen = bareView(w.command);
+  if (w.kind !== 'object') return { views: [seen].filter(Boolean), own: true };
+  const { items = [] } = await call(w.tab, 'verbs', { path: w.path, names: w.names });
+  const verbs = items.filter((x) => x.changes === false && x.command && x.do?.run).map((x) => ({ id: x.id, view: bareView(x.command) }));
+  const now = verbs.find((x) => x.id === w.into)?.view;
+  const first = seen || now || '';
+  return { views: [...new Set([first, ...verbs.map((x) => x.view)])].filter(Boolean).slice(0, 8), own: !!first };
+}
+
+/** 보낼 표·차트의 출처 (S5) — 자료 줄의 글, 다시 볼 명령, 고친 차례. 볼 수 없으면 글만 */
+async function sourceOf(w) {
+  const { tab, path, md } = w;
+  let rev = w.rev ?? 0;
+  /** @type {({view: string, item: number} | null)[]} */
+  let links = [];
+  let names = w.names;
+  try {
+    const file = (await filesNow(tab)).find((f) => f.path === path);
+    if (file) {
+      const { views, own } = await viewsOf(w);
+      const looks = [];
+      let mine = own;
+      for (const view of views) {
+        const now = await lookAt(tab, file, view).catch(() => null);
+        if (now) looks.push({ view, now });
+        else if (view === views[0]) mine = false;   // 이 결과의 명령은 보기가 아니다 (est · solve)
+        links = linksOf(md, looks, mine);
+        if (links.every(Boolean)) break;
+      }
+      if (linksOf(md, looks).every(Boolean)) rev = file.revision ?? rev;
+      if (w.kind !== 'object' && w.command) names = namesIn(bareView(w.command), await namesNow(tab, file));
+    }
+  } catch { /* 이을 수 없으면 자료 글만 */ }
+  const what = [basename(path), names.length > 3 ? t('{names} 외 {n}', { names: names.slice(0, 2).join(' · '), n: names.length - 2 }) : names.join(' · ')].filter(Boolean).join(' · ');
+  return { text: rev ? t('자료: {what} · 고친 차례 {n}', { what, n: rev }) : t('자료: {what}', { what }), path, rev, links };
+}
+
+/**
+ * 결과를 문서로 보낸다 (S2·S5) — 표·차트마다 바로 아래에 자료 줄. 보고 있는 문서의 현재 줄 아래(바로 저장, Ctrl+Z 로 되돌림),
+ * 편집 중인 문서의 커서 자리, 새 문서로. 표·차트가 여럿이면 하나만 보낼 수도 있다
+ */
 function sendOut(w, button) {
   if (!w.md) return;
-  const body = demoteHeadings(w.md, 2);
+  const { md } = w;
+  const list = exhibitsIn(md.replace(/\r\n?/g, '\n').split('\n'));
+  const lines = md.split('\n');
+  const pane = S.pane;
   const editing = editingDoc();
-  const r = screenRect(button);
-  const toNew = async () => {
+  const reading = !editing && pane?.current?.type === 'doc' && isMd(pane.current.path || '') && linesEditable() ? pane.current.path : '';
+  const here = reading ? hereLine() : 0;
+
+  /** only 번째 표·차트(-1 은 전부)를 넣을 글 — level: 결과의 제목이 될 단계 */
+  const ready = async (only) => {
+    const from = await sourceOf(w);
+    const lost = (only < 0 ? from.links.slice(0, list.length) : [from.links[only]]).filter((x) => !x).length + (from.links.length ? 0 : only < 0 ? list.length : 0);
+    return { body: (level) => withSources(only < 0 ? demoteHeadings(md, level) : md, from, only),
+      note: list.length && lost ? ` · ${t('{n}개는 다시 볼 보기가 없어 자료 글만 달았습니다', { n: lost })}` : '' };
+  };
+  const toNew = async (only) => {
     const guess = `${dirname(w.path) ? `${dirname(w.path)}/` : ''}${basename(w.path).replace(/\.equion$/i, '')}-${t('결과')}.md`;
     const where = await askText({ title: t('새 문서의 경로 — 같은 이름이 있으면 만들지 않습니다'), value: guess });
     if (!where) return;
-    try {
-      const made = await createDoc(where.trim(), { title: outlineOf(w)?.title || basename(w.path) });
-      showSpace('doc', { focus: false });   // 저장은 사람이 하니 문서가 보이게 (나란히면 그대로)
-      await insertIntoDoc(made, (text) => ({ line: text.split('\n').length, ch: 0, text: `\n${body}\n`, offset: 1, size: body.length }));
-      toast(t('새 문서에 넣었습니다 — Ctrl+S 로 저장합니다'));
-    } catch (e) {
-      toast(/** @type {any} */ (e).message, 'error');
-    }
+    const { body, note } = await ready(only);
+    const made = await createDoc(where.trim(), { title: outlineOf(w)?.title || basename(w.path) });
+    showSpace('doc', { focus: false });   // 저장은 사람이 하니 문서가 보이게 (나란히면 그대로)
+    const piece = body(2);
+    await insertIntoDoc(made, (text) => ({ line: text.split('\n').length, ch: 0, text: `\n${piece}\n`, offset: 1, size: piece.length }));
+    toast(t('새 문서에 넣었습니다 — Ctrl+S 로 저장합니다') + note);
   };
-  const items = [{ label: t('새 문서로…'), action: toNew }];
-  if (editing) {
-    items.push({ label: t('편집 중인 문서의 커서 자리로 — {name}', { name: basename(editing.path) }), action: async () => { showSpace('doc', { focus: false }); await insertIntoDoc(editing.path, (text, ed) => {
+  const toCursor = async (only) => {
+    const { body, note } = await ready(only);
+    showSpace('doc', { focus: false });
+    await insertIntoDoc(editing.path, (text, ed) => {
       const cur = ed.cm.getCursor();
-      return { line: cur.line, ch: cur.ch, text: `\n${body}\n`, offset: 1, size: body.length };
-    }); } });
-  }
-  showMenu(r.left, r.bottom + 2, items);
+      const piece = body(levelAt(text.split('\n'), cur.line + 1));
+      return { line: cur.line, ch: cur.ch, text: `\n${piece}\n`, offset: 1, size: piece.length };
+    });
+    if (note) toast(note.slice(3));
+  };
+  const toHere = async (only) => {
+    const { body, note } = await ready(only);
+    showSpace('doc', { focus: false });
+    if (S.pane !== pane || pane.current?.path !== reading) return;
+    const ok = await insertLines(pane, reading, (text) => {
+      const all = text.split('\n');
+      const inside = exhibitsIn(all).find((x) => (x.caption < 0 ? x.a : x.caption) <= here - 1 && here - 1 <= x.end);   // 표의 캡션이나 자료 줄이면 그 표 다음에
+      const at = placeLine(text, here ? { at: 'cursor', line: inside ? inside.end : here - 1 } : { at: 'end' });
+      return placeText(all, at, body(levelAt(all, at)));
+    });
+    if (ok) toast(t('{name} 에 넣었습니다 — Ctrl+Z 로 되돌립니다', { name: basename(reading) }) + note, '', 5000);
+  };
+  const guard = (fn, only) => () => fn(only).catch((e) => toast(e.message, 'error'));
+  /** @returns {MenuItem[]} */
+  const places = (only) => [
+    ...(reading ? [{ label: t('보고 있는 문서의 현재 줄 아래에 — {name}', { name: basename(reading) }), action: guard(toHere, only) }] : []),
+    ...(editing ? [{ label: t('편집 중인 문서의 커서 자리로 — {name}', { name: basename(editing.path) }), action: guard(toCursor, only) }] : []),
+    { label: t('새 문서로…'), action: guard(toNew, only) },
+  ];
+  const r = screenRect(button);
+  showMenu(r.left, r.bottom + 2, [...places(-1), ...(list.length > 1 ? /** @type {MenuItem[]} */ (['-', { header: t('하나만 보내기') },
+    ...list.slice(0, 20).map((x, i) => ({ label: x.caption < 0 ? (x.kind === 'chart' ? t('차트') : t('표')) : lines[x.caption].trim().replace(/\*\*/g, ''), sub: () => places(i) }))]) : [])]);
 }
 
 // ---- 이벤트 ---------------------------------------------------------------------------

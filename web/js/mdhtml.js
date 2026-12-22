@@ -18,7 +18,7 @@ import { appCss, styleText, packClone } from './htmlpack.js';
 const DROP = [
   'script', 'iframe', 'object', 'embed', 'base', 'meta', 'link', 'form', 'button', 'video', 'audio', 'template',
   '.code-tools', '.table-copy', '.lec-chart-tools', '.lec-chart-data', '.lec-unfold', '.lec-gutter', '.lec-here', '.lec-spot',
-  '.lec-textbox-fold', '.front-matter', '.lec-new-line', '.lec-claim',
+  '.lec-textbox-fold', '.front-matter', '.lec-new-line', '.lec-claim', '.lec-ext-mark',
 ].join(', ');
 const DROP_ATTRS = new Set(['data-lines', 'data-key', 'data-warn', 'data-issues', 'data-fitted', 'data-fit-height', 'data-src', 'data-source', 'data-lec-href', 'data-lec-open',
   'data-chart', 'data-act', 'data-path', 'data-tex', 'data-notex', 'data-doc-path', 'contenteditable', 'spellcheck', 'tabindex']);
