@@ -292,7 +292,7 @@ def until(page, fn, ms=6000, step=50):
     def get():
         try:
             return raw()
-        except PermissionError:   # 앱이 파일을 바꿔 끼우는 그 순간에 읽음 (Windows) — 아직으로 치고 다시 본다
+        except (PermissionError, FileNotFoundError):   # 앱이 파일을 바꿔 끼우는 그 순간에 읽음 (Windows — ReplaceFileW 는 이름이 잠깐 없다) — 아직으로 치고 다시 본다
             return None
     end = time.monotonic() + ms * SLOW / 1000
     got = get()
