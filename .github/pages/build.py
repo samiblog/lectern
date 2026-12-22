@@ -68,7 +68,7 @@ def studio_card(studio, version):
         '<section class="studio-card" id="studio" aria-labelledby="studio-title">\n'
         f'  <h2 id="studio-title">통계 분석까지 하신다면 — Lectern Studio {html.escape(version)}</h2>\n'
         "  <p>Lectern 전부에 <b>분석 공간</b>을 더한 판입니다. 작업 파일의 시리즈·식·모형을 왼쪽에 두고, 창을 열어 추정하고 풀고, "
-        "한 일은 명령 한 줄로 남깁니다. 결과의 표와 차트는 그대로 보고서로 옮깁니다. "
+        "한 일은 명령 한 줄로 남깁니다. 결과의 표와 차트는 그대로 보고서로 옮기고, 자료가 바뀌어 보고서의 값이 낡으면 알려 드립니다. "
         "계산 프로그램 <a href=\"/equion/\">Equion</a> 이 함께 들어 있어 따로 설치할 것이 없습니다.</p>\n"
         f'  <p><a class="btn-second" href="download/{html.escape(studio["name"])}">Lectern Studio 내려받기 <small>{studio["size"] / 1048576:.0f} MB</small></a></p>\n'
         '  <p class="fine">Lectern 과 같은 자리에 설치되어 바꿔 끼웁니다 — 설정과 열어 둔 프로젝트가 그대로 이어지고, Lectern 설치 파일을 돌리면 되돌아옵니다. '
