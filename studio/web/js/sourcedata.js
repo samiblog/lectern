@@ -235,6 +235,25 @@ export function levelAt(lines, at) {
   return sent ? level - 1 : Math.min(6, level + 1);
 }
 
+/**
+ * 끌어다 놓을 수 있는 자리 (S13) — 블록과 블록 사이. 머리 설정과 문서 제목 위, 표·차트와 그 캡션·자료 줄 사이는 뺀다
+ * @param {string[]} lines
+ * @param {{a: number, b: number, top: number, bottom: number, left: number, width: number}[]} blocks 화면의 블록 — 줄은 1부터, 위에서 아래로
+ * @returns {{at: number, y: number, left: number, width: number}[]} at: 이 줄 앞에 (0부터)
+ */
+export function dropGaps(lines, blocks) {
+  const kept = exhibitsIn(lines).map((x) => [x.caption < 0 ? x.a : x.caption, x.end]);
+  const out = [];
+  blocks.forEach((x, i) => {
+    const next = blocks[i + 1];
+    if (!i && !/^#\s/.test(lines[x.a - 1] || '')) out.push({ at: x.a - 1, y: x.top - 4, left: x.left, width: x.width });
+    let at = Math.min(x.b, lines.length);
+    while (at > x.a && blank(lines[at - 1])) at -= 1;   // 목록의 줄 범위는 뒤의 빈 줄까지일 수 있다
+    out.push({ at, y: next && next.top > x.bottom ? (x.bottom + next.top) / 2 : x.bottom + 4, left: x.left, width: x.width });
+  });
+  return out.filter((g) => !kept.some(([from, to]) => from < g.at && g.at <= to));
+}
+
 /** 보낸 뒤 문서에서 손으로 고쳤는지 (표의 값이나 차트) */
 export const edited = (src) => src.docSum !== src.sum;
 

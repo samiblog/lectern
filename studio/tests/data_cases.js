@@ -1,6 +1,6 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
 const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
-  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid } = m;
+  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid, TILES, seat, fillSeats } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -105,5 +105,12 @@ eq(mergeLog([{ cmd: 'a', at: '2026-12-22T10:00:01' }, { cmd: 'a', at: '2026-12-2
 eq([mergeLog(null, null), mergeLog([], [{ cmd: 'a', at: '깨짐' }]).length], [[], 1], '빈 기록·이상한 시각');
 eq(scriptOf(log), 'x = Y\nls CP c Y', '모두 복사 — 파일을 고친 명령만');
 eq(scriptOf(null), '', '기록 없음');
+
+// 창을 나란히 (S12) — 자리마다의 창
+eq([seat([], 2, 'a', null), seat(['a'], 2, 'b', 'a'), seat(['a', 'b'], 2, 'c', 'b'), seat(['a', 'b'], 2, 'a', 'b')], [['a', null], ['a', 'b'], ['a', 'c'], ['a', 'b']], '빈 자리 먼저, 없으면 지금 창의 자리, 보이면 그대로');
+eq([seat(['a', 'b'], 2, 'c', 'b', true), seat(['a', 'b', 'c', 'd'], 4, 'e', 'd', true), seat(['a', null, 'c'], 4, 'e', 'a', true)], [['c', 'b'], ['e', 'b', 'c', 'd'], ['a', 'e', 'c', null]], '옆에 — 지금 창은 둔다');
+eq([fillSeats([], 2, ['a', 'b', 'c'], 'b', 2), fillSeats(['b', null, 'x'], 4, ['a', 'b', 'c'], 'b'), fillSeats(['a', null], 2, ['a'], 'a')], [['b', 'c'], ['b', 'a', 'c', null], ['a', null]], '빈 자리를 안 보이는 창으로 — 없어진 창은 뺀다');
+eq([fillSeats(['a', 'b'], 2, ['a', 'b', 'c'], 'c'), fillSeats([], 2, [], null), fillSeats(['a', 'b', 'c', 'd'], 2, ['a', 'b', 'c', 'd'], 'd')], [['c', 'b'], [null, null], ['d', 'b']], '지금 창은 늘 보인다');
+eq(Object.values(TILES), [2, 2, 4], '모양마다의 자리');
 
 return { n, fails };

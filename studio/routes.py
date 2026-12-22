@@ -62,6 +62,15 @@ def clean_state(v: Any) -> dict[str, Any]:
         folds = [x for x in v['folds'] if isinstance(x, list) and len(x) == 3 and all(isinstance(s, str) and 0 < len(s) <= 1000 for s in x[:2]) and isinstance(x[2], bool)][:300]
         if folds:
             out['folds'] = folds
+    for key in ('tiles', 'lastTiles'):   # 객체 창을 나란히 (S12)
+        if v.get(key) in ('cols', 'rows', 'four'):
+            out[key] = v[key]
+    for key in ('tx', 'ty'):   # 경계의 자리 %
+        n = _number(v.get(key), 5, 95)
+        if n is not None:
+            out[key] = n
+    if windows and isinstance(v.get('view'), list):   # 자리마다의 창의 순번, 비면 -1
+        out['view'] = [int(n) if (n := _number(x, -1, len(windows) - 1)) is not None else -1 for x in v['view'][:4]]
     for key in ('filesOff', 'outputOff', 'info', 'byName'):
         if v.get(key) is True:
             out[key] = True

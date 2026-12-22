@@ -21,7 +21,7 @@ export function buildFrame(el) {
       <button type="button" class="parts-send st-new" data-act="new" title="${t('새 작업 파일 — 빈 파일이나 자료 파일·예제 자료로 (Ctrl+N)')}"><svg aria-hidden="true"><use href="#i-plus"/></svg>${t('새 작업 파일')}</button>
       <span class="st-groups" role="toolbar" aria-label="${t('할 일')}"></span>
       <span class="st-undo"><button type="button" class="icon-btn" data-act="undo" hidden><svg aria-hidden="true"><use href="#i-undo"/></svg></button><button type="button" class="icon-btn" data-act="redo" hidden><svg aria-hidden="true"><use href="#i-redo"/></svg></button></span>
-      <span class="st-state" role="status"></span>
+      <span class="st-state" role="status"></span><button type="button" class="st-old" title="${t('추정·풀이 뒤에 식이나 자료가 바뀐 결과 — 누르면 목록과 모두 다시 계산')}" aria-haspopup="menu" hidden></button>
       <span class="tb-spacer"></span>
       <button type="button" class="parts-send" data-act="docs" title="${t('사용설명서의 분석 장(11장)을 따로 창에서 봅니다 — 옆에 두고 따라 해 보세요')}">${t('설명서')}</button>
       <button type="button" class="parts-send" data-act="ai" title="${t('지금 창의 파일과 객체로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)')}"><span class="st-ai">${t('{ai} 에게 맡기기', { ai: aiName() })}</span></button>
@@ -37,7 +37,7 @@ export function buildFrame(el) {
       </aside>
       <div class="st-files-resizer" role="separator" aria-orientation="vertical" title="${t('끌어서 폭 조절 (두 번 누르면 처음 폭)')}"></div>
       <section class="st-main">
-        <div class="st-tabs" role="tablist" aria-label="${t('객체 창')}"></div>
+        <div class="st-tabrow"><div class="st-tabs" role="tablist" aria-label="${t('객체 창')}"></div><button type="button" class="icon-btn st-tile-btn" title="${t('창 나란히 놓기 — 하나 · 좌우 둘 · 위아래 둘 · 넷 (Ctrl+\\)')}" aria-label="${t('창 나란히 놓기')}" aria-haspopup="menu" hidden><svg aria-hidden="true"><use href="#i-tiles"/></svg></button></div>
         <div class="st-windows"></div>
         <div class="st-out-resizer" role="separator" aria-orientation="horizontal" title="${t('끌어서 높이 조절 (두 번 누르면 처음 높이)')}"></div>
         <div class="st-work" role="group" aria-label="${t('도는 계산')}" hidden></div>
@@ -132,7 +132,8 @@ function post(tab) {
   const wins = st.restored ? kept.map((w) => ({ path: w.path, names: w.names, ...(w.kind === 'grid' ? { grid: true } : {}) })) : tab.ext?.windows || [];
   const at = kept.indexOf(st.active);
   const l = st.layout;
-  const state = { space: tab.space || 'doc', split: !!tab.split, windows: wins, active: st.restored ? Math.max(0, at) : tab.ext?.active || 0, open: [...st.open], width: l.width, files: l.files, output: l.output, filesOff: l.filesOff, outputOff: l.outputOff, info: l.info, byName: l.byName,
+  const view = st.restored ? st.view.map((/** @type {any} */ w) => kept.indexOf(w)) : tab.ext?.view || [];   // 자리마다의 창 — 비었거나 되살리지 않는 창이면 -1 (S12)
+  const state = { space: tab.space || 'doc', split: !!tab.split, windows: wins, active: st.restored ? Math.max(0, at) : tab.ext?.active || 0, open: [...st.open], width: l.width, files: l.files, output: l.output, filesOff: l.filesOff, outputOff: l.outputOff, info: l.info, byName: l.byName, tiles: l.tiles, lastTiles: l.lastTiles, tx: l.tx, ty: l.ty, view,
     folds: [...st.secs].map(([key, open]) => [...key.split('\n'), open]).filter(([path]) => !st.files || st.files.some((f) => f.path === path)) };
   postJSON('/api/studio/state', { p: tab.id, state }).catch(() => {});   // 보기만 하는 편의 — 실패해도 하던 일은 그대로
 }

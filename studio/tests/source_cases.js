@@ -1,5 +1,5 @@
 // sourcedata.js 의 계산 점검 (S5) — tools/rules_check.mjs 가 돌린다. m: sourcedata.js, core: {captionAt, SOURCE} (코어와 같은 줄을 캡션·자료로 읽는지)
-const { exhibitsIn, titleOf, sumOf, capOf, hashOf, markText, parseMark, withSources, sourcesIn, judge, renew, renewAll, edited, namesIn, bareView, findFile, hasMarks, linksOf, cellsChanged, unlink, levelAt, oldNumbers, oldIn } = m;
+const { exhibitsIn, titleOf, sumOf, capOf, hashOf, markText, parseMark, withSources, sourcesIn, judge, renew, renewAll, edited, namesIn, bareView, findFile, hasMarks, linksOf, cellsChanged, unlink, levelAt, oldNumbers, oldIn, dropGaps } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -155,4 +155,16 @@ eq(findFile('분석/소비.equion', ['분석/소비.equion', '소비.equion']), 
 eq(findFile('분석/소비.equion', ['과제/분석/소비.equion', '소비.equion', '옛/소비.equion']), '', '둘 넘게 비슷하면 고르지 않는다');
 eq(findFile('분석/소비.equion', ['과제/분석/소비.equion', '옛/소비.equion']), '과제/분석/소비.equion', '위 폴더를 프로젝트로 열었을 때');
 eq([findFile('분석/소비.equion', ['자료/소비.equion', 'x.equion']), findFile('분석/소비.equion', ['x.equion'])], ['자료/소비.equion', ''], '옮긴 파일은 이름으로 — 하나뿐일 때만');
+
+// 끌어다 놓을 자리 (S13) — 줄은 0부터, 블록은 화면에서 잰 것 (줄은 1부터)
+{
+  const doc = L('# 제목\n\n가\n\n표 1. 있던 표\n\n| a |\n|---|\n| 1 |\n\n자료: 곳\n\n- 하나\n- 둘\n\n## 절\n');
+  const spans = [[1, 1], [3, 3], [5, 5], [7, 9], [11, 11], [13, 15], [16, 16]];
+  const blocks = spans.map(([a, b], i) => ({ a, b, top: i * 100, bottom: i * 100 + 60, left: 0, width: 500 }));
+  eq(dropGaps(doc, blocks).map((g) => g.at), [1, 3, 11, 14, 16], '제목 위 · 캡션과 표 사이 · 표와 자료 사이는 없다, 목록의 뒤 빈 줄은 뺀다');
+  eq(dropGaps(doc, blocks).map((g) => g.y), [80, 180, 480, 580, 664], '줄은 블록 사이 가운데, 맨 끝은 조금 아래');
+  eq(dropGaps(L('가\n\n나'), [{ a: 1, b: 1, top: 10, bottom: 20, left: 5, width: 9 }, { a: 3, b: 3, top: 40, bottom: 50, left: 5, width: 9 }]).map((g) => [g.at, g.y]), [[0, 6], [1, 30], [3, 54]], '제목이 없는 문서는 맨 위에도');
+  eq(dropGaps([], []), [], '빈 문서');
+}
+
 return { n, fails };

@@ -277,3 +277,36 @@ export function progressView(p) {
 
 /** 파일을 고친 명령만 처음부터 차례대로 (틀린 줄·보기만 한 줄·되돌린 줄은 뺀다) */
 export const scriptOf = (rows) => (rows || []).filter((x) => x.changed && !x.error && !x.undone && x.cmd).map((x) => x.cmd).join('\n');
+
+// ---- 창을 나란히 (S12) ------------------------------------------------------------------
+
+/** 모양마다 자리의 수 */
+export const TILES = { cols: 2, rows: 2, four: 4 };
+
+/**
+ * 창 w 를 놓은 자리들 — 이미 보이면 그대로, 빈 자리가 있으면 거기, 없으면 지금 창(now)의 자리에. side: 지금 창은 두고 그다음 자리에
+ * @template W
+ * @param {(W | null)[]} view @param {number} n @param {W} w @param {W | null} now
+ * @returns {(W | null)[]}
+ */
+export function seat(view, n, w, now, side = false) {
+  const out = Array.from({ length: n }, (_, i) => view[i] ?? null);
+  if (out.includes(w)) return out;
+  const at = now ? out.indexOf(now) : -1;
+  const empty = out.indexOf(null);
+  out[empty >= 0 ? empty : at < 0 ? 0 : side ? (at + 1) % n : at] = w;
+  return out;
+}
+
+/**
+ * 빈 자리를 안 보이는 창으로 채운다 — 모양을 바꿨거나 창을 닫은 뒤. 지금 창은 늘 들어 있다. from: 이 순번의 창부터 차례로
+ * @template W
+ * @param {(W | null)[]} view @param {number} n @param {W[]} wins @param {W | null} now
+ * @returns {(W | null)[]}
+ */
+export function fillSeats(view, n, wins, now, from = 0) {
+  const out = Array.from({ length: n }, (_, i) => (view[i] && wins.includes(/** @type {W} */ (view[i])) ? view[i] : null));
+  if (now && wins.includes(now) && !out.includes(now)) out[Math.max(0, out.indexOf(null))] = now;
+  const rest = wins.map((_, i) => wins[(Math.max(0, from) + i) % wins.length]).filter((w) => !out.includes(w));
+  return out.map((w) => w ?? rest.shift() ?? null);
+}

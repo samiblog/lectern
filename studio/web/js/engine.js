@@ -25,16 +25,16 @@ export async function loadStatus() {
 /**
  * 프로젝트 탭마다의 상태.
  * files 는 .equion 파일들, outlines 는 파일 → 객체 목록(objects 의 답), secs 는 사람이 접고 펼친 묶음('파일\n종류' → 펼쳤나), pick 은 목록에서 고른 것,
- * wins·active 는 객체 창 (windows.js), logs 는 파일 → 출력 기록 (output.js), drafts 는 파일 → 치다 만 명령 줄 (cmdline.js)
+ * wins·active 는 객체 창 (windows.js), view 는 나란히 놓았을 때 자리마다의 창 (tiles.js — 빈 자리는 null), logs 는 파일 → 출력 기록 (output.js), drafts 는 파일 → 치다 만 명령 줄 (cmdline.js)
  */
 export function stateOf(tab) {
   const saved = tab.ext || {};
   return (tab.studio ??= {
     files: null, open: new Set(saved.open || []), outlines: new Map(), catalog: null, error: '', loading: null, secs: new Map((saved.folds || []).map(([path, kind, open]) => [`${path}\n${kind}`, open])),
     pick: { path: '', names: [], anchor: null }, prompts: {}, quick: null,
-    wins: [], active: null, restored: false, logs: new Map(), drafts: new Map(), pending: null, queue: null,
+    wins: [], active: null, view: [], restored: false, logs: new Map(), drafts: new Map(), pending: null, queue: null,
     layout: { width: saved.width ?? null, files: saved.files ?? null, output: saved.output ?? null, filesOff: !!saved.filesOff, outputOff: !!saved.outputOff,
-      info: !!saved.info, byName: !!saved.byName },   // info·byName: 변수를 설명과 함께 · 이름 차례로 (S11)
+      info: !!saved.info, byName: !!saved.byName, tiles: saved.tiles || '', lastTiles: saved.lastTiles || '', tx: saved.tx ?? null, ty: saved.ty ?? null },   // info·byName: 변수를 설명과 함께 · 이름 차례로 (S11)
   });
 }
 

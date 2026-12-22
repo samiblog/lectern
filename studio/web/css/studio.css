@@ -9,6 +9,11 @@
 .st-groups { display: flex; gap: 4px; min-width: 0; }
 .st-groups:not(:empty) { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--ui-border); }
 .st-state { flex: 1 1 0; min-width: 0; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.st-part { padding: 1px 6px; border: 1px solid var(--ui-border); border-radius: 5px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.st-part:hover, .st-part:focus-visible { border-color: var(--ui-accent); color: var(--ui-accent); }
+.st-old { flex: none; height: 22px; padding: 0 9px; border: 1px solid currentColor; border-radius: 11px; background: none; color: var(--md-alert-warning, #9a6700); font-size: 12px; font-weight: 600; cursor: pointer; }
+.st-old[hidden] { display: none; }
+.st-old:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .st-top .tb-spacer { flex: 0 0 0; }
 .st-undo { display: inline-flex; flex: none; gap: 2px; }
 .st-undo .icon-btn.off { opacity: .35; }
@@ -54,10 +59,16 @@
 .eq-stale { flex: none; margin-left: auto; padding: 0 5px; border-radius: 4px; color: var(--ui-danger); font-size: 11px; font-weight: 650; }
 
 .st-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.st-tabs { flex: none; display: flex; gap: 2px; padding: 5px 8px 0; overflow: auto hidden; scrollbar-width: none; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel); }
+.st-tabrow { flex: none; display: flex; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel); }
+.st-tabrow:has(> .st-tabs[hidden]) { border-bottom: 0; }
+.st-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 5px 8px 0; margin-bottom: -1px; overflow: auto hidden; scrollbar-width: none; }
+.st-tile-btn { flex: none; width: 26px; height: 24px; margin: 5px 8px 0 0; }
+.st-tile-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.st-tile-btn.on { color: var(--ui-accent); }
 .st-tab { flex: 0 1 auto; display: flex; align-items: center; min-width: 74px; max-width: 220px; height: 28px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; color: var(--ui-muted); }
 .st-tab:hover { background: var(--ui-hover); }
-.st-tab.active { margin-bottom: -1px; border-color: var(--ui-border); background: var(--ui-bg); color: var(--ui-fg); }
+.st-tab.seen { border-color: var(--ui-border); background: color-mix(in srgb, var(--ui-bg) 60%, transparent); color: var(--ui-fg); }   /* 나란히 보이는 다른 창 */
+.st-tab.active { border-color: var(--ui-border); background: var(--ui-bg); color: var(--ui-fg); }
 .st-tab [role=tab] { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 9px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .st-tab [role=tab]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -3px; border-radius: 6px; }
 .st-tab [role=tab] span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -72,6 +83,28 @@
 .st-windows { flex: 1; min-height: 0; position: relative; }
 .st-win { position: absolute; inset: 0; overflow: auto; outline: none; container-type: inline-size; }
 .st-windows:has(> .st-win:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 4; border: 2px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); pointer-events: none; }
+/* 키가 낮은 창 — 보기 · 할 일을 한 줄씩, 넘치면 옆으로 민다 */
+.st-windows:is(.tile-rows, .tile-four) .eq-verbs .eq-button-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+.st-windows:is(.tile-rows, .tile-four) .eq-verbs .parts-send { flex: none; }
+.st-windows:is(.tile-rows, .tile-four) .eq-verbs { flex-direction: row; margin-top: 6px; }
+.st-windows:is(.tile-rows, .tile-four) .eq-before { margin: 4px 0 8px; }
+/* 나란히 놓기 (S12) — 자리(slot)는 0·1·2·3 = 왼쪽 위 · 오른쪽 위 · 왼쪽 아래 · 오른쪽 아래. 좌우 둘은 0·1, 위아래 둘은 0·1 */
+.st-slot, .st-tile-mark { position: absolute; inset: 0; }
+:is(.tile-cols, .tile-four) > :is([data-slot="0"], [data-slot="2"]) { right: calc(100% - var(--tx)); }
+:is(.tile-cols, .tile-four) > :is([data-slot="1"], [data-slot="3"]) { left: var(--tx); }
+.tile-rows > [data-slot="0"], .tile-four > :is([data-slot="0"], [data-slot="1"]) { bottom: calc(100% - var(--ty)); }
+.tile-rows > [data-slot="1"], .tile-four > :is([data-slot="2"], [data-slot="3"]) { top: var(--ty); }
+.st-slot { display: grid; place-items: center; padding: 16px; color: var(--ui-faint); font-size: 12.5px; text-align: center; }
+.st-tile-mark { z-index: 4; border-top: 2px solid var(--ui-accent); pointer-events: none; }
+.st-windows:has(> .st-win:focus-visible) .st-tile-mark { border: 2px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); }
+.st-windows.tiled:has(> .st-win:focus-visible)::after { display: none; }
+.st-tile-x, .st-tile-y { position: absolute; z-index: 5; display: none; }
+.st-tile-x { top: 0; bottom: 0; left: calc(var(--tx) - 4px); width: 7px; cursor: col-resize; }
+.st-tile-y { left: 0; right: 0; top: calc(var(--ty) - 4px); height: 7px; cursor: row-resize; }
+:is(.tile-cols, .tile-four) > .st-tile-x, :is(.tile-rows, .tile-four) > .st-tile-y { display: block; }
+.st-tile-x::after { content: ""; position: absolute; inset: 0 3px; background: var(--ui-border); }
+.st-tile-y::after { content: ""; position: absolute; inset: 3px 0; background: var(--ui-border); }
+.st-tile-x:hover::after, .st-tile-y:hover::after { background: var(--ui-accent); }
 .st-empty { padding: 60px 24px; color: var(--ui-muted); text-align: center; line-height: 1.7; }
 
 .st-out-resizer { flex: none; height: 7px; margin: -3px 0 -4px; position: relative; z-index: 2; cursor: row-resize; }
@@ -328,3 +361,12 @@
 .st-grid-at b, .st-grid-at code { color: var(--ui-fg); }
 .st-grid-at .bad { color: var(--ui-danger); }
 .st-grid-sum { flex: none; }
+
+/* 끌어다 놓기 (S13) — 표·차트 왼쪽 위의 손잡이와 보고서의 놓을 자리 */
+.eq-out { position: relative; }
+.st-grip { position: absolute; left: -22px; z-index: 2; width: 18px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--ui-faint); font-size: 13px; line-height: 24px; text-align: center; opacity: .45; cursor: grab; }
+.st-grip:hover, .st-grip:focus-visible { background: var(--ui-active-bg); color: var(--ui-accent); opacity: 1; }
+:root.st-dragging #lec-panes iframe { pointer-events: none; }
+#lec-ext-drop { position: fixed; z-index: 60; height: 3px; border-radius: 2px; background: var(--ui-accent); pointer-events: none; }
+#lec-ext-drop[hidden] { display: none; }
+@media print { .st-grip { display: none; } }

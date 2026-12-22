@@ -269,12 +269,12 @@ function onClick(e) {
 }
 
 /** 고른 것(행이 고른 것 가운데 하나면 고른 것 모두)을 연다 */
-function openRow(row) {
+function openRow(row, side = false) {
   const tab = S.tab;
   const path = row.dataset.eq;
   const name = row.dataset.obj || '';
   const p = stateOf(tab).pick;
-  host.open(tab, path, name && p.path === path && p.names.includes(name) ? p.names : name ? [name] : []);
+  host.open(tab, path, name && p.path === path && p.names.includes(name) ? p.names : name ? [name] : [], { side });
 }
 
 function onDblClick(e) {
@@ -361,6 +361,7 @@ function onKey(e) {
     done();
     return;
   }
+  if (mod && e.key === 'Enter' && !e.altKey && !e.shiftKey && !row.dataset.sec) { openRow(row, true); done(); return; }   // 지금 창 옆에 (S12)
   if (mod || e.altKey || e.shiftKey) return;
   const caret = !name;
   const open = row.getAttribute('aria-expanded') === 'true';
@@ -397,9 +398,11 @@ export async function objectMenu(tab, path, names, x, y) {
   }
   if (seq !== menuSeq || tab !== S.tab) return;
   const item = (v) => ({ label: verbLabel(v), tip: v.tip || '', action: () => host.open(tab, path, names, { act: v.do }) });
-  const { main, more } = splitVerbs(r.items || [], 9);   // 열기 · 맡기기 · 경로 복사와 함께 열두 줄 (D248)
+  const beside = names.length && stateOf(tab).active;   // 옆에 열 창이 있을 때만 (S12)
+  const { main, more } = splitVerbs(r.items || [], beside ? 8 : 9);   // 열기 · 맡기기 · 경로 복사와 함께 열두 줄 (D248)
   showMenu(x, y, menuGroups(
-    [{ label: names.length > 1 ? t('{n}개를 함께 열기', { n: names.length }) : t('열기'), hint: 'Enter', action: () => host.open(tab, path, names) }],
+    [{ label: names.length > 1 ? t('{n}개를 함께 열기', { n: names.length }) : t('열기'), hint: 'Enter', action: () => host.open(tab, path, names) },
+      ...(beside ? [{ label: t('지금 창 옆에 열기'), hint: 'Ctrl+Enter', action: () => host.open(tab, path, names, { side: true }) }] : [])],
     ...main.map((g) => g.map(item)),
     r.items?.length ? [] : r.message ? [{ header: r.message }] : [],
     moreItems(...more.map((g) => g.map(item))),

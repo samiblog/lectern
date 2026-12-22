@@ -127,7 +127,7 @@ try:
             page.click('.st-strip')
         check('좁은 자리에서도 이름판 — 잘린 이름이 없다', until(page, lambda: page.locator('.st-names .row').count() > 100, 8000)
               and not page.evaluate("() => [...document.querySelectorAll('.st-names .label')].filter((x) => x.scrollWidth > x.clientWidth).length"))
-        wide_ok = page.evaluate("() => { const b = document.querySelector('.st-names'); return Number(b.style.getPropertyValue('--cols')) >= 2 && b.scrollWidth <= b.clientWidth; }")
+        wide_ok = until(page, "() => { const b = document.querySelector('.st-names'); return Number(b.style.getPropertyValue('--cols')) >= 2 && b.scrollWidth <= b.clientWidth; }", 5000)
         check('— 여러 열 그대로', wide_ok)
         page.keyboard.press('Shift+F9')
         until(page, lambda: not page.evaluate(SPACE)[1], 8000)
