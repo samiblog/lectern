@@ -434,6 +434,8 @@ export async function refreshList(tab = S.tab) {
   for (const p of gone) { st.outlines.delete(p); st.open.delete(p); }
   await Promise.all([...new Set([...changed, ...[...st.open].filter((p) => !st.outlines.has(p) && files.some((f) => f.path === p))])]
     .map((p) => loadOutline(tab, p).then(() => prunePick(tab, p), () => st.outlines.delete(p))));
+  for (const p of st.moved || []) if (!changed.includes(p) && files.some((f) => f.path === p)) changed.push(p);   // 창이 먼저 새것을 읽어 간 파일 — 고친 차례만 견주면 놓친다
+  st.moved?.clear();
   if (tab === S.tab) drawFiles();
   for (const p of gone) host.gone(tab, p);
   for (const p of changed) host.changed(tab, p);

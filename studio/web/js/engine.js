@@ -91,8 +91,10 @@ export async function loadList(tab) {
 export async function loadOutline(tab, path) {
   const o = await call(tab, 'objects', { path });
   const st = stateOf(tab);
+  const was = st.outlines.get(path);
   st.outlines.set(path, o);
   const f = (st.files || []).find((x) => x.path === path);
+  if ((was && was.revision !== o.revision) || (f && f.revision !== o.revision)) (st.moved ??= new Set()).add(path);   // 읽어 보니 그사이 바뀌었다 — 창과 기록에 알릴 것 (refreshList 가, 여기서 한 일이면 applied 가 걷는다)
   if (f) f.revision = o.revision;
   return o;
 }

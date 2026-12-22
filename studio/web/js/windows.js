@@ -513,6 +513,7 @@ function moveNames(tab, path, pairs) {
 /** 고친 뒤 — 객체 목록과 창들을 새 내용으로 */
 async function applied(tab, path, skip = null, from = 'own') {
   await loadOutline(tab, path);
+  stateOf(tab).moved?.delete(path);
   prunePick(tab, path);
   if (tab === S.tab) drawFiles();
   await refreshWins(tab, path, from, skip);

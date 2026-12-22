@@ -3,7 +3,7 @@
 import re
 import traceback
 
-from kit import ACTIVE, FORM, MENU, NOTICE, OUT, PICKED, TABS, WIN, claude, eq, example, load, make, open_file, open_obj, ready, row, submit, until, verb
+from kit import ACTIVE, FORM, LOG, MENU, NOTICE, OUT, PICKED, TABS, WIN, claude, eq, example, load, make, open_file, open_obj, ready, row, submit, until, verb
 from playwright.sync_api import sync_playwright
 
 from harness import check, expect, fails, menu_click, menu_items, report, serve, stop
@@ -61,6 +61,11 @@ try:
         expect(page, '— 되돌리기 한 걸음이면 다시 낡은 결과 2', lambda: page.evaluate(OLD) == '낡은 결과 2', lambda: page.evaluate(OLD), ms=30000)
         page.locator('.st-top [data-act=redo]').click()
         until(page, lambda: page.evaluate(OLD) == '', 30000)
+
+        claude(proj, A, 'genr', 'NEWS = Y * 2')
+        page.evaluate("(p) => import('/ext/js/engine.js').then((e) => e.loadOutline(window.__S.tab, p))", A)   # 창이 감시보다 먼저 새것을 읽어 갔다 (켜는 순간에 바뀐 파일)
+        m = int(re.search(r'고친 차례 (\d+)', eq(proj, A, 'show')).group(1))
+        expect(page, '밖에서 바뀐 것을 창이 먼저 읽었어도 — 맨 위 줄과 출력 기록이 따라온다', lambda: f'고친 차례 {m}' in page.evaluate(STATE) and "genr 'NEWS = Y * 2'" in page.evaluate(LOG), lambda: [m, page.evaluate(STATE), page.evaluate(LOG)[-3:]], ms=15000)
 
         print('[3. 이름 바꾸기]')
         open_obj(page, 'eq_c')
