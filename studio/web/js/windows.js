@@ -20,7 +20,8 @@ import { $$, toast, copyText, basename, dirname, isMd, screenRect } from '/stati
 import { showManual } from '/static/js/help.js';
 import { showSpace } from '/static/js/spaces.js';
 import { t } from '/static/js/i18n.js';
-import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, stopWork, askPrompt, filesNow, namesNow, lookAt } from './engine.js';
+import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, askPrompt, filesNow, namesNow, lookAt } from './engine.js';
+import { doing, stopDoing, drawWork, longNow } from './work.js';
 import { joinNames, aliveNames, parseDo, demoteHeadings, madeName, worthWindow } from './data.js';
 import { exhibitsIn, withSources, linksOf, bareView, namesIn, levelAt } from './sourcedata.js';
 import { blockHtml, viewCount, drawMd, iconOf, doAttr } from './blocks.js';
@@ -29,7 +30,7 @@ import { part, save } from './frame.js';
 import { drawFiles, markCurrent, prunePick, refreshList, toggleFile, setOpener } from './files.js';
 import { attachLine, dropLine } from './cmdline.js';
 import { drawOutput, refreshLog, noteOutput, dropLog, setShowAgain } from './output.js';
-import { initUndo, drawUndo } from './undo.js';
+import { initUndo, drawUndo, undoFile } from './undo.js';
 import { gridMarkup, drawGrid, gridDraft, gridAct, focusGrid, initGrid } from './grid.js';
 
 const winsBox = () => /** @type {HTMLElement} */ (part('.st-windows'));
@@ -160,6 +161,7 @@ function drawTop() {
   setHtml(part('.st-groups'), (w?.path ? st.catalog?.groups || [] : []).map((g) => html`<button type="button" class="parts-send eq-group" data-group="${g}" aria-haspopup="menu">${g}</button>`));
   part('.st-top [data-act=new]').disabled = !engineInfo().ready || !S.tab || S.tab.readonly;
   drawUndo();
+  drawWork();
 }
 
 /** 창을 닫는다. 적던 폼이 있으면 묻지 않고 닫는다 — 폼은 실행하기 전에는 아무것도 바꾸지 않는다. 값 격자에 저장하지 않은 칸이 있으면 묻는다 */
@@ -267,9 +269,13 @@ function keepNames(w) {
 /** 창 하나를 (새 내용으로) 그린다 — 한 창은 한 번에 하나씩. 그리는 사이 또 바뀌었으면(w.dirty) 끝난 뒤 한 번 더 */
 function draw(w) {
   w.drawing ??= (async () => {
+    const wait = t('앞의 계산이 끝나면 보입니다');
+    const slow = window.setTimeout(() => { if (alive(w) && !w.shown && longNow(w.tab)) notice(w, wait); }, 700);
     try {
       do await drawNow(w); while (w.dirty && w.drawn && shownNow(w) && !w.running);
     } finally {
+      clearTimeout(slow);
+      if (q(w, '.eq-notice')?.textContent === wait) notice(w, '');
       w.drawing = null;
     }
   })();
@@ -413,6 +419,7 @@ function showError(w, e) {
   const err = /** @type {any} */ (e);
   const kind = err.kind || 'internal';
   drawHead(w);
+  if (kind === 'cancelled') { toast(err.message); return; }   // 사람이 그만둔 것 — 잘못이 아니다 (S9)
   if (kind === 'conflict') notice(w, err.message, { bad: true, button: { act: 'reload', label: t('다시 읽기') } });
   else if (kind === 'gone' || kind === 'busy') notice(w, err.message, { bad: true, button: { act: 'retry', label: t('다시 하기') } });
   else notice(w, err.message || String(e), { bad: true });
@@ -543,7 +550,8 @@ async function runInto(w, id, cmd, { quiet = false } = {}) {
   w.seq += 1;
   const { seq } = w;
   try {
-    const r = await call(w.tab, 'run', { path: w.path, action: cmd.run, values: cmd.values || {} });
+    const label = (w.screen?.blocks || []).flatMap((b) => (b.type === 'buttons' ? b.items || [] : [])).find((x) => x.id === id)?.label || cmd.run;
+    const r = await doing(w.tab, { key: w, label: `${titleOf(w)} — ${label}` }, (work) => call(w.tab, 'run', { path: w.path, action: cmd.run, values: cmd.values || {} }, work));
     if (!alive(w) || seq !== w.seq) return;   // 그사이 다른 것을 눌렀다
     w.into = id;
     w.shown = viewKey(names);
@@ -572,6 +580,8 @@ function doVerb(w, act) {
   return seen ? runInto(w, seen.id, act) : doCommand(w, act);
 }
 
+const actionLabel = (tab, name) => (stateOf(tab).catalog?.actions || []).find((a) => a.name === name)?.label || name;
+
 /** 화면 자료의 명령 — 열기 · 폼 · 실행 · 보기 · 설명서 · 맡기기 · 객체 (낱말 V2_UI.commands) */
 async function doCommand(w, cmd) {
   if (!cmd) return;
@@ -589,7 +599,7 @@ async function doCommand(w, cmd) {
       if (await openForm(w, cmd.form, cmd.values || {})) focusForm(w);
     } else if (typeof cmd.run === 'string') {
       if (!w.path) { await runProject(w, cmd.run, cmd.values); return; }
-      const r = await call(tab, 'run', { path: w.path, action: cmd.run, values: cmd.values || {}, revision: revisionOf(w) });
+      const r = await doing(tab, { key: w, label: `${titleOf(w)} — ${actionLabel(tab, cmd.run)}` }, (work) => call(tab, 'run', { path: w.path, action: cmd.run, values: cmd.values || {}, revision: revisionOf(w) }, work));
       if (alive(w)) await finish(tab, w.path, r, { w });
     }
   } catch (e) {
@@ -610,6 +620,7 @@ function groupMenu(button) {
   const items = (st.catalog?.actions || []).filter((a) => a.group === button.dataset.group).map((a) => ({
     label: a.label, hint: a.name, tip: [a.help, a.example].filter(Boolean).join('\n'),
     action: async () => {
+      if (a.name === 'undo' || a.name === 'redo') { await undoFile(a.name === 'undo'); return; }   // 단추와 같은 길 — 남이 한 일이면 묻는다 (S8)
       const w = st.active?.kind === 'object' ? st.active : await openWin(tab, st.active.path, []);
       await doCommand(w, { form: a.name });
     },
@@ -631,7 +642,8 @@ async function runForm(w) {
   if (stop) /** @type {HTMLElement} */ (stop).hidden = false;
   if (submit) submit.disabled = true;
   try {
-    const r = await call(w.tab, 'run', { path: w.path, action: w.form.action, values: readForm(w), revision: revisionOf(w) });
+    const values = readForm(w);
+    const r = await doing(w.tab, { key: w, label: `${titleOf(w)} — ${actionLabel(w.tab, w.form.action)}` }, (work) => call(w.tab, 'run', { path: w.path, action: w.form.action, values, revision: revisionOf(w) }, work));
     w.touched = false;
     // 고친 뒤 폼은 새 내용으로 다시 그려진다 — 그때도 이 한 줄이 남게 (forms.js 의 drawForm)
     w.runNote = r.changed ? t('고쳤습니다 — {summary}', { summary: r.summary || '' }) : t('끝났습니다');
@@ -640,7 +652,7 @@ async function runForm(w) {
       await finish(w.tab, w.path, r, { w });
     }
   } catch (e) {
-    const input = /** @type {any} */ (e).kind === 'input' && runInfo(w);
+    const input = ['input', 'cancelled'].includes(/** @type {any} */ (e).kind) && runInfo(w);
     if (runInfo(w)) runInfo(w).textContent = input ? /** @type {any} */ (e).message : '';   // 칸을 잘못 적은 까닭은 누른 단추 옆에
     if (!input) {
       showError(w, e);
@@ -665,7 +677,7 @@ async function runLine(tab, path, text) {
     let r;
     for (let i = 0; !r; i += 1) {
       try {
-        r = await call(tab, 'line', { path, text, revision: st.outlines.get(path)?.revision ?? null });
+        r = await doing(tab, { key: `line:${path}`, label: text, back: () => part('.st-dock .eq-input')?.focus() }, (work) => call(tab, 'line', { path, text, revision: st.outlines.get(path)?.revision ?? null }, work));
       } catch (e) {
         if (/** @type {any} */ (e).kind !== 'busy' || i >= 4) throw e;
         await rest(600);   // 터미널이 같은 파일을 쓰는 중 — 잠시 뒤 다시
@@ -714,7 +726,7 @@ function syncLine() {
     scroller: () => { const w = stateOf(tab).active; return w ? q(w, '.st-grid') || w.el : null; },
     run: (text) => runLine(tab, path, text),
     help: (topic) => lineHelp(tab, path, topic),
-    stop: () => stopWork(tab),
+    stop: () => stopDoing(tab, `line:${path}`),
   });
 }
 
@@ -773,7 +785,7 @@ async function runProjectForm(w) {
 
 async function runProject(w, action, values) {
   const { tab } = w;
-  const r = await call(tab, 'run', { action, values: values || {}, context: startContext(tab) });
+  const r = await doing(tab, { key: w, label: t('새 작업 파일') }, (work) => call(tab, 'run', { action, values: values || {}, context: startContext(tab) }, work));
   await refreshList(tab);
   if (!r.open) return;
   if (r.notice) stateOf(tab).pending = { path: r.open, notice: r.notice };
@@ -923,7 +935,7 @@ function onClick(e) {
     case 'copy': if (w.md) copyText(w.md).then(() => toast(t('복사했습니다'))); break;
     case 'send': sendOut(w, act); break;
     case 'close-form': closeForm(w); w.el.focus({ preventScroll: true }); break;
-    case 'stop': stopWork(w.tab); break;
+    case 'stop': stopDoing(w.tab, w); break;
     case 'reload': loadOutline(w.tab, w.path).then(() => { drawFiles(); w.dirty = 'other'; draw(w); }, (err) => showError(w, err)); break;
     case 'retry': draw(w); break;
     case 'close': closeWin(w); break;

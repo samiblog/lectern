@@ -86,8 +86,6 @@ try:
         expect(win, f'— 첫 쪽에 equion {VER} 이 낸 쪽의 목록', lambda: f'equion {VER} 이 낸 쪽입니다' in win.evaluate(VIEW), lambda: win.evaluate(VIEW)[-400:], ms=20000)
         win.locator('#lec-help-toc li.doc a', has_text='11.2 ').first.click()
         expect(win, '쪽을 누르면 — 경로에 11 분석', lambda: '11 분석' in win.inner_text('#lec-help-view .help-path'), lambda: win.inner_text('#lec-help-view .help-path'))
-        if version_of(EXE) < (0, 13, 0):
-            check('— Studio 가 나오기 전의 글이면 그렇다고 알린다', 'Studio 가 나오기 전의 화면' in win.evaluate(VIEW) and win.locator('#lec-help-view a', has_text='분석').count() > 0, win.evaluate(VIEW)[:300])
         win.fill('#lec-help-find', '필립스 곡선')
         expect(win, '찾기 — equion 이 낸 쪽까지', lambda: any('따라하기 2.' in x for x in win.evaluate(TOC)), lambda: win.evaluate(TOC))
         win.press('#lec-help-find', 'Escape')

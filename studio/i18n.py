@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 EN: dict[str, str] = {
+    "그만두었습니다 — 파일은 그대로입니다": "Stopped — the file is unchanged",
     ".equion 파일만 엽니다: {path}": "Only .equion files are opened: {path}",
     "Equion 등록 파일을 읽지 못했습니다 ({error}) — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "Could not read the Equion registration ({error}) — typing equion lectern install in the terminal again fixes it",
     "Equion 등록 파일의 모양이 맞지 않습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The Equion registration is malformed — typing equion lectern install in the terminal again fixes it",

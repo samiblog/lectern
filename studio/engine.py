@@ -4,7 +4,8 @@
   읽기만). 등록에서 쓰는 값은 실행 파일의 전체 경로 하나뿐이고 인자는 여기서 정한다 (`serve --stdio <프로젝트 폴더>`). 이름만으로 띄우지 않는다
   (코어의 원칙 5 — D29). equion.exe 가 없는 런타임이면 python.exe 와 정해진 인자 `-I -m equion` 하나만 받는다 (`MODULE_ARGS`).
 - 작업 프로세스: 프로젝트마다 하나, 처음 부를 때 띄우고 탭을 닫거나 앱이 끝날 때 끝낸다. 앱이 죽어도 입력이 닫혀 저절로 끝난다.
-  표준 입출력으로 JSON 한 줄씩 (equion 의 규약 판 2 — equion 저장소 docs/reference/protocol.md). 요청은 한 번에 하나.
+  표준 입출력으로 JSON 한 줄씩 (equion 의 규약 판 3 — equion 저장소 docs/reference/protocol.md). 요청은 한 번에 하나이고, 오래 걸리는 일은 답이 오기 전에
+  진행 줄이 온다. 멈출 때는 cancel 을 보내고, 곧 멈추지 않으면 프로세스를 끝낸다 (S9).
 - 코어 원칙 1 의 예외 (S1): 사용자가 분석 공간에서 '실행'·'만들기'를 누르거나 명령 줄에서 Enter 를 칠 때만 그 .equion 파일 하나를 고치거나 새로 하나
   만든다. 고치는 것은 equion 이 한다 (자물쇠·고친 차례 — 터미널의 Claude 와 함께 써도 꼬이지 않는다).
 - 경로: 화면이 보낸 path 는 여기서도 resolve_inside 로 프로젝트 안·숨김 아님·.equion 인지 본다 (equion 도 다시 본다).
@@ -29,7 +30,7 @@ from lectern.i18n import t
 from lectern.paths import config_dir, resource_dir
 from lectern.scanner import resolve_inside
 
-PROTOCOL = 2                # 말하는 규약 판
+PROTOCOL = 3                # 말하는 규약 판 — 3: 하는 동안의 진행 줄과 멈춤(cancel) (S9)
 NEEDS = '0.13.0'            # 값 격자(values)와 보기만 하는 줄(readonly)이 든 첫 equion (S6)
 # 화면 낱말 (옛 D252) — 화면(web/js/data.js 의 V2_UI)이 그릴 줄 아는 것. equion 은 이 안에서만 쓴다 (모르는 것은 대체 낱말로).
 # 늘릴 때는 화면의 그리는 코드와 함께 (tests/test_engine.py 가 화면 쪽 목록과 같은지 본다)
@@ -45,6 +46,7 @@ EXTENSION = '.equion'
 START_WAIT = 60.0           # 뜨는 데 (Python·equion 을 불러오는 데 몇 초)
 CALL_WAIT = 600.0           # 요청 하나 (풀기·전망도 보통 몇 초)
 QUICK_WAIT = 0.4            # 치는 동안 부르는 짧은 요청(제안·미리보기)이 앞의 계산을 기다리는 데 — 넘으면 busy, 화면은 조용히 넘기고 다음에 다시 묻는다 (D255)
+STOP_WAIT = 2.0             # 멈추라고 한 뒤 기다리는 데 — 안에서 끊을 자리가 없는 계산이면 프로세스를 끝낸다 (S9)
 LOOK_WAIT = 3.0             # 문서의 출처를 다시 볼 때 앞의 계산을 기다리는 데 — 넘으면 busy (S5)
 OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form',
                  'objects', 'verbs', 'line', 'complete', 'history', 'values', 'undo', 'redo'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252, 뒤의 다섯 — D255, values — S6, undo·redo — S8)
@@ -61,7 +63,7 @@ _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
 class EquionError(Exception):
-    """kind: input(입력) · denied · conflict(그사이 바뀜) · busy · internal · gone(작업 프로세스가 끝남) · missing(등록 없음) · old(판이 맞지 않음)"""
+    """kind: input(입력) · denied · conflict(그사이 바뀜) · busy · cancelled(사람이 멈춤 — S9) · internal · gone(작업 프로세스가 끝남) · missing(등록 없음) · old(판이 맞지 않음)"""
 
     def __init__(self, message: str, kind: str = 'internal', detail: str = '', cells: Any = None) -> None:
         super().__init__(message)
@@ -192,6 +194,40 @@ def status() -> dict[str, Any]:
 
 # ---- 작업 프로세스 ---------------------------------------------------------------------
 
+def _stopped() -> EquionError:
+    return EquionError(t('그만두었습니다 — 파일은 그대로입니다'), 'cancelled')
+
+
+class Job:
+    """맡긴 일 하나 — 줄 서 있거나 도는 중 (S9). work 는 화면이 붙인 표: 이것으로 진행을 묻고 이 일만 멈춘다"""
+
+    def __init__(self, work: str = '') -> None:
+        self.work = work
+        self.rid: int | None = None          # equion 에 보낸 요청의 id — 도는 동안만
+        self.since: float | None = None      # 차례가 온 때 (줄 서 있으면 None)
+        self.progress: dict[str, Any] = {}
+        self.stop = False                    # 사람이 멈추라고 했다
+        self.over = threading.Event()
+
+    def now(self) -> dict[str, Any]:
+        if self.since is None:
+            return {'state': 'waiting'}
+        return {'state': 'running', 'seconds': round(time.monotonic() - self.since, 1), **self.progress}
+
+
+def _progress(v: Any) -> dict[str, Any]:
+    """진행 줄에서 쓸 것만 — {text, done, total}. 끝을 모르면 total 이 없다"""
+    if not isinstance(v, dict):
+        return {}
+    out: dict[str, Any] = {'text': str(v.get('text') or '')[:200]}
+    done, total = v.get('done'), v.get('total')
+    if _is_int(done) and done >= 0:
+        out['done'] = done
+        if _is_int(total) and total > 0:
+            out['total'] = max(total, done)
+    return out
+
+
 class Worker:
     """프로젝트 하나의 작업 프로세스. command 는 시험만 바꾼다 (실제는 등록의 exe 와 정한 인자)."""
 
@@ -202,7 +238,9 @@ class Worker:
         self._proc: subprocess.Popen | None = None
         self._seq = 0
         self.info: dict[str, Any] = {}      # ready 줄과 hello 의 답 (equion 판 등)
-        self.busy_since: float | None = None
+        self._write = threading.Lock()      # 요청을 쓰는 줄 — 일을 보내는 쪽과 멈추라는 쪽이 섞이지 않게
+        self._jobs: list[Job] = []          # 줄 서 있거나 도는 일
+        self._job: Job | None = None        # 도는 일
 
     @property
     def alive(self) -> bool:
@@ -267,39 +305,109 @@ class Worker:
             raise EquionError(t('Equion 이 알 수 없는 답을 보냈습니다 — 다시 실행하면 새로 띄웁니다'), 'gone')
         return data
 
-    def _exchange(self, op: str, args: dict[str, Any], timeout: float) -> Any:
+    def _send(self, op: str, args: dict[str, Any], job: Job | None = None) -> int:
         proc = self._proc
-        assert proc is not None and proc.stdin is not None
-        self._seq += 1
-        rid = self._seq
-        try:
+        if proc is None or proc.stdin is None:
+            raise OSError('gone')
+        with self._write:
+            if job is not None and job.stop:
+                raise _stopped()
+            self._seq += 1
+            rid = self._seq
             proc.stdin.write((json.dumps({'id': rid, 'op': op, 'args': args}, ensure_ascii=False) + '\n').encode('utf-8'))
             proc.stdin.flush()
-        except OSError as e:
+            if job is not None:
+                job.rid = rid
+        return rid
+
+    def _exchange(self, op: str, args: dict[str, Any], timeout: float, job: Job | None = None) -> Any:
+        """요청 하나를 보내고 답을 기다린다. timeout 은 줄과 줄 사이 — 진행 줄이 오는 동안은 끝내지 않는다"""
+        try:
+            rid = self._send(op, args, job)
+        except (OSError, ValueError) as e:
             self.stop()
             raise EquionError(t('Equion 작업 프로세스와 끊겼습니다 — 다시 실행하면 새로 띄웁니다'), 'gone') from e
         while True:
             resp = self._read(timeout)
-            if resp.get('id') == rid:
-                break
+            if resp.get('id') != rid:      # 멈추라는 요청의 답 등
+                continue
+            if 'progress' in resp and 'ok' not in resp:
+                if job is not None:
+                    job.progress = _progress(resp['progress'])
+                continue
+            break
+        if job is not None:
+            job.rid = None
         if not resp.get('ok'):
+            if resp.get('kind') == 'cancelled':
+                raise _stopped()
             raise EquionError(advice(str(resp.get('error') or ''), bundled() is not None), str(resp.get('kind') or 'internal'), str(resp.get('detail') or ''), resp.get('cells'))
         return resp.get('result')
 
-    def call(self, op: str, args: dict[str, Any], timeout: float = CALL_WAIT, wait: float | None = None) -> Any:
-        """요청 하나. wait: 앞의 요청이 끝나기를 기다릴 시간 (없으면 timeout 만큼 — 치는 동안의 짧은 요청은 QUICK_WAIT)"""
-        if not self._lock.acquire(timeout=timeout if wait is None else wait):
-            raise EquionError(t('Equion 이 다른 일을 하는 중입니다 — 끝난 뒤 다시 하세요'), 'busy')
-        try:
-            if not self.alive:
-                self._start()
-            self.busy_since = time.monotonic()
-            return self._exchange(op, args, timeout)
-        finally:
-            self.busy_since = None
-            self._lock.release()
+    def _turn(self, job: Job, limit: float) -> None:
+        """차례를 기다린다 — 기다리는 동안 멈추라고 하면 줄에서 뺀다"""
+        end = time.monotonic() + limit
+        while not self._lock.acquire(timeout=max(0.0, min(0.1, end - time.monotonic()))):
+            if job.stop:
+                raise _stopped()
+            if time.monotonic() >= end:
+                raise EquionError(t('Equion 이 다른 일을 하는 중입니다 — 끝난 뒤 다시 하세요'), 'busy')
 
-    def stop(self) -> None:
+    def call(self, op: str, args: dict[str, Any], timeout: float = CALL_WAIT, wait: float | None = None, work: str = '') -> Any:
+        """요청 하나. wait: 앞의 요청이 끝나기를 기다릴 시간 (없으면 timeout 만큼 — 치는 동안의 짧은 요청은 QUICK_WAIT). work: 화면이 붙인 표 (S9)"""
+        job = Job(work)
+        self._jobs.append(job)
+        try:
+            self._turn(job, timeout if wait is None else wait)
+            try:
+                if job.stop:
+                    raise _stopped()
+                self._job, job.since = job, time.monotonic()
+                if not self.alive:
+                    self._start()
+                return self._exchange(op, args, timeout, job)
+            except EquionError as e:
+                if job.stop and e.kind == 'gone':   # 멈추려고 프로세스를 끝냈다 — 끊긴 것이 아니다
+                    raise _stopped() from e
+                raise
+            finally:
+                self._job = None
+                self._lock.release()
+        finally:
+            self._jobs.remove(job)
+            job.over.set()
+
+    def progress(self, work: str) -> dict[str, Any]:
+        """그 일의 지금 — {state: waiting · running · none, seconds, text, done, total}. work 가 비었으면 도는 일과 그 표 (화면을 다시 불러왔을 때)"""
+        if not work:
+            job = self._job
+            return {**job.now(), 'work': job.work} if job and job.work else {'state': 'none'}
+        job = next((j for j in list(self._jobs) if j.work == work), None)
+        return job.now() if job else {'state': 'none'}
+
+    def cancel(self, work: str = '') -> str:
+        """일을 멈춘다 (S9). work 가 비었으면 도는 일. 줄 서 있던 일은 빼고, 도는 일은 equion 에 멈추라고 한 뒤 STOP_WAIT 까지 기다렸다가 안 되면
+        프로세스를 끝낸다 — 파일은 임시 파일에 쓰고 바꿔 끼우므로 반쯤 쓴 채 남지 않는다. 돌려주는 것: none · stopped · ended(프로세스를 끝냄)"""
+        job = next((j for j in list(self._jobs) if j.work == work), None) if work else self._job
+        if job is None:
+            return 'none'
+        with self._write:
+            job.stop = True
+            rid = job.rid
+        if job is self._job and rid is not None:
+            try:
+                self._send('cancel', {'id': rid})
+            except (OSError, ValueError):
+                pass
+        if job.over.wait(STOP_WAIT):
+            return 'stopped'
+        if job is self._job:
+            self.stop(now=True)
+        job.over.wait(STOP_WAIT)
+        return 'ended'
+
+    def stop(self, now: bool = False) -> None:
+        """작업 프로세스를 끝낸다. now: 도는 일이 끝나기를 기다리지 않는다"""
         proc, self._proc = self._proc, None
         if proc is None:
             return
@@ -310,6 +418,8 @@ class Worker:
             except OSError:
                 pass
         try:
+            if now:
+                proc.kill()
             proc.wait(2)
         except subprocess.TimeoutExpired:
             try:
@@ -340,6 +450,11 @@ class Workers:
                     w.stop()
                 w = self._items[pid] = self._factory(root)
             return w
+
+    def peek(self, pid: str) -> Worker | None:
+        """이미 있는 것만 — 새로 띄우지 않는다"""
+        with self._lock:
+            return self._items.get(pid)
 
     def stop(self, pid: str) -> bool:
         with self._lock:

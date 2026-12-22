@@ -44,7 +44,7 @@ When an equation or the data changes after estimating or solving, the result is 
 
 ## Edit values in a table
 
-Pick series and choose **Edit values** (값 고치기) from the context menu or the actions: a table of values opens as a window, with periods as rows and series as columns. Type into the cells as you would in Excel. Your edits stay on the screen until you press **Save** (`Ctrl+S`). They then go into the file together, and the output log keeps one line for them.
+Pick series and choose **Edit values** from the context menu or the actions: a table of values opens as a window, with periods as rows and series as columns. Type into the cells as you would in Excel. Your edits stay on the screen until you press **Save** (`Ctrl+S`). They then go into the file together, and the output log keeps one line for them.
 
 | To | Do this |
 |---|---|
@@ -60,23 +60,20 @@ Pick series and choose **Edit values** (값 고치기) from the context menu or 
 
 - Cells look rounded but keep their full value. The line below shows the full value of the current cell, or the mean and sum of a selection.
 - After saving, Studio tells you which estimates and solutions used those values and are now stale, with buttons to open them. You run them again yourself.
-- If any cell is not a number, nothing is saved and that cell is marked red. You can save up to 1,000 cells at a time.
+- If any cell is not a number, nothing is saved and that cell is marked red. You can save up to 1,000 cells at a time. Solution results and expression columns cannot be edited; the line below says why.
 - If the AI tool in the terminal changes the same file meanwhile, your edits stay. If it changed the same cell, nothing is saved and the cell is marked; look at it and save again to write your value.
-- Solution results and expression columns cannot be edited. The line below says why.
 - A dot on the tab means there are unsaved cells. Studio asks before you close the window or the project, or quit.
 
 ## Edit a chart while you look at it
 
-Open a graph and choose **Edit chart…** (차트 고치기…) from its actions: the chart appears next to the fields. It follows every change you make, and goes into the file only when you press the save button. With series selected, **Save as graph…** (그래프로 저장…) opens the same form for a new graph.
+Open a graph and choose **Edit chart…** from its actions: the chart appears next to the fields. It follows every change you make, and goes into the file only when you press the save button. With series selected, **Save as graph…** opens the same form for a new graph.
 
 | To | Do this |
 |---|---|
 | Put a series with another unit on the right axis | In that series' row, set the axis to the right. Fields for the right axis title, range and scale appear |
-| Show growth rates or an index | The value field — one for the whole graph, or one per series |
-| Draw one series as bars | The shape field in that series' row |
-| Show part of the period | The start and end fields |
+| Show growth rates or an index, draw one series as bars | The value field — one for the whole graph, or one per series. For bars, the shape field in that series' row |
+| Show part of the period, shade the forecast | The start and end fields, and the start of the forecast |
 | Mark an event or a target with a line | One per line in the reference line field — `2020Q1=shock` is vertical, `2=target` horizontal |
-| Shade the forecast | The start of the forecast |
 | Go back to the automatic value | Clear the field or choose the automatic option. The field shows the automatic value in grey |
 | Keep the original and make another | Change the name, then save |
 
@@ -103,6 +100,14 @@ Type something short like `ls CP c Y` and equion does what it means. New objects
 - Lines in the output log can be reused from the context menu — put on the command line, copy the command, show that result, undo the last step.
 - **Copy all commands** copies only the commands that changed the file, in order. Use it to repeat the work with next quarter's data.
 
+## When a calculation takes long
+
+When you start something long, such as solving a large model or a simulation with many draws, a row appears above the output log. It shows what is running, how far it has come and how many seconds have passed, with a **Cancel** button.
+
+- **Cancel** ends it shortly. The workfile stays as it was before you started, and the line you typed or the values in the form stay too, so you can change them and start again.
+- You can look at other windows or write the report meanwhile. Another calculation in the same project waits for the first one, and each row has its own cancel button. While a calculation that saves its result to the file is running, the AI tool in the terminal cannot change that file and waits.
+- Where the progress is not known, as when importing data or adjusting for the season, there is no bar, only the seconds.
+
 ## Undo what was done
 
 If you changed an equation by mistake or deleted an object, press **Ctrl+Z** or the undo button on the top line. The workfile goes back to how it was before that step. Hover over the button to see what it will undo.
@@ -113,8 +118,7 @@ If you changed an equation by mistake or deleted an object, press **Ctrl+Z** or 
 | Redo what was undone | **Ctrl+Y** (or **Ctrl+Shift+Z**) — not possible once you do something new after undoing |
 | See how far you went back | The output log — undone lines are struck through and left out of **Copy all commands** |
 
-- Cells saved together in the table of values are undone together.
-- If the step was made by the AI tool in the terminal, or typed there by you, Studio asks first. If the file changed in the meantime, nothing is undone and the new contents are read.
+- Cells saved together in the table of values are undone together. If the step was made by the AI tool in the terminal, or typed there by you, Studio asks first. If the file changed in the meantime, nothing is undone and the new contents are read.
 - Undoing does not change the tables in a report. A table you sent is marked **Stale** if it no longer matches.
 - Up to the last 50 steps and 30 days per workfile. The earlier states are kept on this PC only, so there is nothing to undo after you rename or move the file, or open it on another PC.
 
@@ -183,17 +187,6 @@ Each step says what to do on the screen and what to type in the terminal. Either
 | 11.11 | The four follow-alongs |
 | 11.12 | The equion manual by command line — every command and option |
 
-> [!NOTE]
-> The pages of the bundled equion 0.12 are in Korean and describe the screen from before Studio. The calculations and the way to write equations are the same; only the names of places differ — read them with this table.
-
-| In those pages | In Studio |
-|---|---|
-| The Equion tab in the sidebar and its list | The workfile window at the left of the analysis space (F9) |
-| The Equion screen | The object windows in the middle |
-| The group buttons at the top (view, data, estimate …) | The action menus in the top line |
-| **+** at the top of the tab | **New workfile** |
-| Equion file | Workfile |
-
 ## The version of equion
 
 equion comes with Studio, so you do not install it. The `equion` you type in the terminal is the same one.
@@ -219,9 +212,7 @@ The only file Studio changes from the analysis space is the workfile you press *
 | The AI tool in the terminal changes the file | The workfile window and open windows are read again |
 | The file changes while you fill in a form | Running does nothing and tells you — **Read again**, then run |
 | The file changes while you edit the table of values | The new values are read and your edits stay. If the same cell changed it is marked, and you press Save again to write yours |
-| The file changes while you type a line | It is not run and the new contents are loaded — press Enter again to run it |
-| The file changes just before you undo | Nothing is undone and the new contents are loaded — the undo button now points to the latest step |
-| A calculation takes long | **Stop** — the file is never left half-written |
+| The file changes while you type a line, or just before you undo | Nothing is done and the new contents are loaded — look, then press again |
 | Marks in a report and the status bar | The workfile is only read. A command written in a document is not run if it would change the file |
 | A view-only project (samples) | Nothing is run, created, saved or undone and there is no command line — copy the folder and open the copy |
 | Remote mode | Works only when `remote_terminal` is `true` in the remote settings. The home PC does the calculating. [Using it remotely](10.5-remote-use.en.md) |

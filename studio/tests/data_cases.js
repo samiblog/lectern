@@ -1,6 +1,6 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
 const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
-  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey } = m;
+  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -86,6 +86,9 @@ eq(mergeLog(null, [{ cmd: 'x = Y', at: '2026-12-22T11:00:00', changed: true, md:
 const taken = [{ cmd: 'ls CP c Y', at: '2026-12-22T10:00:05', who: 'lectern', undone: true }, { cmd: 'x = Y', at: '2026-12-22T10:00:00', who: 'claude' }];
 eq(mergeLog(taken, mine).filter((x) => x.changed).map((x) => [x.cmd, !!x.undone, x.md]), [['x = Y', false, undefined], ['ls CP c Y', true, '# eq']], '되돌린 줄은 제자리에 — 그때의 결과도 남는다');
 eq(scriptOf(mergeLog(taken, mine)), 'x = Y', '모두 복사에서 되돌린 줄은 뺀다');
+eq(progressView({ state: 'running', seconds: 12.7, text: '모형 풀이 — 2024Q2', done: 120, total: 400 }), { waiting: false, head: '모형 풀이 — 2024Q2', count: '120/400', share: 0.3, time: 12 }, '진행 — 얼마나 왔는지');
+eq(progressView({ state: 'running', seconds: 1.2, text: '', done: 1500 }), { waiting: false, head: '', count: '1,500', share: null, time: 0 }, '진행 — 끝을 모르면 막대가 없다');
+eq([progressView({ state: 'waiting' }).waiting, progressView({ state: 'running', seconds: 4 }).time, progressView(null).share], [true, 4, null], '진행 — 줄 서 있거나 아직 모르거나');
 eq([undoKey({ at: 'a', cmd: 'b' }), undoKey(null)], ['a\nb', ''], '한 일을 가리키는 글');
 eq(mergeLog([{ cmd: 'a', at: '2026-12-22T10:00:01' }, { cmd: 'a', at: '2026-12-22T10:00:00' }], [{ cmd: 'a', at: '2026-12-22T10:00:00', changed: true, md: '1' }, { cmd: 'a', at: '2026-12-22T10:00:01', changed: true, md: '2' }]).map((x) => x.md), ['1', '2'], '같은 명령 둘은 가까운 것끼리');
 eq([mergeLog(null, null), mergeLog([], [{ cmd: 'a', at: '깨짐' }]).length], [[], 1], '빈 기록·이상한 시각');

@@ -235,5 +235,23 @@ export function mergeLog(past, mine) {
 /** 되돌리기의 한 일을 가리키는 글 — 객체 목록의 undo·redo 와 기록의 줄이 같은 일인지 이것으로 본다 (S8) */
 export const undoKey = (x) => (x ? `${x.at}\n${x.cmd}` : '');
 
+/**
+ * 하는 일의 진행 (S9 — GET /api/equion/progress 의 답) → 화면에 보일 것. head 는 무엇을 하는지(없으면 '' — 부르는 쪽이 '계산하는 중…'),
+ * count 는 몇 가운데 몇 번째, share 는 0~1 (끝을 모르면 null), time 은 지난 초 (3초부터)
+ * @param {any} p
+ */
+export function progressView(p) {
+  if (p?.state !== 'running') return { waiting: p?.state === 'waiting', head: '', count: '', share: null, time: 0 };
+  const { done, total } = p;
+  const known = Number.isInteger(done) && Number.isInteger(total) && total > 0;
+  return {
+    waiting: false,
+    head: String(p.text || ''),
+    count: known ? `${done.toLocaleString('en-US')}/${total.toLocaleString('en-US')}` : Number.isInteger(done) ? done.toLocaleString('en-US') : '',
+    share: known ? Math.min(1, done / total) : null,
+    time: p.seconds >= 3 ? Math.floor(p.seconds) : 0,
+  };
+}
+
 /** 파일을 고친 명령만 처음부터 차례대로 (틀린 줄·보기만 한 줄·되돌린 줄은 뺀다) */
 export const scriptOf = (rows) => (rows || []).filter((x) => x.changed && !x.error && !x.undone && x.cmd).map((x) => x.cmd).join('\n');

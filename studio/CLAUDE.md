@@ -55,6 +55,7 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 | forms.js | 폼 — equion 이 보낸 칸을 그리고 적은 값을 돌려보낸다. 한 줄에 놓는 칸과 차트 미리보기 (S7) |
 | blocks.js | equion 이 보낸 블록(md·list·buttons)과 결과 md 그리기 |
 | undo.js | 되돌리기 (S8) — 맨 위 줄의 두 단추와 키, 남이 한 일이면 묻기, 되돌려서 닫힌 창 다시 열기. 앞의 상태는 equion 이 둔다 |
+| work.js | 하는 일 (S9) — 오래 걸리는 계산의 줄: 얼마나 왔는지와 그만두기. 일을 맡기는 곳은 모두 `doing` 을 거친다 |
 | output.js | 출력 기록 — 한 일 한 줄씩, 다시 보기, 명령 모두 복사 |
 | cmdline.js | 명령 줄 — 흐린 글자·제안·기록 창·설명서 |
 | manual.js | 설명서 11장 — 첫 쪽과 equion 이 낸 쪽 |
@@ -70,9 +71,10 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 | 경로 | 본문 | 하는 일 |
 |---|---|---|
 | `GET /api/equion/status` | | 쓸 equion — `{ready, version, bundled, problem?, newer?}`. 작업 프로세스를 띄우지 않는다. `newer`: 따로 설치한 것이 더 새 판 |
-| `POST /api/equion/call` | `{p, op, args}` | equion 에 요청 하나 (`engine.OPS` 만) → `{result, equion, prompts, quick}`. 오류는 `{error, kind, code, detail, cells}` (`cells`: 값 고치기에서 틀린 칸들) — `input` 400 · `denied` 403 · `missing` 404 · `conflict`·`old` 409 · `busy` 423 · 그 밖 500 |
+| `POST /api/equion/call` | `{p, op, args, work?}` | equion 에 요청 하나 (`engine.OPS` 만) → `{result, equion, prompts, quick}`. 오류는 `{error, kind, code, detail, cells}` (`cells`: 값 고치기에서 틀린 칸들) — `input` 400 · `denied` 403 · `missing` 404 · `conflict`·`old`·`cancelled` 409 · `busy` 423 · 그 밖 500. `work`: 화면이 그 일에 붙인 표 — 진행을 묻고 멈출 때 쓴다 |
 | `POST /api/equion/look` | `{p, path, text}` | 문서의 출처를 다시 본다 (S5) → `{result}`. `line` 을 `readonly` 로 보내 파일을 고치지 않는 줄만 한다 (아니면 403). 보기만 하는 프로젝트에서도 된다. 앞의 계산은 3초만 기다린다 (`busy`) |
-| `POST /api/equion/stop` | `{p}` | 하던 일 그만두기 — 파일은 반쯤 쓴 채 남지 않는다 |
+| `GET /api/equion/progress` | `?p=&work=` | 그 일이 얼마나 왔나 (S9) → `{state, seconds, text, done, total}`. `state`: `waiting`(줄 서 있다) · `running` · `none`. `work` 없이 물으면 도는 일과 그 `work` (화면을 다시 불러왔을 때). 작업 프로세스를 띄우지 않는다 |
+| `POST /api/equion/stop` | `{p, work}` | 그 일 그만두기 → `{state}`: `stopped` · `ended`(2초 안에 답이 없어 프로세스를 끊었다) · `none`(이미 끝났다). 파일은 반쯤 쓴 채 남지 않는다 |
 | `GET·POST /api/equion/lines` | `{p, line, bad?}` | 명령 줄에서 친 줄 — 프로젝트마다 최근 50줄, 새것 먼저 |
 | `POST /api/studio/state` | `{p, state}` | 그 프로젝트의 분석 공간이 열어 둔 것 (`routes.clean_state` 의 꼴만). 읽는 것은 프로젝트 정보의 `ext` |
 

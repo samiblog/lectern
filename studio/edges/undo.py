@@ -197,12 +197,22 @@ try:
         check('— 바로 이어 누른 것은 듣지 않는다 (칸을 되돌리던 손)', body() == after)
         page.keyboard.press('Control+z')
         check('— 읽고 한 번 더 누르면 한꺼번에', until(page, lambda: body() == now, 15000), page.evaluate(TOAST))
-        until(page, lambda: page.evaluate("() => { const w = window.__st().active; return w.drawn && !w.drawing && !w.dirty; }"), 8000)
-        page.keyboard.press('Control+y')
+        page.keyboard.press('Control+y')   # 창이 새 값을 읽기 전에 눌러도 지운 칸(902)이 살아나지 않는다
         until(page, lambda: '한 번 더 누르면' in page.evaluate(TOAST), 5000)
         page.wait_for_timeout(700)
         page.keyboard.press('Control+y')
         check('— 다시 하기도 같게', until(page, lambda: body() == after, 15000), page.evaluate(TOAST))
+
+        print('[8b. 할 일 메뉴에서]')
+        page.locator('.st-groups .eq-group', has_text='파일').click()
+        n = page.locator('#lec-menu button', has_text='되돌리기').count()
+        if n:   # equion 이 할 일로도 내면 — 단추와 같은 길로
+            page.locator('#lec-menu button', has_text='되돌리기').first.click()
+            check('할 일 메뉴의 되돌리기도 바로 한다 — 폼을 열지 않는다', until(page, lambda: body() == now, 15000), page.evaluate(TOAST))
+            page.locator('.st-top [data-act=redo]').click()
+            check('— 다시 하기로 돌아온다', until(page, lambda: body() == after, 15000), page.evaluate(TOAST))
+        else:
+            page.keyboard.press('Escape')
 
         print('[9. 밖에서 고친 파일]')
         d = json.loads((proj / A).read_text(encoding='utf-8'))

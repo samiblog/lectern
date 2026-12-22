@@ -8,6 +8,8 @@ import json
 import os
 import sys
 import textwrap
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -22,7 +24,7 @@ from studio import engine, routes
 from studio.extension import Studio
 
 FAKE = textwrap.dedent('''
-    import json, os, sys, time
+    import json, os, queue, sys, threading, time
     mode = os.environ.get('FAKE_MODE', '')
     root = sys.argv[-1]
     def say(d):
@@ -31,10 +33,11 @@ FAKE = textwrap.dedent('''
         sys.exit(0)
     if mode == 'noready':
         say({'ready': False, 'error': '폴더가 없습니다', 'kind': 'input'}); sys.exit(3)
-    say({'ready': True, 'protocol': 1, 'equion': '9.9.9', 'root': root, 'pid': os.getpid()})
+    say({'ready': True, 'protocol': 3, 'equion': '9.9.9', 'root': root, 'pid': os.getpid()})
     n = 0
-    for line in sys.stdin:
-        req = json.loads(line)
+    box = queue.Queue()
+    threading.Thread(target=lambda: ([box.put(json.loads(x)) for x in sys.stdin], box.put(None)), daemon=True).start()
+    while (req := box.get()) is not None:
         op, args, rid = req['op'], req.get('args') or {}, req['id']
         n += op != 'hello'
         if op == 'hello' and mode == 'v1only' and 'ui' in args:   # equion 0.10.x: ui 는 모르는 인자
@@ -45,9 +48,29 @@ FAKE = textwrap.dedent('''
                 ops += ['objects', 'verbs', 'line', 'complete', 'history']
                 ops += ['values', 'undo', 'redo'] if mode != 'novalues' else []   # 0.13 부터 — 값 격자와 되돌리기
             ok = mode != 'old'
-            say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 2, 'compatible': ok, 'supported': [1, 2], 'ops': ops, 'ui': args.get('ui'),
+            say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 3, 'compatible': ok, 'supported': [1, 2, 3], 'ops': ops, 'ui': args.get('ui'),
                  'message': '' if ok else 'equion 을 새 판으로 올리세요', 'who': os.environ.get('EQUION_WHO'),
                  'quick': {'placeholder': '빠른 실행', 'help': '?'}, 'prompts': {'file': '파일 @{path} 로', 'objects': '@{path} 의 {names}'}}})
+        elif op == 'run' and mode == 'steps':   # 진행 줄과 멈춤 (S9 — 규약 판 3)
+            for i in range(40):
+                time.sleep(0.05)
+                try:
+                    c = box.get_nowait()
+                except queue.Empty:
+                    c = None
+                if c and c['op'] == 'cancel' and c['args'] == {'id': rid}:
+                    say({'id': c['id'], 'ok': True, 'result': {'id': rid, 'state': 'stopping'}})
+                    say({'id': rid, 'ok': False, 'error': '멈췄습니다', 'kind': 'cancelled'})
+                    break
+                elif c:
+                    box.put(c)
+                say({'id': rid, 'progress': {'text': f'모형 풀이 — {i}', 'done': i, 'total': 40 if args.get('action') != 'open' else None, 'junk': 'x'}})
+            else:
+                say({'id': rid, 'ok': True, 'result': {'md': '# 끝', 'changed': False}})
+        elif op == 'cancel':   # 이미 끝난 일
+            say({'id': rid, 'ok': True, 'result': {'id': args.get('id'), 'state': 'none'}})
+        elif op == 'run' and mode == 'stuck':   # 안에서 끊을 자리가 없는 계산
+            time.sleep(60)
         elif op == 'run' and mode == 'slow':
             time.sleep(1.5)
             say({'id': rid, 'ok': True, 'result': {'md': '# 오래', 'changed': False}})
@@ -487,8 +510,6 @@ def test_api_look(app_state):
 
 def test_typing_does_not_wait_for_a_long_run(root, fake):
     """계산이 도는 동안 제안은 곧 busy — 줄 서서 기다리지 않는다. 계산은 그대로 끝난다 (옛 D255)"""
-    import threading
-    import time
     w = fake(root, 'slow')
     w.call('objects', {'path': '분석/소비.equion'})
     done = []
@@ -502,6 +523,101 @@ def test_typing_does_not_wait_for_a_long_run(root, fake):
     t.join()
     assert done == [{'md': '# 오래', 'changed': False}]
     assert w.call('complete', {'path': '분석/소비.equion', 'text': 'ls'}, wait=0.1)['op'] == 'complete'
+
+
+def running(w, work, state='running', ms=5000):
+    """그 일이 그 상태가 될 때까지"""
+    end = time.monotonic() + ms / 1000
+    while time.monotonic() < end:
+        now = w.progress(work)
+        if now['state'] == state and (state != 'running' or 'done' in now or ms < 5000):
+            return now
+        time.sleep(0.01)
+    raise AssertionError((work, w.progress(work)))
+
+
+def start(w, work, **args):
+    """뒤에서 하는 일 하나 — (실, 결과 또는 오류가 담길 목록)"""
+    out = []
+
+    def go():
+        try:
+            out.append(w.call('run', {'action': 'solve', **args}, work=work))
+        except engine.EquionError as e:
+            out.append(e)
+    th = threading.Thread(target=go)
+    th.start()
+    return th, out
+
+
+def test_progress_and_stop(root, fake):
+    """하는 동안의 진행과 멈춤 (S9): 진행은 정한 칸만, 멈추면 그 일만 끝나고 작업 프로세스는 그대로 산다"""
+    w = fake(root, 'steps')
+    w.call('list', {})
+    pid = w.info['pid']
+    th, out = start(w, 'w1')
+    now = running(w, 'w1')
+    assert now['text'].startswith('모형 풀이') and now['total'] == 40 and 0 <= now['done'] <= 40 and now['seconds'] >= 0 and 'junk' not in now
+    assert (w.progress('')['work'], w.progress('')['state']) == ('w1', 'running')   # 화면을 다시 불러왔을 때 — 도는 일과 그 표
+    assert w.progress('다른 일') == {'state': 'none'} and w.cancel('nope') == 'none'
+    began = time.monotonic()
+    assert w.cancel('w1') == 'stopped' and time.monotonic() - began < 1
+    th.join(5)
+    assert out[0].kind == 'cancelled' and w.progress('w1') == {'state': 'none'}
+    assert w.call('list', {})['n'] >= 2 and w.info['pid'] == pid   # 새로 뜨지 않았다
+    assert w.cancel() == 'none'
+    th, out = start(w, 'w2', action='open')
+    assert 'total' not in running(w, 'w2')
+    th.join(10)
+    assert out == [{'md': '# 끝', 'changed': False}]
+
+
+def test_stopping_a_waiting_job_leaves_the_running_one(root, fake):
+    """줄 서 있던 일을 멈추면 그 일만 빠진다 — 앞에서 도는 일은 끝까지"""
+    w = fake(root, 'steps')
+    w.call('list', {})
+    first, a = start(w, 'a')
+    running(w, 'a')
+    second, b = start(w, 'b')
+    assert running(w, 'b', 'waiting') == {'state': 'waiting'}
+    assert w.cancel('b') == 'stopped'
+    second.join(5)
+    assert b[0].kind == 'cancelled' and w.progress('a')['state'] == 'running'
+    first.join(10)
+    assert a == [{'md': '# 끝', 'changed': False}]
+
+
+def test_stop_ends_a_stuck_calculation(root, fake, monkeypatch):
+    """곧 멈추지 않는 계산이면 작업 프로세스를 끝낸다 — '끊겼다' 가 아니라 '그만두었다'. 다음 요청 때 새로 뜬다"""
+    monkeypatch.setattr(engine, 'STOP_WAIT', 0.3)
+    w = fake(root, 'stuck')
+    w.call('list', {})
+    pid = w.info['pid']
+    th, out = start(w, 'w1')
+    running(w, 'w1', ms=4000)
+    assert w.cancel('w1') == 'ended'
+    th.join(5)
+    assert out[0].kind == 'cancelled' and not w.alive
+    assert w.call('list', {})['n'] == 1 and w.info['pid'] != pid
+
+
+@pytest.mark.parametrize('raw, want', [
+    ({'text': 'x' * 500, 'done': 3, 'total': 2}, {'text': 'x' * 200, 'done': 3, 'total': 3}), ({'text': None, 'done': True, 'total': 5}, {'text': ''}),
+    ({'done': -1}, {'text': ''}), ({'text': 'a', 'done': 0, 'total': 0}, {'text': 'a', 'done': 0}), ('글', {}), (None, {}),
+])
+def test_progress_keeps_only_known_values(raw, want):
+    assert engine._progress(raw) == want
+
+
+def test_api_progress_and_stop(app_state):
+    """화면의 길 (S9): 작업 프로세스를 띄우지 않고 묻고, 표가 틀리면 없는 일로 본다"""
+    client = create_app(app_state).test_client()
+    pid = app_state.active
+    ask = lambda work: client.get(f'/api/equion/progress?p={pid}&work={work}').get_json()
+    assert ask('w1') == {'state': 'none'} and extension.current.workers.peek(pid) is None
+    assert client.post('/api/equion/stop', json={'p': pid, 'work': 'w1'}).get_json() == {'state': 'none'}
+    client.post('/api/equion/call', json={'p': pid, 'op': 'list', 'args': {}, 'work': 'w1'})
+    assert ask('w1') == {'state': 'none'} and ask('../x') == {'state': 'none'}
 
 
 def test_api_lines_are_kept_per_project(app_state, tmp_path):
@@ -566,8 +682,8 @@ def test_api_status_and_call(app_state):
     assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
     r = client.post('/api/equion/call', json={'p': pid, 'op': 'hello', 'args': {}})
     assert r.status_code == 403
-    assert client.post('/api/equion/stop', json={'p': pid}).get_json() == {'stopped': True}
-    assert client.post('/api/equion/stop', json={'p': pid}).get_json() == {'stopped': False}
+    assert client.post('/api/equion/stop', json={'p': pid}).get_json() == {'state': 'none'}   # 하는 일이 없으면 프로세스를 끝내지 않는다 (S9)
+    assert extension.current.workers.peek(pid).alive
     assert client.post('/api/equion/call', json={'p': 'nope', 'op': 'list', 'args': {}}).status_code == 404
 
 

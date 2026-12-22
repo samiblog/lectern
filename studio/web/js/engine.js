@@ -5,7 +5,7 @@
 import { getJSON, postJSON } from '/static/js/api.js';
 import { toast } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
-import { fillPrompt } from './data.js';
+import { fillPrompt, progressView } from './data.js';
 import { exhibitsIn } from './sourcedata.js';
 
 /** @type {{ready: boolean, version?: string, problem?: string, bundled?: boolean, newer?: string}} */
@@ -32,15 +32,36 @@ export function stateOf(tab) {
   return (tab.studio ??= {
     files: null, open: new Set(saved.open || []), outlines: new Map(), catalog: null, error: '', loading: null, secs: new Map(),
     pick: { path: '', names: [], anchor: null }, prompts: {}, quick: null,
-    wins: [], active: null, restored: false, logs: new Map(), drafts: new Map(), pending: null,
+    wins: [], active: null, restored: false, logs: new Map(), drafts: new Map(), pending: null, queue: null,
     layout: { width: saved.width ?? null, files: saved.files ?? null, output: saved.output ?? null, filesOff: !!saved.filesOff, outputOff: !!saved.outputOff },
   });
 }
 
-/** 요청 하나 — 오류면 {message, kind} 를 단 Error 를 던진다 */
-export async function call(tab, op, args = {}) {
+/**
+ * 요청의 줄 — 작업 프로세스는 한 번에 하나만 하므로 화면도 프로젝트마다 하나씩만 보낸다. 한꺼번에 보내면 긴 계산 동안 브라우저의 연결(주소마다 여섯)이
+ * 기다리는 요청으로 차서 진행을 묻거나 멈추는 요청까지 막힌다. queue 가 null 이면 아무도 하지 않는 중
+ * @type {(tab: any, work: string) => Promise<void>}
+ */
+const turnOf = (tab, work) => new Promise((go, drop) => {
+  const st = stateOf(tab);
+  if (st.queue) st.queue.push({ work, go, drop });
+  else { st.queue = []; go(); }
+});
+const passOn = (st) => { const next = st.queue.shift(); if (next) next.go(); else st.queue = null; };
+const queued = (tab, work) => (stateOf(tab).queue || []).find((x) => x.work === work);
+/** 치는 동안의 짧은 요청 — 줄 서지 않는다. 계산 중이면 서버가 곧 busy 로 답한다 (engine.quick) */
+const isQuick = (op, args) => op === 'complete' || (op === 'line' && args.dry === true);
+
+/** 요청 하나 — 오류면 {message, kind} 를 단 Error 를 던진다. work 는 오래 걸릴 수 있는 일의 표 (startWork) */
+export async function call(tab, op, args = {}, work = '') {
+  if (isQuick(op, args)) return send(tab, op, args, work);
+  await turnOf(tab, work);
+  try { return await send(tab, op, args, work); } finally { passOn(stateOf(tab)); }
+}
+
+async function send(tab, op, args, work) {
   try {
-    const r = await postJSON('/api/equion/call', { p: tab.id, op, args });
+    const r = await postJSON('/api/equion/call', { p: tab.id, op, args, ...(work ? { work } : {}) });
     const st = stateOf(tab);
     if (r.prompts && Object.keys(r.prompts).length) st.prompts = r.prompts;
     if (r.quick) st.quick = r.quick;
@@ -121,8 +142,53 @@ export function lookAt(tab, file, view) {
   return views.get(view);
 }
 
-/** 하던 계산을 그만둔다 — 다음 요청 때 작업 프로세스가 다시 뜬다 */
-export const stopWork = (tab) => postJSON('/api/equion/stop', { p: tab.id }).then(() => toast(t('그만두었습니다 — 파일은 그대로입니다')));
+const WATCH_FIRST = 600;   // 이보다 짧은 일은 진행을 묻지 않는다
+const WATCH_EVERY = 400;
+let works = 0;
+
+/**
+ * 오래 걸릴 수 있는 일 하나 (S9) — id 를 call 에 함께 보내면 그동안의 진행을 show 로 받고, stop 으로 그 일만 멈춘다. 끝나면 꼭 end.
+ * 멈춘 일의 call 은 kind 'cancelled' 로 끝난다 — 멈추기 전에 이미 끝났으면 보통의 답이 온다
+ * @param {any} tab
+ * @param {(view: ReturnType<typeof progressView> & {stopping: boolean}) => void} show
+ * @param {{id: string, gone: () => void}} [other] 화면을 다시 불러오기 전에 시킨 일 — 그 표와, 끝났을 때 할 일
+ */
+export function startWork(tab, show, other) {
+  works += 1;
+  const id = other?.id || `w${Date.now().toString(36)}-${works}`;
+  let over = false;
+  let stopping = false;
+  let last = progressView({ state: 'running' });
+  let timer = 0;
+  const draw = () => { if (!over) show({ ...last, stopping }); };
+  const ask = async () => {
+    if (queued(tab, id)) { last = progressView({ state: 'waiting' }); draw(); } else try {
+      const p = await getJSON(`/api/equion/progress?p=${encodeURIComponent(tab.id)}&work=${id}`);
+      if (p.state !== 'none') { last = progressView(p); draw(); } else if (other && !over) { over = true; other.gone(); }
+    } catch { /* 다음에 다시 */ }
+    if (!over) timer = window.setTimeout(ask, WATCH_EVERY);
+  };
+  timer = window.setTimeout(ask, other ? 0 : WATCH_FIRST);
+  return {
+    id,
+    stop() {
+      if (over || stopping) return;
+      const mine = queued(tab, id);
+      if (mine) {   // 아직 보내지 않았다 — 줄에서 뺀다
+        stateOf(tab).queue = stateOf(tab).queue.filter((x) => x !== mine);
+        mine.drop(Object.assign(new Error(t('그만두었습니다 — 파일은 그대로입니다')), { kind: 'cancelled' }));
+        return;
+      }
+      stopping = true;
+      draw();
+      postJSON('/api/equion/stop', { p: tab.id, work: id }).then((r) => { if (r.state === 'none') { stopping = false; draw(); } }, (e) => { stopping = false; draw(); toast(e.message, 'error'); });
+    },
+    end() { over = true; clearTimeout(timer); },
+  };
+}
+
+/** 이 화면이 시키지 않은 도는 일의 표 — 화면을 다시 불러오기 전에 시킨 것. 없으면 빈 글 */
+export const runningWork = (tab) => getJSON(`/api/equion/progress?p=${encodeURIComponent(tab.id)}`).then((p) => (p.state === 'none' ? '' : p.work), () => '');
 
 /** AI 도구에 맡기는 요청 글 — equion 이 준 글에 경로와 이름을 채운다 (터미널에 Enter 없이 — D51) */
 export function askPrompt(tab, path = '', names = []) {

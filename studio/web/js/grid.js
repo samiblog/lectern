@@ -338,7 +338,8 @@ function step(w, back) {
 /** 적던 칸의 되돌리기 — 더 되돌릴 칸이 없으면 파일에 한 일로 (한 번 더 눌러야, 누르고 있는 동안은 아니다) */
 async function stepOrFile(w, back, e) {
   if (step(w, back) || e.repeat) return;
-  if (await undoFile(back, { twice: true })) w.grid.redo = [];   // 파일에 한 일보다 뒤에 적었다 지운 칸 — 먼저 살아나면 차례가 거꾸로다
+  let redo = w.grid.redo;   // 파일에 한 일보다 뒤에 적었다 지운 칸 — 먼저 살아나면 차례가 거꾸로다. 되돌리는 동안 누른 키에도 살아나지 않게 시작할 때 비운다
+  if (!await undoFile(back, { twice: true, begin: () => { redo = w.grid.redo; w.grid.redo = []; } }) && !w.grid.redo.length) w.grid.redo = redo;
 }
 
 /** 고른 범위의 칸들 */

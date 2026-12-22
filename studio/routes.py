@@ -1,14 +1,16 @@
 """분석 공간의 HTTP 경로 (S2) — /api/equion/* 와 /api/studio/state. 토큰·주소 검사는 코어의 server.py 가 먼저 한다.
 
 GET  /api/equion/status          쓸 equion — {ready, version, bundled, problem?, newer?}. 작업 프로세스를 띄우지 않는다
-POST /api/equion/call            {p, op, args} → {result, equion, prompts, quick}. 값 고치기의 틀린 칸은 오류의 cells 로 (S6)
+POST /api/equion/call            {p, op, args, work?} → {result, equion, prompts, quick}. 값 고치기의 틀린 칸은 오류의 cells 로 (S6)
 POST /api/equion/look            {p, path, text} → {result} — 문서의 출처를 다시 본다 (S5). 보기 명령만, 파일을 고치지 않는다
 GET·POST /api/equion/lines       명령 줄에서 친 줄 — 프로젝트마다 최근 50줄, 새것 먼저
-POST /api/equion/stop            {p} — 하던 일 그만두기
+GET  /api/equion/progress        맡긴 일의 지금 (p · work) — {state, seconds, text, done, total} (S9)
+POST /api/equion/stop            {p, work} → {state} — 하던 일 그만두기 (그 일만)
 POST /api/studio/state           그 프로젝트의 분석 공간이 열어 둔 것 — 다음에 켤 때 되살린다
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -21,7 +23,7 @@ from . import engine
 
 MAX_LINES = 50        # 프로젝트마다 기억하는 명령 줄 (옛 D255)
 MAX_WINDOWS = 30      # 프로젝트마다 되살리는 객체 창
-CODES = {'input': 400, 'denied': 403, 'conflict': 409, 'busy': 423, 'missing': 404, 'old': 409}
+CODES = {'input': 400, 'denied': 403, 'conflict': 409, 'cancelled': 409, 'busy': 423, 'missing': 404, 'old': 409}
 
 
 def clean_lines(rows: Any) -> list[dict[str, Any]]:
@@ -62,6 +64,11 @@ def clean_state(v: Any) -> dict[str, Any]:
     return out
 
 
+def clean_work(v: Any) -> str:
+    """화면이 일에 붙인 표 (S9) — 영문·숫자 40자까지, 아니면 없는 것으로"""
+    return v if isinstance(v, str) and re.fullmatch(r'[A-Za-z0-9-]{1,40}', v) else ''
+
+
 def add(app: Flask, state: AppState, workers: engine.Workers, project_of: Callable[[Any], Any], body: Callable[[], dict[str, Any]]) -> None:
     def remote_off() -> bool:
         """원격 모드(D229)에서는 원격 터미널(remote_terminal)을 켠 때만 (옛 D250) — 작업 프로세스는 터미널보다 좁은 일이라 함께 허용한다"""
@@ -89,7 +96,7 @@ def add(app: Flask, state: AppState, workers: engine.Workers, project_of: Callab
             if engine.changes_file(op, args) and project.readonly:   # Lectern 프로그램 폴더 안 (D71)
                 return jsonify(error=t('보기만 하는 프로젝트라 작업 파일을 고치지 않습니다 — 폴더를 복사해서 여세요'), kind='denied', code='equion_denied'), 403
             worker = workers.get(project.id, project.root)
-            result = worker.call(op, args, wait=engine.QUICK_WAIT if engine.quick(op, args) else None)
+            result = worker.call(op, args, wait=engine.QUICK_WAIT if engine.quick(op, args) else None, work=clean_work(data.get('work')))
             return jsonify(result=result, equion=worker.info.get('equion'), prompts=worker.info.get('prompts') or {}, quick=worker.info.get('quick') or {})
         except engine.EquionError as exc:
             return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:], cells=exc.cells), CODES.get(exc.kind, 500)
@@ -126,8 +133,20 @@ def add(app: Flask, state: AppState, workers: engine.Workers, project_of: Callab
 
     @app.post('/api/equion/stop')
     def api_equion_stop() -> Any:
-        """하던 일 취소 — 파일은 반쯤 쓴 채 남지 않는다. 다음 요청 때 다시 뜬다"""
-        return jsonify(stopped=workers.stop(project_of(body().get('p')).id))
+        """하던 일 멈추기 (S9) — work 를 주면 그 일만 (줄 서 있던 것이면 줄에서 뺀다). 파일은 반쯤 쓴 채 남지 않는다. state: none 이면 이미 끝났다"""
+        if remote_off():
+            abort(403)
+        data = body()
+        worker = workers.peek(project_of(data.get('p')).id)
+        return jsonify(state=worker.cancel(clean_work(data.get('work'))) if worker else 'none')
+
+    @app.get('/api/equion/progress')
+    def api_equion_progress() -> Any:
+        """맡긴 일의 지금 (S9) — 작업 프로세스를 띄우지 않고, 도는 일을 기다리지도 않는다"""
+        if remote_off():
+            abort(403)
+        worker = workers.peek(project_of(request.args.get('p')).id)
+        return jsonify(worker.progress(clean_work(request.args.get('work'))) if worker else {'state': 'none'})
 
     @app.post('/api/studio/state')
     def api_studio_state() -> Any:

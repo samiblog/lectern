@@ -13,6 +13,7 @@ import { engineInfo, stateOf, call, loadList, loadOutline, askPrompt } from './e
 import { filterSections, rangeNames, aliveNames, splitVerbs } from './data.js';
 import { iconOf, verbLabel } from './blocks.js';
 import { part, save, filesShown, toggleFiles } from './frame.js';
+import { longNow } from './work.js';
 
 /** 창을 여는 함수들 (windows.js) — open(tab, path, names, {act}), pathOf(): 지금 창의 파일, changed(tab, path): 밖에서 고쳤다, gone(tab, path) */
 let host = /** @type {any} */ (null);
@@ -257,7 +258,8 @@ export async function objectMenu(tab, path, names, x, y) {
   menuSeq += 1;
   const seq = menuSeq;
   let r;
-  try {
+  if (longNow(tab)) r = { items: [], message: t('계산하는 중 — 끝난 뒤에 할 일을 고를 수 있습니다') };   // 끝난 뒤에야 뜨는 메뉴는 엉뚱한 자리에 뜬다
+  else try {
     r = await call(tab, 'verbs', { path, names });
   } catch (e) {
     r = { items: [], message: /** @type {any} */ (e).message };

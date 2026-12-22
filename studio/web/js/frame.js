@@ -39,6 +39,7 @@ export function buildFrame(el) {
         <div class="st-tabs" role="tablist" aria-label="${t('객체 창')}"></div>
         <div class="st-windows"></div>
         <div class="st-out-resizer" role="separator" aria-orientation="horizontal" title="${t('끌어서 높이 조절 (두 번 누르면 처음 높이)')}"></div>
+        <div class="st-work" role="group" aria-label="${t('도는 계산')}" hidden></div>
         <section class="st-output" aria-label="${t('출력 기록')}" tabindex="-1"></section>
         <div class="st-dock"></div>
       </section>

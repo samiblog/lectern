@@ -111,6 +111,14 @@
 .eq-example { margin: 10px 0 0; color: var(--ui-muted); font-size: 12px; }
 .eq-form-acts { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .eq-form-acts .primary { height: 28px; padding: 0 14px; font-size: 12.5px; }
+.st-work { flex: none; border-top: 1px solid var(--ui-border); background: var(--ui-panel); }
+.st-work-row { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 3px 14px; font-size: 12.5px; white-space: nowrap; }
+.st-work-label { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; font-family: var(--ui-font); font-weight: 600; }
+.st-work-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); }
+.st-work progress { flex: 0 1 180px; min-width: 60px; height: 6px; accent-color: var(--ui-accent); }
+.st-work-count { flex: 1 0 auto; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.st-work .parts-send { flex: none; margin: 0; }
+.st-work .parts-send[aria-disabled=true] { opacity: .5; cursor: default; }
 .eq-run-info { color: var(--ui-muted); font-size: 12.5px; }
 .eq-cmd { margin: 0 0 8px; color: var(--ui-muted); font-size: 12px; overflow-wrap: anywhere; }
 /* 판 2 (D252) — equion 이 보낸 화면 자료: 블록·절·카드·고르기·미리보기 */

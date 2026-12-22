@@ -48,24 +48,25 @@ export function drawUndo() {
 /**
  * 지금 창의 파일에 마지막으로 한 일을 되돌린다 (back 이 거짓이면 되돌린 것을 다시)
  * @param {boolean} [back]
- * @param {{twice?: boolean}} [how] twice: 값 격자에서 — 처음에는 무엇을 되돌릴지만 말하고, 이어서 한 번 더 눌러야 한다
+ * @param {{twice?: boolean, begin?: () => void}} [how] twice: 값 격자에서 — 처음에는 무엇을 되돌릴지만 말하고, 이어서 한 번 더 눌러야 한다.
+ *   begin: 파일을 바꾸러 가기 바로 전
  * @returns {Promise<boolean>} 했는지
  */
-export function undoFile(back = true, { twice = false } = {}) {
+export function undoFile(back = true, { twice = false, begin = () => {} } = {}) {
   const at = now();
   let did = false;
   waiting += 1;
   turn = turn.then(async () => {
     const here = now();
     if (waiting <= 0 || here.tab !== at.tab || here.path !== at.path) return;
-    did = await one(back, twice);
+    did = await one(back, twice, begin);
     if (!did) waiting = 1;   // 하지 못했으면 이어 누른 것도 버린다
   }).catch(() => {}).then(() => { waiting = Math.max(0, waiting - 1); });
   return turn.then(() => did);
 }
 
 /** 하나 되돌리기. 했으면 true */
-async function one(back, twice) {
+async function one(back, twice, begin) {
   const { tab, path, o } = now();
   if (!tab || !path || !o || tab.readonly || !engineInfo().ready) return false;
   const item = back ? o.undo : o.redo;
@@ -84,6 +85,7 @@ async function one(back, twice) {
   if (back && item.who !== 'lectern' && !window.confirm(t('이 화면에서 한 일이 아닙니다 ({who}). 되돌릴까요?\n\n{cmd}', { who: whoName(item.who), cmd: item.cmd }))) return false;
   try {
     const had = host.windows(tab, path);
+    begin();
     await call(tab, back ? 'undo' : 'redo', { path, revision: o.revision });
     await host.done(tab, path);
     const closed = (stateOf(tab).undone ??= new Map());   // 되돌려서 닫힌 창 — 다시 하면 다시 연다
