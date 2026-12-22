@@ -46,6 +46,11 @@ def make_report():
         pg = b.new_page()
         pg.set_content('<!doctype html><meta charset="utf-8"><style>body{font:11pt "Malgun Gothic"}</style>' + ''.join(secs))
         pg.pdf(path=str(proj / '보고서' / '구리 보고서.pdf'), format='A4', outline=True, tagged=True)
+        # 글자가 낱개로 놓인 쪽 — 양쪽 맞춤한 한글 PDF 에 흔하다 (글자 하나가 글 층의 조각 하나)
+        cells = ''.join(f'<span style="left:{40 + (i % 50) * 13}px;top:{40 + (i // 50) * 18}px">{"구리값재고감소와함께올랐다"[i % 13]}</span>' for i in (k * 1237 % 2500 for k in range(2500)))   # 옆 글자와 이어지지 않게 띄엄띄엄
+        pg.set_content('<!doctype html><meta charset="utf-8"><style>body{font:9pt "Malgun Gothic";margin:0}div{position:relative;height:1000px;page-break-after:always}span{position:absolute}</style>'
+                       + f'<div>{cells}</div>' * 4)
+        pg.pdf(path=str(base / '낱글자.pdf'), format='A4', margin={'top': '0', 'bottom': '0', 'left': '0', 'right': '0'})
         b.close()
 
 
@@ -235,6 +240,16 @@ try:
         page.wait_for_selector('#lec-view .pdf-pg[data-n="2"] a.pdf-link', timeout=15000)
         page.locator('#lec-view .pdf-pg[data-n="2"] a.pdf-link').first.click()
         expect(page, 'https 링크는 기본 브라우저로', lambda: page.evaluate('() => window.__opened')[-1:] == ['https://example.com/source'], lambda: page.evaluate('() => window.__opened'))
+        page.evaluate("""() => { window.__layers = []; window.__canvas = {};
+          new MutationObserver((ms) => { for (const m of ms) for (const x of m.addedNodes) {
+            if (x.classList?.contains('textLayer')) window.__layers.push(x.childElementCount);
+            if (x.localName === 'canvas') window.__canvas[m.target.dataset.n] = (window.__canvas[m.target.dataset.n] || 0) + 1; } }).observe(document.querySelector('#lec-view'), { subtree: true, childList: true }); }""")
+        shutil.copy(base / '낱글자.pdf', proj / '보고서' / '낱글자.pdf')
+        until(page, "() => import('/static/js/store.js').then(({ S }) => S.tab.fileMap.has('보고서/낱글자.pdf'))", 15000)
+        page.evaluate(OPEN, '보고서/낱글자.pdf')
+        expect(page, '글자가 낱개로 2,500개인 쪽 — 글자 층을 다 지은 뒤에 한 번만 붙인다 (붙인 채 지으면 몇 초씩 걸렸다)',
+               lambda: len(page.evaluate('() => window.__layers')) >= 2 and min(page.evaluate('() => window.__layers')) >= 2000, lambda: page.evaluate('() => window.__layers'), ms=20000)
+        check('— 그리던 쪽을 처음부터 다시 그리지 않는다', set(page.evaluate('() => Object.values(window.__canvas)')) == {1}, page.evaluate('() => window.__canvas'))
         open_pdf('보고서/깨짐.pdf')
         check('깨진 PDF 는 까닭과 기본 앱으로 열기', 'PDF 를 읽지 못했습니다' in page.inner_text('#lec-view') and page.locator('#lec-view [data-act="external"]').count() == 1, page.inner_text('#lec-view')[:200])
 

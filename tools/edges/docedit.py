@@ -1690,11 +1690,7 @@ try:
             page.keyboard.press('Enter')
 
         def until_src(want, ms=4000):
-            for _ in range(ms // 100):
-                if src() == want:
-                    return True
-                page.wait_for_timeout(100)
-            return False
+            return bool(until(page, lambda: src() == want, ms))   # 앱이 바꿔 끼우는 순간의 읽기는 until 이 다시 본다
 
         edit_line('첫째', ' 하나')
         one = '# 글\n\n첫째 하나\n\n둘째\n'

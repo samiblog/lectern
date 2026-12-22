@@ -16,7 +16,7 @@
 - 셸을 띄우기 전에 `conpty.py` 가 이 프로세스의 'Ctrl+C 무시' 표시를 끈다 (`SetConsoleCtrlHandler(NULL, FALSE)`). 이 표시는 자식에게 물려져서, Lectern 을 새 프로세스 그룹으로 띄운 쪽(일부 실행기·자동화 도구)에서 켜진 채로 오면 셸에서 띄운 프로그램이 Ctrl+C 로 멈추지 않는다 (v0.12.0 에서 고침, `test_ctrl_c_stops_child_program`).
 - 의사 콘솔은 pywinpty 가 아니라 `conpty.py`(ctypes)다 — pywinpty 3.1 에 든 OpenConsole 은 PowerShell 5.1 의 한글 출력을 cp949 로 깨뜨렸다 (D38). `STARTF_USESTDHANDLES` 와 빈 표준 핸들을 지우지 않는다 (지우면 창 없는 앱에서 셸 입출력이 의사 콘솔을 거치지 않는다). 셸은 멈춘 채 만들어 작업 개체에 넣은 뒤 시작한다 — 그래야 탭을 닫거나 앱이 끝날 때(강제 종료 포함) 셸에서 띄운 프로그램까지 끝난다.
 - 셸에서 띄운 프로그램이 시작하다 멈추는 것(D58)은 Lectern 탓이 아니라 보안 프로그램(DRM)의 커널 드라이버가 프로세스 생성을 막은 것이다 — 그 프로그램은 모듈 0개·스레드가 모두 일시 정지로 남고 핸들의 종료 권한이 깎여 있다. `conpty.stuck_children` 은 읽기만 하고, 끝내는 것은 작업 개체째(다시 시작)뿐이다. 멈춘 것을 Lectern 이 스스로 끝내거나 셸에 명령을 보내지 않는다.
-- 터미널 안의 키는 셸 것이다 (Ctrl+C·Ctrl+W·Esc 등 — Claude Code 가 쓴다). `main.js` 의 keydown 은 `#lec-term` 안에서는 `` Ctrl+` ``·Ctrl+Tab·F6 만 다룬다 (터미널 모음이 열려 있으면 칸 안에서 `` Ctrl+` ``·`` Ctrl+Shift+` ``·Ctrl+Tab 만, 칸 밖에서도 몇 가지만 — 문서 화면이 가려져 있다). 새 앱 단축키를 터미널 안에서도 쓰게 하려면 `main.js` 와 `terminal.js` 의 `keyFor`(xterm 이 셸로 보내기 전에 거르는 곳)를 함께 고친다.
+- 터미널 안의 키는 셸 것이다 (Ctrl+C·Ctrl+W·Esc 등 — Claude Code 가 쓴다). `main.js` 의 keydown 은 `#lec-term` 안에서는 `` Ctrl+` ``·Ctrl+Tab·F6, 작업 공간이 둘이면 F9(D256)만 다룬다 (터미널 모음이 열려 있으면 칸 안에서 `` Ctrl+` ``·`` Ctrl+Shift+` ``·Ctrl+Tab 만, 칸 밖에서도 몇 가지만 — 문서 화면이 가려져 있다). 새 앱 단축키를 터미널 안에서도 쓰게 하려면 `main.js` 와 `terminal.js` 의 `keyFor`(xterm 이 셸로 보내기 전에 거르는 곳)를 함께 고친다.
 
 ## 한 줄 편집·줄 구조·편집 모드·보내기
 
@@ -150,6 +150,7 @@
 - pdf.js 의 `cMapUrl`·`standardFontDataUrl`·`wasmUrl` 은 절대경로(`/static/vendor/pdfjs/…`)로 준다 — 상대경로는 일꾼(worker) 파일 기준으로 풀려 글꼴을 넣지 않은 한글 PDF 의 글자가 빠진다.
 - 다른 PDF 를 열거나 배율을 바꿔 쪽 자리를 다시 놓을 때는 스크롤 자리를 먼저 정한다 — 지켜보기(IntersectionObserver)는 보이는 쪽만 그리므로, 옛 자리가 남으면 첫 쪽이 그려지지 않는다. 지금 쪽은 지켜보기가 알려 주기 전에도 `pageAtTop` 으로 잰다.
 - 폭 맞춤 배율은 칸 폭을 따른다 — 책갈피가 있으면 목차 패널이 열려 폭이 바뀐다. 스크롤 자리를 되살리기 전에 책갈피를 붙이고 배율을 정한다 (아니면 옛 배율의 픽셀 자리로 가서 다른 쪽이 나온다).
+- pdf.js 의 글자 층(`TextLayer`)은 떼어 놓고 다 지은 뒤 붙인다 — 붙인 채 지으면 조각마다 폭을 잴 때 화면 전체의 모양을 다시 계산한다.
 - pdf.js 6 의 문서에는 `destroy` 가 없다 — 불러오기 작업(`doc.loadingTask`)을 놓는다 (`release`). 'rendered' 처리기에서 던지면 뒤의 처리기가 돌지 않는다.
 - pdfview.js 는 basket·tree·docmenu 를 import 하지 않는다 — 화면의 큰 import 순환에 들어간다. 우클릭 메뉴는 docmenu.js 가 짓는다.
 - **표에 붙여 쓴 주·자료 줄 (D227)**: `markdown.js` 의 `tableNotes` 가 inline 앞에서 표의 끝 행을 문단으로 바꾼다 — 표의 `data-lines` 는 주·자료 줄 앞에서 끝난다. 표를 원문 줄로 보는 코드는 `lineops.tableIn` 의 `last`(주·자료 앞)와 `notes`(그 줄의 번호, 없으면 0)를 쓰고, 블록의 끝(`blk.b`)을 표의 끝으로 여기지 않는다. 주·자료의 낱말은 `lineops.SOURCE` 하나 (스킬의 `NOTE_LINE`·`SOURCE` 도 같게).

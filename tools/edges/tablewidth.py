@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, report, serve, stop
+from harness import check, expect, fails, report, serve, stop, until
 
 base = Path(tempfile.mkdtemp(prefix='lec-tablewidth-'))
 proj = base / 'proj'
@@ -57,6 +57,7 @@ try:
         page.evaluate("() => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: '표.md' }))")
         page.wait_for_selector('#lec-view h1:has-text("표 너비")', timeout=15000)
         page.wait_for_timeout(800)
+        until(page, lambda: not page.evaluate(STATE)[0]['over'], 8000)   # 목차 패널이 열려 칸 폭이 바뀌면 잠시 뒤 다시 맞춘다 — 바쁜 PC 에서는 더 걸린다
         st = page.evaluate(STATE)
         five, one, many, shorts, nums, span, first = st
 

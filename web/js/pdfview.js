@@ -163,10 +163,11 @@ function cancel(job) {
   }
 }
 
-async function draw(pane, st, el) {
+/** tries: 멈춘 것으로 보고 다시 그리는 번째 (heal) */
+async function draw(pane, st, el, tries = 0) {
   const n = Number(el.dataset.n);
   if (st.drawn.has(n) || pane.pdf !== st) return;   // 이 칸이 다른 PDF 로 바뀌었으면 (전에는 마지막에 연 PDF 만 그려, 다른 탭에서 돌아오면 비어 있었다)
-  const job = { cancelled: false, task: null, at: Date.now() };
+  const job = { cancelled: false, task: null, at: Date.now(), shown: false, tries };
   st.drawn.set(n, job);
   try {
     const page = await st.doc.getPage(n);
@@ -181,16 +182,19 @@ async function draw(pane, st, el) {
     el.style.width = `${vp.width}px`;
     el.style.height = `${vp.height}px`;
     job.task = page.render({ canvas, viewport: vp, transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null });
+    job.task.onContinue = (go) => { job.at = Date.now(); go(); };   // 조금씩 그려 가는 중 — 무거운 쪽을 멈춘 것으로 보지 않게
     await job.task.promise;
     if (job.cancelled) return;
+    job.shown = true;   // 이제 비어 있지 않다 — 글자 층과 링크는 오래 걸려도 heal 이 끊지 않는다
     el.replaceChildren(canvas);
     const layer = document.createElement('div');
     layer.className = 'textLayer';
     layer.style.setProperty('--total-scale-factor', String(st.scale));
-    el.append(layer);
     const { TextLayer } = await pdfjs();
+    // 떼어 놓고 짓는다 — 붙인 채면 글자를 하나 더하고 폭을 잴 때마다 화면의 모양을 다시 계산해, 글자가 수천 개인 쪽은 몇 초씩 걸렸다 (0.140)
     await new TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport: vp }).render();
     if (job.cancelled) return;
+    el.append(layer);
     for (const a of await page.getAnnotations({ intent: 'display' })) {
       if (a.subtype !== 'Link' || (!a.url && !a.unsafeUrl && !a.dest && !NAMED.has(a.action))) continue;
       const [p, q, r, s, x, y] = vp.transform;
@@ -219,7 +223,9 @@ async function draw(pane, st, el) {
 
 /**
  * 안전망: 보이는데 비어 있는 쪽을 다시 그린다 (1초마다, 이 칸이 보일 때). 그리던 쪽이 크기가 바뀌는 사이 취소되거나 숨었다 나타나며
- * 지켜보기가 알리지 않으면 빈 흰 쪽으로 남았다 — 5초 넘게 '그리는 중' 인 쪽도 다시
+ * 지켜보기가 알리지 않으면 빈 흰 쪽으로 남았다. '그리는 중' 인 쪽은 5초 동안 나아간 것이 없을 때만 다시 — 그때마다 두 배로 기다린다.
+ * 그림이 나온 쪽은 두고 본다 — 전에는 글자 층까지 5초가 넘으면 처음부터 다시 해, 글자가 낱개로 수천 개 든 쪽은 느린 PC 에서 글을 고르지도
+ * 링크를 누르지도 못했다 (0.140)
  */
 function heal(pane, st) {
   if (pane.pdf !== st || !pane.view.isConnected) {   // 탭을 닫았거나 다른 화면으로
@@ -235,12 +241,12 @@ function heal(pane, st) {
     if (r.bottom < box.top || r.top > box.bottom) continue;
     const n = Number(el.dataset.n);
     const job = st.drawn.get(n);
-    if (job && now - job.at < 5000) continue;
+    if (job && (job.shown || now - job.at < 5000 * 2 ** job.tries)) continue;
     if (job) {
       cancel(job);
       st.drawn.delete(n);
     }
-    draw(pane, st, el);
+    draw(pane, st, el, job ? job.tries + 1 : 0);
   }
 }
 
