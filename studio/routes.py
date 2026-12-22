@@ -58,7 +58,11 @@ def clean_state(v: Any) -> dict[str, Any]:
         n = _number(v.get(key), low, high)
         if n is not None:
             out[key] = n
-    for key in ('filesOff', 'outputOff'):
+    if isinstance(v.get('folds'), list):   # 사람이 접고 펼친 묶음 — [파일, 묶음의 종류, 펼쳤나]
+        folds = [x for x in v['folds'] if isinstance(x, list) and len(x) == 3 and all(isinstance(s, str) and 0 < len(s) <= 1000 for s in x[:2]) and isinstance(x[2], bool)][:300]
+        if folds:
+            out['folds'] = folds
+    for key in ('filesOff', 'outputOff', 'info', 'byName'):
         if v.get(key) is True:
             out[key] = True
     return out

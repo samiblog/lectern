@@ -22,7 +22,7 @@ One workfile holds the data, equations, models, results, notes and history toget
 | Place | What |
 |---|---|
 | Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the **Undo** and **Redo** buttons · the range and sample of the current file · **Manual** · **Ask Claude** |
-| Left — workfile window | The workfiles of this project and the objects inside (series, groups, equations, models, scenarios, graphs, notes). **Ctrl+B** hides it |
+| Left — workfile window | The workfiles of this project and the objects inside. What you made (groups, equations, models, scenarios, graphs, notes) comes first; series sit below as names in several columns. The bottom of the window describes the one you point at: meaning, unit and range. **Ctrl+B** hides the window |
 | Middle — object windows | One window per object you open, lined up as tabs. Each has **view** buttons and **action** buttons, with the result below |
 | Below — output log | One command line per step. Steps made from the menus and steps made by the AI tool in the terminal are both kept, with who did them |
 | Bottom — command line | For typing short commands instead of using the menus. Press **/** to go there |
@@ -37,7 +37,7 @@ Pick first, then decide what to do. equion says what is possible, so the menu de
 | See several together | **Ctrl+click** one by one or **Shift+click** for everything between, then double-click or **Enter** — one window for all (not a saved group; use Save as group in the context menu to keep it) |
 | Act on the selection | The context menu — with two series: correlation, Granger causality, estimate an equation and so on. … after a name means a form opens |
 | See it another way | The **view** buttons, or the number keys **1–9** on them |
-| Find among many series | **Ctrl+F** — a name or a word from the description. It filters the objects of expanded files too |
+| Find among many series | **Ctrl+F** — a name or a word from the description. It filters the objects of expanded files too. The button at the right of the series heading offers **With descriptions**, **By name** and **Select all** |
 | Move between windows | **Ctrl+Tab** · **Alt+1–9**; **Ctrl+W** closes |
 
 When an equation or the data changes after estimating or solving, the result is marked **stale**. Nothing is recalculated behind your back — you decide.

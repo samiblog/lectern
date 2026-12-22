@@ -122,6 +122,28 @@ export function filterSections(sections, word) {
 }
 
 /**
+ * 이름이 곧 내용인 묶음 (S11) — 이름판으로 촘촘히 그리고, 만든 것(식·모형·그래프 …)보다 아래에 둔다. 변수는 몇백 개씩 되어 위에 두면 나머지를 모두 밀어낸다
+ */
+export const PLAIN = new Set(['series', 'result']);
+export const orderSections = (sections) => [false, true].flatMap((plain) => (sections || []).filter((s) => PLAIN.has(s.kind) === plain));
+export const byName = (items) => [...(items || [])].sort((a, b) => String(a.label || a.name).localeCompare(String(b.label || b.name), 'ko', { numeric: true, sensitivity: 'base' }));
+
+/**
+ * 이름판의 열 — 다섯 가운데 넷은 한 칸에 드는 만큼 많은 열로, 긴 이름은 칸 여럿을 쓴다
+ * @param {number[]} widths 이름마다의 폭 (칸의 안쪽 여백까지)
+ * @param {number} room 이름판의 폭
+ * @param {number} least 한 칸의 최소 폭 — 누르기 쉽게
+ * @returns {{cols: number, spans: number[]}}
+ */
+export function nameGrid(widths, room, least = 36) {
+  for (let cols = Math.max(1, Math.floor(room / least)); cols > 1; cols -= 1) {
+    const cell = room / cols;
+    if (widths.filter((w) => w > cell).length <= widths.length / 5) return { cols, spans: widths.map((w) => Math.min(cols, Math.max(1, Math.ceil(w / cell)))) };
+  }
+  return { cols: 1, spans: widths.map(() => 1) };
+}
+
+/**
  * Shift+누르기 — 보이는 이름들에서 두 이름 사이를 모두, 앞서 누른 것이 첫째가 되게 (둘 가운데 하나가 보이지 않으면 누른 것 하나)
  * @param {string[]} shown 보이는 행의 차례
  * @param {string|null} from 앞서 누른 것

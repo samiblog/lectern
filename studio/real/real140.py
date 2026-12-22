@@ -1,6 +1,7 @@
-"""0.140 — Lectern Studio 의 빌드본·설치본에서 분석 화면의 새 넷 (studio/DECISIONS.md S6~S9): 값 격자 · 차트 고치기 · 되돌리기 · 진행과 멈춤.
+"""0.140 — Lectern Studio 의 빌드본·설치본에서 분석 화면의 새 다섯 (studio/DECISIONS.md S6~S9 · S11): 변수의 이름판 · 값 격자 · 차트 고치기 · 되돌리기 · 진행과 멈춤.
 
 실제 창(WebView2)과 함께 든 equion 으로만 보이는 것:
+- 이름판의 열이 창의 글꼴로 잰 폭에 맞는다 — 잘리거나 겹친 이름이 없다. 터미널에 초점이 있어도 F9 가 듣는다.
 - 창의 키가 격자까지 온다 — 치기 · F2 · Ctrl+S · Ctrl+Z 를 WebView2 나 창이 먼저 먹지 않는다. 저장한 값을 터미널의 equion 이 읽는다.
 - 차트 미리보기가 창 안의 그림 라이브러리로 그려진다.
 - 긴 계산이 도는 동안 창을 여섯 열어도 (WebView2 의 연결 수) 그만두기가 듣고, 파일은 한 바이트도 그대로다.
@@ -110,6 +111,23 @@ try:
         page.keyboard.press('F9')
         page.locator('.st-list .row.st-file').first.dblclick()
         R.wait(lambda: obj('CP').count() == 1, 90)
+        cells = page.evaluate("() => [...document.querySelectorAll('.st-names .row')].map((r) => { const b = r.getBoundingClientRect(); const l = r.querySelector('.label'); return [r.dataset.obj, Math.round(b.top), l.scrollWidth > l.clientWidth]; })")
+        R.check('변수는 이름만 여러 열로, 잘린 이름 없이', len(cells) >= 15 and len({y for _, y, _ in cells}) <= len(cells) / 2 and not [n for n, _, cut in cells if cut], cells)
+        order = page.evaluate("() => [...document.querySelectorAll('.st-sec')].map((r) => r.dataset.sec)")
+        R.check('— 만든 것 아래에', len(order) > 1 and order[-1] == 'series', order)
+        obj('CP').click()
+        page.keyboard.press('ArrowRight')
+        page.keyboard.press('ArrowLeft')
+        R.check('← · → 로 옆 칸, 뜻은 창 아래에', R.wait(lambda: '민간소비' in page.evaluate("() => document.querySelector('.st-about').textContent"), 10), page.evaluate("() => document.querySelector('.st-about').textContent"))
+        page.screenshot(path=str(R.HERE / 'real140-names.png'))
+        page.keyboard.press('Control+Backquote')
+        R.wait(lambda: page.evaluate("() => !!document.activeElement?.closest('.xterm')"), 30)
+        over = "() => document.documentElement.classList.contains('space-over')"
+        page.keyboard.press('F9')
+        gone = R.wait(lambda: not page.evaluate(over), 10)
+        page.keyboard.press('F9')
+        R.check('터미널에서도 F9 로 오간다', gone and R.wait(lambda: page.evaluate(over), 10))
+        page.keyboard.press('Control+Backquote')
         first = digest()
         obj('CP').dblclick()
         shown()

@@ -33,6 +33,7 @@ export function buildFrame(el) {
         <div class="side-filter st-filter"><input type="search" placeholder="${t('파일·객체 거르기 (Ctrl+F)')}" aria-label="${t('파일·객체 거르기')}" spellcheck="false" autocomplete="off"></div>
         <p class="st-files-info" role="status"></p>
         <div class="side-list st-list" role="tree" aria-label="${t('작업 파일과 객체')}" aria-multiselectable="true"></div>
+        <p class="st-about" aria-hidden="true" hidden></p>
       </aside>
       <div class="st-files-resizer" role="separator" aria-orientation="vertical" title="${t('끌어서 폭 조절 (두 번 누르면 처음 폭)')}"></div>
       <section class="st-main">
@@ -131,7 +132,8 @@ function post(tab) {
   const wins = st.restored ? kept.map((w) => ({ path: w.path, names: w.names, ...(w.kind === 'grid' ? { grid: true } : {}) })) : tab.ext?.windows || [];
   const at = kept.indexOf(st.active);
   const l = st.layout;
-  const state = { space: tab.space || 'doc', split: !!tab.split, windows: wins, active: st.restored ? Math.max(0, at) : tab.ext?.active || 0, open: [...st.open], width: l.width, files: l.files, output: l.output, filesOff: l.filesOff, outputOff: l.outputOff };
+  const state = { space: tab.space || 'doc', split: !!tab.split, windows: wins, active: st.restored ? Math.max(0, at) : tab.ext?.active || 0, open: [...st.open], width: l.width, files: l.files, output: l.output, filesOff: l.filesOff, outputOff: l.outputOff, info: l.info, byName: l.byName,
+    folds: [...st.secs].map(([key, open]) => [...key.split('\n'), open]).filter(([path]) => !st.files || st.files.some((f) => f.path === path)) };
   postJSON('/api/studio/state', { p: tab.id, state }).catch(() => {});   // 보기만 하는 편의 — 실패해도 하던 일은 그대로
 }
 export function save(tab = S.tab) {

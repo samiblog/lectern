@@ -1,6 +1,6 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
 const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
-  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView } = m;
+  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -66,6 +66,17 @@ eq(wantsList({ text: 'ls CP c Y ', token: { text: '' }, items: [{ insert: 'Y', k
 eq(wantsList({ text: 'ls CP c Y --method ', token: null, items: [{ insert: 'ls', kind: 'choice' }] }), true, '고를 값');
 eq(wantsList({ text: '', items: [{ insert: 'ls CP c Y', kind: 'history' }] }), false, '빈 줄의 기록은 저절로 펼치지 않는다');
 eq(['ls CP c Y', 'an granger Y', 'an ', 'YD = Y - T', '', '? est', '  show Y'].map(helpTopic), ['ls', 'granger', 'an', 'genr', '', 'est', 'show'], '설명서를 물을 이름');
+
+// 변수의 이름판 (S11)
+eq(orderSections([{ kind: 'series' }, { kind: 'result' }, { kind: 'group' }, { kind: 'equation' }]).map((s) => s.kind), ['group', 'equation', 'series', 'result'], '만든 것이 먼저 — 변수와 풀이 결과는 아래로');
+eq([orderSections(null), byName(null)], [[], []], '묶음이 없음');
+eq(byName([{ name: 'x10' }, { name: 'X2' }, { name: 'CP' }, { name: 'm:b', label: 'a · b' }]).map((x) => x.name), ['m:b', 'CP', 'X2', 'x10'], '이름 차례 — 대소문자 없이, 숫자는 크기로, 보이는 이름으로');
+eq(nameGrid([40, 40, 40, 40, 40], 240), { cols: 6, spans: [1, 1, 1, 1, 1] }, '한 칸에 드는 만큼');
+eq(nameGrid([20, 20, 20], 240), { cols: 6, spans: [1, 1, 1] }, '한 글자 이름도 누를 만한 폭은 둔다');
+eq(nameGrid([50, 50, 50, 50, 150], 240), { cols: 4, spans: [1, 1, 1, 1, 3] }, '다섯에 하나는 긴 이름 — 열을 줄이지 않고 칸 여럿을');
+eq(nameGrid([50, 50, 50, 150, 150], 240), { cols: 1, spans: [1, 1, 1, 1, 1] }, '긴 이름이 많으면 열을 줄인다');
+eq([nameGrid([], 240).cols, nameGrid([500], 240), nameGrid([30], 10)], [6, { cols: 1, spans: [1] }, { cols: 1, spans: [1] }], '빈 묶음 · 폭보다 긴 이름 · 아주 좁은 창');
+eq(nameGrid([50, 50, 50, 50, 50, 50, 50, 50, 50, 900], 240).spans.at(-1), 4, '칸은 열의 수를 넘지 않는다');
 
 // 창과 출력 기록 (S2)
 const file = [{ kind: 'series', items: [{ name: 'dy', kind: 'series' }] }, { kind: 'equation', items: [{ name: 'eq1', kind: 'equation' }] }, { kind: 'result', items: [{ name: 'CP_0', kind: 'series' }] },

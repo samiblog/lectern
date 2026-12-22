@@ -1,9 +1,10 @@
-"""분석 공간 점검의 공통 부분 — 실제 equion(0.12 이상) 찾기 · 등록 · 예제 파일 · Studio 를 띄우고 화면을 읽는 법.
+"""분석 공간 점검의 공통 부분 — 실제 equion(0.13 이상) 찾기 · 등록 · 예제 파일 · Studio 를 띄우고 화면을 읽는 법.
 
 studio/edges/ 의 묶음은 이 파일을 맨 먼저 불러온다. tools/edges/harness.py 를 함께 쓰고, 서버는 Studio 판으로 뜬다 (harness 의 EDITION).
 """
 import atexit
 import json
+import math
 import os
 import re
 import shutil
@@ -16,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'edges'))
 
 from harness import ROOT, check, report, until  # noqa: E402
 
-NEED = (0, 12, 0)
+NEED = (0, 13, 0)
 os.environ['EQUION_UNDO_DIR'] = str(Path(tempfile.gettempdir()) / f'lec-equion-undo-{os.getpid()}')   # 되돌리기의 앞 상태(S8)를 사용자의 것과 섞지 않는다 — 앱이 띄우는 equion 도 물려받는다
 atexit.register(shutil.rmtree, os.environ['EQUION_UNDO_DIR'], ignore_errors=True)
 
@@ -34,7 +35,7 @@ def find_equion() -> str:
     for c in (os.environ.get('EQUION_EXE'), str(ROOT.parent / 'equion' / '.venv' / 'Scripts' / 'equion.exe'), shutil.which('equion')):
         if c and Path(c).is_file() and version_of(c) >= NEED:
             return str(Path(c).resolve())
-    print('equion(0.12.0 이상)이 없어 건너뜁니다 (EQUION_EXE 로 알려 주면 돈다)')
+    print('equion(0.13.0 이상)이 없어 건너뜁니다 (EQUION_EXE 로 알려 주면 돈다)')
     report()
     raise SystemExit(0)
 
@@ -58,6 +59,18 @@ def example(proj: Path, name: str = '소비.equion', extra: tuple = ()) -> str:
     return name
 
 
+def wide(proj: Path, base: Path, name: str = '세계.equion') -> list[str]:
+    """변수가 124개인 작업 파일 — 나라 여덟의 지표 열다섯과 긴 이름 넷 (분기 60개). 변수 이름들을 준다"""
+    names = [c + x for c in ('KOR', 'USA', 'CHN', 'JPN', 'DEU', 'FRA', 'GBR', 'IND')
+             for x in ('Y', 'CP', 'I', 'G', 'X', 'M', 'PI', 'R', 'ER', 'U', 'WAGE', 'POP', 'M2', 'GDPR', 'OILDEM')] + ['WTI', 'BRENT', 'STEELDEMAND', 'WORLD_TRADE_IDX']
+    rows = ['date,' + ','.join(names)]
+    for i in range(60):
+        rows.append(f'{2010 + i // 4}Q{i % 4 + 1},' + ','.join(f'{100 + k + i * (1 + k % 5) / 10 + 3 * math.sin(i * (k + 1) / 7):.3f}' for k in range(len(names))))
+    (base / '자료.csv').write_text('\n'.join(rows), encoding='utf-8')
+    eq(proj, 'new', name, '--data', str(base / '자료.csv'))
+    return names
+
+
 def make(prefix: str, name: str = '경제 자료', settings: dict | None = None, register: bool = True) -> tuple[Path, Path, Path]:
     """임시 자리에 프로젝트 하나와 설정 폴더(equion 을 등록해 둔). (자리, 프로젝트, 설정)"""
     base = Path(tempfile.mkdtemp(prefix=prefix))
@@ -68,7 +81,7 @@ def make(prefix: str, name: str = '경제 자료', settings: dict | None = None,
     (config / 'config.json').write_text(json.dumps({'language': 'ko', 'toc_visible': False} | (settings or {})), encoding='utf-8')
     if register:
         (config / 'addons' / 'equion.json').write_text(json.dumps({'name': 'equion', 'tab': 'Equion', 'exe': EXE, 'version': '.'.join(map(str, version_of(EXE))),
-                                                                   'protocol': 2}), encoding='utf-8')
+                                                                   'protocol': 3}), encoding='utf-8')
     return base, proj, config
 
 

@@ -654,6 +654,10 @@ def test_broken_values_in_the_config_are_dropped():
                               'windows': [{'path': 'a.equion', 'names': ['Y', 3, ''], 'grid': 'x'}, {'names': []}, 'b', {'path': 'a.equion', 'names': ['Y'], 'grid': True}], 'open': ['a.equion', 4]})
     assert got == {'space': 'ext', 'split': True, 'windows': [{'path': 'a.equion', 'names': ['Y']}, {'path': 'a.equion', 'names': ['Y'], 'grid': True}], 'active': 1, 'open': ['a.equion'],
                    'width': 20, 'output': 800, 'filesOff': True}
+    folds = [['a.equion', 'series', True], ['a.equion', 'group', 1], ['a.equion', 'group'], ['', 'group', True], 'x', ['a.equion', 3, True], ['a.equion', 'result', False]]
+    got = routes.clean_state({'folds': folds, 'info': True, 'byName': 'yes'})   # 접고 펼친 묶음과 변수를 보는 법 (S11)
+    assert got == empty | {'folds': [folds[0], folds[-1]], 'info': True}
+    assert 'folds' not in routes.clean_state({'folds': {'a': 1}}) and len(routes.clean_state({'folds': [['a', str(i), True] for i in range(999)]})['folds']) == 300
 
 
 def test_state_comes_back_with_the_project(app_state):
