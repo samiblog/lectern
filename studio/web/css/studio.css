@@ -88,6 +88,11 @@
 .st-windows:is(.tile-rows, .tile-four) .eq-verbs .parts-send { flex: none; }
 .st-windows:is(.tile-rows, .tile-four) .eq-verbs { flex-direction: row; margin-top: 6px; }
 .st-windows:is(.tile-rows, .tile-four) .eq-before { margin: 4px 0 8px; }
+/* 보기와 할 일을 한 줄에 — 반씩, 넘치면 옆으로 민다. 결과가 보일 자리를 남긴다 */
+.st-windows:is(.tile-rows, .tile-four) .eq-before:has(> .eq-verbs + .eq-verbs) { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.st-windows:is(.tile-rows, .tile-four) .eq-before:has(> .eq-verbs + .eq-verbs) > :not(.eq-verbs) { flex: 0 0 100%; }
+.st-windows:is(.tile-rows, .tile-four) .eq-before > .eq-verbs { flex: 1 1 0; min-width: 0; }
+.st-windows:is(.tile-rows, .tile-four) .eq-verbs .eq-block-title { min-width: 0; }
 /* 나란히 놓기 (S12) — 자리(slot)는 0·1·2·3 = 왼쪽 위 · 오른쪽 위 · 왼쪽 아래 · 오른쪽 아래. 좌우 둘은 0·1, 위아래 둘은 0·1 */
 .st-slot, .st-tile-mark { position: absolute; inset: 0; }
 :is(.tile-cols, .tile-four) > :is([data-slot="0"], [data-slot="2"]) { right: calc(100% - var(--tx)); }
