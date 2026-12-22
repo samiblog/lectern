@@ -6,6 +6,7 @@
 - 계산하는 프로세스가 빌드본 안의 것이다.
 - 창의 키가 분석 화면까지 온다 — Ctrl+\\ (창 나란히), Ctrl+D (채우기 — 브라우저의 즐겨찾기가 아니라).
 - 보고서를 PDF · 인쇄 창에 올리면 알림이 없고(모두 분석과 같다), 값을 고친 뒤에는 몇 개가 다른지 알린다.
+- 맨 위 줄에서 낡은 결과를 모두 다시 계산하고, 변수의 이름을 바꾸면 열어 둔 창이 따라온다.
 - 닫으면 작업 프로세스가 남지 않고, 다시 켜면 나란히 놓은 창이 그대로다.
   python studio/real/real141.py --exe "dist\\Lectern Studio\\Lectern.exe"   (빌드본이 없으면 건너뛴다 — 함께 든 것이 있어야 뜻이 있다)"""
 import json
@@ -149,6 +150,24 @@ try:
         R.check('내보내기 메뉴가 몇 개가 다른지 알린다', '분석과 다른 표·차트' in page.locator('#lec-menu').inner_text(), page.locator('#lec-menu').inner_text()[:160])
         page.screenshot(path=str(R.HERE / 'real141-export.png'))
         page.keyboard.press('Escape')
+
+        print('[맨 위 줄]')
+        old = "() => { const b = document.querySelector('.st-old'); return b && !b.hidden ? b.textContent.trim() : ''; }"
+        page.locator('#lec-spaces button', has_text='분석').first.click()
+        R.check('낡은 결과의 수가 보인다', R.wait(lambda: page.evaluate(old).startswith('낡은 결과'), 30), page.evaluate(old))
+        page.locator('.st-old').click()
+        R.menu_click(page, '모두 다시 계산')
+        R.check('모두 다시 계산하면 없어진다', R.wait(lambda: page.evaluate(old) == '', 60), page.evaluate(old))
+        page.screenshot(path=str(R.HERE / 'real141-refresh.png'))
+        page.locator('.st-list .row.st-obj[data-obj="G"]').click(button='right')
+        R.menu_click(page, '이름 바꾸기')
+        R.check('이름 바꾸기 폼', R.wait(lambda: page.locator('.st-win:not([hidden]) .eq-form [name="a:new"]').is_visible(), 30))
+        page.locator('.st-win:not([hidden]) .eq-form [name="a:new"]').fill('GOV')
+        page.keyboard.press('Enter')
+        R.check('— 목록과 열어 둔 창이 새 이름으로', R.wait(lambda: page.locator('.st-list .row.st-obj[data-obj="GOV"]').count() == 1 and 'GOV — 값' in page.locator('.st-tabs').inner_text(), 40), page.locator('.st-tabs').inner_text())
+        page.locator('#lec-spaces button', has_text='보고서').first.click()
+        R.check('보고서의 표는 다시 보내기만 하면 된다', R.wait(lambda: page.evaluate(SRC)[:1] == ['changed'], 60), page.evaluate(SRC))
+        page.locator('#lec-spaces button', has_text='분석').first.click()
 
         print('[껐다 켠다]')
         page.wait_for_timeout(900)

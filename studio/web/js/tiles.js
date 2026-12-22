@@ -119,12 +119,14 @@ function divider(handle, key) {
     const up = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
       document.documentElement.classList.remove('resizing');
       save();
     };
     document.documentElement.classList.add('resizing');
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
   });
   handle.addEventListener('dblclick', () => {
     if (!S.tab) return;

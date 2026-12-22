@@ -497,7 +497,6 @@ async function refreshWins(tab, path, from, skip = null) {
   await Promise.all(shownWins(tab).filter((w) => w.dirty && w.drawn && !w.running).map(draw));
 }
 
-/** 고친 뒤 — 객체 목록과 창들을 새 내용으로 */
 /** 이름이 바뀌었다 — 열어 둔 창과 고른 것도 새 이름으로 (그러지 않으면 '없는 이름' 이라며 닫힌다) */
 function moveNames(tab, path, pairs) {
   if (!pairs.length) return;
@@ -508,8 +507,10 @@ function moveNames(tab, path, pairs) {
     if (w.grid) renameGrid(w.grid, pairs);
   }
   if (st.pick.path === path) st.pick = { ...st.pick, names: renameIn(st.pick.names, pairs), anchor: st.pick.anchor && renameIn([st.pick.anchor], pairs)[0] };
+  save(tab);
 }
 
+/** 고친 뒤 — 객체 목록과 창들을 새 내용으로 */
 async function applied(tab, path, skip = null, from = 'own') {
   await loadOutline(tab, path);
   prunePick(tab, path);
@@ -922,6 +923,7 @@ export function initWindows() {
   initSend(winsBox(), winAt);
   initGrid({ saved: gridSaved, notice, open: (tab, path, names) => openWin(tab, path, names), tabs: () => { if (S.tab) drawTabs(); }, renamed: (w) => { drawHead(w); if (S.tab) drawTabs(); save(w.tab); } });
   initUndo({
+    renamed: moveNames,
     done: async (tab, path) => { await applied(tab, path, null, 'undo'); await refreshLog(tab, path); },
     reread: async (tab, path) => { await loadOutline(tab, path); if (tab === S.tab) drawFiles(); await refreshWins(tab, path, 'other'); await refreshLog(tab, path); },
     windows: (tab, path) => stateOf(tab).wins.filter((w) => w.path === path && (w.kind === 'object' || w.kind === 'grid')).map((w) => ({ id: w.id, kind: w.kind, names: w.names, active: w === stateOf(tab).active })),

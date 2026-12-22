@@ -6,7 +6,7 @@ import { S } from '/static/js/store.js';
 import { toast } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
 import { call, stateOf, engineInfo } from './engine.js';
-import { undoKey } from './data.js';
+import { undoKey, renamedOf } from './data.js';
 import { part } from './frame.js';
 import { whoName } from './cmdline.js';
 
@@ -17,7 +17,7 @@ let armed = '';        // 값 격자에서 한 번 눌러 둔 일 — 한 번 �
 let armedTimer = 0;
 let armedAt = 0;
 
-/** @param {{done: Function, reread: Function, windows: Function, reopen: Function, open: Function}} hooks */
+/** @param {{renamed: Function, done: Function, reread: Function, windows: Function, reopen: Function, open: Function}} hooks */
 export function initUndo(hooks) {
   host = hooks;
 }
@@ -86,7 +86,8 @@ async function one(back, twice, begin) {
   try {
     const had = host.windows(tab, path);
     begin();
-    await call(tab, back ? 'undo' : 'redo', { path, revision: o.revision });
+    const r = await call(tab, back ? 'undo' : 'redo', { path, revision: o.revision });
+    host.renamed(tab, path, renamedOf(r));   // 이름 바꾸기를 되돌렸으면 열어 둔 창도 앞의 이름으로
     await host.done(tab, path);
     const closed = (stateOf(tab).undone ??= new Map());   // 되돌려서 닫힌 창 — 다시 하면 다시 연다
     const at = `${path}\n${undoKey(item)}`;

@@ -2,7 +2,7 @@
 
 1. 지난 분기의 보고서 — 식 둘의 표가 분석과 이어져 있다.
 2. 지난 분기와 무엇이 달라졌나 — 두 작업 파일을 견주고, 그 표를 보고서에 붙인다. 이어진 채로 '분석과 같음'.
-3. 자료를 고쳤더니 낡은 결과가 셋 — 맨 위 줄에서 모두 다시 계산하고, 보고서의 두 표를 한 번에 다시 보낸다. 견준 표도 함께 낡는다.
+3. 자료를 고치고 변수를 하나 더했더니 낡은 결과가 셋 — 맨 위 줄에서 모두 다시 계산하고, 보고서의 두 표를 한 번에 다시 보낸다. 견준 표도 함께 낡고, 견준 결과에 표가 하나 더 생겼어도 제 표로 바뀐다.
 4. 잘못 고친 자료 — 다시 계산하지 못한 까닭을 보이고 앞의 결과는 그대로다. 되돌리면 낡은 것도 없다.
 5. 이름을 기관의 것으로 바꾼다 — 식과 창이 따라오고, 보고서의 식 표는 값이 그대로다. 옛 이름의 표는 찾을 수 없다고 하고, 문서는 바뀌지 않는다.
 6. 영어 화면 — 맨 위 줄의 말도 영어."""
@@ -10,7 +10,7 @@ import json
 import shutil
 import traceback
 
-from kit import ACTIVE, FORM, MENU, NOTICE, OUT, SPACE, TABS, WIN, claude, eq, example, load, make, open_file, open_obj, ready, submit, until, verb
+from kit import ACTIVE, FORM, MENU, NOTICE, OUT, SPACE, TABS, WIN, claude, eq, example, load, make, open_file, open_obj, ready, row, submit, until, verb
 from playwright.sync_api import sync_playwright
 
 from harness import check, expect, fails, menu_click, menu_items, report, serve, stop
@@ -90,8 +90,9 @@ try:
 
         print('[3. 자료를 고치고 모두 다시 계산]')
         claude(proj, A, 'genr', 'CP = CP + 0.02 * Y')
-        claude(proj, A, 'genr', 'I = I * (1 + 0.0005 * @trend)')
-        expect(page, '낡은 결과 셋', lambda: page.evaluate(OLD) == '낡은 결과 3', lambda: page.evaluate(OLD), ms=30000)
+        claude(proj, A, 'genr', 'I = I * 1.01 + 0.01 * Y')
+        claude(proj, A, 'genr', 'GAP = Y - CP')   # 지난 분기의 파일에는 없는 변수 — 견준 결과에 표가 하나 더 생긴다
+        expect(page, '낡은 결과 셋 — 새 변수도 목록에', lambda: page.evaluate(OLD) == '낡은 결과 3' and row(page, 'GAP').count() == 1, lambda: page.evaluate(OLD), ms=30000)
         page.locator('.st-old').click()
         until(page, MENU, 5000)
         items = menu_items(page, sub=False)
@@ -105,7 +106,8 @@ try:
         until(page, MENU, 5000)
         menu_click(page, '모두')
         expect(page, '한 번에 다시 보낸다', lambda: page.evaluate(SRC) == ['ok'] * n and text() != before, lambda: [page.evaluate(SRC), page.evaluate(STATUS)], ms=60000)
-        check('— 견준 표에 새로 달라진 둘이', all(f'| {x} |' in text().split('## 자료의 변화')[1] for x in ('CP', 'I', 'G')), text().split('## 자료의 변화')[1][:600])
+        part = text().split('## 자료의 변화')[1]
+        check('— 견준 표에 새로 달라진 둘이, 새로 생긴 표와 바뀌지 않고', all(f'| {x} |' in part for x in ('CP', 'I', 'G')) and '한쪽에만' not in part, part[:600])
         space(page, '분석')
 
         print('[4. 잘못 고친 자료]')

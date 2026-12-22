@@ -87,6 +87,7 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 - 되살릴 상태는 0.5초 모았다가 적는다. 점검에서 껐다 켤 때는 그만큼 기다린다.
 - 문서의 출처가 묻는 것(`filesNow`·`namesNow`·`lookAt`)은 분석 공간의 `files`·`outlines` 를 바꾸지 않는다 — `files.js` 가 앞의 고친 차례와 견주어 창을 새로 그리므로, 먼저 바꾸면 그 일을 놓친다.
 - 이어진 주석의 꼴(`<!-- equion path=… view=… item=… rev=… sum=… -->`)은 이미 나간 문서에 남는다. 바꾸면 옛 꼴도 읽는다.
+- `studio.css` 에 `:has()` 안의 형제 선택자(`+` · `~`)를 쓰지 않는다 — 칸을 다시 그릴 때마다 크롬이 다시 따져 격자가 절반쯤 느려진다 (`scen_140` 의 속도 점검이 잡는다).
 - 값 격자는 칸을 고를 때마다 보이는 줄을 다시 그린다 — 칸에 붙는 브라우저의 `click`·`dblclick` 은 오지 않으므로 `pointerdown` 에서 직접 센다.
 - 폼의 칸이 없는 값(`h:…`)은 뜻을 보지 않고 돌려보낸다. 하나만 다르다 — 실행이 끝나면 `h:base` 를 빼고 다시 묻는다 (S7).
 - equion 저장소의 작업 사본은 그쪽 세션이 고치는 중일 수 있다. 점검은 약속한 커밋을 따로 풀어 `EQUION_EXE` 로 준다.
