@@ -56,6 +56,8 @@
 //   note-send        메모를 문서로 보내기 {text, label} (notes → basket, D92)
 //   history          뒤로 기록이 바뀜 — 화면은 그대로 (nav → main)
 //   went             뒤로·앞으로 (step: -1 | 1) — Alt+←·→, 마우스의 뒤로 버튼 (nav → tutor, D242)
+//   space            작업 공간을 바꿈·나란히 {tab} (spaces → 꽂힌 것이 기억한다, D256)
+//   space-shown      꽂힌 작업 공간이 보이거나 가려짐·크기가 바뀜 (spaces → 꽂힌 것, D256)
 //   saved            Lectern 이 파일을 저장함 {p, path} — 한 줄 편집·줄 구조·편집 모드·새 문서 (api → tutor, D242)
 // onAny 는 모든 이벤트를 듣는다 — 따라 해 보기의 확인 (tutor.js, D242). 듣기만 하고 상태를 바꾸지 않는다
 // 팔레트(palette.js)는 이벤트를 듣지 않고 열 때마다 S.files 를 읽는다.
@@ -77,6 +79,7 @@ export const S = /** @type {AppState} */ ({
   slidesGuide: '',     // AI 용 Lectern 슬라이드 작성 안내 (web/help/slides.md — D96)
   skillsDir: '',       // Claude Code 스킬이 든 폴더 (skills/ — D98)
   manualDir: '',       // 사용설명서 폴더 (web/help/manual — D241, 사용법 묻기의 요청 글)
+  extSig: '',          // 꽂힌 것이 AI 에 함께 넣는 것의 판 '이름@판' (D256 — 없으면 빈 글)
   writingStyle: '',    // Claude Code 의 글쓰기용 출력 스타일 파일 (web/help/research-writing.md — D132)
   writingStyles: [],  // Lectern 에 든 글쓰기 스타일 넷 [{id, file, path, name, description}] (D161 — 고르기 창 stylepick.js)
   styleGuide: '',     // 새 글쓰기 스타일 만들기 안내 (web/help/new-style.md — D161)

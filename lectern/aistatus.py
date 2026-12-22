@@ -183,7 +183,7 @@ def lectern_styles(help_dir: Path, en: bool = False) -> list[dict[str, Any]]:
 def status(home: Path, tool: str, skills_dir: Path, styles: list[dict[str, Any]], project: Path | None = None, en: bool = False,
            addons: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """설정 창에 보일 지금 상태. tool: config ai_tool (any 면 Claude Code 의 것을 보인다 — 도구마다의 파일은 요청 글이 적는다).
-    styles: lectern_styles() — 스타일마다 설치됐는지 (D161). addons: 등록된 추가 기능의 스킬 (D253 — equion.addon_skills()) —
+    styles: lectern_styles() — 스타일마다 설치됐는지 (D161). addons: 등록된 추가 기능의 스킬 (D253 — extension.py 의 skills()) —
     그 스킬 폴더와 넣은 곳의 같은 이름 폴더를 견준다"""
     key = tool if tool in TOOLS else 'claude'
     info = TOOLS[key]

@@ -97,6 +97,11 @@
     .principle h2 { font-size: 20px; margin: 0 0 8px; }
     .principle p { margin: 0; color: var(--muted); }
 
+    .studio-card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; margin: 18px 0 0; }
+    .studio-card h2 { font-size: 18px; margin: 0 0 8px; }
+    .studio-card p { margin: 0 0 10px; font-size: 15.5px; }
+    .btn-second { display: inline-block; border: 1px solid currentColor; border-radius: 8px; padding: 8px 16px; font-weight: 600; text-decoration: none; }
+    .btn-second small { font-weight: 400; margin-left: 6px; }
     .section-title { font-size: 22px; margin: 56px 0 6px; }
     .release-title { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
     .start { padding-left: 1.2em; margin: 12px 0 0; }
@@ -154,6 +159,8 @@
           SHA-256: <code>$sha256</code>
         </p>
       </section>
+
+      $studio_html
 
       <ul class="pillars" aria-label="Lectern 의 네 가지">
         <li><a href="#talk"><span class="no">01</span><strong>AI 와 주고받기</strong><span class="d">AI 가 쓰면 1초 안에 문서로, 사람이 짚으면 다시 AI 에게</span></a></li>
@@ -298,7 +305,7 @@
 
       <aside class="principle" aria-labelledby="pr-title">
         <h2 id="pr-title">내 PC 안에서, 사람이 정한 만큼만</h2>
-        <p>Lectern 은 로컬 앱입니다. 스스로 인터넷에 요청하지 않고(문서 속 인터넷 그림만 예외 — 설정으로 끔), 고른 폴더 밖은 보지 않으며, 파일은 사람이 고를 때 그 파일만 바꿉니다. 코드를 실행하지 않고, 터미널은 사람이 친 명령만 돌립니다. 추가 기능 Equion 을 등록하면 그 계산 프로그램 하나만 정한 요청으로 띄웁니다.</p>
+        <p>Lectern 은 로컬 앱입니다. 스스로 인터넷에 요청하지 않고(문서 속 인터넷 그림만 예외 — 설정으로 끔), 고른 폴더 밖은 보지 않으며, 파일은 사람이 고를 때 그 파일만 바꿉니다. 코드를 실행하지 않고, 터미널은 사람이 친 명령만 돌립니다.</p>
       </aside>
 
       <h2 class="section-title">설치와 배우기</h2>
@@ -307,7 +314,6 @@
         <li>코드 서명이 없어 처음 실행할 때 'Windows의 PC 보호' 창이 뜰 수 있습니다 — <b>추가 정보 → 실행</b>.</li>
         <li>처음이면 <b>따라 해 보기</b> — 고른 자리에 연습 폴더를 만들고 과제를 하나씩 해 보면 Lectern 이 알아채 다음으로 갑니다. 과정 22개 가운데 11개는 AI 도구와 함께 하는 과정입니다. 켤 때마다 팁 하나가 모르던 기능과 그 과정으로 이어 줍니다.</li>
         <li>앱에서 <b>F1</b> 은 사용설명서(문서 62개 — 1.2 'Lectern 문서' 에 표시마다 Lectern 과 다른 앱에서 어떻게 보이는지), <b>Shift+F1</b> 은 보기만 하는 예제 프로젝트, <b>Ctrl+/</b> 는 단축키입니다.</li>
-        <li>추가 기능 <a href="/equion/">Equion</a> — 방정식 추정·연립방정식 풀이 패키지를 함께 설치하면 사이드바에 Equion 탭이 생겨, 폼으로 추정·모형·전망을 하고 결과를 Lectern 문서로 봅니다.</li>
         <li>화면과 사용설명서는 한국어·영어 — Windows 표시 언어를 따르고, 설정에서 고를 수 있습니다.</li>
         <li>소스와 자세한 문서: <a href="https://github.com/samiblog/lectern">github.com/samiblog/lectern</a></li>
       </ul>

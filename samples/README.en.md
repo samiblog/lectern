@@ -23,7 +23,6 @@ An example project for looking around Lectern. Think of it as a **copper market 
 13. Exporting — html, page layouts and Word [guide/13-내보내기-html-틀-Word.md](guide/13-내보내기-html-틀-Word.md) (in Korean) — the same text in 18 page layouts (research report, government report, equity research…), as one html file, or as Word with your company template; three [sample documents](guide/내보내기-예제/연구보고서.md) to try
 14. Report writing [guide/14-보고서-글쓰기.md](guide/14-보고서-글쓰기.md) (in Korean) — writing to the kind of document without developer habits: four writing styles (Research writing, Business report, Academic writing, Plain explanation) chosen with samples, and bullet-point and narrative samples; a polish check of your own writing on a [practice report](guide/글쓰기-예제/연습-구매-계획-검토.md); a style note from your own writing
 15. Keyboard shortcuts, step by step [guide/15-단축키-따라-하기.md](guide/15-단축키-따라-하기.md) (in Korean) — opening, reading, picking, copying, sending to Claude, line editing, line structure and formatting from the keyboard, tried on a [practice document](guide/단축키-연습/연습-문서.md), with the twenty keys to learn first
-16. Equion follow-alongs [guide/16-Equion-따라하기.md](guide/16-Equion-따라하기.md) (in Korean) — when equion is installed: build an equation model from start to finish with the example data 'virtual country' — a quarterly model, monthly prices and unemployment, an annual long-run forecast, a conversation with Claude. The follow-alongs themselves are in chapter 8 'Equion' of the manual (F1), supplied by the installed equion
 
 ## For AI (Claude Code)
 

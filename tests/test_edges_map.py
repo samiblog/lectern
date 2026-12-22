@@ -11,14 +11,16 @@ import ui_edges  # noqa: E402
 
 
 def test_every_suite_file_is_listed():
-    files = sorted(p.stem for p in (ROOT / 'tools' / 'edges').glob('*.py') if p.stem not in ('harness', 'equionkit'))   # 함께 쓰는 도구
-    assert sorted(ui_edges.SUITES) == files, set(files) ^ set(ui_edges.SUITES)
+    files = sorted(p.stem for p in (ROOT / 'tools' / 'edges').glob('*.py') if p.stem != 'harness')   # 함께 쓰는 도구
+    studio = sorted(p.stem for p in (ROOT / 'studio' / 'edges').glob('*.py') if p.stem != 'kit')
+    assert sorted(ui_edges.STUDIO_SUITES) == studio, set(studio) ^ set(ui_edges.STUDIO_SUITES)
+    assert sorted(ui_edges.SUITES) == sorted(files + studio), set(files + studio) ^ set(ui_edges.SUITES)
     assert len(set(ui_edges.SUITES)) == len(ui_edges.SUITES), '같은 묶음이 두 번'
 
 
 def test_every_web_module_has_an_area():
-    missing = [p.name for p in sorted((ROOT / 'web' / 'js').glob('*.js'))
-               if not any(re.fullmatch(pattern, f'web/js/{p.name}') for pattern, _ in ui_edges.AREAS)]
+    missing = [f'{folder}/{p.name}' for folder in ('web/js', 'studio/web/js') for p in sorted((ROOT / folder).glob('*.js'))
+               if not any(re.fullmatch(pattern, f'{folder}/{p.name}') for pattern, _ in ui_edges.AREAS)]
     assert not missing, f'tools/ui_edges.py 의 AREAS 에 더하세요 (그 모듈을 실제로 쓰는 묶음으로): {missing}'
 
 

@@ -162,7 +162,7 @@ def test_manual_is_served(state):
     c = create_app(state).test_client()
     r = c.get('/static/help/manual/index.json')
     assert r.status_code == 200
-    keys = next(d['file'] for d in r.get_json()['docs'] if d['file'].startswith('11.1-'))
+    keys = next(d['file'] for d in r.get_json()['docs'] if d['file'].startswith('10.1-'))
     r = c.get('/static/help/manual/' + quote(keys))
     text = r.get_data(as_text=True)
     assert r.status_code == 200 and text.startswith('# 단축키')

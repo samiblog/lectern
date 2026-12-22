@@ -3,7 +3,7 @@ title: Activity and resume
 minutes: 8
 group: ai
 requests: 1
-manual: 9
+manual: 8
 guide: 11
 start: research/구리-시장-동향.md
 ---

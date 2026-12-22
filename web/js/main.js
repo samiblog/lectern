@@ -80,8 +80,8 @@ import { initSpread, spreadOn, leaveSpread } from './spread.js';
 import { initTabTools } from './tabtools.js';
 import { loadTree } from './project.js';
 import { initActivity, openActivity, showActivity } from './activity.js';
-import { initEquion, showEquion } from './equion.js';
-import { lineKey } from './equionline.js';
+import { APP, extKey, extStops, initExtension, loadExtension } from './ext.js';
+import { initSpaces, spaceKey, spaceStops, spaceOver, toggleSide } from './spaces.js';
 import { initResearch } from './research.js';
 import { initAsks } from './asks.js';
 import { initChecked } from './checked.js';
@@ -95,7 +95,7 @@ import { t, translatePage } from './i18n.js';
 
 function updateWindowTitle() {
   if (!S.root) {
-    native.setTitle('Lectern');
+    native.setTitle(APP);
     return;
   }
   let title = S.name;
@@ -112,7 +112,7 @@ function updateWindowTitle() {
   } else if (S.view?.type === 'activity') {
     title = `${t('한 일')} - ${S.name}`;
   }
-  native.setTitle(`${title} - Lectern`);
+  native.setTitle(`${title} - ${APP}`);
 }
 
 /** 뒤로/앞으로는 선택된 탭의 기록 */
@@ -130,6 +130,7 @@ function applyLayout() {
 }
 
 async function toggleSidebar() {
+  if (toggleSide()) return;   // 꽂힌 공간이 덮고 있으면 그 공간의 왼쪽 (D256)
   if (spreadOn()) {   // 모두 펼치기(D73)가 사이드바를 감추고 있으면 끝내고 사이드바를 보인다
     leaveSpread();
     if (S.config.sidebar_visible !== false) return;
@@ -241,14 +242,21 @@ function hopFocus(dir = 1) {
     return;
   }
   if (overlayOpen()) return;
+  /** @type {{kind: string, term: any, stop?: any, go: () => void}[]} */
   const stops = [{ kind: 'doc', term: null, go: focusDoc }, ...hopTerminals().map((term) => ({ kind: 'term', term, go: () => hopToTerminal(term) }))];
-  if (sidebarShown()) stops.push({ kind: 'side', term: null, go: focusSidebar });
+  if (sidebarShown() && !spaceOver()) stops.push({ kind: 'side', term: null, go: focusSidebar });
+  const more = extStops();   // 꽂힌 공간의 자리 (D256)
+  if (spaceOver()) stops.shift();   // 문서가 덮여 있다
+  stops.push(...more.map((s) => ({ kind: 'ext', term: null, stop: s, go: s.go })));
   const el = document.activeElement;
   let at = 0;
   if (el?.closest?.('#lec-sidebar')) at = stops.findIndex((x) => x.kind === 'side');
   else if (el?.closest?.('#lec-term')) {
     const term = focusedTerminal();
     at = Math.max(stops.findIndex((x) => x.kind === 'term' && (!term || x.term === term)), 0);
+  } else {
+    const inExt = more.find((s) => s.el()?.contains(el));
+    if (inExt) at = stops.findIndex((x) => x.stop === inExt);
   }
   stops[(Math.max(at, 0) + dir + stops.length) % stops.length].go();
 }
@@ -345,6 +353,10 @@ function bindKeys() {
       e.preventDefault();
       return;
     }
+    if (spaceKey(e) || extKey(e)) {   // 작업 공간 바꾸기(F9 — 터미널·편집기 안에서도)와 꽂힌 것의 키 (D256)
+      e.preventDefault();
+      return;
+    }
     if (e.key === 'F6' && !mod && !e.altKey) {   // 문서 ↔ 터미널 — 터미널·편집기·한 줄 편집 안에서도 (terminal.js 의 keyFor, lineedit.js 의 onKey)
       e.preventDefault();
       hopFocus(e.shiftKey ? -1 : 1);
@@ -363,6 +375,7 @@ function bindKeys() {
       else toggleTerminal();
       return;
     }
+    if (!inTerminal(e) && !gatherOn() && !manualOpen() && spaceStops(e)) return;   // 꽂힌 공간 안의 키 — 덮인 문서에 닿지 않게 (D256)
     const helpKey = e.key === 'F1' || (mod && !e.shiftKey && (e.key === '/' || e.code === 'Slash'));   // 사용설명서·단축키 표 (help.js). Ctrl+Shift+/ 는 넣기 창뿐 (D152)
     // 터미널 모음(gather.js)이 문서 화면을 가리는 동안: 칸 사이 옮기기(Ctrl+Tab)와 탭·폴더·설정·도움말 몇 가지만. 칸 안의 키는 셸 것.
     // 사용설명서가 모음 위를 덮고 있으면 보통 때처럼
@@ -385,10 +398,6 @@ function bindKeys() {
     if (inEditor(e.target) && !(mod && (e.key === 'Tab' || key === 'e' || key === 'p' || key === 'n' || e.key === ',' || /^[1-9]$/.test(e.key))) && !helpKey && !docTabKey) return;
     // 읽는 화면에서 고른 글 (D142 — wordpick.js): 낱말 옮기기·넓히기, 고른 글의 서식 키, F2. vi 키보다 먼저 — 글을 고른 동안은 B·I·S·M·F 가 서식이다
     if (!typing(e) && docKeyTarget(e) && !overlayOpen() && !manualOpen() && wordKey(e)) {
-      e.preventDefault();
-      return;
-    }
-    if (!typing(e) && docKeyTarget(e) && !overlayOpen() && !manualOpen() && lineKey(e)) {   // Equion 화면의 / — 맨 아래 명령 줄로 (D255)
       e.preventDefault();
       return;
     }
@@ -614,7 +623,6 @@ async function boot() {
   initParts();
   addRenderer('clips', showClips);   // 펼친 근거함 (D197)
   addRenderer('activity', showActivity);   // 한 일 (D218 — 문서 탭 하나에)
-  addRenderer('equion', showEquion);   // Equion 화면 (D249 — 파일마다 문서 탭 하나)
   addRenderer('pdf', showPdf);   // PDF 보기 (D201) — 문서 화면에서 경로가 .pdf 일 때 nav.js 가 부른다
   initPdf();
   initClipView();
@@ -623,6 +631,7 @@ async function boot() {
   initRaw();   // 설정 원문 보기 (D160)
   initStylePick();   // 글쓰기 스타일 고르기 (D161)
   initDiagramPick();   // 도해 고르기 창 (D214)
+  await loadExtension();   // 꽂힌 것의 스크립트 (D256 — Lectern 판은 없다). 설명서·단축키 표를 그리기 전에
   initHelp();
   initPosition();
   initResize();
@@ -666,7 +675,6 @@ async function boot() {
   initSpread();
   initTabTools();   // 탭 막대의 개요·모아 보기·바뀜·한 일·내보내기 (D193)
   initActivity();
-  initEquion();   // 등록이 있으면 사이드바에 Equion 탭 (D249)
   initResearch();   // 리서치 지도 — 지도 막대·거꾸로 연결 (D219)
   initAsks();   // 물음 — 상태줄·풀이의 ✓ (D235)
   initChecked();   // 확인 — 상태줄·지도 막대의 확인 수 (D236)
@@ -684,6 +692,8 @@ async function boot() {
     if (S.config.sidebar_visible === false) toggleSidebar();
   });
 
+  await initExtension();
+  initSpaces();   // 꽂힌 공간의 자리와 스위치 (D256 — 공간을 더한 뒤에)
   await loadTabs();
   startWatch();
   if (!solo) setTimeout(checkAiNotice, 1500);   // 새 판을 처음 켤 때 한 번 — AI 에 넣어 둔 것 가운데 맞출 것 (D221). 시작을 늦추지 않게 뒤에서

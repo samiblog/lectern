@@ -220,35 +220,39 @@ def test_seen_version_is_a_client_key(app_client):
 
 
 def test_addon_skill_state(home, tmp_path):
-    """등록된 추가 기능의 스킬 (D253): 넣은 곳의 같은 이름 폴더와 견준다 — 없음 · 같음 · 다름, 이 폴더도"""
-    src = tmp_path / 'equion-skill'
+    """꽂힌 것(D256)의 스킬 (D253): 넣은 곳의 같은 이름 폴더와 견준다 — 없음 · 같음 · 다름, 이 폴더도"""
+    src = tmp_path / 'more-skill'
     src.mkdir()
-    (src / 'SKILL.md').write_text('---\nname: equion\n---\n\n# equion\n', encoding='utf-8')
-    addon = {'name': 'equion', 'tab': 'Equion', 'version': '0.11.1', 'src': str(src)}
+    (src / 'SKILL.md').write_text('---\nname: more\n---\n\n# more\n', encoding='utf-8')
+    addon = {'name': 'more', 'tab': 'More', 'version': '0.11.1', 'src': str(src)}
     proj = tmp_path / 'proj'
     proj.mkdir()
     st = aistatus.status(home, 'claude', skills_dir(), [], proj, addons=[addon])
-    assert st['addons'][0]['state'] == 'missing' and st['addons'][0]['path'].endswith(str(Path('.claude', 'skills', 'equion')))
+    assert st['addons'][0]['state'] == 'missing' and st['addons'][0]['path'].endswith(str(Path('.claude', 'skills', 'more')))
     assert st['project']['addons'][0]['state'] == 'missing'
-    copy_tree(src, home / '.claude' / 'skills' / 'equion')
+    copy_tree(src, home / '.claude' / 'skills' / 'more')
     assert aistatus.status(home, 'claude', skills_dir(), [], addons=[addon])['addons'][0]['state'] == 'same'
-    (home / '.claude' / 'skills' / 'equion' / 'SKILL.md').write_text('옛 판', encoding='utf-8')
+    (home / '.claude' / 'skills' / 'more' / 'SKILL.md').write_text('옛 판', encoding='utf-8')
     assert aistatus.status(home, 'claude', skills_dir(), [], addons=[addon])['addons'][0]['state'] == 'differs'
     codex = aistatus.status(home, 'codex', skills_dir(), [], addons=[addon])['addons'][0]
-    assert codex['state'] == 'missing' and str(Path('.agents', 'skills', 'equion')) in codex['path']
+    assert codex['state'] == 'missing' and str(Path('.agents', 'skills', 'more')) in codex['path']
     assert aistatus.status(home, 'claude', skills_dir(), [])['addons'] == []
 
 
-def test_api_ai_status_has_the_equion_skill(app_client, tmp_path):
-    """등록에 스킬 자리가 있으면 (equion 0.11.1 — D253) ai-status 의 addons 에 한 줄, 없으면 빈 목록"""
+def test_api_ai_status_asks_the_extension(app_client, tmp_path, monkeypatch):
+    """꽂힌 것(D256)의 스킬도 ai-status 의 addons 에 한 줄 — Lectern 판은 꽂힌 것이 없어 빈 목록"""
+    from lectern import extension
     client, st, home, proj = app_client
     assert client.get('/api/ai-status').get_json()['addons'] == []
-    src = tmp_path / 'eq-skill'
-    write(src / 'SKILL.md', '---\nname: equion\n---\n\n# equion\n')
-    from lectern import equion
-    reg = equion.addon_file()
-    reg.parent.mkdir(parents=True, exist_ok=True)
-    reg.write_text(json.dumps({'name': 'equion', 'exe': __import__('sys').executable, 'version': '0.11.1', 'protocol': 2, 'skill': str(src)}), encoding='utf-8')
+    src = tmp_path / 'more-skill'
+    write(src / 'SKILL.md', '---\nname: more\n---\n\n# more\n')
+
+    class More(extension.Extension):
+        name = 'more'
+
+        def skills(self):
+            return [{'name': 'more', 'tab': 'More', 'version': '1.2.3', 'src': str(src)}]
+    monkeypatch.setattr(extension, 'current', More())
     r = client.get(f'/api/ai-status?p={st.active}').get_json()
-    assert [(a['name'], a['state'], a['version']) for a in r['addons']] == [('equion', 'missing', '0.11.1')]
-    assert r['project']['addons'][0]['path'] == str(proj / '.claude' / 'skills' / 'equion')
+    assert [(a['name'], a['state'], a['version']) for a in r['addons']] == [('more', 'missing', '1.2.3')]
+    assert r['project']['addons'][0]['path'] == str(proj / '.claude' / 'skills' / 'more')

@@ -12,6 +12,8 @@ from PyInstaller.utils.win32.versioninfo import (
 )
 
 ROOT = Path(SPECPATH)
+# 같은 코드로 짓는 다른 판(D256)은 이 파일을 부르기 전에 EDITION 을 정한다 — 없으면 Lectern
+EDITION = globals().get('EDITION') or {'entry': str(ROOT / 'app.py'), 'product': 'Lectern', 'datas': [], 'pathex': []}
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'lectern' / '__init__.py').read_text(encoding='utf-8')).group(1)
 NUMS = tuple(int(n) for n in VERSION.split('.')) + (0,) * (4 - len(VERSION.split('.')))
 
@@ -22,7 +24,7 @@ def version_of(description, name):
         ffi=FixedFileInfo(filevers=NUMS, prodvers=NUMS),
         kids=[
             StringFileInfo([StringTable('041204B0', [
-                StringStruct('ProductName', 'Lectern'),
+                StringStruct('ProductName', EDITION['product']),
                 StringStruct('FileDescription', description),
                 StringStruct('FileVersion', VERSION),
                 StringStruct('ProductVersion', VERSION),
@@ -35,14 +37,14 @@ def version_of(description, name):
 
 
 a = Analysis(
-    ['app.py'],
-    pathex=[],
+    [EDITION['entry']],
+    pathex=EDITION['pathex'],
     binaries=[],
-    datas=[('web', 'web'),           # web/ 전체 (vendor 라이브러리 포함) → _internal\web
-           ('samples', 'samples'),   # 예제 프로젝트 (D57 — 시작 화면의 '예제 열기') → _internal\samples
-           ('skills', 'skills'),     # Claude Code 스킬 (D98 — 설치는 사용자가 시킬 때 Claude 가) → _internal\skills
-           ('LICENSE', '.'),         # Lectern 의 라이선스(MIT)와 함께 든 오픈소스의 고지 — 바이너리로 배포할 때 함께 준다
-           ('THIRD-PARTY-NOTICES.md', '.')],
+    datas=[(str(ROOT / 'web'), 'web'),           # web/ 전체 (vendor 라이브러리 포함) → _internal\web
+           (str(ROOT / 'samples'), 'samples'),   # 예제 프로젝트 (D57 — 시작 화면의 '예제 열기') → _internal\samples
+           (str(ROOT / 'skills'), 'skills'),     # Claude Code 스킬 (D98 — 설치는 사용자가 시킬 때 Claude 가) → _internal\skills
+           (str(ROOT / 'LICENSE'), '.'),         # Lectern 의 라이선스(MIT)와 함께 든 오픈소스의 고지 — 바이너리로 배포할 때 함께 준다
+           (str(ROOT / 'THIRD-PARTY-NOTICES.md'), '.'), *EDITION['datas']],
     hiddenimports=[
         # watchdog 는 OS별 감시 모듈을 실행 중에 고르므로 명시해 둔다
         'watchdog.observers.read_directory_changes',
@@ -64,14 +66,14 @@ exe = EXE(
     console=False,                   # 창 앱 (콘솔 없음)
     upx=False,                       # 백신 오탐을 줄이기 위해 압축하지 않음
     icon=str(ROOT / 'assets' / 'lectern.ico'),   # 바꾸려면 assets/lectern.svg 를 고치고 tools/make_icon.py
-    version=version_of('Lectern 통합 리서치 환경', 'Lectern'),   # 작업 관리자·'연결 프로그램' 에 보이는 이름 — 짧게
+    version=version_of(f"{EDITION['product']} 통합 리서치 환경", 'Lectern'),   # 작업 관리자·'연결 프로그램' 에 보이는 이름 — 짧게
 )
 
 # 스킬 실행기 (D99). 돌리는 스크립트는 설치된 스킬 폴더의 것이니 코드는 빼고, 쓰는 모듈만 남긴다
 SKILL_SCRIPTS = sorted((ROOT / 'skills').glob('*/scripts/*.py'))
 SKILL_MODULES = {p.stem for p in SKILL_SCRIPTS}
 b = Analysis(
-    ['skillrun.py'],
+    [str(ROOT / 'skillrun.py')],
     pathex=sorted({str(p.parent) for p in SKILL_SCRIPTS}),
     hiddenimports=sorted(SKILL_MODULES),
     excludes=['tkinter', 'pytest', 'playwright', 'win32ui', 'pywin', 'defusedxml', 'PIL._avif', 'PIL.AvifImagePlugin'],
@@ -89,4 +91,4 @@ skill_exe = EXE(
     icon=str(ROOT / 'assets' / 'lectern.ico'),
     version=version_of('Lectern 스킬 실행기', 'lectern-skill'),
 )
-coll = COLLECT(exe, skill_exe, a.binaries, b.binaries, a.datas, b.datas, name='Lectern', upx=False)
+coll = COLLECT(exe, skill_exe, a.binaries, b.binaries, a.datas, b.datas, name=EDITION['product'], upx=False)

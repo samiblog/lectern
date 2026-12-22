@@ -45,10 +45,16 @@ jobs:
           retry to _work/release.json gh release view --repo "$REPO" --json tagName,name,publishedAt,body,url,assets
           retry to _work/releases.json gh release list --repo "$REPO" --limit 15 --json tagName,name,publishedAt,isDraft,isPrerelease
           tag=$(jq -r .tagName _work/release.json)
-          asset=$(jq -r '[.assets[].name | select(endswith("-setup.exe"))][0] // empty' _work/release.json)
+          # 한 릴리스에 두 판이 있다 (D256): Lectern-<판>-setup.exe 와 Lectern-Studio-<판>-setup.exe
+          asset=$(jq -r '[.assets[].name | select(endswith("-setup.exe") and (startswith("Lectern-Studio-") | not))][0] // empty' _work/release.json)
+          studio=$(jq -r '[.assets[].name | select(endswith("-setup.exe") and startswith("Lectern-Studio-"))][0] // empty' _work/release.json)
           if [ -z "$asset" ]; then echo "::error::$tag has no *-setup.exe asset"; exit 1; fi
           retry gh release download "$tag" --repo "$REPO" --pattern "$asset" --dir _site/download --clobber
           cp "_site/download/$asset" _site/download/Lectern-setup.exe
+          if [ -n "$studio" ]; then
+            retry gh release download "$tag" --repo "$REPO" --pattern "$studio" --dir _site/download --clobber
+            cp "_site/download/$studio" _site/download/Lectern-Studio-setup.exe
+          fi
           jq '{text: .body, mode: "markdown"}' _work/release.json > _work/md.json
           retry to _work/notes.html gh api markdown --input _work/md.json
 

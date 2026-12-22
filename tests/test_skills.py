@@ -378,7 +378,7 @@ def test_skill_files_are_complete():
         assert text.startswith(f'---\nname: {name}\n')
         for script in re.findall(r'scripts/(\w+\.py)', text):
             assert (ROOT / 'skills' / name / 'scripts' / script).exists(), script
-    assert "('skills', 'skills')" in (ROOT / 'lectern.spec').read_text(encoding='utf-8')
+    assert "(str(ROOT / 'skills'), 'skills')" in (ROOT / 'lectern.spec').read_text(encoding='utf-8')
 
 
 def test_inline_colors_reach_pptx(tmp_path):

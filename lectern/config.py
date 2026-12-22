@@ -25,7 +25,6 @@ MAX_PROJECTS = 20     # 마지막 위치를 기억하는 프로젝트 수
 MAX_POSITIONS = 100   # 프로젝트마다 스크롤 위치를 기억하는 문서 수
 MAX_DOC_TABS = 40     # 프로젝트 탭마다 여는 문서 탭 수 (D64·D67·D140 — 화면의 doctabs.js MAX_DOCS 와 같게)
 MAX_TABS = 10         # 한 번에 여는 프로젝트 탭 수
-MAX_EQUION_LINES = 50  # 프로젝트마다 기억하는 Equion 명령 줄 (D255)
 
 CONFIG_VERSION = 5   # 설정 형식 판. 올리면 _upgrade 에 옛 판을 바꾸는 코드를 둔다
 TERM_FONT = (10, 24)   # 터미널 글자 크기(px)의 범위 (D130 — 화면 terminal.js 의 TERM_FONT 와 같게)
@@ -97,7 +96,7 @@ DEFAULTS: dict[str, Any] = {
     'table_align': 'auto',   # md 문서 표의 칸 맞춤: auto(글 왼쪽·숫자 오른쪽·위) | report(보고서식 — 머리행·짧은 열 가운데, 세로 가운데) (D174 — 설정 창)
     'projects': {},          # 프로젝트별 마지막 문서와 문서별 스크롤 위치, 지금 근거함(clip — D199) (서버가 기록)
     'activity_claude': True,  # 한 일(D218)이 Claude Code 의 기록(~/.claude 의 요청·대화 기록)을 읽는지 — 끄면 파일 날짜만. 설정 창 'AI 도구'
-    'ai_seen': '',  # AI 에 넣어 둔 것의 새 판 알림(D221)을 마지막으로 본 판 — 'Lectern 판' 이나 'Lectern 판 equion@판'(D253). Lectern 이 기록, 판마다 한 번
+    'ai_seen': '',  # AI 에 넣어 둔 것의 새 판 알림(D221)을 마지막으로 본 판 — 'Lectern 판' (함께 넣는 것이 있으면 그 이름@판도 — D253). Lectern 이 기록, 판마다 한 번
     'print_font': 'serif',   # 인쇄·PDF 의 본문 글꼴: serif(명조) | sans(고딕) (D131 — 설정 창, 보고서 인쇄 양식 web/themes/print.css)
     'print_margin': 'normal',  # 인쇄·PDF 의 여백: normal(위 25·아래 22·좌우 22mm) | narrow(사방 15mm) | wide(위 30·아래 25·좌우 30mm) | custom(print_margin_mm) (D134·D200 — PDF·인쇄 창)
     'print_margin_mm': [25, 22, 22, 22],  # 여백 '직접' 의 숫자 — 위·오른쪽·아래·왼쪽 mm (0~80, D200)
@@ -259,13 +258,6 @@ def _expected(key: str, lang: str) -> str:
     kind = (str if key in ('last_folder', 'editor', 'terminal_shell')
             else int if key in ('sidebar_width', 'toc_width', 'terminal_width') else type(default))
     return t(_EXAMPLE.get(kind, N_('맞는 형식')), lang)
-
-
-def _equion_lines(entry: Any) -> list[dict[str, Any]]:
-    """프로젝트 칸의 Equion 명령 줄 (D255) — 사용자가 고친 값도 있으므로 꼴이 맞는 것만"""
-    rows = entry.get('equion_lines') if isinstance(entry, dict) else None
-    good = [x for x in rows if isinstance(x, dict) and isinstance(x.get('line'), str) and x['line']] if isinstance(rows, list) else []
-    return [{'line': x['line'], 'bad': True} if x.get('bad') is True else {'line': x['line']} for x in good][:MAX_EQUION_LINES]
 
 
 class Config:
@@ -433,7 +425,7 @@ class Config:
             scrolls = entry.get('scroll') if isinstance(entry, dict) and isinstance(entry.get('scroll'), dict) else {}
             scrolls.pop(doc, None)
             scrolls[doc] = max(0, int(scroll))
-            kept = {k: entry[k] for k, kind in (('clip', str), ('equion_lines', list)) if isinstance(entry.get(k), kind)} if isinstance(entry, dict) else {}
+            kept = {k: v for k, v in entry.items() if k not in ('doc', 'scroll', 'docs', 'panes', 'active')} if isinstance(entry, dict) else {}   # 지금 근거함(clip)과 꽂힌 것의 값 (D256)
             projects[key] = {'doc': doc, 'scroll': dict(list(scrolls.items())[-MAX_POSITIONS:]), 'docs': list(docs or [doc])[:MAX_DOC_TABS], **kept}
             data['projects'] = dict(list(projects.items())[-MAX_PROJECTS:])
         self._update(change)
@@ -466,24 +458,23 @@ class Config:
         file = entry.get('clip') if isinstance(entry, dict) else None
         return file if isinstance(file, str) else ''
 
-    def add_equion_line(self, root: str, line: str, bad: bool = False) -> None:
-        """Equion 명령 줄에서 친 줄 (D255) — 같은 줄은 맨 앞으로 옮기고, 오래된 것부터 버린다. bad: equion 이 받지 않은 줄 (기록 창에서 흐리게)"""
-        def change(data: dict[str, Any]) -> None:
-            projects = data.get('projects') if isinstance(data.get('projects'), dict) else {}
-            key = os.path.normcase(root)
-            entry = projects.pop(key, None)
-            entry = entry if isinstance(entry, dict) else {'doc': None, 'scroll': {}, 'docs': []}
-            old = [x for x in _equion_lines(entry) if x['line'] != line]
-            entry['equion_lines'] = [{'line': line, 'bad': True} if bad else {'line': line}, *old][:MAX_EQUION_LINES]
-            projects[key] = entry
-            data['projects'] = dict(list(projects.items())[-MAX_PROJECTS:])
-        self._update(change)
-
-    def equion_lines(self, root: str) -> list[dict[str, Any]]:
-        """add_equion_line 이 적은 것 (새것 먼저) — 없거나 형식이 틀린 것은 뺀다"""
+    def project_value(self, root: str, key: str) -> Any:
+        """프로젝트 칸에 꽂힌 것이 적어 둔 값 (D256 — set_project_value). 없으면 None. 사용자가 고친 값일 수 있으니 쓰는 쪽이 꼴을 본다"""
         projects = self.get('projects')
         entry = projects.get(os.path.normcase(root)) if isinstance(projects, dict) else None
-        return _equion_lines(entry)
+        return entry.get(key) if isinstance(entry, dict) else None
+
+    def set_project_value(self, root: str, key: str, change: Callable[[Any], Any]) -> None:
+        """프로젝트 칸의 값 하나를 바꾼다 (D256). change(지금 값) → 새 값. 자리·문서 탭을 적는 remember_position 은 모르는 열쇠를 그대로 둔다"""
+        def apply(data: dict[str, Any]) -> None:
+            projects = data.get('projects') if isinstance(data.get('projects'), dict) else {}
+            norm = os.path.normcase(root)
+            entry = projects.pop(norm, None)
+            entry = entry if isinstance(entry, dict) else {'doc': None, 'scroll': {}, 'docs': []}
+            entry[key] = change(entry.get(key))
+            projects[norm] = entry
+            data['projects'] = dict(list(projects.items())[-MAX_PROJECTS:])
+        self._update(apply)
 
     def position(self, root: str) -> dict[str, Any]:
         """{doc, scroll:{문서: 위치}, docs:[열어 둔 문서 탭들의 문서]}. 사용자가 고친 값도 있으므로 형식이 틀린 것은 버린다.

@@ -10,6 +10,10 @@ import EN from './lang/en.js';
 
 export const LANG = document.documentElement.lang === 'en' ? 'en' : 'ko';
 const dict = LANG === 'en' ? EN : null;
+/** 꽂힌 것의 영어 (D256 — 그 모듈의 문구를 읽기 전에) */
+export function addStrings(en) {
+  if (dict) Object.assign(dict, en);
+}
 const HANGUL = /[가-힣]/;
 const SLOT = /\{(\w+)\}/g;
 

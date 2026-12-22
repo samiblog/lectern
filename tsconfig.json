@@ -15,7 +15,8 @@
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
     "skipLibCheck": true,
-    "types": []
+    "types": [],
+    "paths": { "/static/js/*": ["./web/js/*"] }
   },
-  "include": ["web/js/*.js", "tools/types/*.d.ts"]
+  "include": ["web/js/*.js", "studio/web/js/*.js", "tools/types/*.d.ts"]
 }

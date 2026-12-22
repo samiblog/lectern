@@ -1,0 +1,346 @@
+// 왼쪽 작업 파일 창 (S2): 이 프로젝트의 .equion 파일들과 그 안의 객체 — 시리즈 · 그룹 · 식 · 모형 …의 묶음. EViews 의 workfile 창이 하는 일이다.
+// 누르면 고르고(Ctrl 더하기 · Shift 사이 모두), 두 번 누르거나 Enter 면 연다 — 여럿이면 함께 보는 창 하나. 오른쪽 메뉴는 고른 것으로 할 일 (equion 의 verbs).
+// 여는 일은 windows.js 가 — 이 모듈은 setOpener 로 받은 함수를 부른다.
+
+import { html, setHtml } from '/static/js/html.js';
+import { S, emit } from '/static/js/store.js';
+import { showMenu, menuGroups, moreItems } from '/static/js/ui.js';
+import { sendRowKey } from '/static/js/tree.js';
+import { aiName } from '/static/js/aitool.js';
+import { $$, toast, copyText, debounce, keepFocus, screenRect } from '/static/js/util.js';
+import { t } from '/static/js/i18n.js';
+import { engineInfo, stateOf, call, loadList, loadOutline, askPrompt } from './engine.js';
+import { filterSections, rangeNames, aliveNames, splitVerbs } from './data.js';
+import { iconOf, verbLabel } from './blocks.js';
+import { part, save, filesShown, toggleFiles } from './frame.js';
+
+/** 창을 여는 함수들 (windows.js) — open(tab, path, names, {act}), pathOf(): 지금 창의 파일, changed(tab, path): 밖에서 고쳤다, gone(tab, path) */
+let host = /** @type {any} */ (null);
+export const setOpener = (h) => { host = h; };
+
+const list = () => part('.st-list');
+const filterBox = () => /** @type {HTMLInputElement} */ (part('.st-filter input'));
+const filterWord = () => (filterBox()?.value || '').trim().toLowerCase();
+
+// ---- 그리기 ---------------------------------------------------------------------------
+
+function fileRow(f, st) {
+  const open = st.open.has(f.path);
+  const tip = [f.title, f.path, f.revision != null ? t('고친 차례 {n}', { n: f.revision }) : ''].filter(Boolean).join('\n');
+  return html`<div class="row st-file" role="treeitem" tabindex="-1" data-eq="${f.path}" aria-expanded="${open ? 'true' : 'false'}" style="--d:0" title="${tip}"><span class="caret${open ? ' open' : ''}" data-toggle aria-hidden="true"></span><svg class="ficon" aria-hidden="true"><use href="#i-file"/></svg><span class="label">${f.path}</span></div>`;
+}
+
+const STALE = () => t('추정·풀이 뒤에 식이나 자료가 바뀌었습니다 — 다시 하면 맞습니다');
+
+/** 묶음(시리즈·식·모형…)마다 접고 펼치는 행과 그 객체. 거르는 말이 있으면 맞는 것만, 접힌 묶음도 펼쳐서 */
+function objectRows(f, st) {
+  const o = st.outlines.get(f.path);
+  if (!o) return html`<div class="row st-wait" style="--d:1"><span class="caret-space"></span><span class="label">${t('읽는 중…')}</span></div>`;
+  const secs = filterSections(o.sections, filterWord());
+  const found = !!filterWord() && secs.length > 0;
+  return (found ? secs : o.sections).map((s) => {
+    const open = found || secOpen(st, f.path, s);
+    const head = html`<div class="row st-sec" role="treeitem" tabindex="-1" data-eq="${f.path}" data-sec="${s.kind}" aria-expanded="${open ? 'true' : 'false'}" style="--d:1" title="${o.select || ''}"><span class="caret${open ? ' open' : ''}" aria-hidden="true"></span><span class="label">${s.label} <span class="eq-kind">${found ? s.items.length : s.count}</span></span></div>`;
+    if (!open) return head;
+    return [head, s.items.map((x) => html`<div class="row st-obj${x.stale ? ' stale' : ''}" role="treeitem" tabindex="-1" data-eq="${f.path}" data-obj="${x.name}" style="--d:2" title="${[x.info, x.stale ? STALE() : ''].filter(Boolean).join('\n')}"><span class="caret-space"></span><svg class="ficon" aria-hidden="true"><use href="#${iconOf(x.icon)}"/></svg><span class="label">${x.label || x.name}</span>${x.stale ? html`<span class="eq-stale">${t('낡음')}</span>` : ''}</div>`)];
+  });
+}
+
+const secKey = (path, kind) => `${path}\n${kind}`;
+/** 묶음이 펼쳐져 있는지 — 사람이 접고 펼친 것이 먼저, 아니면 equion 이 접어 두라고 한 것(folded)만 접는다 */
+const secOpen = (st, path, s) => st.secs.get(secKey(path, s.kind)) ?? !s.folded;
+
+export function drawFiles() {
+  const tab = S.tab;
+  if (!list()) return;
+  const info = part('.st-files-info');
+  const say = (text) => { info.textContent = text; info.hidden = !text; };
+  if (!tab || !engineInfo().ready) {
+    say(tab ? engineInfo().problem || '' : t('프로젝트 폴더를 열면 그 안의 작업 파일이 보입니다'));
+    setHtml(list(), '');
+    return;
+  }
+  const st = stateOf(tab);
+  const word = filterWord();
+  // 펼친 파일은 그 안의 객체도 본다 — 맞는 것이 있으면 그 파일도 남는다
+  const inside = (f) => st.open.has(f.path) && filterSections(st.outlines.get(f.path)?.sections, word).length > 0;
+  const files = (st.files || []).filter((f) => !word || f.path.toLowerCase().includes(word) || (f.title || '').toLowerCase().includes(word) || inside(f));
+  if (st.error) say(t('작업 파일을 읽지 못했습니다: {error}', { error: st.error }));
+  else if (!st.files) say(t('읽는 중…'));
+  else if (!st.files.length) say(t('이 폴더에 작업 파일(.equion)이 없습니다 — 위의 \'새 작업 파일\'로 만듭니다'));
+  else if (word && !files.length) say(t('맞는 파일이 없습니다'));
+  else say(engineInfo().newer ? t('따로 설치한 equion {v} 이 더 새 판입니다 — 여기서는 함께 든 {own} 을 씁니다. 새 Lectern Studio 가 나오면 올리세요', { v: engineInfo().newer, own: engineInfo().version || '' }) : '');
+  keepFocus(part('.st-files'), () => setHtml(list(), files.map((f) => (st.open.has(f.path) ? [fileRow(f, st), objectRows(f, st)] : fileRow(f, st)))));
+  markCurrent();
+  markPicked();
+}
+
+/** 지금 창의 파일과 객체의 행을 강조 */
+export function markCurrent() {
+  const w = S.tab ? stateOf(S.tab).active : null;
+  for (const r of $$('.row[data-eq]', list())) {
+    const here = !!w && r.dataset.eq === w.path;
+    r.classList.toggle('st-here', here && r.classList.contains('st-file'));
+    r.classList.toggle('active', here && w.kind === 'object' && (r.dataset.obj ? w.names.includes(r.dataset.obj) : r.classList.contains('st-file') && !w.names.length));
+  }
+}
+
+// ---- 고르기 — 한 파일 안에서. 고른 차례를 지킨다 ('식 추정(첫째가 목표)'처럼 equion 이 첫째를 본다) --------------------------
+
+function pickNames(tab, path, names, anchor = names.at(-1) ?? null) {
+  stateOf(tab).pick = { path, names, anchor };
+  markPicked();
+}
+
+function markPicked() {
+  const { path, names } = S.tab ? stateOf(S.tab).pick : { path: '', names: [] };
+  for (const r of $$('.row[data-eq]', list())) {
+    const mine = r.dataset.eq === path;
+    const on = mine && (r.dataset.obj ? names.includes(r.dataset.obj) : r.classList.contains('st-file') && !names.length);
+    r.classList.toggle('picked', on);
+    if (!r.dataset.sec) r.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+}
+
+/** 그 파일의 보이는 객체들 (Shift 로 고르는 범위) */
+const shownNames = (path) => $$('.row.st-obj', list()).filter((r) => r.dataset.eq === path).map((r) => r.dataset.obj);
+
+function togglePick(tab, path, name) {
+  const p = stateOf(tab).pick;
+  const names = p.path === path ? p.names : [];   // 다른 파일의 것이면 비우고 이것부터
+  pickNames(tab, path, names.includes(name) ? names.filter((n) => n !== name) : [...names, name], name);
+}
+
+function rangePick(tab, path, name) {
+  const p = stateOf(tab).pick;
+  const anchor = p.path === path ? p.anchor : null;
+  pickNames(tab, path, rangeNames(shownNames(path), anchor, name), anchor ?? name);
+}
+
+/** 고른 것 가운데 없어진 것을 뺀다 (터미널이나 '지우기' 가 지웠을 때) */
+export function prunePick(tab, path) {
+  const p = stateOf(tab).pick;
+  if (p.path !== path) return;
+  const names = aliveNames(p.names, stateOf(tab).outlines.get(path)?.sections);
+  if (names.length !== p.names.length) stateOf(tab).pick = { path, names, anchor: names.includes(p.anchor) ? p.anchor : null };
+}
+
+// ---- 접고 펼치기 · 열기 -----------------------------------------------------------------
+
+function toggleSection(tab, path, kind) {
+  const st = stateOf(tab);
+  const s = st.outlines.get(path)?.sections?.find((x) => x.kind === kind);
+  if (!s || filterWord()) return;   // 거르는 동안은 맞는 것이 모두 펼쳐져 있다
+  st.secs.set(secKey(path, kind), !secOpen(st, path, s));
+  drawFiles();
+}
+
+/** 파일을 펼치거나 접는다. want 가 true 면 펼치기만 */
+export function toggleFile(tab, path, want = !stateOf(tab).open.has(path)) {
+  const st = stateOf(tab);
+  if (want === st.open.has(path)) return;
+  if (want) {
+    st.open.add(path);
+    if (!st.outlines.has(path)) loadOutline(tab, path).then(drawFiles, (e) => toast(e.message, 'error'));
+  } else st.open.delete(path);
+  save(tab);
+  drawFiles();
+}
+
+let later = 0;   // 여럿 고른 것 가운데 하나를 눌렀다 — 두 번 누르기면 모두 함께 열고, 아니면 그것 하나만 남긴다
+
+function onClick(e) {
+  const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.row[data-eq]'));
+  if (!row || !S.tab) return;
+  const tab = S.tab;
+  const path = row.dataset.eq;
+  clearTimeout(later);
+  row.focus({ preventScroll: true });
+  if (row.dataset.sec) { if (e.detail < 2) toggleSection(tab, path, row.dataset.sec); return; }
+  if (row.classList.contains('st-file')) {
+    if (e.detail > 1) return;   // 두 번 누르기는 여는 것 — 접었다 펼쳤다 하지 않는다
+    const p = stateOf(tab).pick;
+    const again = p.path === path && !p.names.length;
+    pickNames(tab, path, []);
+    if (/** @type {HTMLElement} */ (e.target).closest('[data-toggle]') || !again || !stateOf(tab).open.has(path)) {
+      toggleFile(tab, path, /** @type {HTMLElement} */ (e.target).closest('[data-toggle]') ? undefined : true);
+    }
+    return;
+  }
+  const name = row.dataset.obj;
+  if (e.ctrlKey || e.metaKey) { togglePick(tab, path, name); return; }
+  if (e.shiftKey) { rangePick(tab, path, name); return; }
+  const p = stateOf(tab).pick;
+  if (e.detail < 2 && p.path === path && p.names.length > 1 && p.names.includes(name)) later = window.setTimeout(() => pickNames(tab, path, [name]), 350);
+  else if (e.detail < 2) pickNames(tab, path, [name]);
+}
+
+/** 고른 것(행이 고른 것 가운데 하나면 고른 것 모두)을 연다 */
+function openRow(row) {
+  const tab = S.tab;
+  const path = row.dataset.eq;
+  const name = row.dataset.obj || '';
+  const p = stateOf(tab).pick;
+  host.open(tab, path, name && p.path === path && p.names.includes(name) ? p.names : name ? [name] : []);
+}
+
+function onDblClick(e) {
+  const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.row[data-eq]'));
+  if (!row || row.dataset.sec || !S.tab || /** @type {HTMLElement} */ (e.target).closest('[data-toggle]')) return;
+  clearTimeout(later);
+  openRow(row);
+}
+
+/**
+ * 목록의 키 — 문서 트리와 같게: ↑·↓·Home·End, → 펼치기·첫 항목, ← 접기·위 행, Enter 열기(고른 것 모두), Space 더하고 빼기,
+ * Shift+↑·↓ 범위, Shift+→ 는 '@경로' 를 터미널로 (D195), 메뉴 키·Shift+F10 오른쪽 메뉴
+ */
+function onKey(e) {
+  const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.row[data-eq]'));
+  if (!row || !S.tab || e.isComposing) return;
+  const tab = S.tab;
+  const path = row.dataset.eq;
+  const name = row.dataset.obj || '';
+  const rows = $$('.row[data-eq]', list());
+  const i = rows.indexOf(row);
+  const done = () => { e.preventDefault(); e.stopPropagation(); };
+  const go = (r) => {   // 옮겨 간 행을 고른다 — Enter 가 여는 것이 늘 눈에 보이게
+    if (!r) return;
+    r.focus({ preventScroll: true });
+    r.scrollIntoView({ block: 'nearest' });
+    if (!r.dataset.sec) pickNames(tab, r.dataset.eq, r.dataset.obj ? [r.dataset.obj] : []);
+  };
+  const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+    const r = screenRect(row);
+    openMenu(row, r.left + 40, r.bottom);
+    done();
+    return;
+  }
+  if (e.shiftKey && step && !mod && !e.altKey && name) {
+    const next = rows[i + step];
+    if (stateOf(tab).pick.path !== path || !stateOf(tab).pick.anchor) pickNames(tab, path, [name]);
+    if (next?.dataset.eq === path && next.dataset.obj) {
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: 'nearest' });
+      rangePick(tab, path, next.dataset.obj);
+    }
+    done();
+    return;
+  }
+  if (sendRowKey(e, path)) return;
+  if (mod && step && !e.altKey && !e.shiftKey) { rows[i + step]?.focus(); done(); return; }   // Ctrl+↑·↓ — 고른 것을 둔 채 자리만
+  if (mod || e.altKey || e.shiftKey) return;
+  const caret = !name;
+  const open = row.getAttribute('aria-expanded') === 'true';
+  const flip = () => (row.dataset.sec ? toggleSection(tab, path, row.dataset.sec) : toggleFile(tab, path));
+  if (step) go(rows[Math.max(0, Math.min(rows.length - 1, i + step))]);
+  else if (e.key === 'Home') go(rows[0]);
+  else if (e.key === 'End') go(rows[rows.length - 1]);
+  else if (e.key === 'ArrowRight') { if (caret && !open) flip(); else if (caret) go(rows[i + 1]); }
+  else if (e.key === 'ArrowLeft') {
+    if (caret && open) flip();
+    else go(rows.slice(0, i).reverse().find((r) => (name ? r.dataset.sec : r.classList.contains('st-file'))));
+  } else if (e.key === 'Enter') { if (row.dataset.sec) flip(); else openRow(row); }
+  else if (e.key === ' ' && name) togglePick(tab, path, name);
+  else return;
+  done();
+}
+
+// ---- 오른쪽 메뉴 ------------------------------------------------------------------------
+
+let menuSeq = 0;
+
+/** 고른 것의 메뉴: 열기, equion 이 준 할 일('보기' · '할 일' — 길면 뒤의 것은 '더 보기'), 맡기기 · 경로 복사. 할 일이 없으면(섞어 골랐을 때) 그 까닭 */
+export async function objectMenu(tab, path, names, x, y) {
+  menuSeq += 1;
+  const seq = menuSeq;
+  let r;
+  try {
+    r = await call(tab, 'verbs', { path, names });
+  } catch (e) {
+    r = { items: [], message: /** @type {any} */ (e).message };
+  }
+  if (seq !== menuSeq || tab !== S.tab) return;
+  const item = (v) => ({ label: verbLabel(v), tip: v.tip || '', action: () => host.open(tab, path, names, { act: v.do }) });
+  const { main, more } = splitVerbs(r.items || [], 9);   // 열기 · 맡기기 · 경로 복사와 함께 열두 줄 (D248)
+  showMenu(x, y, menuGroups(
+    [{ label: names.length > 1 ? t('{n}개를 함께 열기', { n: names.length }) : t('열기'), hint: 'Enter', action: () => host.open(tab, path, names) }],
+    ...main.map((g) => g.map(item)),
+    r.items?.length ? [] : r.message ? [{ header: r.message }] : [],
+    moreItems(...more.map((g) => g.map(item))),
+    [{ label: t('{ai} 에게 맡기기', { ai: aiName() }), tip: t('고른 것으로 일하라는 요청 글을 터미널에 넣습니다 (Enter 는 누르지 않음)'), send: true, action: () => emit('term-paste', askPrompt(tab, path, names)) },
+      { label: t('경로 복사'), action: () => copyText(path) }],
+  ));
+}
+
+function openMenu(row, x, y) {
+  if (row.dataset.sec) return;
+  const path = row.dataset.eq;
+  const name = row.dataset.obj || '';
+  const p = stateOf(S.tab).pick;
+  if (!name || p.path !== path || !p.names.includes(name)) pickNames(S.tab, path, name ? [name] : []);   // 고르지 않은 행이면 그것 하나만
+  objectMenu(S.tab, path, stateOf(S.tab).pick.names, x, y);
+}
+
+// ---- 다시 읽기 ------------------------------------------------------------------------
+
+/** 파일 목록을 다시 — 밖(터미널의 Claude 등)에서 고친 파일은 객체 목록과 열린 창도 */
+export async function refreshList(tab = S.tab) {
+  if (!tab || !engineInfo().ready) return;
+  const st = stateOf(tab);
+  const before = new Map((st.files || []).map((f) => [f.path, f.revision]));
+  const files = await loadList(tab);
+  if (st.error) { if (tab === S.tab) drawFiles(); return; }
+  const changed = files.filter((f) => before.has(f.path) && before.get(f.path) !== f.revision).map((f) => f.path);
+  const gone = [...before.keys()].filter((p) => !files.some((f) => f.path === p));
+  for (const p of gone) { st.outlines.delete(p); st.open.delete(p); }
+  await Promise.all([...new Set([...changed, ...[...st.open].filter((p) => !st.outlines.has(p) && files.some((f) => f.path === p))])]
+    .map((p) => loadOutline(tab, p).then(() => prunePick(tab, p), () => st.outlines.delete(p))));
+  if (tab === S.tab) drawFiles();
+  for (const p of gone) host.gone(tab, p);
+  for (const p of changed) host.changed(tab, p);
+  if (gone.length || files.some((f) => !before.has(f.path))) host.listed(tab);   // 시작 화면의 목록
+}
+export const refreshSoon = debounce(() => refreshList(), 400);
+
+/** 거르기 칸으로 (Ctrl+F) */
+export function focusFilter() {
+  if (!filesShown()) toggleFiles(true);
+  filterBox().focus();
+  filterBox().select();
+}
+
+/** 목록으로 (F6) — 고른 행, 없으면 첫 행 */
+export function focusFiles() {
+  if (!filesShown()) toggleFiles(true);
+  const row = list().querySelector('.row.picked, .row.active') || list().querySelector('.row[data-eq]');
+  if (row) row.focus();
+  else filterBox().focus();
+}
+
+export function initFiles() {
+  list().addEventListener('click', onClick);
+  list().addEventListener('dblclick', onDblClick);
+  list().addEventListener('keydown', onKey);
+  list().addEventListener('contextmenu', (e) => {
+    const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.row[data-eq]'));
+    if (!row) return;
+    e.preventDefault();
+    openMenu(row, e.clientX, e.clientY);
+  });
+  filterBox().addEventListener('input', debounce(drawFiles, 150));
+  filterBox().addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'Enter') {
+      const row = list().querySelector(e.key === 'Enter' ? '.row.st-obj' : '.row[data-eq]') || list().querySelector('.row[data-eq]');
+      if (row) { row.focus(); row.click(); }
+    } else if (e.key === 'Escape' && filterBox().value) {
+      filterBox().value = '';
+      drawFiles();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+}

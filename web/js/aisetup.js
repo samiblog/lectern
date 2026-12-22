@@ -1,6 +1,6 @@
 // {cli} 에 Lectern 알려 주기 (D159·D221): 설정 창 'AI 도구' 분류 — AI 도구에 넣어 두는 넷: 문서 규칙(작성 안내 요약), 글쓰기 스타일, 내 문체, Lectern 스킬.
 // 한눈에(넷의 지금 상태)와 모두 맞추기(요청 글 하나), 새 판을 처음 켤 때의 알림(checkAiNotice)도 여기에.
-// 등록된 추가 기능의 스킬 (D253 — 'Equion 스킬'): 등록 파일이 알린 그 판의 스킬 폴더를 Lectern 스킬과 같은 곳에 — 상태·바뀌는 파일·요청 글·한눈에에
+// 꽂힌 것의 스킬 (D253·D256): 등록 파일이 알린 그 판의 스킬 폴더를 Lectern 스킬과 같은 곳에 — 상태·바뀌는 파일·요청 글·한눈에에
 // 한 줄씩, 추가 기능을 새 판으로 올려 스킬이 바뀌면 알림도 (Lectern 은 그 스킬의 내용을 모른다 — 폴더를 견주기만 한다).
 // 넣을 곳은 사람이 고른다 (설정 ai_scope_guide·ai_scope_skills·ai_style_where — 기본은 개인 폴더, 글쓰기 스타일을 켜는 곳은 그 폴더).
 // 보내기 전에 '바뀌는 파일'(전체 경로와 무엇을 하는지)을 보이고, 같은 것을 요청 글에도 적는다. 지금 상태는 서버가 정해진 파일만 읽어 준다
@@ -489,9 +489,8 @@ const version = () => document.querySelector('meta[name="lec-version"]')?.conten
 export async function checkAiNotice() {
   const ver = version();
   if (!ver || S.mode === 'remote') return;   // 원격 모드는 집 PC 에서 볼 일 (D229)
-  // 판 표시 (D253): Lectern 의 판과 등록된 equion 의 판 — 'Lectern 판 equion@판'. equion 만 올려도 한 번 본다 (그 스킬이 바뀌었을 수 있다)
-  const eq = await getJSON('/api/equion/status').catch(() => null);
-  const sig = eq?.registered && eq.ok && eq.version ? `${ver} equion@${eq.version}` : ver;
+  // 판 표시 (D253): Lectern 의 판과 꽂힌 것이 함께 넣는 것의 판 — 그것만 올려도 한 번 본다 (그 스킬이 바뀌었을 수 있다)
+  const sig = S.extSig ? `${ver} ${S.extSig}` : ver;
   const seen = String(S.config?.ai_seen || '');
   if (seen === sig) return;
   let st;

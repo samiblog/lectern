@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 MAX_WINDOWS = 8
 WINDOW_ID = re.compile(r'[0-9a-f]{8,32}')
-START_KEYS = ('type', 'path', 'top', 'hash', 'line', 'deck', 'help', 'guide', 'eqdocs', 'present')   # 주소에 실어 보내는 첫 화면 (solo.js — help: 사용설명서 창, guide: 예제 가이드 창, D181 · eqdocs: Equion 설명서 창, D251)
+START_KEYS = ('type', 'path', 'top', 'hash', 'line', 'deck', 'help', 'guide', 'present')   # 주소에 실어 보내는 첫 화면 (solo.js — help: 사용설명서 창, guide: 예제 가이드 창, D181)
 MAIN = ''   # 메인 창의 창 id
 
 
@@ -94,7 +94,7 @@ class Solo:
     visible: bool = True
     deck: str = ''   # 슬라이드 창이면 그 Lectern 슬라이드의 경로 (D96)
     minimized: bool = False
-    kind: str = ''   # 보기 창 (D181): 'help' 사용설명서 창·'guide' 예제 가이드 창·'eqdocs' Equion 설명서 창(D251) — 하나씩만, 다른 프로젝트를 골라도 숨지 않는다
+    kind: str = ''   # 보기 창 (D181): 'help' 사용설명서 창·'guide' 예제 가이드 창 — 하나씩만, 다른 프로젝트를 골라도 숨지 않는다
 
 
 class SoloWindows:
@@ -131,13 +131,12 @@ class SoloWindows:
         if self._state.get(pid) is None or not WINDOW_ID.fullmatch(wid):
             return False
         deck = fields.get('path', [''])[0] if fields.get('deck', [''])[0] == '1' else ''
-        kind = ('help' if fields.get('help', [''])[0] == '1' else 'eqdocs' if fields.get('eqdocs', [''])[0] == '1'
-                else 'guide' if fields.get('guide', [''])[0] == '1' else '')
-        if kind:   # 보기 창은 하나씩 (D181) — 이미 있으면 그 창이 받아 보이고 앞으로 (설명서 창 · Equion 설명서 창은 어느 프로젝트의 것이든, 가이드 창은 그 프로젝트의 것)
+        kind = 'help' if fields.get('help', [''])[0] == '1' else 'guide' if fields.get('guide', [''])[0] == '1' else ''
+        if kind:   # 보기 창은 하나씩 (D181) — 이미 있으면 그 창이 받아 보이고 앞으로 (설명서 창은 어느 프로젝트의 것이든, 가이드 창은 그 프로젝트의 것)
             with self._lock:
-                same = next((s for s in self._solos.values() if s.kind == kind and (kind in ('help', 'eqdocs') or s.project == pid)), None)
+                same = next((s for s in self._solos.values() if s.kind == kind and (kind == 'help' or s.project == pid)), None)
             if same is not None:
-                if kind in ('help', 'eqdocs'):
+                if kind == 'help':
                     self._state.board.send(same.id, {'type': 'help', 'hash': fields.get('hash', [''])[0]})
                 else:
                     self._state.board.send(same.id, {'type': fields.get('type', ['doc'])[0] if fields.get('type', [''])[0] in ('doc', 'code') else 'doc',

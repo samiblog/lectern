@@ -10,26 +10,33 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+; 두 판이 이 파일을 함께 쓴다 (D256): Lectern 은 처음 값, Lectern Studio 는 studio\build.py 가 이름을 넘긴다. 한 PC 에는 하나만 —
+; AppId 와 설치 폴더가 같아 서로 바꿔 깔리고, 설정(%APPDATA%\Lectern)은 함께 쓴다. Other 는 바꿔 깔 때 지울 다른 판의 바로가기 이름
+#ifndef Product
+  #define Product "Lectern"
+  #define Other "Lectern Studio"
+  #define SetupName "Lectern"
+#endif
 
 [Setup]
 ; AppId 는 바꾸지 않는다 — 같은 값이어야 새 버전이 같은 자리에 덮어 설치된다
 AppId={{2A366656-824B-4170-AE7B-982785216D59}
-AppName=Lectern
+AppName={#Product}
 AppVersion={#AppVersion}
-AppVerName=Lectern {#AppVersion}
+AppVerName={#Product} {#AppVersion}
 AppPublisher=Lectern
 VersionInfoVersion={#AppVersion}
-VersionInfoDescription=Lectern Setup
+VersionInfoDescription={#Product} Setup
 DefaultDirName={autopf}\Lectern
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=Lectern-{#AppVersion}-setup
+OutputBaseFilename={#SetupName}-{#AppVersion}-setup
 SetupIconFile=..\assets\lectern.ico
 UninstallDisplayIcon={app}\Lectern.exe
-UninstallDisplayName=Lectern
+UninstallDisplayName={#Product}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -64,15 +71,18 @@ Name: "desktopicon"; Description: "{cm:DesktopIconTask}"; GroupDescription: "{cm
 [InstallDelete]
 ; 새 버전으로 덮어 설치할 때, 이전 버전에만 있던 파일이 남지 않게 한다
 Type: filesandordirs; Name: "{app}\_internal"
+; 다른 판에서 바꿔 깔 때 그 판의 바로가기 (바탕화면 것은 작업을 고르면 새 이름으로 다시 만든다)
+Type: files; Name: "{autoprograms}\{#Other}.lnk"
+Type: files; Name: "{autodesktop}\{#Other}.lnk"
 
 [Files]
-Source: "..\dist\Lectern\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\{#Product}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Lectern"; Filename: "{app}\Lectern.exe"; Comment: "{cm:AppComment}"
-Name: "{autodesktop}\Lectern"; Filename: "{app}\Lectern.exe"; Comment: "{cm:AppComment}"; Tasks: desktopicon
+Name: "{autoprograms}\{#Product}"; Filename: "{app}\Lectern.exe"; Comment: "{cm:AppComment}"
+Name: "{autodesktop}\{#Product}"; Filename: "{app}\Lectern.exe"; Comment: "{cm:AppComment}"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\Lectern"; ValueType: string; ValueName: ""; ValueData: "{cm:OpenWith}"; Flags: uninsdeletekey; Tasks: contextmenu
@@ -83,7 +93,7 @@ Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\Lectern"; Value
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\Lectern\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Lectern.exe"" ""%V"""; Tasks: contextmenu
 
 [Run]
-Filename: "{app}\Lectern.exe"; Description: "{cm:LaunchProgram,Lectern}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Lectern.exe"; Description: "{cm:LaunchProgram,{#Product}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const

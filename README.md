@@ -8,6 +8,8 @@ Lectern(렉턴, 독서대)은 **AI 도구가 쓰고, 사람이 읽고 판단하�
 
 **[최신 판 내려받기 (Releases)](https://github.com/samiblog/lectern/releases/latest)** — `Lectern-버전-setup.exe` 하나로 설치합니다. Python 은 필요 없고, 누구나 무료로 씁니다 (MIT).
 
+통계 분석까지 하신다면 같은 자리의 `Lectern-Studio-버전-setup.exe` — **Lectern Studio** 는 Lectern 전부에 작업 파일·객체 창·명령 줄로 추정하고 푸는 분석 공간을 더한 판입니다. 둘은 바꿔 끼우는 것이라 하나만 설치하고, 설정은 이어집니다. 0.137 까지의 Equion 탭을 쓰셨다면 이것을 받으세요.
+
 ## 왜 Lectern 인가
 
 AI 도구(Claude Code 등)는 몇 분 만에 보고서 초안·분석 노트·표를 폴더에 써 냅니다. 그런데 그 결과를 **사람이 읽고 검토하는 자리**는 대개 코드 편집기나 터미널입니다. 거기서는 표가 표로, 차트가 차트로 보이지 않고, 어디가 바뀌었는지 알기 어렵고, "이 문단을 고쳐 줘" 라고 짚어 주기도 번거롭습니다.
@@ -98,7 +100,7 @@ dev.bat                             :: 개발용: 예제를 브라우저 모드�
 
 인터넷이 막힌 PC 에서는, 인터넷이 되는 PC 에서 같은 Python 판으로 `pip download -r requirements.txt -d wheels` 를 받아 옮긴 뒤 `pip install --no-index --find-links wheels -r requirements.txt` 로 설치합니다. 의존성 판은 `==` 로 고정되어 있습니다. 요구사항 파일 첫 줄의 `coding: utf-8` 은 지우지 마세요 — 오래된 pip 가 한국어 Windows 에서 파일을 읽지 못합니다.
 
-실행 파일과 설치 파일은 `build.bat` 이 만듭니다 (`requirements-dev.txt`, 설치 파일은 Inno Setup 6 이 있을 때).
+실행 파일과 설치 파일은 `build.bat` 이 만듭니다 (`requirements-dev.txt`, 설치 파일은 Inno Setup 6 이 있을 때). Lectern Studio 는 `python -m studio` 로 띄우고 `python studio\build.py` 로 짓습니다 ([studio/CLAUDE.md](studio/CLAUDE.md)).
 
 ## 개발
 

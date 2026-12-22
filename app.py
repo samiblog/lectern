@@ -20,7 +20,7 @@ import threading
 from typing import Any
 from urllib.parse import urlencode
 
-from lectern import __version__, instance, remote, terminal
+from lectern import __version__, extension, instance, remote, terminal
 from lectern.config import DEFAULTS, Config
 from lectern.i18n import t
 from lectern.paths import config_dir, resource_dir
@@ -156,7 +156,7 @@ def confirm_discard(paths: list[str]) -> bool:
     text = t('저장하지 않은 편집이 있습니다:\n{files}\n\n닫으면 이 내용은 사라집니다. 닫을까요?', files=files)
     MB_YESNO, MB_ICONWARNING, MB_DEFBUTTON2, MB_TASKMODAL, MB_SETFOREGROUND, IDYES = 0x4, 0x30, 0x100, 0x2000, 0x10000, 6
     flags = MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TASKMODAL | MB_SETFOREGROUND
-    return ctypes.windll.user32.MessageBoxW(None, text, 'Lectern', flags) == IDYES
+    return ctypes.windll.user32.MessageBoxW(None, text, extension.current.title, flags) == IDYES
 
 
 def run_window(state: AppState, port: int, debug: bool, receiver: instance.Receiver | None = None) -> None:
@@ -177,7 +177,7 @@ def run_window(state: AppState, port: int, debug: bool, receiver: instance.Recei
         """독립창 하나 (D95). 메인 창보다 좁게 — 나란히 놓기 좋게"""
         solo_api = NativeApi(state, solos)
         solo = webview.create_window(
-            'Lectern', url + query, js_api=solo_api,
+            extension.current.title, url + query, js_api=solo_api,
             width=min(width, SOLO_WIDTH), height=height,
             min_size=MIN_WINDOW, text_select=True, zoomable=True,
         )
@@ -196,7 +196,7 @@ def run_window(state: AppState, port: int, debug: bool, receiver: instance.Recei
     solos = SoloWindows(state, create_solo, confirm_discard)
     api = NativeApi(state, solos)
     window = webview.create_window(
-        'Lectern', url, js_api=api,
+        extension.current.title, url, js_api=api,
         width=width, height=height,
         min_size=MIN_WINDOW,
         text_select=True,   # 본문 선택·복사
@@ -287,7 +287,9 @@ def main(argv: list[str] | None = None) -> None:
     open_initial(state, remote_start(state, args.folder) if args.remote else args.folder)
     # 셸에 Lectern 을 알린다 (D241 — 터미널의 AI 도구가 설명서를 찾고 띄우는 길. 원격이면 띄우지 않고 링크만)
     terminal.EXTRA_ENV.update(LECTERN_DIR=str(resource_dir()), LECTERN_MODE=state.mode,
-                              **({'LECTERN_EXE': sys.executable} if getattr(sys, 'frozen', False) else {}))
+                              **({'LECTERN_EXE': sys.executable} if getattr(sys, 'frozen', False) else {}), **extension.current.terminal_env())
+    if extension.current.path_dirs():   # 꽂힌 것이 함께 든 명령 (D256)
+        terminal.EXTRA_ENV['PATH'] = os.pathsep.join([*extension.current.path_dirs(), os.environ.get('PATH', '')])
     if args.manual and instance.MANUAL_AT.fullmatch(args.manual) and not (args.browser or args.remote):
         state.board.send('', {'type': 'manual', 'at': args.manual})   # 꺼져 있던 Lectern — 메인 창이 뜨면 받아 연다
     # 폴더 인자(run.bat . 등 현재 폴더 기준)를 푼 뒤에는 앱 폴더로 옮긴다. 현재 폴더가 열린 프로젝트면

@@ -1,9 +1,10 @@
 """가장자리 점검: ui_smoke 에 없는 동작 — 문서에 적은 조합·실패 길·경쟁 상태·줄 구조 편집·데이터 보기를 실제 키로 본다.
 
-tools/edges/ 의 묶음마다 임시 프로젝트·설정으로 서버를 따로 띄워 돌린다. 준비는 ui_smoke 와 같다 (playwright).
+tools/edges/ 의 묶음마다 임시 프로젝트·설정으로 서버를 따로 띄워 돌린다 (studio/edges/ 의 묶음은 Lectern Studio 로 — D256). 준비는 ui_smoke 와 같다 (playwright).
 
     python tools/ui_edges.py              :: 모두
     python tools/ui_edges.py structure    :: 이름이 맞는 것만
+    python tools/ui_edges.py --studio     :: Lectern Studio 의 묶음만
     python tools/ui_edges.py --changed    :: 고친 파일에 닿는 것만 (master 와 다른 파일, 커밋 전 것도)
     python tools/ui_edges.py -j 4         :: 4개씩 동시에 (묶음마다 서버·임시 폴더가 따로라 부딪히지 않는다 — 40분 → 10분쯤)
 
@@ -24,7 +25,10 @@ from pathlib import Path
 import close_windows
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITES = ['deckguard', 'slidecheck', 'templates', 'mdstyle', 'docedit', 'slideedit', 'sample_decks', 'reading', 'frames', 'lines', 'combos', 'structure', 'data', 'data_wide', 'hostile', 'input', 'notes', 'variety', 'refresh', 'solo', 'solo_cases', 'sample_lines', 'slides', 'sidebar', 'refs_vi', 'textbox', 'pickkeys', 'impress', 'impress_scenarios', 'termfont', 'printpdf', 'closeall', 'chartdata', 'termstack', 'aitool', 'fastopen', 'inlinefmt', 'wordpick', 'sidekinds', 'exporthtml', 'layouts', 'exportdocx', 'export_scenarios', 'export_more', 'writingreq', 'keys_tidy', 'put_settings', 'scen_levels', 'scen_put', 'change_kinds', 'keys_tabs', 'scen_088', 'view_keys', 'aiscope', 'stylepick', 'focus_tabs', 'enter_chars', 'tab_trap', 'tab_fuzz', 'sidekeys', 'scen_093', 'dataedit', 'scen_094', 'scen_093_094', 'tablewidth', 'tablealign', 'scen_tables', 'linebreaks', 'toolbar_fit', 'newfiles', 'termreattach', 'labels', 'settings_term', 'scen_096', 'helpwindow', 'refwindows', 'exhibit', 'slidefit', 'scen_slidefit', 'wrapdrag', 'doclint', 'scen_100', 'hang', 'marklist', 'scen_101', 'scen_101b', 'tabtools', 'partsview', 'sidesend', 'scen_103', 'scen_103b', 'clipboxes', 'scen_104', 'scen_104b', 'scen_104c', 'pdfview', 'scen_105', 'scen_105b', 'scen_105c', 'pdfreal', 'officetabs', 'folderall', 'scen_107', 'scen_107b', 'scen_108', 'dockinds', 'otherkinds', 'tocnarrow', 'imageview', 'listlevels', 'stylemaker', 'scen_111', 'scen_111b', 'diagramstyles', 'diagramcolors', 'scen_112', 'scen_112b', 'diagrampick', 'scen_113', 'mydiagrams', 'scen_113b', 'scen_113c', 'chartcolors', 'scen_1131', 'scen_1131b', 'owncolors', 'scen_1132', 'scen_1132b', 'activity', 'scen_114', 'research', 'scen_115', 'scen_116', 'aiteach', 'scen_teach', 'scen_teach_b', 'research_start', 'scen_research_start', 'scen_research_start_b', 'scen_research_start_c', 'scen_117', 'remote', 'scen_118', 'scen_118b', 'foldermap', 'ovkinds', 'remotefolders', 'asks', 'checked', 'claims', 'numcheck', 'scen_123', 'scen_123b', 'termcompose', 'scen_124', 'scen_124b', 'slidezoom', 'scen_125', 'askai', 'scen_126', 'tutor', 'presenttools', 'sorter', 'bigdeck', 'scen_127', 'scen_127b', 'tutor2', 'tips', 'scen_128', 'scen_128b', 'scen_129', 'menusize', 'scen_130', 'equion', 'scen_131', 'scen_132', 'scen_133', 'scen_134', 'scen_135', 'scen_136', 'equionobj', 'equionline', 'scen_137']
+SUITES = ['deckguard', 'slidecheck', 'templates', 'mdstyle', 'docedit', 'slideedit', 'sample_decks', 'reading', 'frames', 'lines', 'combos', 'structure', 'data', 'data_wide', 'hostile', 'input', 'notes', 'variety', 'refresh', 'solo', 'solo_cases', 'sample_lines', 'slides', 'sidebar', 'refs_vi', 'textbox', 'pickkeys', 'impress', 'impress_scenarios', 'termfont', 'printpdf', 'closeall', 'chartdata', 'termstack', 'aitool', 'fastopen', 'inlinefmt', 'wordpick', 'sidekinds', 'exporthtml', 'layouts', 'exportdocx', 'export_scenarios', 'export_more', 'writingreq', 'keys_tidy', 'put_settings', 'scen_levels', 'scen_put', 'change_kinds', 'keys_tabs', 'scen_088', 'view_keys', 'aiscope', 'stylepick', 'focus_tabs', 'enter_chars', 'tab_trap', 'tab_fuzz', 'sidekeys', 'scen_093', 'dataedit', 'scen_094', 'scen_093_094', 'tablewidth', 'tablealign', 'scen_tables', 'linebreaks', 'toolbar_fit', 'newfiles', 'termreattach', 'labels', 'settings_term', 'scen_096', 'helpwindow', 'refwindows', 'exhibit', 'slidefit', 'scen_slidefit', 'wrapdrag', 'doclint', 'scen_100', 'hang', 'marklist', 'scen_101', 'scen_101b', 'tabtools', 'partsview', 'sidesend', 'scen_103', 'scen_103b', 'clipboxes', 'scen_104', 'scen_104b', 'scen_104c', 'pdfview', 'scen_105', 'scen_105b', 'scen_105c', 'pdfreal', 'officetabs', 'folderall', 'scen_107', 'scen_107b', 'scen_108', 'dockinds', 'otherkinds', 'tocnarrow', 'imageview', 'listlevels', 'stylemaker', 'scen_111', 'scen_111b', 'diagramstyles', 'diagramcolors', 'scen_112', 'scen_112b', 'diagrampick', 'scen_113', 'mydiagrams', 'scen_113b', 'scen_113c', 'chartcolors', 'scen_1131', 'scen_1131b', 'owncolors', 'scen_1132', 'scen_1132b', 'activity', 'scen_114', 'research', 'scen_115', 'scen_116', 'aiteach', 'scen_teach', 'scen_teach_b', 'research_start', 'scen_research_start', 'scen_research_start_b', 'scen_research_start_c', 'scen_117', 'remote', 'scen_118', 'scen_118b', 'foldermap', 'ovkinds', 'remotefolders', 'asks', 'checked', 'claims', 'numcheck', 'scen_123', 'scen_123b', 'termcompose', 'scen_124', 'scen_124b', 'slidezoom', 'scen_125', 'askai', 'scen_126', 'tutor', 'presenttools', 'sorter', 'bigdeck', 'scen_127', 'scen_127b', 'tutor2', 'tips', 'scen_128', 'scen_128b', 'scen_129', 'menusize', 'scen_130', 'scen_136']
+# Lectern Studio 의 묶음 (studio/edges/ — D256): 분석 공간. equion 이 이 PC 에 등록되어 있어야 돈다 (없으면 건너뛴다)
+STUDIO_SUITES = ['spaces', 'files', 'windows', 'forms', 'cmdline', 'aichapter', 'scen_138', 'scen_138b']
+SUITES += STUDIO_SUITES
 # 고친 파일 → 돌릴 묶음. 맞는 것이 없는 web/·lectern/ 파일은 AREA_OTHER
 AREAS = [
     (r'web/themes/.*\.css|web/js/(marklist|hang)\.js', ['listlevels', 'scen_111']),   # 목록의 수준 (D210)
@@ -94,9 +98,13 @@ AREAS = [
      ['scen_123', 'scen_123b']),   # 따라잡기 시나리오 — 물음·확인·근거 층·숫자 대조 (D235~D238)
     (r'web/js/(tree|others|palette|commands|diffmark|fold|main|help)\.js|lectern/config\.py|web/index\.html', ['sidekeys', 'scen_093', 'scen_093_094']),
     (r'web/js/(activity|activitydata|datepick)\.js|lectern/(activity|titlecache)\.py', ['activity', 'scen_114', 'scen_116']),   # 한 일 (D218)
-    (r'web/js/(equion|equiondata|equionline)\.js|lectern/equion\.py', ['equion', 'equionobj', 'equionline', 'scen_131', 'scen_132', 'scen_133', 'scen_134', 'scen_135', 'scen_137']),   # Equion 추가 기능 (D249 · 원격 D250 · 설명서 D251 · 화면을 자료로 D252 · Equion 장 D253 · 객체 중심 D255)
-    (r'web/js/(help|solo)\.js|lectern/windows\.py', ['scen_133', 'scen_135']),   # Equion 설명서 창 (D251) · 사용설명서의 Equion 장 (D253)
-    (r'web/js/aisetup\.js|lectern/aistatus\.py|web/help/manual/', ['scen_135']),   # Equion 스킬 · 장 번호 (D253)
+    (r'web/js/(ext|spaces|main|store|ui|util|html|terminal|help)\.js|lectern/(extension|server|state)\.py|web/index\.html', ['spaces', 'scen_138b']),   # 꽂을 자리와 작업 공간 (D256) — Studio 판으로 본다
+    (r'studio/web/js/(strings|main|frame)\.js|studio/(extension|__main__|__init__|routes|i18n)\.py|studio/web/css/studio\.css|studio/web/lang/en\.js', STUDIO_SUITES),
+    (r'studio/web/js/(files|engine|data)\.js|studio/engine\.py', ['files', 'windows', 'forms', 'cmdline', 'scen_138', 'scen_138b']),
+    (r'studio/web/js/(windows|blocks)\.js', ['windows', 'forms', 'scen_138', 'scen_138b']),
+    (r'studio/web/js/forms\.js', ['forms', 'scen_138']),
+    (r'studio/web/js/(cmdline|output)\.js', ['cmdline', 'scen_138']),
+    (r'studio/web/js/manual\.js|studio/web/manual/.*|web/js/(aisetup|help|solo)\.js|lectern/aistatus\.py', ['aichapter']),   # Studio 의 설명서 장 · equion 스킬
     (r'web/js/aisetup\.js|lectern/aistatus\.py|skills/lectern-report/|web/help/(writing|research-writing|business-report|academic-writing|plain-explainer).*|web/help/manual/7\.3-.*', ['scen_136', 'aiscope', 'askai']),   # 보고서 쓰기 스킬 · 요약 7 · 이 폴더의 글 (D254)
     (r'web/js/(research|researchdata)\.js|lectern/(research|docinfo)\.py|web/help/writing.*', ['research', 'scen_115', 'scen_116', 'aiteach', 'scen_teach', 'scen_teach_b']),   # 리서치 지도 (D219)
     (r'web/js/(research|researchdata|researchstart|mindmap|basket|newdialog|newdoc|tabs|help|spotlight)\.js|lectern/(research|config|paths|state|server)\.py|web/vendor/markmap/.*|web/css/app\.css|web/index\.html',
@@ -145,7 +153,8 @@ AREAS = [
     (r'web/js/(mdhtml|htmlpack|layout)\.js', ['exporthtml', 'layouts', 'impress', 'impress_scenarios']),
     (r'web/layouts/.*|lectern/layouts\.py|web/help/layouts.*', ['layouts']),
     (r'tools/edges/harness\.py', SUITES),
-    (r'tools/edges/(\w+)\.py', None),
+    (r'studio/edges/kit\.py', STUDIO_SUITES),
+    (r'(?:tools|studio)/edges/(\w+)\.py', None),
 ]
 AREA_OTHER = ['reading', 'combos', 'hostile']
 
@@ -166,7 +175,7 @@ def suites_for(files: list[str]) -> list[str]:
             if m:
                 hit = True
                 want |= {m.group(1)} if names is None and m.group(1) in SUITES else set(names or [])
-        if not hit and f.startswith(('web/', 'lectern/')):
+        if not hit and f.startswith(('web/', 'lectern/', 'studio/web/')):
             want |= set(AREA_OTHER)
     return [s for s in SUITES if s in want]
 
@@ -201,7 +210,7 @@ def jobs_of(args: list[str]) -> tuple[int, list[str]]:
 def run_suites(args: list[str]) -> int:
     jobs, args = jobs_of(args)
     changed = args == ['--changed']
-    want = suites_for(changed_files()) if changed else args or SUITES
+    want = suites_for(changed_files()) if changed else STUDIO_SUITES if args == ['--studio'] else args or SUITES
     unknown = [a for a in want if a not in SUITES]
     if unknown:   # 목록에 없는 이름은 돌지 않는다 — 말없이 '모두 통과'로 끝나지 않게
         print(f'모르는 묶음: {unknown} — tools/ui_edges.py 의 SUITES 에 더하세요', flush=True)
@@ -249,7 +258,7 @@ def run_suite(name: str, quiet: bool = False, times: dict | None = None) -> bool
     if not quiet:
         print(f'\n=== {name} ===', flush=True)
     started = time.time()
-    cmd = [sys.executable, str(ROOT / 'tools' / 'edges' / f'{name}.py')]
+    cmd = [sys.executable, str(ROOT / ('studio' if name in STUDIO_SUITES else 'tools') / 'edges' / f'{name}.py')]
     if quiet:
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
         code = r.returncode

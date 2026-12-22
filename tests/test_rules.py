@@ -12,8 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 TYPESCRIPT = 'typescript@7.0.2'
 # raw() 를 쓰는 곳 (D89): 이미 안전한 HTML 이라고 약속한 곳이다. DOMPurify 를 거친 것(charts·doc·help·parts),
 # highlight.js 의 결과(codeview), 앱이 만든 단축키 표시(help). 더할 때는 그 값이 정말 안전한지 본다 (parts 는 둘 다 sanitizeHtml 을 거친 것 — D196,
-# tutor 는 과정 문서의 과제 글을 markdown-it 인라인(html 끔)으로 그린 뒤 DOMPurify — D242, equion 은 넷 모두 sanitizeHtml 을 거친 md — 결과·시작 화면·판 2 의 md 블록과 미리보기, D252)
-RAW_USES = {'clipview': 1, 'slidegallery': 1, 'charts': 1, 'codeview': 1, 'doc': 1, 'equion': 4, 'help': 2, 'parts': 2, 'slides': 1, 'tutor': 1}
+# tutor 는 과정 문서의 과제 글을 markdown-it 인라인(html 끔)으로 그린 뒤 DOMPurify — D242)
+RAW_USES = {'clipview': 1, 'slidegallery': 1, 'charts': 1, 'codeview': 1, 'doc': 1, 'help': 2, 'parts': 2, 'slides': 1, 'tutor': 1}
+# Lectern Studio 의 화면(studio/web/js — D256): sanitizeHtml 을 거친 md(blocks)와 아이콘 상수(main)
+STUDIO_RAW_USES = {'blocks': 2, 'main': 1}
 # esc() 를 바로 쓰는 곳: 화면이 아니라 글을 만든다 — highlight.js 가 없을 때의 코드(codeview), 설명서의 Markdown(help),
 # html 로 전환이 파일로 쓰는 발표 html(impressexport — D129)
 ESC_USES = {'codeview', 'help', 'impressexport', 'mdhtml', 'layout'}
@@ -22,6 +24,8 @@ KNOWN_CYCLES = [
     {'basket', 'codeview', 'csvview', 'doc', 'docmenu', 'doctabs', 'editor', 'htmldoc', 'lineedit', 'nav', 'newdoc', },
     {'gather', 'tabs'},
 ]
+
+STUDIO_CYCLES: list[list[str]] = []
 
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='Node 가 없음 — 같은 표 점검은 tools/ui_edges.py 의 structure·data 가 돌린다')
@@ -48,9 +52,9 @@ def test_every_corpus_file_says_what_it_should_read_as():
         assert p.with_suffix('.expect.json').exists(), f'{p.name} 의 .expect.json 이 없습니다'
 
 
-def import_cycles() -> list[set[str]]:
+def import_cycles(folder: str = 'web/js') -> list[set[str]]:
     graph = {}
-    for p in (ROOT / 'web' / 'js').glob('*.js'):
+    for p in (ROOT / folder).glob('*.js'):
         text = p.read_text(encoding='utf-8')
         graph[p.stem] = re.findall(r"\bfrom\s+'\./([\w-]+)\.js'", text) + re.findall(r"^\s*import\s+'\./([\w-]+)\.js'", text, re.M)
 
@@ -73,6 +77,8 @@ def test_no_new_import_cycle():
     found = sorted(sorted(g) for g in import_cycles())
     known = sorted(sorted(g) for g in KNOWN_CYCLES)
     assert found == known, f'import 순환이 달라졌습니다 — 새 순환이면 풀고, 기존 순환을 풀었으면 KNOWN_CYCLES 를 줄입니다: {found}'
+    studio = sorted(sorted(g) for g in import_cycles('studio/web/js'))
+    assert studio == STUDIO_CYCLES, f'studio/web/js 의 import 순환이 달라졌습니다: {studio}'
 
 
 def code_of(path: Path) -> str:
@@ -88,6 +94,11 @@ def test_html_goes_through_html_js():
     raws = {name: n for name, code in modules.items() if (n := len(re.findall(r'\braw\(', code)))}
     assert raws == RAW_USES, 'raw() 가 달라졌습니다 — 그 값이 정말 안전한지 보고 RAW_USES 를 고칩니다'
     assert {name for name, code in modules.items() if re.search(r'\besc\(', code)} == ESC_USES
+    studio = {p.stem: code_of(p) for p in (ROOT / 'studio' / 'web' / 'js').glob('*.js')}
+    bad = {name: direct.findall(code) for name, code in studio.items() if direct.search(code)}
+    assert not bad, f'html.js 의 setHtml·addHtml 을 씁니다: {bad}'
+    assert {name: n for name, code in studio.items() if (n := len(re.findall(r'\braw\(', code)))} == STUDIO_RAW_USES
+    assert not [name for name, code in studio.items() if re.search(r'\besc\(', code)]
 
 
 def test_every_js_module_is_listed():

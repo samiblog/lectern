@@ -155,7 +155,7 @@ try:
         if mw is not None:
             mw.on('pageerror', lambda e: errors.append('설명서 창: ' + str(e)[:300]))
             R.wait(lambda: mw.locator('#lec-help-toc li.doc a').count() > 40, 60)
-            mw.locator('#lec-help-toc li.doc a', has_text='스킬').filter(has_not_text='Equion').first.click()
+            mw.locator('#lec-help-toc li.doc a', has_text='스킬').first.click()
             R.check('7.3 스킬 — 보고서 쓰기 스킬 · 보고서에 적용하는 차례', R.wait(lambda: '보고서에 적용하는 차례' in mw.evaluate(HEADS), 20) and '보고서 쓰기 스킬' in mw.evaluate(HEADS), mw.evaluate(HEADS))
             mw.locator('#lec-help-scroll td a', has_text='내 문체를 계속 배우게 하기').first.click()
             R.check("표의 링크 — 같은 창의 7.4 '내 문체를 계속 배우게 하기'", R.wait(lambda: mw.evaluate(H1) == '글쓰기 스타일과 다듬기', 20)

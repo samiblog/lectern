@@ -9,6 +9,8 @@ python tools/ui_smoke.py     :: 화면 회귀 점검 (playwright + chromium 필�
 python tools/ui_edges.py     :: 가장자리 점검 — tools/edges/ 의 묶음마다 임시 프로젝트로 (이름을 주면 그 묶음만, --changed 면 고친 파일에 닿는 것만,
                              ::   -j 4 면 4개씩 동시에 — 판 내기 전 전체가 40분 → 10분쯤)
 python tools/ui_real.py --exe dist\Lectern\Lectern.exe   :: 실제 창(WebView2) 시험 — tools/real/real*.py (판마다 하나, D187). 빌드본·설치본으로
+python tools/ui_edges.py --studio -j 4   :: Lectern Studio 의 분석 공간만 (studio/edges — equion 이 이 PC 에 있어야 돈다. 없으면 건너뛴다)
+python tools/ui_real.py --studio --exe "dist\Lectern Studio\Lectern.exe"   :: Studio 의 실제 창 시험 (studio/real)
 python tools/readme_shots.py :: README 의 화면 그림 docs/images/*.png 를 다시 찍는다 (화면이 바뀌어 옛 모습이 되면)
 ```
 
@@ -29,6 +31,9 @@ python tools/readme_shots.py :: README 의 화면 그림 docs/images/*.png 를 �
 | `tests/test_osutil.py` | 링크 대상 열기 방식 (코드 파일은 실행하지 않음, 실행 파일·압축 등은 탐색기에서 선택만, '외부 편집기로 열기', 현재 폴더의 `code.cmd` 를 편집기로 잡지 않음) |
 | `tests/test_terminal.py` | 터미널: 셸은 실제로 있는 전체 경로만(이름만·상대경로·없는 파일은 기본 PowerShell), 셸 이름, 출력 순번·앞부분을 버린 뒤(reset)·끝난 셸의 남은 출력, (Windows) 프로젝트 폴더(한글 이름)에서 시작·한글 입출력, 실행 중에 바뀐 환경 값이 셸로 새지 않음, 셸에서 띄운 프로그램(busy)과 닫으면 함께 끝남, 'Ctrl+C 무시'가 켜진 채 띄워져도 Ctrl+C 로 멈춤, 종료 코드, 탭마다 셸 하나 |
 | `tests/test_app.py` | 설정의 창 크기 읽기 (형식이 틀리거나 너무 작을 때) |
+| `tests/test_editions.py` | 두 판의 경계 (D256): 코어가 `studio/` 를 부르지 않음, 코어의 코드·설명서·예제·스킬에 분석의 낱말이 없음, equion 이 등록되어 있어도 코어의 화면과 경로에 흔적이 없음, 짓는 표를 읽어 Lectern 빌드에 Studio 파일이 들지 않음 |
+| `tests/test_pages.py` | 내려받기 페이지: 한 릴리스의 두 설치 파일을 바꿔 싣지 않음, Studio 가 없는 릴리스 |
+| `studio/tests/` | Lectern Studio — equion 연결(찾기·작업 프로세스·요청 거르기·원격), 함께 넣는 판(`components.toml`)과 코드가 맞는지, 11장의 짜임, 문구와 영어 |
 | `tests/test_edges_map.py` | 가장자리 점검의 목록과 영역표 (D175): `tools/edges/*.py` 와 `SUITES` 가 같음, 모든 `web/js/*.js` 가 `AREAS` 의 한 줄에 걸림, 모든 묶음이 어느 줄에서든 닿음, 두 줄에 걸리는 파일은 둘 다, `-j` 옵션 |
 | `tools/edges/tablefit_cases.js` | 표 열 너비 계산 (`tablefitplan.js`, D173·D175 — 규칙 시험): 임의의 표 400개 × 후보 다섯으로 폭의 합·좁혀 넣는 바닥·숫자 열·한 줄 폭·칸의 글 자리·첫 폭, 옆 스크롤 폭, 고르기(`choose`)의 10% 규칙 |
 | `tests/test_chars.py` | 특수 문자 창의 목록 `web/data/chars.json` (D165): 묶음 이름 한·영, 문자마다 한 글자와 두 이름, 중복·Markdown 표시 글자·ASCII 없음, 200자 넘음, 설정 `recent_chars` |

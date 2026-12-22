@@ -106,10 +106,6 @@ declare global {
     clipv?: any;
     /** 한 일 화면의 상태 (activity.js — D218): 범위·기간·거르기·받은 것 */
     actv?: any;
-    /** Equion 화면의 상태 (equion.js — D249): 파일·볼 이름·개요·고친 차례·고른 기능과 폼의 값·보이는 결과 md */
-    eqv?: any;
-    /** Equion 화면 맨 아래의 명령 줄 (equionline.js — D255): 제안·미리보기·앞의 줄·기록 창의 상태 */
-    eqline?: any;
     /** PDF 보기의 상태 (pdfview.js — D201) */
     pdf?: any;
     /** 찾기(find.js)를 화면이 스스로 할 때 — PDF (D201) */
@@ -144,6 +140,13 @@ declare global {
     treeLoaded: boolean;
     /** 트리를 받은 횟수 — 뒤에서 받는 제목 있는 트리가 그사이의 새 트리를 덮지 않게 (project.js, D140) */
     treeGen?: number;
+    /** 작업 공간 (spaces.js — D256): 'doc' 보고서 · 'ext' 꽂힌 것, split 이면 나란히 */
+    space?: string;
+    split?: boolean;
+    /** 꽂힌 것이 그 프로젝트에 대해 기억한 것 (extension.py 의 project_info) — Lectern 판이면 없다 */
+    ext?: any;
+    /** Lectern Studio 의 분석 공간 상태 (studio/web/js/engine.js 의 stateOf) */
+    studio?: any;
     /** 리서치 지도들 (GET /api/research — research.js, D219) */
     research?: { maps: any[]; at: number };
     /** 풀이 문서 (D235 — asks.js, GET /api/explain) */
@@ -197,6 +200,8 @@ declare global {
   skillsDir: string;
   /** 사용설명서 폴더 (D241 — 사용법 묻기의 요청 글) */
   manualDir: string;
+  /** 꽂힌 것이 함께 넣는 스킬의 판 '이름@판' (D256) — Lectern 판이면 빈 글 */
+  extSig: string;
   writingStyle: string;
   /** Lectern 에 든 글쓰기 스타일 넷 (D161) */
   writingStyles: { id: string; file: string; path: string; name: string; description: string }[];

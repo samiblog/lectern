@@ -31,7 +31,7 @@ const PURIFY = {
   FORBID_TAGS: ['style', 'form'],
   // DOMPurify 기본 허용 URL 에 file: 과 드라이브 경로(c:/, c:%5C — markdown-it 이 \ 를 %5C 로 바꾼다)를 더한다.
   // 이런 링크·그림은 resolveRef 가 프로젝트 안이면 상대경로로 바꾸고 밖이면 막는다 (ROADMAP 2-2)
-  // lectern: 은 사용설명서의 쪽 링크(D253 — 'lectern:8.11') — resolveRef 가 쪽 번호 꼴만 받고 나머지는 막는다
+  // lectern: 은 사용설명서의 쪽 링크(D253 — 'lectern:4.9') — resolveRef 가 쪽 번호 꼴만 받고 나머지는 막는다
   ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix|file|lectern):|[a-z]:(?:[\\/]|%5c)|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
 };
 
@@ -128,7 +128,7 @@ export function resolveRef(href, baseUrl, tab) {
   const abs = absoluteRef(href, tab);
   if (abs) return abs;
   if (/^(https?:|mailto:)/i.test(href) || href.startsWith('//')) return { kind: 'external', url: href };
-  const page = /^lectern:(\d+(?:\.\d+)*(?:#.*)?)$/.exec(href);   // 사용설명서의 쪽 (D253 — 예제 가이드가 'lectern:8.11' 로 Equion 장을 가리킨다. 터미널의 링크와 같은 꼴, D241)
+  const page = /^lectern:(\d+(?:\.\d+)*(?:#.*)?)$/.exec(href);   // 사용설명서의 쪽 (D253 — 예제 가이드가 'lectern:4.1' 로 쪽을 가리킨다. 터미널의 링크와 같은 꼴, D241)
   if (page) return { kind: 'manual', at: page[1] };
   if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { kind: 'blocked' };
   const base = `/doc/${tab.id}/`;

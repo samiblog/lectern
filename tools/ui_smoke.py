@@ -3953,13 +3953,13 @@ def run(headed: bool) -> None:
                 s = document.querySelector('#lec-sidebar').getBoundingClientRect(); return h.left <= s.left && h.width > s.width * 2; })() })''')
             shot('07c-manual')
             check(manual.is_visible() and not info['keys'] and len(info['toc']) >= 40 and not info['todo']
-                  and {'11.1 단축키', '7.1 터미널', '3.6 코드와 자료 보기'} <= set(info['toc'])
+                  and {'10.1 단축키', '7.1 터미널', '3.6 코드와 자료 보기'} <= set(info['toc'])
                   and info['ver'] and info['focus'] == 'lec-help-scroll' and info['covers'],
                   f"단축키 표의 '사용설명서 열기' → 사이드바·문서 위를 덮는 설명서, 문서 트리 ({len(info['toc'])}문서, 쓰는 중 {info['todo']})")
-            page.locator('#lec-help-toc li.doc a', has_text='11.1 단축키').click()
+            page.locator('#lec-help-toc li.doc a', has_text='10.1 단축키').click()
             kbd = wait_until(page, "document.querySelectorAll('#lec-help-view table kbd').length >= 40")
             here = page.evaluate("[document.querySelector('#lec-help-view .help-path .here')?.textContent, document.querySelector('#lec-help-toc li.doc.current a')?.textContent]")
-            check(kbd and here == ['11.1 단축키', '11.1 단축키'], f'설명서 트리에서 문서를 누르면 그 문서, 경로와 트리에 표시, 단축키 문서에 단축키 표 ({here})')
+            check(kbd and here == ['10.1 단축키', '10.1 단축키'], f'설명서 트리에서 문서를 누르면 그 문서, 경로와 트리에 표시, 단축키 문서에 단축키 표 ({here})')
             page.locator('#lec-help-toc li.doc a', has_text='7.1 터미널').click()
             page.wait_for_selector('#lec-help-toc li.sec a', state='attached')
             page.locator('#lec-help-toc li.sec a', has_text='터미널 모음').click()
@@ -4103,7 +4103,7 @@ def run_english(headed: bool) -> None:
             page.wait_for_selector('#lec-tree .row.file')
             page.wait_for_selector('#lec-view.overview h1')
             ui = page.evaluate('''() => ({ lang: document.documentElement.lang, open: document.querySelector('#lec-btn-palette span').textContent,
-              tabs: [...document.querySelectorAll('.side-tabs button:not([hidden])')].map(b => b.firstChild.textContent.trim()),   // Equion 탭은 등록이 있을 때만 (D249)
+              tabs: [...document.querySelectorAll('.side-tabs button:not([hidden])')].map(b => b.firstChild.textContent.trim()),
               sub: document.querySelector('.ov-sub').textContent, when: document.querySelector('.ov-files .when')?.textContent })''')
             shot('en-01-overview')
             scan('개요')
@@ -4188,7 +4188,7 @@ def run_english(headed: bool) -> None:
             page.wait_for_selector('#lec-help-toc li.doc a')
             wait_until(page, "!!document.querySelector('#lec-help-view h1')")
             scan('사용설명서')
-            page.locator('#lec-help-toc li.doc a[data-doc^="11.1-"]').click()   # 영어판 문서 트리 (D182) — 단축키 문서
+            page.locator('#lec-help-toc li.doc a[data-doc^="10.1-"]').click()   # 영어판 문서 트리 (D182) — 단축키 문서
             wait_until(page, "document.querySelectorAll('#lec-help-view table kbd').length >= 40")
             guide = page.evaluate("[document.querySelector('#lec-help-view h1').textContent, document.querySelectorAll('#lec-help-view table kbd').length]")
             shot('en-04-guide')

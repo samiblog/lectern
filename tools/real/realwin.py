@@ -92,7 +92,8 @@ def launch(proj, config):
     mark_seen(config)
     env = os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8',
                         'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': f'--remote-debugging-port={cdp}'}
-    cmd = [EXE, str(proj)] if EXE else [sys.executable, str(REPO / 'app.py'), str(proj)]
+    source = ['-m', 'studio'] if os.environ.get('LECTERN_REAL_EDITION') == 'studio' else [str(REPO / 'app.py')]   # studio/real 의 시험은 소스의 Studio 로 (D256)
+    cmd = [EXE, str(proj)] if EXE else [sys.executable, *source, str(proj)]
     log = open(Path(config) / 'app.log', 'w', encoding='utf-8', errors='replace')   # noqa: SIM115 — 앱이 끝날 때까지 쓴다
     proc = subprocess.Popen(cmd, cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT)
     return proc, cdp

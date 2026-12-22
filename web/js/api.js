@@ -4,6 +4,7 @@ import { S, emit } from './store.js';
 import { solo } from './solo.js';
 import { toast, docUrl } from './util.js';
 import { t } from './i18n.js';
+import { openByExt } from './ext.js';
 
 /** 원격 모드 (D229 — app.py --remote): Cloudflare Access 너머의 브라우저. 집 PC 의 화면·클립보드·개인 폴더에 닿는 일은 하지 않는다 */
 export const remoteMode = () => S.mode === 'remote';
@@ -161,6 +162,7 @@ const OPEN_RESULT = {
 export const hiddenFile = (tab, path) => !!tab?.others?.hiddenSet?.has(path);
 
 export async function openExternal(path, line, how) {
+  if (!how && openByExt(path)) return;   // 꽂힌 것이 여는 파일 (D256 — ext.js)
   if (remoteMode()) return openInBrowser(S.tab, path);   // 원격 모드 (D229) — 집 PC 의 앱 대신 이 브라우저의 새 탭에서
   try {
     const r = await postJSON('/api/open-external', { p: S.tab?.id, path, line, how, ...(hiddenFile(S.tab, path) ? { hidden: true } : {}) });

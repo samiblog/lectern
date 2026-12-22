@@ -2,7 +2,7 @@
 title: 키보드로
 minutes: 15
 group: basic
-manual: 11.1
+manual: 10.1
 guide: 15
 start: guide/단축키-연습/연습-문서.md
 files: [guide/단축키-연습/연습-문서.md]

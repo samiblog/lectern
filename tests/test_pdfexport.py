@@ -154,7 +154,7 @@ def test_writing_guide_summary_is_short_and_quality_first():
 def test_build_ships_the_writing_style():
     """설치 파일: web/ 통째로 들어가므로 따로 적을 것은 없다 — web 이 spec 의 datas 에 있는지만"""
     spec = (ROOT / 'lectern.spec').read_text(encoding='utf-8')
-    assert re.search(r"\('web',\s*'web'\)", spec), 'web 폴더가 설치 파일에 들어가야 한다'
+    assert re.search(r"\(str\(ROOT / 'web'\),\s*'web'\)", spec), 'web 폴더가 설치 파일에 들어가야 한다'
     assert os.path.isfile(web_dir() / 'help' / 'research-writing.md')
 
 

@@ -100,7 +100,7 @@ try:
         print('[사용설명서의 단축키 문서]')
         page.keyboard.press('F1')
         page.wait_for_selector('#lec-help:not([hidden]) #lec-help-toc a[data-doc]')
-        page.click('#lec-help-toc li.doc a[data-doc^="11.1-"]')   # 설명서는 문서 트리 (D182) — 단축키는 11.1
+        page.click('#lec-help-toc li.doc a[data-doc^="10.1-"]')   # 설명서는 문서 트리 (D182) — 단축키는 10.1
         page.wait_for_function("() => document.querySelectorAll('#lec-help-view h3').length > 10", timeout=15000)
         h3 = page.evaluate("[...document.querySelectorAll('#lec-help-view h3')].map((h) => h.textContent)")
         at = next((i for i, h in enumerate(h3) if h.startswith('자주 쓰는 것')), -1)

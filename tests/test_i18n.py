@@ -173,10 +173,10 @@ def english() -> dict:
     return json.loads(body)
 
 
-def python_strings() -> tuple[list[str], list[str]]:
+def python_strings(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
     """(t()·N_() 로 감싼 열쇠, 감싸지 않은 한국어 [파일:줄])"""
     keys, bare = [], []
-    for path in sorted(set((ROOT / 'lectern').glob('*.py')) - {ROOT / 'lectern' / 'i18n.py'}) + [ROOT / 'app.py']:   # i18n.py 는 사전
+    for path in files or sorted(set((ROOT / 'lectern').glob('*.py')) - {ROOT / 'lectern' / 'i18n.py'}) + [ROOT / 'app.py']:   # i18n.py 는 사전
         src = path.read_text(encoding='utf-8')
         tree = ast.parse(src)
         skip = ok_lines(path, '# i18n-ok')
@@ -201,9 +201,9 @@ def python_strings() -> tuple[list[str], list[str]]:
     return keys, bare
 
 
-def js_keys() -> tuple[list[str], list[str]]:
+def js_keys(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
     keys, bare = [], []
-    for path in js_files():
+    for path in files or js_files():
         skip = ok_lines(path, '// i18n-ok')
         for line, value, wrapped, tpl in js_strings(path.read_text(encoding='utf-8')):
             if wrapped:

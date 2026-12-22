@@ -137,7 +137,7 @@ let toastTimer = 0;
  */
 export function blockedReadOnly(tab) {
   if (!tab?.readonly) return false;
-  if (['help', 'guide', 'eqdocs'].some((k) => new URLSearchParams(location.search).get(k) === '1')) {   // 보기 창 (D181 — solo.ref · Equion 설명서 창 D251)
+  if (['help', 'guide'].some((k) => new URLSearchParams(location.search).get(k) === '1')) {   // 보기 창 (D181 — solo.ref)
     toast(t('사용설명서·예제 가이드 창은 보기만 합니다 — 고치려면 메인 창에서 여세요'), 'error', 5000);
     return true;
   }

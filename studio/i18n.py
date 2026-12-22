@@ -1,0 +1,30 @@
+"""분석 공간의 서버 문구 — 영어 (코어의 lectern/i18n.py 와 같은 방식. extension.py 가 EXTRA 에 넣는다)."""
+from __future__ import annotations
+
+EN: dict[str, str] = {
+    ".equion 파일만 엽니다: {path}": "Only .equion files are opened: {path}",
+    "Equion 등록 파일을 읽지 못했습니다 ({error}) — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "Could not read the Equion registration ({error}) — typing equion lectern install in the terminal again fixes it",
+    "Equion 등록 파일의 모양이 맞지 않습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The Equion registration is malformed — typing equion lectern install in the terminal again fixes it",
+    "Equion 등록에 실행 파일의 전체 경로가 없습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The Equion registration has no full path to the program — typing equion lectern install in the terminal again fixes it",
+    "Equion 등록의 실행 파일이 .exe 가 아닙니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The program in the Equion registration is not an .exe — typing equion lectern install in the terminal again fixes it",
+    "Equion 실행 파일이 없습니다 ({exe}) — equion 을 다시 설치하거나 equion lectern install 을 다시 치세요": "The Equion program is missing ({exe}) — reinstall equion or type equion lectern install again",
+    "Equion 을 띄우지 못했습니다 ({error}) — equion 을 다시 설치하거나 equion lectern install 을 다시 치세요": "Could not start Equion ({error}) — reinstall equion or type equion lectern install again",
+    "Equion 이 {n}초 안에 답하지 않아 끝냈습니다 — 다시 실행하면 새로 띄웁니다": "Equion did not answer within {n} seconds and was stopped — running again starts it anew",
+    "Equion 이 다른 일을 하는 중입니다 — 끝난 뒤 다시 하세요": "Equion is busy with another task — try again when it finishes",
+    "Equion 이 뜨지 못했습니다": "Equion could not start",
+    "Equion 이 알 수 없는 답을 보냈습니다 — 다시 실행하면 새로 띄웁니다": "Equion sent an unknown answer — running again starts it anew",
+    "Equion 작업 프로세스가 끝났습니다 — 다시 실행하면 새로 띄웁니다": "The Equion worker ended — running again starts it anew",
+    "Equion 작업 프로세스와 끊겼습니다 — 다시 실행하면 새로 띄웁니다": "Lost the connection to the Equion worker — running again starts it anew",
+    "Equion 등록의 인자가 맞지 않습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The arguments in the Equion registration are not valid — typing equion lectern install in the terminal again fixes it",
+    "이 equion 은 Lectern Studio 에 함께 든 것입니다 — Lectern Studio 를 새 판으로 올리면 열립니다": "This equion came with Lectern Studio — update Lectern Studio to open the file",
+    "경로가 없습니다": "No path given",
+    "모르는 요청입니다: {op}": "Unknown request: {op}",
+    "요청의 값이 맞지 않습니다": "The request values are not valid",
+    "요청의 값이 너무 큽니다": "The request values are too large",
+    "프로젝트 밖이거나 숨긴 경로입니다: {path}": "The path is outside the project or hidden: {path}",
+    "프로젝트 안의 있는 폴더에만 만듭니다: {path}": "Files are made only in existing folders inside the project: {path}",
+    "equion 이 없습니다 — equion 을 설치하고 터미널에서 equion lectern install 을 치면 여기서 씁니다": "There is no equion — install equion and type equion lectern install in the terminal to use it here",
+    "이 equion({v})은 분석 공간이 쓰는 기능이 없습니다 — equion {need} 이상을 설치하세요": "This equion ({v}) lacks features the analysis space needs — install equion {need} or later",
+    "원격 모드에서는 분석 공간이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 터미널과 함께 씁니다": "The analysis space is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it along with the terminal",
+    "보기만 하는 프로젝트라 작업 파일을 고치지 않습니다 — 폴더를 복사해서 여세요": "This project is view-only, so workfiles are not changed — copy the folder and open the copy",
+}

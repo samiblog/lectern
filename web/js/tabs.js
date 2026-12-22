@@ -24,6 +24,7 @@ import { restoreDocTabs, selectDocTab, closeAllDocs, closeAllItem, canCloseAll }
 import { gatherOn } from './gather.js';
 import { manualOpen, refWindows } from './help.js';
 import { solo, soloQuery } from './solo.js';
+import { spaceOver } from './spaces.js';
 import { html, setHtml } from './html.js';
 import { dragTabs } from './tabdrag.js';
 import { $, basename, toast, copyText } from './util.js';
@@ -55,6 +56,7 @@ function makeTab(p) {
     readonly: !!p.readonly || !!solo?.ref,   // 보기만 (D71 — Lectern 프로그램 폴더 안: 예제 등, D181 — 사용설명서·예제 가이드 창) — 터미널·편집·새 문서·이름 바꾸기 없음
     viewOnly: !!p.readonly,  // 프로젝트 자체가 보기만 (D71) — 사용설명서 창에서도 메인 창의 터미널로 물을 수 있는지 (askai.js, D241)
     position: p.position,   // 열 때 서버가 알려 준 마지막 문서와 스크롤 위치 (처음 고를 때 쓴다)
+    ext: p.ext || null,     // 꽂힌 것이 그 프로젝트에 기억한 것 (D256 — Lectern 판이면 없다)
     tree: [], files: [], fileMap: new Map(), dirs: new Set(), changed: new Set(), open: new Set(), lastSync: null,
     treeLoaded: false,      // 트리를 받았는지 (project.js)
     loaded: false,          // 첫 화면까지 그렸는지
@@ -88,6 +90,7 @@ function syncTabs(info) {
   S.slidesGuide = info.slides_guide || '';
   S.skillsDir = info.skills_dir || '';
   S.manualDir = info.manual_dir || '';   // 사용설명서 폴더 — 'AI 에게 사용법 묻기' 요청 글 (D241)
+  S.extSig = info.ext_sig || '';   // 꽂힌 것이 AI 에 함께 넣는 것의 판 (D256)
   S.writingStyle = info.writing_style || '';
   S.writingStyles = info.writing_styles || [];
   S.styleGuide = info.style_guide || '';
@@ -140,7 +143,7 @@ function loadTab(tab) {
       await loadTree({ tab });
       if (S.config.expand_first_level !== false) for (const n of tab.tree) if (n.type === 'dir') tab.open.add(n.path);
       const restore = !solo && S.config.restore_last !== false;
-      if (solo && !solo.help && !solo.eqdocs) {   // 사용설명서 창(D181)·Equion 설명서 창(D251)은 폴더 개요 위에 설명서를 덮는다 (help.js)
+      if (solo && !solo.help) {   // 사용설명서 창(D181)은 폴더 개요 위에 설명서를 덮는다 (help.js)
         await navigate(solo.start, { pane, scrollTop: solo.top || undefined });
         if (solo.start.line && solo.start.type === 'doc') emit('go-line', { line: solo.start.line });   // 문서 화면은 navigate 의 line 을 듣지 않는다
       }
@@ -469,7 +472,7 @@ export function initTabs() {
   const coveredNow = () => manualOpen() || gatherOn();
   const pick = (tab) => {
     if (tab !== S.tab) selectTab(tab);
-    else if (!covered) openOverview();
+    else if (!covered && !spaceOver()) openOverview();   // 다른 공간이 덮고 있으면(D256) 그대로 둔다
   };
   list.addEventListener('pointerdown', () => { covered = coveredNow(); }, true);
   list.addEventListener('click', (e) => {

@@ -96,7 +96,7 @@ try:
 
         print('[모아 보기 — 문서 탭 하나에 실제 표를 펼친다 (D196)]')
         R.check('가격 문서를 연다', R.open_doc(page, '조사/가격.md'))
-        R.check("사이드바에 '모아 보기' 탭이 없다", page.evaluate("() => [...document.querySelectorAll('.side-tabs button:not([hidden])')].map((x) => x.dataset.tab)") == ['files', 'recent', 'search', 'basket'])   # Equion 탭은 등록이 있을 때만 (D249)
+        R.check("사이드바에 '모아 보기' 탭이 없다", page.evaluate("() => [...document.querySelectorAll('.side-tabs button:not([hidden])')].map((x) => x.dataset.tab)") == ['files', 'recent', 'search', 'basket'])
         page.click('#lec-btn-overview')
         page.wait_for_selector('#lec-view.overview .ov-parts button[data-parts="table"]', timeout=15000)
         R.check('개요 단추는 보던 문서의 탭을 폴더 개요로 바꾼다 (전과 같다)', page.evaluate(TABS) == ['연구*'], page.evaluate(TABS))

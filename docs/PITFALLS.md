@@ -88,7 +88,8 @@
 - 다시 그리는 중에 또 다시 그리면(저장 뒤 그리기를 파일 감시의 자동 새로고침이 앞지름 — `keepView` 는 그리는 중이면 그대로 두지 않는다) 앞의 것은 `renderId` 로 버려진다. `refreshView` 는 버려져도 바로 돌아오지 않고 가장 나중 것(`pane.drawing`)이 끝날 때까지 기다린다 — 저장한 쪽이 옛 화면에 고른 줄을 놓으면 새 화면에서 다른 줄을 고르거나 풀린다 (2026-11-08 시나리오 시험에서 찾음).
 - 문서 탭 이름은 `pane.current || pane.deferred || pane.coming` 에서 온다 (`doctabs.viewOf`). 미뤄 둔 탭(되살린 탭·뒤에서 연 탭 — `deferred`)을 그릴 때 `deferred` 만 비우고 `navigate` 하면 다 그릴 때까지 셋 다 비어, 그 사이 탭 줄을 다시 그리면 그 탭이 '빈 탭'으로 보인다 (고른 탭을 닫아 옆의 되살린 탭이 앞으로 올 때 — 사용자 보고, 탭이 많을 때만 보였다). 미뤄 둔 탭은 `drawDeferred(pane)` 로 그린다 — 그리는 동안 `coming` 에 둔다 (`tools/edges/closeall.py`).
 - 가장자리 점검에서 '보이는 칸' 을 `offsetParent` 로 찾지 않는다 — 숨은 프로젝트 탭의 칸도 offsetParent 가 있다 (D218 의 `activity` 점검이 다른 탭의 한 일을 읽었다). 지금 칸은 `store.S.pane` 으로, Playwright 의 누르기는 `:visible` 로. 문서 탭 화면이 다 읽었는지는 화면이 남기는 표시(`act-view` 의 `data-state=ready`)를 기다린다 — 단추를 누른 뒤의 열기가 늦게 와 앞 데이터를 다시 그릴 수 있다.
-- 칸의 스크롤 상자 아래에 붙는 것(Equion 의 명령 줄 `.eq-dock` — D255)은 칸이 다른 화면으로 가도 남는다 — 'rendered'·'view' 에서 떼고, CSS 로도 그 화면이 아니면 숨긴다. 칸의 오른쪽 아래에 뜨는 팁·과제 카드(`tips.js`·`tutor.js`)는 자리를 인라인 `bottom` 으로 정하므로 CSS 의 `bottom` 이 먹지 않는다 — `margin-bottom` 으로 올린다.
+- 칸의 오른쪽 아래에 뜨는 팁·과제 카드(`tips.js`·`tutor.js`)는 자리를 인라인 `bottom` 으로 정하므로 CSS 의 `bottom` 이 먹지 않는다 — `margin-bottom` 으로 올린다.
+- 꽂힌 작업 공간(D256)은 보고서 공간 위를 덮는다. 문서 쪽은 숨기지 않고 `visibility: hidden` 으로 두어 폭과 읽던 자리가 그대로다 — `display: none` 으로 바꾸면 칸의 폭이 0 이 되어 차트가 다시 그려지고 스크롤이 처음으로 간다. 꽂힌 것이 `addSpace` 를 부른 뒤에 `initSpaces()` 가 돌아야 한다 (거꾸로면 '문서를 열면 돌아오기'·터미널 비켜 두기가 붙지 않는다). 독립창에는 공간이 없다 (`addSpace` 가 null).
 
 ## 문서 그리기
 

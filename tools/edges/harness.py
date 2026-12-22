@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITE = Path(sys.argv[0]).stem
+EDITION = 'studio' if Path(sys.argv[0]).resolve().parent == ROOT / 'studio' / 'edges' else 'lectern'   # studio/edges 의 묶음은 Studio 판으로 (D256)
 SHOTS = ROOT / 'ui-shots' / 'edges'
 SLOW = max(1.0, float(os.environ.get('LECTERN_TEST_SLOW') or 1))
 MAX_SHOTS = 4
@@ -433,7 +434,7 @@ def serve(proj, config, env=None):
     _server_log = Path(config) / 'server.log'
     log = _server_log.open('w', encoding='utf-8', errors='replace')
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--browser', '--port', str(port), str(proj)], cwd=ROOT,
-                              env=os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8', 'LECTERN_HOME': str(Path(config) / 'home')} | (env or {}),
+                              env=os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8', 'LECTERN_HOME': str(Path(config) / 'home'), 'LECTERN_TEST_EDITION': EDITION} | (env or {}),
                               stdout=log, stderr=subprocess.STDOUT)
     log.close()
     url = f'http://127.0.0.1:{port}/'
@@ -479,7 +480,7 @@ def serve_remote(proj, config, settings=None, port=None, env=None):
     _server_log = Path(config) / 'server.log'
     log = _server_log.open('a', encoding='utf-8', errors='replace')
     server = subprocess.Popen([sys.executable, str(ROOT / 'tools' / 'quiet_app.py'), '--remote', '--port', str(port), str(proj)], cwd=ROOT,
-                              env=os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8', 'LECTERN_HOME': str(Path(config) / 'home')} | (env or {}),
+                              env=os.environ | {'LECTERN_CONFIG_DIR': str(config), 'PYTHONIOENCODING': 'utf-8', 'LECTERN_HOME': str(Path(config) / 'home'), 'LECTERN_TEST_EDITION': EDITION} | (env or {}),
                               stdout=log, stderr=subprocess.STDOUT)
     log.close()
     url = f'http://127.0.0.1:{port}/'

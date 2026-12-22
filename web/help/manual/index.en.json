@@ -54,14 +54,13 @@
     { "file": "7.6-teaching-ai-about-lectern.en.md", "title": "Teaching your AI about Lectern" },
     { "file": "7.7-research-workflow.en.md", "title": "Research workflow" },
     { "file": "7.8-asking-ai-how-to-use-lectern.en.md", "title": "Asking AI how to use Lectern" },
-    { "file": "8-equion.en.md", "title": "Equion" },
-    { "file": "9-activity.en.md", "title": "Activity" },
-    { "file": "10-settings.en.md", "title": "Settings" },
-    { "file": "11-reference.en.md", "title": "Reference" },
-    { "file": "11.1-shortcuts.en.md", "title": "Shortcuts" },
-    { "file": "11.2-when-files-change.en.md", "title": "When files change" },
-    { "file": "11.3-troubleshooting.en.md", "title": "Troubleshooting" },
-    { "file": "11.4-terms.en.md", "title": "Terms" },
-    { "file": "11.5-remote-use.en.md", "title": "Using it remotely" }
+    { "file": "8-activity.en.md", "title": "Activity" },
+    { "file": "9-settings.en.md", "title": "Settings" },
+    { "file": "10-reference.en.md", "title": "Reference" },
+    { "file": "10.1-shortcuts.en.md", "title": "Shortcuts" },
+    { "file": "10.2-when-files-change.en.md", "title": "When files change" },
+    { "file": "10.3-troubleshooting.en.md", "title": "Troubleshooting" },
+    { "file": "10.4-terms.en.md", "title": "Terms" },
+    { "file": "10.5-remote-use.en.md", "title": "Using it remotely" }
   ]
 }

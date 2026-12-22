@@ -19,6 +19,8 @@ from string import Template
 KST = timezone(timedelta(hours=9))
 SITE = "https://samiblog.cloud/lectern"
 LATEST_NAME = "Lectern-setup.exe"
+STUDIO_PREFIX = "Lectern-Studio-"   # 한 릴리스에 두 판이 있다 (D256)
+STUDIO_LATEST = "Lectern-Studio-setup.exe"
 
 # 페이지에 싣는 그림: (저장소 안의 원본, 사이트의 img/ 아래 이름).
 # 원본을 더하거나 바꾸면 pages.yml 의 sparse-checkout 목록도 같이 고친다.
@@ -47,6 +49,36 @@ def clean_notes(notes):
     return re.sub(r"<(/?)h([1-5])\b", lambda m: f"<{m[1]}h{int(m[2]) + 1}", notes)
 
 
+def setup_file(rel, out, studio=False):
+    """릴리스의 설치 파일 하나 — {name, size, sha256}. Studio 가 없는 릴리스면 None"""
+    names = [a["name"] for a in rel["assets"] if a["name"].endswith("-setup.exe")]
+    name = next((n for n in names if n.startswith(STUDIO_PREFIX) == studio), None)
+    if name is None:
+        return None
+    exe = os.path.join(out, "download", name)
+    with open(exe, "rb") as f:
+        sha256 = hashlib.sha256(f.read()).hexdigest()
+    return {"name": name, "size": os.path.getsize(exe), "sha256": sha256}
+
+
+def studio_card(studio, version):
+    if studio is None:
+        return ""
+    return (
+        '<section class="studio-card" id="studio" aria-labelledby="studio-title">\n'
+        f'  <h2 id="studio-title">통계 분석까지 하신다면 — Lectern Studio {html.escape(version)}</h2>\n'
+        "  <p>Lectern 전부에 <b>분석 공간</b>을 더한 판입니다. 작업 파일의 시리즈·식·모형을 왼쪽에 두고, 창을 열어 추정하고 풀고, "
+        "한 일은 명령 한 줄로 남깁니다. 결과의 표와 차트는 그대로 보고서로 옮깁니다. "
+        "계산 프로그램 <a href=\"/equion/\">Equion</a> 이 함께 들어 있어 따로 설치할 것이 없습니다.</p>\n"
+        f'  <p><a class="btn-second" href="download/{html.escape(studio["name"])}">Lectern Studio 내려받기 <small>{studio["size"] / 1048576:.0f} MB</small></a></p>\n'
+        '  <p class="fine">Lectern 과 같은 자리에 설치되어 바꿔 끼웁니다 — 설정과 열어 둔 프로젝트가 그대로 이어지고, Lectern 설치 파일을 돌리면 되돌아옵니다. '
+        "0.137 까지의 Equion 탭을 쓰셨다면 이 판을 받으세요.<br>\n"
+        f'  늘 최신 판을 받는 주소: <a href="download/{STUDIO_LATEST}">{SITE}/download/{STUDIO_LATEST}</a><br>\n'
+        f'  SHA-256: <code>{studio["sha256"]}</code></p>\n'
+        "</section>"
+    )
+
+
 def main(work, out):
     here = os.path.dirname(os.path.abspath(__file__))
     repo_root = os.path.dirname(os.path.dirname(here))
@@ -56,11 +88,11 @@ def main(work, out):
     with open(os.path.join(work, "notes.html"), encoding="utf-8") as f:
         notes = clean_notes(f.read())
 
-    asset = next(a for a in rel["assets"] if a["name"].endswith("-setup.exe"))
-    exe = os.path.join(out, "download", asset["name"])
-    with open(exe, "rb") as f:
-        sha256 = hashlib.sha256(f.read()).hexdigest()
-    size = os.path.getsize(exe)
+    asset = setup_file(rel, out)
+    if asset is None:
+        sys.exit("릴리스에 Lectern 설치 파일이 없습니다")
+    studio = setup_file(rel, out, studio=True)
+    sha256, size = asset["sha256"], asset["size"]
 
     tag = rel["tagName"]
     version = tag.lstrip("v")
@@ -109,6 +141,7 @@ def main(work, out):
             site=SITE,
             size_mb=f"{size / 1048576:.1f}",
             sha256=sha256,
+            studio_html=studio_card(studio, version),
             title=html.escape(title),
             notes_html=notes,
             history_html=history_html,
@@ -128,6 +161,9 @@ def main(work, out):
         "size": size,
         "sha256": sha256,
     }
+    if studio:
+        latest["studio"] = {"file": studio["name"], "url": f"{SITE}/download/{studio['name']}", "latest_url": f"{SITE}/download/{STUDIO_LATEST}",
+                            "size": studio["size"], "sha256": studio["sha256"]}
     with open(os.path.join(out, "latest.json"), "w", encoding="utf-8") as f:
         json.dump(latest, f, ensure_ascii=False, indent=2)
     print(json.dumps(latest, ensure_ascii=False, indent=2))

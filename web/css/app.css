@@ -1746,7 +1746,7 @@ body:has(#lec-term:not([hidden]) #lec-term-compose:not([hidden])) #lec-toast { b
 #lec-help-toc li.doc.todo > a { color: var(--ui-faint); }
 #lec-help-toc li.sec a { padding: 2px 10px 2px 34px; color: var(--ui-muted); font-size: 12.5px; }
 #lec-help-toc li.sec.d1 a { padding-left: 46px; }
-#lec-help-toc li.sec.d2 a { padding-left: 58px; }   /* Equion 장의 따라하기 (8.N.M — D253) */
+#lec-help-toc li.sec.d2 a { padding-left: 58px; }   /* 꽂힌 장의 셋째 단계 (11.N.M — D256) */
 #lec-help-toc li.sec.sub a { padding-left: 46px; }
 #lec-help-toc li.none { padding: 8px 10px; color: var(--ui-faint); font-size: 12.5px; }
 #lec-help-find { flex: none; margin: 0 10px 6px; height: 30px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel); color: inherit; font-size: 13px; }
@@ -2225,139 +2225,24 @@ html[data-mode="remote"] .pc-only { display: none !important; }
 .lec-tutor-flash { outline: 3px solid var(--ui-accent) !important; outline-offset: 2px; animation: lec-tutor-flash .6s ease-in-out 4; }
 @keyframes lec-tutor-flash { 50% { outline-color: transparent; } }
 
-/* ---- Equion (D249 — equion.js): 사이드바 탭과 문서 탭 하나의 화면 ---- */
-#lec-equion { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#lec-equion .side-filter { flex: none; }
-#lec-equion-list { flex: 1 1 auto; padding-bottom: 8px; }
-#lec-equion-list .row:focus { outline: none; background: var(--ui-hover); }
-#lec-equion-list .eq-kind { color: var(--ui-muted); font-size: 11.5px; }
-#lec-equion-list .eq-stale, .eq-view .eq-stale { margin-left: auto; padding: 0 5px; border-radius: 4px; color: var(--ui-danger); font-size: 11px; font-weight: 650; }
-#lec-equion-list .row.stale .label { opacity: .85; }
-.eq-view { max-width: 1040px; margin: 0 auto; padding: 26px 40px 96px; color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); font-size: 13px; }
-.eq-view [hidden] { display: none !important; }
-.eq-view .eq-groups { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.eq-notice { margin: 4px 0 10px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); font-size: 12.5px; }
-.eq-notice.bad { border-color: color-mix(in srgb, var(--ui-danger) 45%, var(--ui-border)); }
-.eq-form { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); }
-.eq-form-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-.eq-form-head b { font-size: 14px; }
-.eq-form-head .eq-help { flex: 1; min-width: 200px; color: var(--ui-muted); }
-.eq-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 14px; }
-.eq-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.eq-field .eq-label { font-weight: 600; }
-.eq-field .eq-label b { margin-left: 2px; color: var(--ui-accent); }
-.eq-field small { color: var(--ui-faint); font-size: 11.5px; line-height: 1.4; }
-.eq-field :is(input[type=text], input[type=number], select, textarea) { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; }
-.eq-field textarea { resize: vertical; font-family: var(--code-font, monospace); }
-.eq-field:has(textarea) { grid-column: 1 / -1; }
-.eq-check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
-.eq-check small { flex-basis: 100%; }
-.eq-example { margin: 10px 0 0; color: var(--ui-muted); font-size: 12px; }
-.eq-form-acts { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-.eq-form-acts .primary { height: 28px; padding: 0 14px; font-size: 12.5px; }
-.eq-run-info { color: var(--ui-muted); font-size: 12.5px; }
-.eq-cmd { margin: 0 0 8px; color: var(--ui-muted); font-size: 12px; overflow-wrap: anywhere; }
-/* 판 2 (D252) — equion 이 보낸 화면 자료: 블록·절·카드·고르기·미리보기 */
-.eq-before, .eq-after { margin: 8px 0 14px; }
-.eq-block + .eq-block { margin-top: 14px; }
-.eq-block-title { margin: 0 0 6px; font-weight: 650; font-size: 13.5px; }
-.eq-button-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.eq-buttons .primary { height: 30px; padding: 0 16px; font-size: 13px; }
-.eq-note { margin: 6px 0 0; color: var(--ui-muted); font-size: 12.5px; }
-.eq-list { display: flex; flex-direction: column; gap: 2px; }
-.eq-list-item { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
-.eq-list-item:hover, .eq-list-item:focus-visible { background: var(--ui-hover); }
-.eq-list-label { font-weight: 600; }
-.eq-list-item small, .eq-empty { color: var(--ui-muted); font-size: 12px; }
-.eq-empty { margin: 2px 0; }
-.eq-section + .eq-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
-.eq-section-title { margin-bottom: 8px; font-weight: 650; }
-.eq-field[data-kind=cards], .eq-field[data-kind=project-file] { grid-column: 1 / -1; }
-.eq-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.eq-seg, .eq-files { display: flex; flex-wrap: wrap; gap: 6px; }
-.eq-files { flex-direction: column; flex-wrap: nowrap; max-height: 220px; overflow: auto; gap: 2px; }
-.eq-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
-.eq-pick small { color: var(--ui-muted); font-size: 11.5px; line-height: 1.4; }
-.eq-pick:hover { background: var(--ui-hover); }
-.eq-pick.on { border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); }
-.eq-seg .eq-pick { padding: 4px 12px; }
-.eq-files .eq-pick { padding: 4px 10px; border-color: transparent; border-radius: 6px; font-size: 12.5px; }
-.eq-files .eq-pick b { font-weight: 500; }
-.eq-files .eq-pick.on { border-color: var(--ui-accent); }
-.eq-inline { display: flex; align-items: center; gap: 4px; }
-.eq-inline input { flex: 1; min-width: 0; }
-.eq-suffix { color: var(--ui-muted); }
-.eq-field .eq-err { color: var(--ui-danger); }
-.eq-field.has-err :is(input, select, textarea) { border-color: color-mix(in srgb, var(--ui-danger) 55%, var(--ui-border)); }
-.eq-more { margin-top: 10px; }
-.eq-more summary { cursor: pointer; color: var(--ui-muted); }
-.eq-more[open] summary { margin-bottom: 8px; }
-.eq-preview { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--ui-border); border-radius: 8px; }
-.eq-preview.bad { border-color: color-mix(in srgb, var(--ui-danger) 45%, var(--ui-border)); }
-.eq-preview-title { margin-bottom: 4px; color: var(--ui-muted); font-size: 12px; font-weight: 650; }
-.eq-preview .md-body, .eq-block.md-body { max-width: none; margin: 0; padding: 0; }
-.eq-preview .md-body { font-size: 12.5px; }
-.eq-preview .md-body > :first-child, .eq-block.md-body > :first-child { margin-top: 0; }
-.eq-preview .md-body > :last-child, .eq-block.md-body > :last-child { margin-bottom: 0; }
-.eq-preview .eq-button-row { margin-top: 8px; }
-.eq-out { margin-top: 6px; }
-/* 객체 중심 (D255) — 묶음 행, 여럿 고르기, 객체 화면의 단추, 맨 아래의 명령 줄 */
-#lec-equion-list .row.eq-sec .label { font-weight: 600; font-size: 12px; }
-#lec-equion-list .row.picked { background: var(--ui-active-bg); }
-#lec-equion-list .row.picked:not(.active) .label { font-weight: 600; }
-.eq-verbs { display: flex; align-items: baseline; gap: 10px; }
-.eq-verbs .eq-block-title { flex: 0 0 auto; min-width: 48px; margin: 0; color: var(--ui-muted); font-size: 12px; }
-.eq-verbs .eq-button-row { flex: 1; min-width: 0; gap: 6px; }
-.eq-verbs .parts-send { margin: 0; }
-.eq-verbs .parts-send.on { border-color: var(--ui-accent); background: var(--ui-active-bg); color: var(--ui-accent); font-weight: 650; }
-.eq-block + .eq-verbs { margin-top: 10px; }
-.eq-tail { margin-top: 18px; }
-.eq-typed { display: block; margin-bottom: 3px; color: var(--ui-fg); font-size: 13px; }
-.eq-typed b { color: var(--ui-accent); }
-.eq-cmd code { font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
-.eq-typed code { font-size: 13px; }
-.eq-dock { position: relative; flex: none; padding: 5px 14px 8px; border-top: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; }
-.eq-dock [hidden] { display: none !important; }
-.lec-pane:not(:has(.eq-view)) > .eq-dock { display: none; }
-.eq-hintline { display: flex; align-items: center; gap: 14px; height: 20px; color: var(--ui-muted); font-size: 12px; white-space: nowrap; }
-.eq-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.eq-hint .eq-usage { font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
-.eq-hint .eq-usage b { color: var(--ui-accent); }
-.eq-pre { flex: 0 1 auto; min-width: 0; max-width: 55%; display: flex; align-items: center; gap: 8px; }
-.eq-pre-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
-.eq-hint.bad, .eq-pre.bad .eq-pre-text { color: var(--ui-danger); font-family: var(--ui-font); }
-.eq-badge { flex: none; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, var(--ui-border)); border-radius: 8px; color: var(--ui-accent); font-size: 11px; line-height: 16px; }
-.eq-line { display: flex; align-items: center; gap: 6px; }
-.eq-prompt { flex: 0 1 auto; max-width: 28%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); cursor: text; }
-.eq-prompt b { color: var(--ui-fg); font-weight: 600; }
-.eq-linebox { position: relative; flex: 1 1 auto; min-width: 0; height: 30px; overflow: hidden; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); }
-.eq-linebox:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
-.eq-input, .eq-ghost { box-sizing: border-box; padding: 0 9px; border: 0; font: 13.5px/28px var(--md-mono, ui-monospace, Consolas, monospace); letter-spacing: 0; }
-.eq-input { position: relative; display: block; width: 100%; height: 28px; background: transparent; color: var(--ui-fg); outline: none; }
-.eq-input::placeholder { color: var(--ui-faint); font-family: var(--ui-font); font-size: 13px; }
-.eq-ghost { position: absolute; top: 0; left: 0; white-space: pre; pointer-events: none; }
-.eq-ghost i { visibility: hidden; font-style: normal; }
-.eq-ghost b { color: var(--ui-faint); font-weight: 400; }
-.eq-line .parts-send { flex: none; margin: 0; }
-.eq-pop { position: absolute; bottom: calc(100% - 4px); z-index: 30; min-width: 260px; max-width: min(620px, calc(100% - 16px)); max-height: min(320px, 46vh); overflow: auto; padding: 4px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); box-shadow: 0 -6px 24px rgb(0 0 0 / .16); }
-.eq-sug { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
-.eq-sug .ficon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ui-faint); }
-.eq-sug-label { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-family: var(--md-mono, ui-monospace, Consolas, monospace); }
-.eq-sug small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-size: 12px; }
-.eq-sug:hover { background: var(--ui-hover); }
-.eq-sug.on, .eq-hist-row.on { background: var(--ui-active-bg); }
-.eq-pop.hist { left: 14px; right: 14px; display: flex; flex-direction: column; max-width: none; max-height: min(460px, 62vh); overflow: hidden; padding: 8px; }
-.eq-hist-find { flex: none; height: 28px; margin-bottom: 6px; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; }
-.eq-hist-list { flex: 1; min-height: 0; overflow: auto; }
-.eq-hist-head { position: sticky; top: 0; padding: 5px 8px 3px; background: var(--ui-bg); color: var(--ui-muted); font-size: 11.5px; font-weight: 650; }
-.eq-hist-row { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 4px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
-.eq-hist-row:hover { background: var(--ui-hover); }
-.eq-hist-row code { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--md-mono, ui-monospace, Consolas, monospace); font-size: 13px; }
-.eq-hist-row small { flex: 1 1 0; min-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); font-size: 12px; text-align: right; }
-.eq-hist-row.bad code { color: var(--ui-faint); text-decoration: line-through; }
-.eq-hist-list .eq-empty { padding: 2px 8px 6px; }
-.eq-hist-foot { flex: none; margin: 6px 8px 0; color: var(--ui-faint); font-size: 11.5px; }
-/* 명령 줄과 그 단추를 가리지 않게 — 팁·과제 카드의 자리는 tips.js·tutor.js 가 칸에 맞춰 정하므로 바깥 여백으로 올린다 */
-body:has(.lec-pane.active > .eq-dock) :is(#lec-tip, #lec-tutor-card) { margin-bottom: 68px; }
-body:has(.lec-pane.active > .eq-dock) #lec-toast { bottom: 112px; }
-@media print { .eq-dock { display: none !important; } }
+/* ---- 작업 공간 (spaces.js, D256): 꽂힌 공간이 있을 때만 — 탭 막대 왼쪽의 스위치, 문서 위를 덮거나 나란히 놓는 상자 ---- */
+#lec-spaces { flex: none; display: flex; align-items: center; gap: 1px; margin: 0 8px 0 2px; padding: 2px; border: 1px solid var(--ui-border); border-radius: 7px; background: var(--ui-bg); align-self: center; }
+#lec-spaces button { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: 0; border-radius: 5px; background: none; color: var(--ui-muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+#lec-spaces button.icon { padding: 0 5px; }
+#lec-spaces button:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-fg); }
+#lec-spaces button[aria-pressed="true"] { background: var(--ui-active-bg); color: var(--ui-active-fg); }
+#lec-spaces button:disabled { opacity: .5; cursor: default; }
+#lec-spaces svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#lec-space[hidden], :root:not(.space-split) #lec-space-resizer { display: none; }
+#lec-space { background: var(--ui-bg); color: var(--ui-fg); min-width: 0; min-height: 0; overflow: hidden; }
+:root.space-over #lec-space { position: absolute; z-index: 24; inset: 0 var(--space-right, 0) var(--space-bottom, 0) 0; }
+:root.space-over #lec-sidebar, :root.space-over #lec-panes, :root.space-over #lec-toc, :root.space-over #lec-resizer, :root.space-over #lec-toc-resizer { visibility: hidden; }
+:root.space-over #lec-panes .lec-pane { visibility: hidden; }
+:root.space-over :is(#lec-btn-put, #lec-btn-edit, #lec-btn-toc, #lec-btn-style, #lec-btn-export, #lec-btn-ai), :root.space-over #lec-status > :not(#lec-st-ai, #lec-st-changes, #lec-st-watch) { visibility: hidden; }
+:root.space-over :is(#lec-btn-back, #lec-btn-forward, .doc-width, #lec-btn-lines, .spot-pick) { opacity: .4; pointer-events: none; }
+:root.space-split #lec-space { flex: 0 0 var(--space-w, 50%); max-width: calc(100% - 380px); border-left: 1px solid var(--ui-border); }
+:root.space-split :is(#lec-toc, #lec-toc-resizer) { display: none; }
+:root.space-split #lec-space-resizer { flex: none; width: 7px; margin: 0 -3px 0 -4px; position: relative; z-index: 25; cursor: col-resize; }
+:root.space-split.term-on.term-bottom #lec-space { grid-area: toc; width: calc((100vw - var(--side-w)) * .5); }
+:root.space-split.term-on.term-bottom #lec-space-resizer { grid-area: tres; }
+@media print { #lec-spaces, #lec-space, #lec-space-resizer { display: none !important; } }

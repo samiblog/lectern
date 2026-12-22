@@ -32,5 +32,7 @@ def _test_trash(path: Path) -> None:
 
 trash.send = _test_trash
 
-sys.argv[0] = str(ROOT / 'app.py')
-runpy.run_path(str(ROOT / 'app.py'), run_name='__main__')
+# LECTERN_TEST_EDITION=studio 면 Studio 판으로 (D256 — studio/__main__.py)
+ENTRY = ROOT / ('studio/__main__.py' if os.environ.get('LECTERN_TEST_EDITION') == 'studio' else 'app.py')
+sys.argv[0] = str(ENTRY)
+runpy.run_path(str(ENTRY), run_name='__main__')

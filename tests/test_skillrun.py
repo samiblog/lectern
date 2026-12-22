@@ -86,7 +86,7 @@ def test_skill_scripts_start_children_in_a_way_the_runner_accepts():
 
 def test_build_bundles_the_runner_and_stops_without_its_libraries():
     spec = (ROOT / 'lectern.spec').read_text(encoding='utf-8')
-    assert "['skillrun.py']" in spec and "name='lectern-skill'" in spec
+    assert "str(ROOT / 'skillrun.py')" in spec and "name='lectern-skill'" in spec
     assert 'import PIL' in spec and 'import win32com.client' in spec
     assert 'utf8_mode=1' in spec
     assert 'COLLECT(exe, skill_exe,' in spec
@@ -100,7 +100,7 @@ def test_build_ships_the_licenses():
     iss = (ROOT / 'installer' / 'lectern.iss').read_text(encoding='utf-8-sig')
     for name in ('LICENSE', 'THIRD-PARTY-NOTICES.md'):
         assert (ROOT / name).is_file()
-        assert f"('{name}', '.')" in spec, f'{name} 이 실행 파일 폴더에 들지 않는다'
+        assert f"(str(ROOT / '{name}'), '.')" in spec, f'{name} 이 실행 파일 폴더에 들지 않는다'
         assert f'Source: "..\\{name}"' in iss, f'{name} 이 설치 폴더에 들지 않는다'
     notices = (ROOT / 'THIRD-PARTY-NOTICES.md').read_text(encoding='utf-8')
     for part in ('### Python ', '### PyInstaller ', '### pywebview ', '### Pillow ', 'Graphviz', 'gitlab.com/graphviz'):

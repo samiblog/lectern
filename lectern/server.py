@@ -2,6 +2,7 @@
 
 - /              index.html (모드 정보 주입)
 - /static/...    web/ 정적 파일 (앱 UI, vendor 라이브러리, 테마)
+- /ext/...       꽂힌 것의 화면 파일 (D256 — lectern/extension.py. Lectern 판에는 없다)
 - /api/...       JSON API — pywebview 모드에서는 X-Token 헤더 검사. 프로젝트(탭)를 다루는 요청은 p=<프로젝트 id>
 - /doc/<id>/<경로> 그 프로젝트 안의 파일 (md 원문, 이미지 등). 숨김·프로젝트 밖·모르는 id 는 404
 
@@ -18,9 +19,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Response, abort, jsonify, request, send_file
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
-from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, equion, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, extension, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
@@ -271,6 +272,22 @@ def create_app(state: AppState) -> Flask:
         resp.headers['Referrer-Policy'] = 'no-referrer'
         return resp
 
+    ext_web = extension.current.web
+
+    def ext_head() -> str:
+        """<head> 에 넣을 것 — 꽂힌 것이 없으면 (Lectern 판) 빈 글"""
+        ext = extension.current
+        if not ext.name:
+            return ''
+        links = [f'<link rel="stylesheet" href="/ext/{name}">' for name in ext.styles]
+        return f'<meta name="lec-ext" content="{ext.name}" data-title="{ext.title}" data-scripts="{" ".join(f"/ext/{name}" for name in ext.scripts)}">' + ''.join(links)
+
+    if ext_web is not None:
+        @app.get('/ext/<path:name>')
+        def ext_file(name: str) -> Response:
+            """꽂힌 것의 화면 파일 (D256)"""
+            return send_from_directory(ext_web, name)
+
     @app.get('/')
     def index() -> Response:
         html = (web / 'index.html').read_text(encoding='utf-8')
@@ -278,6 +295,7 @@ def create_app(state: AppState) -> Flask:
         html = html.replace('{{TOKEN}}', state.token if state.mode == 'remote' and state.token else '')   # 원격 모드의 /api 토큰 (D229 — Access 를 거친 페이지만 받는다)
         html = html.replace('{{LANG}}', i18n.language())   # 화면 언어 (설정 language, D46) — web/js/i18n.js 가 읽는다
         html = html.replace('{{MANIFEST}}', MANIFEST_LINK if state.mode == 'remote' else '')   # 앱 설치는 원격 모드만 (D230)
+        html = html.replace('{{TITLE}}', extension.current.title).replace('{{EXT}}', ext_head())   # 꽂힌 것의 이름·스크립트·스타일 (D256)
         state.set_unsaved(request.args.get('w', ''), [])   # 화면을 다시 불러왔다 — 편집 상자도 없다 (D54, 창을 닫을 때 묻는 목록)
         resp = Response(html, content_type='text/html; charset=utf-8')
         resp.headers['Content-Security-Policy'] = content_security_policy(state.config.get('external_images') is not False)
@@ -630,7 +648,7 @@ def create_app(state: AppState) -> Flask:
         project = state.get(request.args.get('p'))
         en = i18n.language() == 'en'
         return jsonify(aistatus.status(aistatus.home_dir(), state.config.get('ai_tool'), skills_dir(), aistatus.lectern_styles(web_dir() / 'help', en),
-                                       project.root if project is not None else None, en, addons=equion.addon_skills()))
+                                       project.root if project is not None else None, en, addons=extension.current.skills()))
 
     def raw_catalog() -> tuple[list[dict[str, Any]], str]:
         """설정 원문 보기의 목록 (D160 — rawfiles.py). 경로는 여기서만 정한다. 원격 모드는 보이지 않는다 (개인 폴더의 설정 파일 — D229)"""
@@ -1472,64 +1490,5 @@ def create_app(state: AppState) -> Flask:
         return Response(re.sub(r'<[^>]+>', '', str(err)), status=getattr(err, 'code', 500),
                         content_type='text/plain; charset=utf-8')
 
-    # ---- Equion 추가 기능 (D249 — lectern/equion.py): 등록된 equion 작업 프로세스와 JSON 한 줄씩 ---------------------------
-
-    def equion_remote_off() -> bool:
-        """원격 모드(D229)에서는 원격 터미널(remote_terminal)을 켠 때만 Equion 을 쓴다 (D250) — 작업 프로세스는 터미널보다
-        좁은 일(정한 요청 열다섯 · 프로젝트 안의 .equion)이라, 터미널을 허용했으면 함께 허용한다"""
-        return state.mode == 'remote' and state.config.get('remote_terminal') is not True
-
-    @app.get('/api/equion/status')
-    def api_equion_status() -> Any:
-        """등록이 있는지 (탭을 보일지) — 작업 프로세스를 띄우지 않는다. 원격 모드는 원격 터미널을 켠 때만 (D250)"""
-        if equion_remote_off():
-            return jsonify(registered=False)
-        return jsonify(equion.status())
-
-    @app.post('/api/equion/call')
-    def api_equion_call() -> Any:
-        """{p, op, args} — 정한 요청만(list·outline·catalog·view·run·new·check·docs·screen·form, 객체 중심의 objects·verbs·line·complete·history — D255).
-        run·new 는 사용자가 Equion 화면에서 누를 때만, line 은 명령 줄에서 Enter 를 칠 때만 (dry 면 미리보기 — 파일을 바꾸지 않는다).
-        답의 ops 는 그 equion 이 받는 요청 (hello 의 ops — 0.10.1 부터, 옛 equion 이면 빈 목록 — 화면이 '설명서' 단추를 정한다, D251).
-        protocol 은 그 equion 과 정한 규약 판 — 2 면 화면이 시작 화면·폼을 equion 의 화면 자료로 그리고, prompts 는 'Claude 에게 맡기기'의 글 (D252),
-        quick 은 명령 줄의 안내 글 (D255)"""
-        if equion_remote_off():
-            abort(403, description=t('원격 모드에서는 Equion 탭이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 터미널과 함께 씁니다'))
-        data = body()
-        project = project_of(data.get('p'))
-        op = data.get('op')
-        try:
-            args = equion.check_args(project.root, op if isinstance(op, str) else '', data.get('args') or {})
-            if equion.changes_file(op, args) and project.readonly:   # Lectern 프로그램 폴더 안 (D71)
-                return jsonify(error=t('보기만 하는 프로젝트라 Equion 파일을 고치지 않습니다 — 폴더를 복사해서 여세요'), kind='denied', code='equion_denied'), 403
-            worker = state.equion.get(project.id, project.root)
-            result = worker.call(op, args, wait=equion.QUICK_WAIT if equion.quick(op, args) else None)
-            return jsonify(result=result, equion=worker.info.get('equion'), ops=list(worker.info.get('ops') or []),
-                           protocol=worker.info.get('protocol') or 1, prompts=worker.info.get('prompts') or {}, quick=worker.info.get('quick') or {})
-        except equion.EquionError as exc:
-            code = {'input': 400, 'denied': 403, 'conflict': 409, 'busy': 423, 'missing': 404, 'old': 409}.get(exc.kind, 500)
-            return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:]), code
-
-    @app.route('/api/equion/lines', methods=['GET', 'POST'])
-    def api_equion_lines() -> Any:
-        """Equion 명령 줄에서 친 줄 (D255) — 프로젝트마다 최근 50줄, 새것 먼저. GET ?p= 은 읽기, POST {p, line, bad} 는 하나 더하기
-        (사용자가 Enter 를 친 줄 — 틀린 줄은 bad). config.json 의 그 프로젝트 칸에 남는다 — 창마다 포트가 달라 화면의 저장소는 다음 실행에 남지 않는다"""
-        if equion_remote_off():
-            abort(403)
-        if request.method == 'GET':
-            return jsonify(lines=state.config.equion_lines(str(project_of(request.args.get('p')).root)))
-        data = body()
-        root = str(project_of(data.get('p')).root)
-        line = data.get('line')
-        if not isinstance(line, str) or not line.strip() or len(line) > equion.MAX_LINE or '\n' in line or '\r' in line:
-            abort(400)
-        state.config.add_equion_line(root, line.strip(), data.get('bad') is True)
-        return jsonify(lines=state.config.equion_lines(root))
-
-    @app.post('/api/equion/stop')
-    def api_equion_stop() -> Any:
-        """{p} — 그 프로젝트의 작업 프로세스를 끝낸다 (하던 일 취소 — 파일은 반쯤 쓴 채 남지 않는다). 다음 요청 때 다시 뜬다"""
-        project = project_of(body().get('p'))
-        return jsonify(stopped=state.equion.stop(project.id))
-
+    extension.current.routes(app, state, project_of, body)   # 꽂힌 것의 경로 (D256 — Lectern 판은 없다)
     return app

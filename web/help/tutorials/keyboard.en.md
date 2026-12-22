@@ -2,7 +2,7 @@
 title: Keyboard
 minutes: 15
 group: basic
-manual: 11.1
+manual: 10.1
 guide: 15
 start: tutorial/keys-practice.md
 files: [tutorial/keys-practice.md]

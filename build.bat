@@ -1,6 +1,7 @@
 @echo off
 chcp 65001 >nul
 rem 실행 파일 만들기: dist\Lectern\Lectern.exe, Inno Setup 이 있으면 설치 파일 dist\Lectern-버전-setup.exe 도
+rem Lectern Studio(D256)는 따로: python studio\build.py → dist\Lectern-Studio-버전-setup.exe
 cd /d "%~dp0"
 set PY=python
 if exist ".venv\Scripts\python.exe" set PY=.venv\Scripts\python.exe

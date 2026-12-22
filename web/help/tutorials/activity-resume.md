@@ -3,7 +3,7 @@ title: 한 일과 이어 하기
 minutes: 8
 group: ai
 requests: 1
-manual: 9
+manual: 8
 guide: 11
 start: research/구리-시장-동향.md
 ---

@@ -49,8 +49,11 @@ def language() -> str:
 
 def t(ko: str, lang: str | None = None, **values: Any) -> str:
     """ko 문구를 지금 언어로. lang: 이 언어로 (설정을 읽기 전의 문구 — config.py)"""
-    text = EN.get(ko, ko) if (lang or language()) == 'en' else ko
+    text = (EN.get(ko) or EXTRA.get(ko, ko)) if (lang or language()) == 'en' else ko
     return _SLOT.sub(lambda m: str(values[m[1]]) if m[1] in values else m[0], text) if values else text
+
+
+EXTRA: dict[str, str] = {}   # 꽂힌 것의 영어 (D256 — 그 판의 진입점이 채운다)
 
 
 def N_(ko: str) -> str:
@@ -59,29 +62,6 @@ def N_(ko: str) -> str:
 
 
 EN: dict[str, str] = {
-    ".equion 파일만 엽니다: {path}": "Only .equion files are opened: {path}",
-    "Equion 등록 파일을 읽지 못했습니다 ({error}) — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "Could not read the Equion registration ({error}) — typing equion lectern install in the terminal again fixes it",
-    "Equion 등록 파일의 모양이 맞지 않습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The Equion registration is malformed — typing equion lectern install in the terminal again fixes it",
-    "Equion 등록에 실행 파일의 전체 경로가 없습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The Equion registration has no full path to the program — typing equion lectern install in the terminal again fixes it",
-    "Equion 등록의 실행 파일이 .exe 가 아닙니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The program in the Equion registration is not an .exe — typing equion lectern install in the terminal again fixes it",
-    "Equion 실행 파일이 없습니다 ({exe}) — equion 을 다시 설치하거나 equion lectern install 을 다시 치세요": "The Equion program is missing ({exe}) — reinstall equion or type equion lectern install again",
-    "Equion 을 띄우지 못했습니다 ({error}) — equion 을 다시 설치하거나 equion lectern install 을 다시 치세요": "Could not start Equion ({error}) — reinstall equion or type equion lectern install again",
-    "Equion 이 {n}초 안에 답하지 않아 끝냈습니다 — 다시 실행하면 새로 띄웁니다": "Equion did not answer within {n} seconds and was stopped — running again starts it anew",
-    "Equion 이 다른 일을 하는 중입니다 — 끝난 뒤 다시 하세요": "Equion is busy with another task — try again when it finishes",
-    "Equion 이 등록되어 있지 않습니다 — 터미널에서 equion lectern install 을 치면 등록됩니다": "Equion is not registered — type equion lectern install in the terminal to register it",
-    "Equion 이 뜨지 못했습니다": "Equion could not start",
-    "Equion 이 알 수 없는 답을 보냈습니다 — 다시 실행하면 새로 띄웁니다": "Equion sent an unknown answer — running again starts it anew",
-    "Equion 작업 프로세스가 끝났습니다 — 다시 실행하면 새로 띄웁니다": "The Equion worker ended — running again starts it anew",
-    "Equion 작업 프로세스와 끊겼습니다 — 다시 실행하면 새로 띄웁니다": "Lost the connection to the Equion worker — running again starts it anew",
-    "경로가 없습니다": "No path given",
-    "Equion 등록의 인자가 맞지 않습니다 — 터미널에서 equion lectern install 을 다시 치면 고쳐집니다": "The arguments in the Equion registration are not valid — typing equion lectern install in the terminal again fixes it",
-    "모르는 요청입니다: {op}": "Unknown request: {op}",
-    "보기만 하는 프로젝트라 Equion 파일을 고치지 않습니다 — 폴더를 복사해서 여세요": "This project is view-only, so Equion files are not changed — copy the folder and open the copy",
-    "요청의 값이 맞지 않습니다": "The request values are not valid",
-    "요청의 값이 너무 큽니다": "The request values are too large",
-    "이 equion 과 Lectern 의 규약 판이 맞지 않습니다 — 둘 가운데 옛 것을 새 판으로 올리세요": "This equion and Lectern use different protocol versions — update the older of the two",
-    "프로젝트 밖이거나 숨긴 경로입니다: {path}": "The path is outside the project or hidden: {path}",
-    "프로젝트 안의 있는 폴더에만 만듭니다: {path}": "Files are made only in existing folders inside the project: {path}",
     "따라 해 보기의 연습 폴더 (D242) — 과정 창의 '만들기'로 만든 폴더. 그 폴더의 .lectern/practice.json 이 없으면 쓰지 않는다": "The tutorials' practice folder (D242) — the folder made with 'Make' in the course window. Not used when its .lectern/practice.json is missing",
     "따라 해 보기의 진도 (D242) — 과정마다 {at: 마친 과제 수, skip: 건너뛴 과제 번호}. 과정 창의 '처음부터'로 지운다": "Tutorial progress (D242) — per course {at: steps done, skip: skipped step numbers}. 'Start over' in the course window clears it",
     "Lectern 연습": "Lectern practice",
@@ -238,8 +218,6 @@ EN: dict[str, str] = {
     '원격 모드에서 터미널을 쓰는지 — 켜기 전에 Cloudflare Access 를 세게 (짧은 세션·MFA)': 'Whether the terminal works in remote mode — tighten Cloudflare Access first (short sessions, MFA)',
     '원격 모드에서는 하지 않는 일입니다 — 집 PC 의 화면·클립보드·개인 폴더에 닿습니다':
         'Not available in remote mode — it would reach the home PC\'s screen, clipboard or personal folder',
-    '원격 모드에서는 Equion 탭이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 터미널과 함께 씁니다':
-        'The Equion tab is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it along with the terminal',
     '원격 모드에서는 터미널이 꺼져 있습니다 — 집 PC 의 원격 설정 파일에서 remote_terminal 을 true 로 바꾸면 씁니다 (먼저 Cloudflare Access 를 세게 하세요)':
         'The terminal is off in remote mode — set remote_terminal to true in the remote settings file on the home PC to use it (tighten Cloudflare Access first)',
     '원격 모드의 터미널입니다 — 이 PC 에 설명서 창을 띄우지 않습니다. 링크로 여세요: lectern:{at}':
@@ -384,7 +362,7 @@ EN: dict[str, str] = {
     '선택돼 있던 프로젝트 탭의 순번 (0부터)': 'Index of the selected project tab (from 0)',
     '한 일이 Claude Code 의 기록(요청·대화 기록)을 읽는지 — 끄면 파일 날짜만': 'Whether Activity reads the Claude Code records (prompt and conversation history) — off means file dates only',
     "설정 창 'AI 도구'": "Settings 'AI tool'",
-    'AI 에 넣어 둔 것의 새 판 알림을 마지막으로 본 판 (D221 — 등록된 equion 의 판도, D253) — 새 판을 처음 켤 때 한 번 본다': 'The last version for which the notice about updating things kept in your AI was checked (D221 — with the registered equion version, D253) — checked once the first time a new version starts',
+    'AI 에 넣어 둔 것의 새 판 알림을 마지막으로 본 판 (D221) — 새 판을 처음 켤 때 한 번 본다': 'The last version for which the notice about updating things kept in your AI was checked (D221) — checked once the first time a new version starts',
     "설정 창 '보기'": "Settings 'View'",
     "설정 창 '인쇄·내보내기'": "Settings 'Print and export'",
     "설정 창 '일반'": "Settings 'General'",
@@ -451,7 +429,7 @@ EN: dict[str, str] = {
     '폴더를 열 때 트리의 첫 단계 폴더를 펼쳐 둠': 'Expand the first level of folders in the tree when a folder opens',
     '폴더를 열면 마지막에 보던 문서와 위치로': 'Opening a folder returns to the last document and position',
     '표 막대': 'the table bar',
-    '프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함·Equion 명령 줄에서 친 줄 (스무 프로젝트까지)': 'For each project: the last document, open document tabs, the scroll position of each document, the current evidence box and the lines typed in the Equion command line (up to twenty projects)',
+    '프로젝트마다 마지막 문서·열어 둔 문서 탭·문서별 스크롤 위치·지금 근거함 (스무 프로젝트까지)': 'For each project: the last document, open document tabs, the scroll position of each document and the current evidence box (up to twenty projects)',
     '프로젝트의 MCP 서버를 묻지 않고 모두 켜기': 'Turn on all project MCP servers without asking',
     '하면 안 되는 일': 'Must not do',
     '할 때마다 묻는 일': 'Asked about each time',
