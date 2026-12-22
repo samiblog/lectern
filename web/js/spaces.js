@@ -172,12 +172,13 @@ function dragHandle(handle) {
   });
 }
 
-/** 꽂힌 공간의 키 (main.js — 다른 키보다 먼저): F9·Shift+F9. 다뤘으면 true */
+/** 공간을 바꾸는 키인가 — F9·Shift+F9. 공간이 하나면 아니다 (터미널에서는 셸의 것) */
+export const isSpaceKey = (e) => !!space && e.key === 'F9' && !e.ctrlKey && !e.metaKey && !e.altKey;
+
+/** 그 키가 하는 일 (main.js — 다른 키보다 먼저) */
 export function spaceKey(e) {
-  if (!space || e.key !== 'F9' || e.ctrlKey || e.metaKey || e.altKey) return false;
   if (e.shiftKey) toggleSplit();
   else switchSpace();
-  return true;
 }
 
 /**

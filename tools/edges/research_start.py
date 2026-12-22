@@ -148,6 +148,7 @@ try:
         got = got and got[0]
         check("요청 글 — 작성 안내의 '리서치 지도' 절, 머리 설정, 적은 질문(줄은 빈칸으로), Enter 없이",
               got and "'리서치 지도' 절" in got and 'lectern: research' in got and got.endswith('질문: 3분기 구리 구매를 앞당겨야 하나?') and not got.endswith('\n'), got)
+        until(page, "() => !!document.querySelector('#lec-term')?.contains(document.activeElement)", 15000)   # 요청을 넣으면 초점이 터미널로 간다 — 셸이 늦게 뜨면 아래 키를 가로챈다
         page.focus('#lec-rs-q')
         page.keyboard.press('Shift+Enter')
         n = len(page.evaluate('() => window.__pasted'))

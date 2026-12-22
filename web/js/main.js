@@ -81,7 +81,7 @@ import { initTabTools } from './tabtools.js';
 import { loadTree } from './project.js';
 import { initActivity, openActivity, showActivity } from './activity.js';
 import { APP, extKey, extStops, initExtension, loadExtension } from './ext.js';
-import { initSpaces, spaceKey, spaceStops, spaceOver, toggleSide } from './spaces.js';
+import { initSpaces, isSpaceKey, spaceKey, spaceStops, spaceOver, toggleSide } from './spaces.js';
 import { initResearch } from './research.js';
 import { initAsks } from './asks.js';
 import { initChecked } from './checked.js';
@@ -353,7 +353,14 @@ function bindKeys() {
       e.preventDefault();
       return;
     }
-    if (spaceKey(e) || extKey(e)) {   // 작업 공간 바꾸기(F9 — 터미널·편집기 안에서도)와 꽂힌 것의 키 (D256)
+    if (isSpaceKey(e)) {   // 작업 공간 바꾸기 (F9, D256) — 터미널(terminal.js 의 keyFor)·편집기 안에서도
+      e.preventDefault();
+      const manual = closeManual();   // 사용설명서·터미널 모음이 덮고 있으면 걷고 — 보이지 않는 뒤쪽만 바뀌지 않게
+      if (gatherOn()) leaveToDoc().then(() => spaceKey(e));
+      else if (manual || !overlayOpen()) spaceKey(e);   // 설정 같은 창이 떠 있으면 그대로
+      return;
+    }
+    if (extKey(e)) {   // 꽂힌 것의 키 (D256)
       e.preventDefault();
       return;
     }

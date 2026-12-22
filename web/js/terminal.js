@@ -34,6 +34,7 @@ import { updateTocVisibility } from './toc.js';
 import { html, setHtml } from './html.js';
 import { $, toast, copyText, blockedReadOnly } from './util.js';
 import { t } from './i18n.js';
+import { isSpaceKey } from './spaces.js';
 import { aiResume } from './aitool.js';
 
 const TERM_HEADER = { 'X-Term': document.querySelector('meta[name="lec-term"]')?.content || '' };
@@ -341,6 +342,7 @@ async function pasteFromClipboard(term) {
 function keyFor(term, e) {
   if (e.type !== 'keydown') return true;
   if (e.key === 'F6') return false;   // 문서 ↔ 터미널 (main.js, D79)
+  if (isSpaceKey(e)) return false;   // 작업 공간 바꾸기 (main.js, D256)
   if (e.altKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyM') return false;   // 메모 (main.js, D92)
   const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
   if (ctrl && (e.code === 'Backquote' || e.key === 'Tab')) return false;     // 패널 열고 닫기, 다음·이전 탭 (main.js)
