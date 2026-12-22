@@ -182,7 +182,7 @@ export function sourcesIn(lines) {
 }
 
 /**
- * 달라진 칸에서 글 속에 남았을 수 있는 옛 값들 — [{was, now}]. 소수는 둘째 자리까지 반올림한 것도 본다: 표의 0.9067 을 글에는 0.91 로 쓴다.
+ * 달라진 칸에서 글 속에 남았을 수 있는 옛 값들 — [{was, now, cell: 그 칸의 옛 값 그대로}]. 소수는 둘째 자리까지 반올림한 것도 본다: 표의 0.9067 을 글에는 0.91 로 쓴다.
  * 반올림하면 새 값과 같아지는 것(글이 아직 맞는 것)과 너무 흔한 수(두 자리 못 되는 것, 세 자리 못 되는 정수)는 뺀다
  */
 export function oldNumbers(cells) {
@@ -193,20 +193,20 @@ export function oldNumbers(cells) {
     const places = a.split('.')[1]?.length ?? 0;
     for (let d = places; d >= Math.min(places, 2); d -= 1) {
       const [r, n] = [Number(a).toFixed(d), Number(b).toFixed(d)];
-      if (r !== n && r.replace(/[-.]/g, '').replace(/^0+/, '').length >= (d ? 2 : 3)) out.set(r, n);
+      if (r !== n && r.replace(/[-.]/g, '').replace(/^0+/, '').length >= (d ? 2 : 3)) out.set(r, { now: n, cell: a });
     }
   }
-  return [...out].map(([was, now]) => ({ was, now }));
+  return [...out].map(([was, x]) => ({ was, ...x }));
 }
 
-/** 글에 옛 값이 남은 줄 — [{line(1부터), was, now}]. 이어진 표·차트와 코드 안은 보지 않고, 이어진 표에 그 값이 있으면(되돌렸으면) 옛 값이 아니다 */
+/** 글에 옛 값이 남은 줄 — [{line(1부터), was, now}]. 이어진 표·차트와 코드 안은 보지 않고, 이어진 표에 그 칸의 값이 도로 있으면(Ctrl+Z 로 되돌렸으면) 옛 값이 아니다 */
 export function oldIn(lines, nums) {
   if (!nums.length) return [];
   const skip = new Set();
   const current = new Set();
   const tokens = (s) => (s.match(/(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w]|\.\d)/g) || []).map((x) => x.replace(/,/g, ''));
   for (const s of sourcesIn(lines)) for (let i = s.from - 1; i < s.to; i += 1) { skip.add(i); if (s.kind === 'table') tokens(lines[i]).forEach((x) => current.add(x)); }
-  const map = new Map(nums.filter((x) => !current.has(x.was)).map((x) => [x.was, x.now]));
+  const map = new Map(nums.filter((x) => !current.has(x.cell)).map((x) => [x.was, x.now]));
   const out = [];
   let fence = '';
   lines.forEach((s, i) => {
