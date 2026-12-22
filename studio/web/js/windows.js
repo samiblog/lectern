@@ -24,7 +24,7 @@ import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, stopWork, 
 import { joinNames, aliveNames, parseDo, demoteHeadings, madeName, worthWindow } from './data.js';
 import { exhibitsIn, withSources, linksOf, bareView, namesIn, levelAt } from './sourcedata.js';
 import { blockHtml, viewCount, drawMd, iconOf, doAttr } from './blocks.js';
-import { formBox, runInfo, startContext, openForm, closeForm, focusForm, readForm, refreshForm, pickValue, onFormInput } from './forms.js';
+import { formBox, runInfo, startContext, openForm, closeForm, focusForm, readForm, refreshForm, restyleForm, pickValue, onFormInput } from './forms.js';
 import { part, save } from './frame.js';
 import { drawFiles, markCurrent, prunePick, refreshList, toggleFile, setOpener } from './files.js';
 import { attachLine, dropLine } from './cmdline.js';
@@ -296,6 +296,12 @@ async function drawNow(w) {
     const lost = w.names.filter((n) => !aliveNames([n], o.sections).length);
     if (lost.length) {
       const why = t('이 파일에 없는 이름입니다: {names} — 지웠거나 이름이 바뀌었습니다', { names: lost.join(', ') });
+      if (w.form && w.touched && lost.length === w.names.length) {   // 적던 폼이 있는 창은 닫지 않는다 — 실행하면 그 이름으로 다시 생긴다
+        if (shownNow(w)) { drawTop(); drawTabs(); drawFiles(); }
+        await refreshForm(w, '', o.revision);
+        if (alive(w)) notice(w, why);
+        return;
+      }
       const same = keepNames(w);
       if (same !== w) { await activate(tab, same, { focus: false }); notice(same, why); return; }
     }
@@ -494,7 +500,10 @@ async function finish(tab, path, r, { w = null, typed = '' } = {}) {
   if (w) {
     await putResult(w, r, typed);
     if (r.changed && alive(w)) {
-      if (w.form) refreshForm(w, '', revisionOf(w));
+      if (w.form) {
+        if (w.values) delete w.values['h:base'];   // 연 때의 모양의 지문 — 방금 여기서 고친 것을 '그사이 바뀌었다'고 하지 않게 새로 받는다
+        refreshForm(w, '', revisionOf(w));
+      }
       await drawObject(w, { view: false });
       if (shownNow(w)) drawTabs();
     }
@@ -992,7 +1001,10 @@ export function initWindows() {
 /** 문서 스타일·색 조합이 바뀌었다 — 보이는 결과의 차트를 새 색으로 (가려진 창은 볼 때) */
 export function restyle() {
   if (!S.tab) return;
-  for (const w of stateOf(S.tab).wins) if (w.md) drawMd(q(w, '.eq-out'), w.md, { tab: w.tab, path: w.path });
+  for (const w of stateOf(S.tab).wins) {
+    if (w.md) drawMd(q(w, '.eq-out'), w.md, { tab: w.tab, path: w.path });
+    restyleForm(w);
+  }
 }
 
 /** 저장하지 않은 칸이 있는 작업 파일들 — 프로젝트를 닫거나 앱을 끄기 전에 코어가 묻는다 (ext.js 의 addUnsaved) */

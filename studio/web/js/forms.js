@@ -1,5 +1,6 @@
 // 폼 (S2 · 옛 D252): 칸 · 처음 값 · 이름 후보 · 미리보기 · 오류 · 단추 글은 모두 equion 이 보내고, 여기는 화면 낱말(data.js 의 V2_UI)대로 그리고
 // 적은 값을 돌려보내기만 한다. 살아 있는 칸(live)이 바뀌면 다시 묻는다. 실행은 windows.js 가 — 이 모듈은 창(w)의 폼 자리만 안다.
+// 미리보기가 차트면 (S7) 새 차트를 보이지 않게 그린 뒤 바꿔 끼운다 — 칸을 고칠 때마다 깜박이지 않고, 틀린 값을 적는 동안에는 마지막 차트가 흐리게 남는다.
 
 import { html, setHtml } from '/static/js/html.js';
 import { getJSON } from '/static/js/api.js';
@@ -7,8 +8,8 @@ import { projectFiles } from '/static/js/putmenu.js';
 import { $$, dirname } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
 import { call } from './engine.js';
-import { V2_UI, groupSections, foldersOf, acceptsFile } from './data.js';
-import { doAttr, smallMd } from './blocks.js';
+import { V2_UI, groupSections, layoutSections, foldersOf, acceptsFile } from './data.js';
+import { doAttr, smallMd, drawMd } from './blocks.js';
 
 export const formBox = (w) => /** @type {HTMLFormElement} */ (w.view.querySelector('.eq-form'));
 export const runInfo = (w) => /** @type {HTMLElement | null} */ (w.view.querySelector('.eq-run-info'));
@@ -49,9 +50,10 @@ export async function openForm(w, action, values = {}) {
 export function closeForm(w) {
   w.formSeq += 1;
   clearTimeout(w.liveTimer);
-  Object.assign(w, { form: null, touched: false, runNote: '' });
+  Object.assign(w, { form: null, touched: false, runNote: '', chart: null });
   const form = formBox(w);
   form.hidden = true;
+  form.classList.remove('eq-charted');
   setHtml(form, '');
 }
 
@@ -104,26 +106,78 @@ async function drawForm(w, f, lists = null) {
   const focus = rememberFocus(form);
   form.hidden = false;
   form.classList.toggle('eq-new', f.scope === 'project');
-  const sections = groupSections(f.fields || []);
   const pv = f.preview || null;
-  const pvAt = pv ? sections.findIndex((s) => [...s.fields, ...s.more].some((x) => x.name === pv.before)) : -1;
+  const chart = pv?.kind === 'chart';   // 차트는 칸들 옆에 (좁으면 위에) — 고치는 동안 늘 보이게
+  form.classList.toggle('eq-charted', chart);
   const file = f.scope === 'file';
   const parts = [html`<div class="eq-form-head"><b>${f.title || ''}</b>${file ? html` <code>${f.action}</code>` : ''}<span class="eq-help">${f.help || ''}</span>${file ? html`<button type="button" class="text-btn" data-act="close-form" title="Esc">${t('닫기')}</button>` : ''}</div>`];
-  sections.forEach((s, i) => {
-    if (i === pvAt) parts.push(previewHtml(pv));
+  if (chart) parts.push(previewHtml(pv));
+  let shown = chart || !pv;
+  const body = [];
+  for (const part of layoutSections(groupSections(f.fields || []))) {
+    if ('rows' in part) {
+      body.push(html`<div class="eq-section eq-rows">${part.rows.map((r) => rowHtml(r, ctx))}</div>`);
+      continue;
+    }
+    const s = part.section;
+    if (!shown && [...s.fields, ...s.more].some((x) => x.name === pv.before)) { body.push(previewHtml(pv)); shown = true; }
     const open = s.more.some((x) => x.error || (x.value ?? '') !== '');
-    parts.push(html`<div class="eq-section">${s.title ? html`<div class="eq-section-title">${s.title}</div>` : ''}${s.fields.length ? html`<div class="eq-fields">${s.fields.map((x) => field(x, ctx))}</div>` : ''}${s.more.length ? html`<details class="eq-more"${open ? html` open` : ''}><summary>${t('더 보기')}</summary><div class="eq-fields">${s.more.map((x) => field(x, ctx))}</div></details>` : ''}</div>`);
-  });
-  if (pv && pvAt < 0) parts.push(previewHtml(pv));
-  if (f.example) parts.push(html`<p class="eq-example">${t('예:')} <code>${f.example}</code></p>`);
-  parts.push(html`<div class="eq-form-acts"><button type="submit" class="primary"${f.ready === false ? html` disabled` : ''}>${f.submit || t('실행')}</button><span class="eq-run-info" aria-live="polite">${f.ready === false && f.why ? f.why : (w.runNote || '')}</span>${file ? html`<button type="button" class="text-btn" data-act="stop" hidden>${t('그만두기')}</button>` : ''}</div>`);
+    body.push(html`<div class="eq-section">${s.title ? html`<div class="eq-section-title">${s.title}</div>` : ''}${s.fields.length ? html`<div class="eq-fields">${s.fields.map((x) => field(x, ctx))}</div>` : ''}${s.more.length ? html`<details class="eq-more"${open ? html` open` : ''}><summary>${t('더 보기')}</summary><div class="eq-fields">${s.more.map((x) => field(x, ctx))}</div></details>` : ''}</div>`);
+  }
+  if (!shown) body.push(previewHtml(pv));
+  if (f.example) body.push(html`<p class="eq-example">${t('예:')} <code>${f.example}</code></p>`);
+  body.push(html`<div class="eq-form-acts"><button type="submit" class="primary"${f.ready === false ? html` disabled` : ''}>${f.submit || t('실행')}</button><span class="eq-run-info" aria-live="polite">${f.ready === false && f.why ? f.why : (w.runNote || '')}</span>${file ? html`<button type="button" class="text-btn" data-act="stop" hidden>${t('그만두기')}</button>` : ''}</div>`);
+  parts.push(html`<div class="eq-form-body">${body}</div>`);
   setHtml(form, parts);
+  placeChart(w, chart ? pv : null);
   restoreFocus(form, focus);
+}
+
+/** 한 줄에 놓는 절 — 이름과 칸들. 칸 이름은 첫 줄에만 보이고 나머지 줄에서는 읽어 주기만 한다 */
+function rowHtml({ section, head }, ctx) {
+  return html`<div class="eq-row${head ? ' head' : ''}" role="group" aria-label="${section.title}"><span class="eq-row-title" title="${section.title}">${section.title}</span><div class="eq-row-fields">${section.fields.map((x) => field({ ...x, help: '', tip: x.help }, ctx))}</div></div>`;
+}
+
+// ---- 차트 미리보기 (S7) -------------------------------------------------------------------
+
+/** 그려 둔 차트를 새 폼의 자리에 옮기고, 글이 달라졌으면 새로 그린다. 틀린 값이면 마지막 차트를 흐리게 */
+function placeChart(w, pv) {
+  const slot = formBox(w).querySelector('.eq-chart-slot');
+  if (!slot || !pv) { w.chart = null; return; }
+  if (!w.chart) {
+    const host = document.createElement('div');
+    host.className = 'eq-chart-host';
+    w.chart = { host, md: '', seq: 0 };
+  }
+  slot.replaceWith(w.chart.host);
+  w.chart.host.classList.toggle('old', !!pv.bad);
+  if (!pv.bad && pv.md !== w.chart.md) drawChart(w, pv.md);
+}
+
+async function drawChart(w, md) {
+  const c = w.chart;
+  c.md = md;
+  c.seq += 1;
+  const seq = c.seq;
+  const next = document.createElement('div');
+  next.className = 'md-body eq-chart-next';
+  c.host.append(next);
+  await drawMd(next, md, { tab: w.tab, path: w.path });
+  if (w.chart !== c || seq !== c.seq) { next.remove(); return; }   // 그리는 사이 더 고쳤다
+  for (const x of [...c.host.children]) if (!x.classList.contains('eq-chart-next')) x.remove();
+  next.classList.remove('eq-chart-next');
+}
+
+/** 화면의 스타일이 바뀌었다 — 차트를 그 색으로 다시 */
+export function restyleForm(w) {
+  if (w.chart?.md) drawChart(w, w.chart.md);
 }
 
 function previewHtml(pv) {
   const acts = pv.actions || [];
-  return html`<div class="eq-preview${pv.bad ? ' bad' : ''}"><div class="eq-preview-title">${t('미리보기')}</div><div class="md-body">${smallMd(pv.md)}</div>${acts.length ? html`<div class="eq-button-row">${acts.map((a) => html`<button type="button" class="parts-send" data-do="${doAttr(a.do)}">${a.label}</button>`)}</div>` : ''}</div>`;
+  const chart = pv.kind === 'chart';
+  const inside = chart ? [pv.bad ? html`<p class="eq-err" role="status">${pv.md}</p>` : '', html`<div class="eq-chart-slot"></div>`] : html`<div class="md-body">${smallMd(pv.md)}</div>`;
+  return html`<div class="eq-preview${chart ? ' eq-chart' : ''}${pv.bad ? ' bad' : ''}"><div class="eq-preview-title">${t('미리보기')}</div>${inside}${acts.length ? html`<div class="eq-button-row">${acts.map((a) => html`<button type="button" class="parts-send" data-do="${doAttr(a.do)}">${a.label}</button>`)}</div>` : ''}</div>`;
 }
 
 /** 칸 하나 — 낱말(kind)대로. 모르는 칸은 글 칸 */
@@ -131,10 +185,10 @@ function field(f, ctx) {
   const kind = V2_UI.fields.includes(f.kind) ? f.kind : 'text';
   const name = String(f.name || '');
   const val = f.value ?? '';
-  const tip = f.help || '';
+  const tip = f.tip || f.help || '';
   const need = f.required ? html`<b aria-label="${t('꼭 적기')}">*</b>` : '';
   const err = f.error ? html`<small class="eq-err">${f.error}</small>` : '';
-  const help = tip ? html`<small>${tip}</small>` : '';
+  const help = f.help ? html`<small>${f.help}</small>` : '';
   if (kind === 'check') {
     return html`<label class="eq-field eq-check" data-field="${name}" data-kind="check" title="${tip}"><input type="checkbox" name="${name}"${val === true ? html` checked` : ''}> <span>${f.label}</span>${err}${help}</label>`;
   }

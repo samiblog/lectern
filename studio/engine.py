@@ -37,7 +37,7 @@ UI = {
     'blocks': ['md', 'form', 'list', 'buttons'],
     'fields': ['text', 'textarea', 'number', 'check', 'select', 'cards', 'buttons', 'project-file', 'project-folder', 'period'],
     'commands': ['open', 'form', 'run', 'view', 'docs', 'ask', 'object', 'grid'],
-    'features': ['suggest', 'suffix', 'more', 'sections', 'preview', 'live', 'notice', 'objects', 'multi', 'verbs', 'object-screen', 'quickline', 'studio'],   # studio: 분석 공간의 화면이다 — equion 의 설명서·화면 글이 이것으로 갈린다 (0.13 부터)
+    'features': ['suggest', 'suffix', 'more', 'sections', 'preview', 'live', 'notice', 'objects', 'multi', 'verbs', 'object-screen', 'quickline', 'row-fields', 'preview-chart', 'studio'],   # studio: 분석 공간의 화면이다 — equion 의 설명서·화면 글이 이것으로 갈린다 (0.13 부터)
     'icons': ['equation', 'model', 'note', 'chart', 'table', 'other', 'series', 'group', 'scenario'],
 }
 MAX_ARGS = 256 * 1024       # 요청 하나의 값 (폼의 글) — 넘으면 거른다

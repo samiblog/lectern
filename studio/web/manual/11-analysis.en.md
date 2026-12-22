@@ -44,7 +44,7 @@ When an equation or the data changes after estimating or solving, the result is 
 
 ## Edit values in a table
 
-Pick series and choose **Edit values** from the context menu or the actions: a table of values opens as a window, with periods as rows and series as columns. Type into the cells as you would in Excel. Your edits stay on the screen until you press **Save** (`Ctrl+S`). They then go into the file together, and the output log keeps one line for them.
+Pick series and choose **Edit values** (값 고치기) from the context menu or the actions: a table of values opens as a window, with periods as rows and series as columns. Type into the cells as you would in Excel. Your edits stay on the screen until you press **Save** (`Ctrl+S`). They then go into the file together, and the output log keeps one line for them.
 
 | To | Do this |
 |---|---|
@@ -64,6 +64,25 @@ Pick series and choose **Edit values** from the context menu or the actions: a t
 - If the AI tool in the terminal changes the same file meanwhile, your edits stay. If it changed the same cell, nothing is saved and the cell is marked; look at it and save again to write your value.
 - Solution results and expression columns cannot be edited. The line below says why.
 - A dot on the tab means there are unsaved cells. Studio asks before you close the window or the project, or quit.
+
+## Edit a chart while you look at it
+
+Open a graph and choose **Edit chart…** (차트 고치기…) from its actions: the chart appears next to the fields. It follows every change you make, and goes into the file only when you press the save button. With series selected, **Save as graph…** (그래프로 저장…) opens the same form for a new graph.
+
+| To | Do this |
+|---|---|
+| Put a series with another unit on the right axis | In that series' row, set the axis to the right. Fields for the right axis title, range and scale appear |
+| Show growth rates or an index | The value field — one for the whole graph, or one per series |
+| Draw one series as bars | The shape field in that series' row |
+| Show part of the period | The start and end fields |
+| Mark an event or a target with a line | One per line in the reference line field — `2020Q1=shock` is vertical, `2=target` horizontal |
+| Shade the forecast | The start of the forecast |
+| Go back to the automatic value | Clear the field or choose the automatic option. The field shows the automatic value in grey |
+| Keep the original and make another | Change the name, then save |
+
+- If a value is wrong, the reason appears above the chart and the last chart stays, dimmed.
+- After you save, the chart you sent to a report turns **stale**. Choose **Resend** and the report gets the new look. Colours follow what you chose in the report.
+- If the AI tool in the terminal changes or deletes the same graph while the form is open, a note above the chart says what changed. What you typed stays, and saving writes it. The button under the note starts again from the changed graph.
 
 ## Command line and output log
 

@@ -25,7 +25,7 @@ export function demoteHeadings(md, level = 2) {
 // ---- 화면 낱말과 폼 (옛 D252) --------------------------------------------------------------------------
 
 /** 화면 낱말 — 이 화면이 그릴 줄 아는 것 (studio/engine.py 의 UI 와 같아야 한다 — studio/tests/test_engine.py 가 본다) */
-export const V2_UI = {"blocks": ["md", "form", "list", "buttons"], "fields": ["text", "textarea", "number", "check", "select", "cards", "buttons", "project-file", "project-folder", "period"], "commands": ["open", "form", "run", "view", "docs", "ask", "object", "grid"], "features": ["suggest", "suffix", "more", "sections", "preview", "live", "notice", "objects", "multi", "verbs", "object-screen", "quickline", "studio"], "icons": ["equation", "model", "note", "chart", "table", "other", "series", "group", "scenario"]};
+export const V2_UI = {"blocks": ["md", "form", "list", "buttons"], "fields": ["text", "textarea", "number", "check", "select", "cards", "buttons", "project-file", "project-folder", "period"], "commands": ["open", "form", "run", "view", "docs", "ask", "object", "grid"], "features": ["suggest", "suffix", "more", "sections", "preview", "live", "notice", "objects", "multi", "verbs", "object-screen", "quickline", "row-fields", "preview-chart", "studio"], "icons": ["equation", "model", "note", "chart", "table", "other", "series", "group", "scenario"]};
 
 /**
  * 폼의 칸을 절로 — 처음 나온 차례대로, 절마다 접지 않은 칸과 '더 보기'에 접은 칸(more)
@@ -44,6 +44,29 @@ export function groupSections(fields) {
       out.push(s);
     }
     (f.more ? s.more : s.fields).push(f);
+  }
+  return out;
+}
+
+/** 한 줄에 놓을 절인지 — 칸이 모두 row 다 (S7: 시리즈마다 축 · 모양 · 값) */
+export const isRowSection = (s) => !s.more.length && s.fields.length > 0 && s.fields.every((f) => f.row === true);
+
+/**
+ * 절들을 그릴 덩어리로 — 이어진 한 줄 절은 한 표로 묶는다. head: 칸 이름을 보일 줄 (앞 줄과 칸 이름이 같으면 다시 적지 않는다)
+ * @param {{title: string, fields: any[], more: any[]}[]} sections
+ * @returns {({rows: {section: any, head: boolean}[]} | {section: any})[]}
+ */
+export function layoutSections(sections) {
+  const out = [];
+  let last = '';
+  for (const section of sections) {
+    if (!isRowSection(section)) { out.push({ section }); last = ''; continue; }
+    const labels = JSON.stringify(section.fields.map((f) => f.label));
+    const at = out.at(-1);
+    const row = { section, head: labels !== last };
+    if (at?.rows) at.rows.push(row);
+    else out.push({ rows: [row] });
+    last = labels;
   }
   return out;
 }

@@ -1,5 +1,5 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
-const { demoteHeadings, V2_UI, groupSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
+const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
   replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf } = m;
 let n = 0;
 const fails = [];
@@ -18,6 +18,13 @@ const secs = groupSections([{ name: 'source', section: '1. 시작' }, { name: 'n
 eq(secs.map((s) => [s.title, s.fields.map((f) => f.name), s.more.map((f) => f.name)]), [['1. 시작', ['source'], []], ['3. 확인', ['name', 'folder'], ['title']], ['2. 고르기', ['example'], []]], '절은 처음 나온 차례 · 접은 칸은 more');
 eq(groupSections([{ name: 'a' }, { name: 'b', more: true }]).map((s) => [s.title, s.fields.length, s.more.length]), [['', 1, 1]], '절이 없으면 한 절');
 eq(groupSections(null), [], '칸이 없으면 빈 목록');
+const cell = (section, label, row = true) => ({ name: `${section}:${label}`, label, section, ...(row ? { row: true } : {}) });
+const three = (section) => ['축', '모양', '값'].map((x) => cell(section, x));
+const laid = layoutSections(groupSections([{ name: 'a:name', label: '이름' }, ...three('Y'), ...three('CP'), cell('왼쪽 축', '제목'), cell('왼쪽 축', '범위'), { name: 'o:legend', label: '범례', section: '범례' }, ...three('R')]));
+eq(laid.map((x) => (x.rows ? x.rows.map((r) => [r.section.title, r.head]) : x.section.title)), ['', [['Y', true], ['CP', false], ['왼쪽 축', true]], '범례', [['R', true]]], '한 줄 절은 묶고, 칸 이름이 달라질 때만 다시 보인다');
+eq([isRowSection({ title: 'Y', fields: three('Y'), more: [] }), isRowSection({ title: 'Y', fields: [...three('Y'), cell('Y', '색', false)], more: [] }), isRowSection({ title: 'Y', fields: three('Y'), more: [cell('Y', '색')] }), isRowSection({ title: '', fields: [], more: [] })],
+  [true, false, false, false], '모든 칸이 row 이고 접은 칸이 없을 때만 한 줄');
+eq(layoutSections([]), [], '절이 없으면 빈 목록');
 eq(parseDo('{"open":"나라.equion"}'), { open: '나라.equion' }, '명령 JSON');
 eq([parseDo('[1]'), parseDo('글'), parseDo(''), parseDo(null)], [null, null, null, null], '객체가 아니면 null');
 eq(fillPrompt('Equion 파일 @{path} 의 {name} — {path}', { path: '분석/나라.equion', name: 'eq_cp' }), 'Equion 파일 @분석/나라.equion 의 eq_cp — 분석/나라.equion', '경로·이름을 채운다');
