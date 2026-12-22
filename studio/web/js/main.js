@@ -4,7 +4,7 @@
 import './strings.js';
 import { setHtml, raw } from '/static/js/html.js';
 import { S, on } from '/static/js/store.js';
-import { addKeys, addStop, addOpener } from '/static/js/ext.js';
+import { addKeys, addStop, addOpener, addUnsaved } from '/static/js/ext.js';
 import { addSpace, showSpace, spaceShown, spaceOver } from '/static/js/spaces.js';
 import { addShortcuts, addChapter } from '/static/js/help.js';
 import { solo } from '/static/js/solo.js';
@@ -14,7 +14,8 @@ import { t } from '/static/js/i18n.js';
 import { engineInfo, loadStatus, stateOf } from './engine.js';
 import { frame, part, buildFrame, applyLayout, toggleFiles, filesShown, save } from './frame.js';
 import { initFiles, drawFiles, refreshList, refreshSoon, focusFiles, focusFilter } from './files.js';
-import { initWindows, openWin, openStart, openDocs, askAi, restoreWins, showActive, activate, closeWin, activeWin, stepWin, nthWin, nthView, restyle, dropTabs } from './windows.js';
+import { initWindows, openWin, openStart, openDocs, askAi, restoreWins, showActive, activate, closeWin, activeWin, stepWin, nthWin, nthView, focusWin, unsavedWins, restyle, dropTabs } from './windows.js';
+import { gridKey } from './grid.js';
 import { initOutput, drawOutput } from './output.js';
 import { focusLine, hasLine } from './cmdline.js';
 import { initSources, checkAll } from './source.js';
@@ -51,6 +52,17 @@ const KEYS = () => [
     ['Ctrl+W', t('창 닫기')],
     ['Esc', t('열어 둔 폼 닫기 (폼 안에서)')],
   ], 'analysis'],
+  [t('값 격자'), [
+    [t('Enter / F2 / 두 번 누르기'), t('칸의 값 고치기 — 수를 바로 치면 새로 적기')],
+    [t('치는 동안 Enter · Tab · ↑ · ↓'), t('적고 다음 칸으로 (Esc 는 그만두기)')],
+    ['Delete', t('고른 칸 비우기 (결측으로)')],
+    ['Ctrl+C / Ctrl+X / Ctrl+V', t('고른 칸 복사 · 잘라내기 · 붙여 넣기 — 엑셀의 칸 범위 그대로')],
+    ['Ctrl+Z / Ctrl+Y', t('저장하기 전의 고친 것 되돌리기 / 다시 하기')],
+    ['Ctrl+S', t('고친 칸을 한 번에 파일에 저장')],
+    ['Ctrl+G', t('기간으로 가기')],
+    [t('Shift+화살표 / Ctrl+A'), t('여러 칸 고르기 / 모두 고르기 — 아래에 평균과 합계')],
+    [t('Ctrl+화살표 / Home / End / PgUp / PgDn'), t('끝으로 / 줄의 처음 / 줄의 끝 / 한 화면씩')],
+  ], 'analysis'],
   [t('명령 줄'), [
     ['/', t('분석 공간 어디서나 명령 줄로')],
     ['Enter', t('친 줄 하기 — 제안 목록에서 고른 것이 있으면 그것 받기')],
@@ -81,6 +93,7 @@ function onKey(e) {
   if (!spaceShown() || e.isComposing || popped()) return false;
   const inside = frame().contains(e.target);
   if (!inside && !(spaceOver() && !e.target.closest?.('#lec-term'))) return false;
+  if (gridKey(activeWin(), e)) return true;   // 값 격자 안의 키 — 숫자는 보기 고르기가 아니라 칸에 적는 것
   const mod = e.ctrlKey || e.metaKey;
   if (mod && !e.altKey) {
     if (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp') { stepWin(e.key === 'PageUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1); return true; }
@@ -116,7 +129,7 @@ function enter() {
 
 function focusSpace() {
   const w = activeWin();
-  if (w) w.el.focus({ preventScroll: true });
+  if (w) focusWin(w);
   else focusFiles();
 }
 
@@ -143,8 +156,9 @@ export async function init() {
     else if (act === 'ai') askAi();
   });
   addKeys(onKey);
+  addUnsaved(unsavedWins);
   addStop({ el: () => part('.st-files'), shown: () => spaceShown() && filesShown(), go: focusFiles });
-  addStop({ el: () => part('.st-windows'), shown: () => spaceShown() && !!activeWin(), go: () => activeWin().el.focus({ preventScroll: true }) });
+  addStop({ el: () => part('.st-windows'), shown: () => spaceShown() && !!activeWin(), go: () => focusWin(activeWin()) });
   addStop({ el: () => part('.st-output'), shown: () => spaceShown() && !!part('.st-log') && !part('.st-output').hidden && !frame().classList.contains('st-output-off'), go: () => part('.st-log').focus({ preventScroll: true }) });
   addStop({ el: () => part('.st-dock'), shown: () => spaceShown() && hasLine(), go: focusLine });
   on('space-shown', enter);

@@ -1,5 +1,5 @@
 // 가운데의 객체 창들 (S2): 객체(와 함께 고른 것)마다 창 하나 — 탭으로 늘어선다. 머리(이름·보내기) · '보기' 단추(숫자 키 1~9) · '할 일' 단추 · 폼 · 결과.
-// 창의 종류: object(파일 전체는 이름이 없는 것) · start(새 작업 파일) · result(명령 줄에서 보기만 한 결과 — 파일마다 하나, 다음 결과로 바뀐다).
+// 창의 종류: object(파일 전체는 이름이 없는 것) · grid(값 격자 — 안은 grid.js) · start(새 작업 파일) · result(명령 줄에서 보기만 한 결과 — 파일마다 하나, 다음 결과로 바뀐다).
 //
 // - 파일을 고치는 것은 사람이 폼의 '실행'·할 일 단추를 누르거나 명령 줄에서 Enter 를 칠 때뿐이고, equion 이 자물쇠와 고친 차례로 쓴다.
 //   화면이 본 고친 차례를 함께 보내, 그사이 터미널의 Claude 가 고쳤으면 아무것도 하지 않고 알린다 (conflict).
@@ -29,6 +29,7 @@ import { part, save } from './frame.js';
 import { drawFiles, markCurrent, prunePick, refreshList, toggleFile, setOpener } from './files.js';
 import { attachLine, dropLine } from './cmdline.js';
 import { drawOutput, refreshLog, noteOutput, dropLog, setShowAgain } from './output.js';
+import { gridMarkup, drawGrid, gridDraft, gridAct, focusGrid, initGrid } from './grid.js';
 
 const winsBox = () => /** @type {HTMLElement} */ (part('.st-windows'));
 const alive = (w) => w.el.isConnected;
@@ -50,7 +51,7 @@ function makeWin(tab, kind, path = '', names = []) {
   el.tabIndex = -1;
   el.hidden = true;
   el.setAttribute('role', 'tabpanel');
-  setHtml(el, html`<div class="eq-view">
+  setHtml(el, kind === 'grid' ? gridMarkup() : html`<div class="eq-view">
     <header class="st-win-head"><svg class="ficon" aria-hidden="true"><use href="#i-file"/></svg><h1 class="eq-title"></h1><span class="eq-stale" hidden>${t('낡음')}</span><span class="tb-spacer"></span>
       <button type="button" class="parts-send" data-act="send" title="${t('보이는 결과를 새 문서나 편집 중인 문서로 보냅니다 — 저장은 직접')}">${t('문서로 보내기…')}</button>
       <button type="button" class="parts-send" data-act="copy" title="${t('보이는 결과를 Markdown 으로 복사합니다')}">${t('복사')}</button></header>
@@ -87,8 +88,14 @@ export function activate(tab, w, { focus = true } = {}) {
   if (tab !== S.tab) return Promise.resolve();
   showActive();
   save(tab);
-  if (focus) w?.el.focus({ preventScroll: true });
+  if (focus && w) focusWin(w);
   return w && (!w.drawn || w.dirty) ? draw(w) : Promise.resolve();
+}
+
+/** 창에 초점 — 값 격자는 칸들에 */
+export function focusWin(w) {
+  if (w.kind === 'grid' && w.grid) focusGrid(w);
+  else w.el.focus({ preventScroll: true });
 }
 
 /** 지금 탭의 지금 창만 보이게 하고 둘레(탭 줄 · 맨 위 줄 · 목록의 강조 · 기록 · 명령 줄)를 맞춘다 */
@@ -121,10 +128,11 @@ function drawEmpty(on) {
 const titleOf = (w) => {
   if (w.kind === 'start') return t('새 작업 파일');
   if (w.kind === 'result') return t('결과');
-  if (!w.names.length) return basename(w.path).replace(/\.equion$/i, '');
-  return w.names.length > 3 ? t('{names} 외 {n}', { names: w.names.slice(0, 2).join(' · '), n: w.names.length - 2 }) : w.names.join(' · ');
+  const names = !w.names.length ? basename(w.path).replace(/\.equion$/i, '')
+    : w.names.length > 3 ? t('{names} 외 {n}', { names: w.names.slice(0, 2).join(' · '), n: w.names.length - 2 }) : w.names.join(' · ');
+  return w.kind === 'grid' ? t('{names} — 값', { names }) : names;
 };
-const iconFor = (w) => (w.kind === 'start' ? 'i-plus' : w.kind === 'result' ? 'i-play' : !w.names.length ? 'i-file' : w.names.length > 1 ? 'i-group' : iconOf(itemOf(w.tab, w.path, w.names[0])?.icon));
+const iconFor = (w) => (w.kind === 'start' ? 'i-plus' : w.kind === 'result' ? 'i-play' : w.kind === 'grid' ? 'i-table' : !w.names.length ? 'i-file' : w.names.length > 1 ? 'i-group' : iconOf(itemOf(w.tab, w.path, w.names[0])?.icon));
 const staleOf = (w) => w.kind === 'object' && w.names.length === 1 && !!itemOf(w.tab, w.path, w.names[0])?.stale;
 
 function drawTabs() {
@@ -133,7 +141,7 @@ function drawTabs() {
   const wins = st?.wins || [];
   const many = new Set(wins.filter((w) => w.path).map((w) => w.path)).size > 1;   // 파일이 여럿이면 어느 파일인지도
   const held = box.contains(document.activeElement);
-  setHtml(box, wins.map((w) => html`<div class="st-tab${w === st.active ? ' active' : ''}${staleOf(w) ? ' stale' : ''}" data-win="${w.id}" title="${[w.path, w.names.join(' · '), staleOf(w) ? t('낡음 — 다시 하면 맞습니다') : ''].filter(Boolean).join('\n')}"><button type="button" role="tab" aria-selected="${w === st.active ? 'true' : 'false'}" aria-controls="${w.el.id}" tabindex="${w === st.active ? '0' : '-1'}"><svg class="ficon" aria-hidden="true"><use href="#${iconFor(w)}"/></svg><span>${titleOf(w)}${many && w.path && (w.names.length || w.kind === 'result') ? html`<small> ${basename(w.path).replace(/\.equion$/i, '')}</small>` : ''}</span></button><button type="button" class="st-tab-x" data-close tabindex="-1" title="${t('닫기 (Ctrl+W)')}" aria-label="${t('닫기')}">×</button></div>`));
+  setHtml(box, wins.map((w) => html`<div class="st-tab${w === st.active ? ' active' : ''}${staleOf(w) ? ' stale' : ''}" data-win="${w.id}" title="${[w.path, w.names.join(' · '), staleOf(w) ? t('낡음 — 다시 하면 맞습니다') : '', gridDraft(w) ? t('저장하지 않은 칸 {n}개', { n: gridDraft(w) }) : ''].filter(Boolean).join('\n')}"><button type="button" role="tab" aria-selected="${w === st.active ? 'true' : 'false'}" aria-controls="${w.el.id}" tabindex="${w === st.active ? '0' : '-1'}"><svg class="ficon" aria-hidden="true"><use href="#${iconFor(w)}"/></svg><span>${titleOf(w)}${many && w.path && (w.names.length || w.kind === 'result') ? html`<small> ${basename(w.path).replace(/\.equion$/i, '')}</small>` : ''}</span>${gridDraft(w) ? html`<i class="st-unsaved" aria-label="${t('저장하지 않음')}">●</i>` : ''}</button><button type="button" class="st-tab-x" data-close tabindex="-1" title="${t('닫기 (Ctrl+W)')}" aria-label="${t('닫기')}">×</button></div>`));
   box.hidden = !wins.length;
   const tabEl = /** @type {HTMLElement | null} */ (box.querySelector('.st-tab.active'));
   tabEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -152,12 +160,15 @@ function drawTop() {
   part('.st-top [data-act=new]').disabled = !engineInfo().ready || !S.tab || S.tab.readonly;
 }
 
-/** 창을 닫는다. 적던 폼이 있으면 묻지 않고 닫는다 — 폼은 실행하기 전에는 아무것도 바꾸지 않는다 */
+/** 창을 닫는다. 적던 폼이 있으면 묻지 않고 닫는다 — 폼은 실행하기 전에는 아무것도 바꾸지 않는다. 값 격자에 저장하지 않은 칸이 있으면 묻는다 */
 export function closeWin(w, { focus = true } = {}) {
   const st = stateOf(w.tab);
   const i = st.wins.indexOf(w);
   if (i < 0) return;
+  const n = gridDraft(w);
+  if (n && !window.confirm(t('{name} 에 저장하지 않은 칸이 {n}개 있습니다. 버리고 닫을까요?', { name: titleOf(w), n }))) return;
   st.wins.splice(i, 1);
+  if (n) emit('unsaved');
   clearTimeout(w.liveTimer);
   w.el.remove();
   if (st.active === w) st.active = null;
@@ -189,8 +200,16 @@ export const activeWin = () => (S.tab ? stateOf(S.tab).active : null);
  * @param {{act?: any, focus?: boolean}} [options] act: 연 뒤에 할 일 — 화면 자료의 명령
  */
 export async function openWin(tab, path, names = [], { act = null, focus = true } = {}) {
-  let w = findWin(tab, 'object', path, names);
-  if (!w) w = addWin(tab, makeWin(tab, 'object', path, names));
+  if (Array.isArray(act?.grid)) return openGrid(tab, path, act.grid, { focus });
+  return showWin(tab, 'object', path, names, { act, focus });
+}
+
+/** 값 격자의 창 (S6) — names 가 비면 파일의 시리즈 모두 */
+export const openGrid = (tab, path, names = [], { focus = true } = {}) => showWin(tab, 'grid', path, names.filter((n) => typeof n === 'string'), { focus });
+
+async function showWin(tab, kind, path, names, { act = null, focus = true } = {}) {
+  let w = findWin(tab, kind, path, names);
+  if (!w) w = addWin(tab, makeWin(tab, kind, path, names));
   toggleFile(tab, path, true);
   const drawn = activate(tab, w, { focus });
   const start = stateOf(tab).wins.find((x) => x.kind === 'start' && !x.touched && !x.running);
@@ -225,7 +244,10 @@ export function restoreWins(tab) {
   const st = stateOf(tab);
   if (st.restored) return;
   st.restored = true;
-  for (const v of tab.ext?.windows || []) if (!findWin(tab, 'object', v.path, v.names)) st.wins.push(makeWin(tab, 'object', v.path, v.names));
+  for (const v of tab.ext?.windows || []) {
+    const kind = v.grid ? 'grid' : 'object';
+    if (!findWin(tab, kind, v.path, v.names)) st.wins.push(makeWin(tab, kind, v.path, v.names));
+  }
   st.active = st.wins[tab.ext?.active || 0] || st.wins[0] || null;
 }
 
@@ -263,6 +285,14 @@ async function drawNow(w) {
     if (!stateOf(tab).catalog) { await loadCatalog(tab); if (shownNow(w)) drawTop(); }
     const o = outlineOf(w) || await loadOutline(tab, path);
     if (!alive(w)) return;
+    if (w.kind === 'grid') {
+      const held = document.activeElement === w.el;
+      drawHead(w);
+      await drawGrid(w, why);
+      if (shownNow(w)) { drawTop(); drawTabs(); drawFiles(); }
+      if (held && document.activeElement === w.el) focusGrid(w);
+      return;
+    }
     const lost = w.names.filter((n) => !aliveNames([n], o.sections).length);
     if (lost.length) {
       const why = t('이 파일에 없는 이름입니다: {names} — 지웠거나 이름이 바뀌었습니다', { names: lost.join(', ') });
@@ -322,6 +352,7 @@ function drawHead(w) {
   w.title = (w.kind === 'object' && w.names.length <= 1 && w.screen?.title) || titleOf(w);
   q(w, '.eq-title').textContent = w.title;
   q(w, '.st-win-head use').setAttribute('href', `#${iconFor(w)}`);
+  if (w.kind === 'grid') return;
   const stale = q(w, '.st-win-head .eq-stale');
   stale.hidden = !staleOf(w);
   stale.title = t('추정·풀이 뒤에 식이나 자료가 바뀌었습니다 — 다시 하면 맞습니다');
@@ -337,9 +368,10 @@ function markInto(w) {
   }
 }
 
-/** 결과 md 를 결과 자리에. typed: 명령 줄에서 친 글, command: 터미널에서 같은 일을 하는 명령 */
-async function drawOut(w, md, command, typed = '') {
+/** 결과 md 를 결과 자리에. typed: 명령 줄에서 친 글, command: 터미널에서 같은 일을 하는 명령, view: 같은 표를 다시 보는 명령 (고친 명령의 결과에 equion 이 준다 — est → show, solve → solution) */
+async function drawOut(w, md, command, typed = '', view = '') {
   w.md = md;
+  w.seeing = view;   // 보낼 때 이을 보기 — 고친 명령의 결과면 equion 이 준 것
   w.command = command || '';   // 보낼 때 다시 볼 명령을 찾는 데 (S5)
   w.rev = revisionOf(w);
   const cmd = q(w, '.eq-cmd');
@@ -363,10 +395,9 @@ function notice(w, text, more = null) {
   const box = q(w, '.eq-notice');
   box.hidden = !text;
   box.classList.toggle('bad', !!more?.bad);
-  const btn = !more?.button ? '' : more.button.do
-    ? html` <button type="button" class="text-btn" data-do="${doAttr(more.button.do)}">${more.button.label}</button>`
-    : html` <button type="button" class="text-btn" data-act="${more.button.act}">${more.button.label}</button>`;
-  setHtml(box, text ? html`<span>${text}</span>${btn}` : '');
+  const buttons = more?.buttons || (more?.button ? [more.button] : []);
+  setHtml(box, text ? [html`<span>${text}</span>`, ...buttons.map((b) => (b.do ? html` <button type="button" class="text-btn" data-do="${doAttr(b.do)}">${b.label}</button>`
+    : html` <button type="button" class="text-btn" data-act="${b.act}">${b.label}</button>`))] : '');
 }
 
 function showError(w, e) {
@@ -393,8 +424,8 @@ function showPending(w) {
 /** 그 파일의 창을 새 내용으로 — 보이는 창은 바로, 가려진 창은 볼 때. from: 'own' 은 여기서 한 일, 'other' 는 밖(터미널의 Claude 등)에서 */
 async function refreshWins(tab, path, from, skip = null) {
   const sections = stateOf(tab).outlines.get(path)?.sections;
-  for (const w of stateOf(tab).wins.filter((x) => x.path === path && x.kind === 'object' && x !== skip)) {
-    if (from === 'own' && w.names.length && !aliveNames(w.names, sections).length) { closeWin(w, { focus: false }); continue; }   // 여기서 지운 객체의 창
+  for (const w of stateOf(tab).wins.filter((x) => x.path === path && (x.kind === 'object' || x.kind === 'grid') && x !== skip)) {
+    if (from === 'own' && w.kind === 'object' && w.names.length && !aliveNames(w.names, sections).length) { closeWin(w, { focus: false }); continue; }   // 여기서 지운 객체의 창
     w.dirty = w.dirty === 'other' ? 'other' : from;
   }
   if (tab !== S.tab) return;
@@ -410,6 +441,18 @@ async function applied(tab, path, skip = null) {
   prunePick(tab, path);
   if (tab === S.tab) drawFiles();
   await refreshWins(tab, path, 'own', skip);
+}
+
+/** 값 격자가 저장했다 (S6) — 기록에 한 줄, 다른 창들을 새 내용으로, 다시 해야 맞는 결과를 알린다 (다시 하는 것은 사람이) */
+async function gridSaved(w, r) {
+  const { tab, path } = w;
+  noteOutput(tab, path, { cmd: r.command, summary: r.summary || '', md: r.md || '', changed: !!r.changed });
+  if (r.changed) await applied(tab, path);
+  if (!alive(w)) return;
+  const stale = [...new Set((r.data?.stale || []).map((x) => x.object))].filter((n) => typeof n === 'string');
+  notice(w, [r.changed ? t('저장했습니다 — {summary}', { summary: r.summary || '' }) : t('파일의 값과 같아 고칠 것이 없습니다'),
+    stale.length ? t('이 값을 쓴 결과가 낡았습니다. 다시 하면 맞습니다:') : ''].filter(Boolean).join(' · '),
+  { buttons: stale.slice(0, 6).map((n) => ({ label: n, do: { object: { names: [n] } } })) });
 }
 
 /** 감시가 알림: 밖에서 고쳤다 (files.js 가 객체 목록을 다시 읽은 뒤) */
@@ -434,7 +477,7 @@ function goneOutside(tab, path) {
  * @param {{w?: any, typed?: string}} [options]
  */
 async function finish(tab, path, r, { w = null, typed = '' } = {}) {
-  noteOutput(tab, path, { cmd: r.command || typed, typed, summary: r.summary || r.title || '', md: r.md || '', changed: !!r.changed });
+  noteOutput(tab, path, { cmd: r.command || typed, typed, summary: r.summary || r.title || '', md: r.md || '', changed: !!r.changed, view: r.view || '' });
   if (r.changed) await applied(tab, path, w);
   const made = madeName(r, stateOf(tab).outlines.get(path)?.sections);
   if (made && !(w && w.names.length === 1 && w.names[0] === made)) {
@@ -465,7 +508,7 @@ async function putResult(w, r, typed) {
   w.shown = `run:${r.command || typed}`;
   w.into = '';
   w.seq += 1;
-  await drawOut(w, r.md || '', r.command, typed);
+  await drawOut(w, r.md || '', r.command, typed, r.view || '');
   markInto(w);
   if (shownNow(w)) showOut(w);
 }
@@ -526,7 +569,8 @@ async function doCommand(w, cmd) {
     else if (cmd.object && typeof cmd.object === 'object') {
       const names = Array.isArray(cmd.object.names) ? cmd.object.names.filter((n) => typeof n === 'string') : [];
       await openWin(tab, typeof cmd.object.path === 'string' ? cmd.object.path : w.path, names);
-    } else if (typeof cmd.ask === 'string') emit('term-paste', cmd.ask);
+    } else if (Array.isArray(cmd.grid) && w.path) await openGrid(tab, w.path, cmd.grid);
+    else if (typeof cmd.ask === 'string') emit('term-paste', cmd.ask);
     else if (typeof cmd.docs === 'string' || cmd.docs === true) openDocs(typeof cmd.docs === 'string' ? cmd.docs : '');
     else if (typeof cmd.view === 'string' && w.path) await openWin(tab, w.path, cmd.view ? [cmd.view] : []);
     else if (typeof cmd.form === 'string') {
@@ -655,7 +699,7 @@ function syncLine() {
     path,
     quick: stateOf(tab).quick,
     call: (op, args) => call(tab, op, args),
-    scroller: () => stateOf(tab).active?.el || null,
+    scroller: () => { const w = stateOf(tab).active; return w ? q(w, '.st-grid') || w.el : null; },
     run: (text) => runLine(tab, path, text),
     help: (topic) => lineHelp(tab, path, topic),
     stop: () => stopWork(tab),
@@ -733,7 +777,7 @@ async function runProject(w, action, values) {
  * 파일을 고친 명령(추정·풀이)의 결과도 '보기' 에 같은 표가 있으면 이을 수 있다
  */
 async function viewsOf(w) {
-  const seen = bareView(w.command);
+  const seen = w.seeing || bareView(w.command);
   if (w.kind !== 'object') return { views: [seen].filter(Boolean), own: true };
   const { items = [] } = await call(w.tab, 'verbs', { path: w.path, names: w.names });
   const verbs = items.filter((x) => x.changes === false && x.command && x.do?.run).map((x) => ({ id: x.id, view: bareView(x.command) }));
@@ -862,6 +906,7 @@ function onClick(e) {
     else doCommand(w, what);
     return;
   }
+  if (gridAct(w, act?.dataset.act)) return;
   switch (act?.dataset.act) {
     case 'copy': if (w.md) copyText(w.md).then(() => toast(t('복사했습니다'))); break;
     case 'send': sendOut(w, act); break;
@@ -896,7 +941,8 @@ export function initWindows() {
       if (w) { try { startBlocks(w, await call(tab, 'screen', { name: 'start', context: startContext(tab) })); } catch { /* 다음 알림 때 다시 */ } }
     },
   });
-  setShowAgain((tab, path, entry) => { putResult(resultWin(tab, path), { md: entry.md, command: entry.cmd }, entry.typed || ''); });
+  initGrid({ saved: gridSaved, notice, open: (tab, path, names) => openWin(tab, path, names), tabs: () => { if (S.tab) drawTabs(); }, renamed: (w) => { drawHead(w); if (S.tab) drawTabs(); save(w.tab); } });
+  setShowAgain((tab, path, entry) => { putResult(resultWin(tab, path), { md: entry.md, command: entry.cmd, view: entry.view }, entry.typed || ''); });
   const box = winsBox();
   box.addEventListener('click', onClick);
   box.addEventListener('submit', (e) => {
@@ -948,6 +994,9 @@ export function restyle() {
   if (!S.tab) return;
   for (const w of stateOf(S.tab).wins) if (w.md) drawMd(q(w, '.eq-out'), w.md, { tab: w.tab, path: w.path });
 }
+
+/** 저장하지 않은 칸이 있는 작업 파일들 — 프로젝트를 닫거나 앱을 끄기 전에 코어가 묻는다 (ext.js 의 addUnsaved) */
+export const unsavedWins = (tab) => (tab.studio?.wins || []).filter(gridDraft).map((w) => w.path);
 
 /** 닫힌 프로젝트의 창을 치운다 */
 export function dropTabs() {

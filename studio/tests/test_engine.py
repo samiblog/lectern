@@ -43,6 +43,7 @@ FAKE = textwrap.dedent('''
             ops = ['hello', 'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form']
             if mode != 'noobjects':   # equion 0.12 부터 — 객체 목록과 명령 줄
                 ops += ['objects', 'verbs', 'line', 'complete', 'history']
+                ops += ['values'] if mode != 'novalues' else []   # 0.13 부터 — 값 격자
             ok = mode != 'old'
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 2, 'compatible': ok, 'supported': [1, 2], 'ops': ops, 'ui': args.get('ui'),
                  'message': '' if ok else 'equion 을 새 판으로 올리세요', 'who': os.environ.get('EQUION_WHO'),
@@ -61,8 +62,12 @@ FAKE = textwrap.dedent('''
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'docs': [
                 {'file': 'manual.md', 'title': 'Equion 사용설명서', 'text': '# Equion 사용설명서\\n\\n[따라하기](follow.md)'},
                 {'file': 'follow.md', 'title': '따라하기', 'text': '# 따라하기\\n\\n[설치](https://github.com/samiblog/equion/blob/v9.9.9/docs/start/install.md)'}]}})
-        elif op == 'line' and args.get('dry') and args.get('text', '').startswith(('show', 'delete')):   # 미리보기 (S5)
-            say({'id': rid, 'ok': True, 'result': {'line': args['text'], 'changes': args['text'].startswith('delete')}})
+        elif op == 'line' and args.get('readonly') and args['text'].startswith('delete'):   # 보기만 하는 줄 (S6)
+            say({'id': rid, 'ok': False, 'error': '파일을 고치는 줄입니다', 'kind': 'denied'})
+        elif op == 'line' and args.get('readonly'):
+            say({'id': rid, 'ok': True, 'result': {'args': args, 'changed': False}})
+        elif op == 'run' and args.get('action') == 'edit':   # 틀린 칸 (S6)
+            say({'id': rid, 'ok': False, 'error': '고치지 못한 칸 1개', 'kind': 'input', 'cells': [{'index': 1, 'name': 'CP', 'period': '2024Q4', 'why': '수가 아닙니다'}]})
         elif op == 'run' and args.get('action') == 'boom':
             say({'id': rid, 'ok': False, 'error': '파일이 그사이 바뀌었습니다', 'kind': 'conflict', 'detail': 'x' * 9000})
         else:
@@ -259,9 +264,9 @@ def test_worker_introduces_the_screen(tmp_path, fake):
     assert w.info['quick']['placeholder'] == '빠른 실행'
 
 
-@pytest.mark.parametrize('mode', ['v1only', 'noobjects'])
+@pytest.mark.parametrize('mode', ['v1only', 'noobjects', 'novalues'])
 def test_an_equion_without_objects_is_too_old(tmp_path, fake, mode):
-    """객체 목록·명령 줄이 없는 equion(0.11 까지)으로는 분석 공간을 그릴 수 없다 — 어느 판이 필요한지 말한다"""
+    """객체 목록·명령 줄(0.11 까지)이나 값 격자(0.12)가 없는 equion 으로는 분석 공간을 그릴 수 없다 — 어느 판이 필요한지 말한다"""
     w = fake(tmp_path, mode)
     with pytest.raises(engine.EquionError) as err:
         w.call('list', {})
@@ -317,6 +322,9 @@ def root(tmp_path) -> Path:
     ('line', {'path': '분석/소비.equion', 'text': 'x = 1', 'revision': None}),
     ('complete', {'path': '분석/소비.equion', 'text': 'ls C', 'cursor': 4, 'history': ['ls CP c Y']}), ('complete', {'path': '분석/소비.equion', 'text': ''}),
     ('history', {'path': '분석/소비.equion'}), ('history', {'path': '분석/소비.equion', 'limit': 200}),
+    # 값 격자 (S6) — 이름이 없으면 시리즈 모두, 음수는 끝에서
+    ('values', {'path': '분석\\소비.equion', 'names': ['Y', 'dlog(CP)'], 'start': -40}), ('values', {'path': '분석/소비.equion'}), ('values', {'path': '분석/소비.equion', 'names': [], 'start': 250, 'count': 250}),
+    ('run', {'path': '분석/소비.equion', 'action': 'edit', 'revision': 8, 'opts': {'extend': True}, 'args': {'cells': [{'name': 'CP', 'period': '2019Q4', 'value': '1,234.5'}]}}),
 ])
 def test_check_args_passes_good_requests(root, op, args):
     got = engine.check_args(root, op, args)
@@ -349,6 +357,10 @@ def test_check_args_passes_good_requests(root, op, args):
     ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'cursor': -1}, 'input'), ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'cursor': True}, 'input'),
     ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'history': 'ls'}, 'input'), ('complete', {'path': '분석/소비.equion', 'text': 'ls', 'history': ['x'] * 201}, 'input'),
     ('history', {'path': '분석/소비.equion', 'limit': 0}, 'input'), ('history', {'path': '분석/소비.equion', 'limit': 'all'}, 'input'),
+    ('values', {'names': ['Y']}, 'input'), ('values', {'path': '../x.equion'}, 'denied'), ('values', {'path': '분석/소비.equion', 'names': 'Y'}, 'input'),
+    ('values', {'path': '분석/소비.equion', 'start': '0'}, 'input'), ('values', {'path': '분석/소비.equion', 'count': -1}, 'input'), ('values', {'path': '분석/소비.equion', 'count': True}, 'input'),
+    ('values', {'path': '분석/소비.equion', 'readonly': True}, 'input'), ('line', {'path': '분석/소비.equion', 'text': 'ls', 'readonly': True}, 'input'),
+    ('run', {'path': '../x.equion', 'action': 'edit', 'args': {'cells': []}}, 'denied'),
 ])
 def test_check_args_refuses(root, op, args, kind):
     with pytest.raises(engine.EquionError) as err:
@@ -425,6 +437,21 @@ def test_api_line_in_a_readonly_project_and_quick(app_state):
     assert call('line', text='ls CP c Y').status_code == 403 and call('line', text='ls CP c Y', dry=True).status_code == 200
 
 
+def test_api_edit_says_which_cells_are_wrong(app_state):
+    """값 고치기 (S6): 틀린 칸의 자리가 화면까지 간다 — 보기만 하는 프로젝트에서는 읽기만"""
+    client = create_app(app_state).test_client()
+
+    def call(op, **args):
+        return client.post('/api/equion/call', json={'p': app_state.active, 'op': op, 'args': {'path': '분석/소비.equion', **args}})
+    r = call('run', action='edit', args={'cells': [{'name': 'CP', 'period': '2024Q4', 'value': 'abc'}]})
+    assert r.status_code == 400 and r.get_json()['code'] == 'equion_input' and r.get_json()['cells'] == [{'index': 1, 'name': 'CP', 'period': '2024Q4', 'why': '수가 아닙니다'}]
+    assert call('run', action='boom').get_json()['cells'] == []
+    app_state.projects[app_state.active].readonly = True
+    assert call('values', names=['Y']).status_code == 200
+    r = call('run', action='edit', args={'cells': []})
+    assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
+
+
 def test_api_look(app_state):
     """문서의 출처를 다시 본다 (S5) — 보기만 하는 프로젝트에서도, 고치는 명령은 하지 않는다"""
     client = create_app(app_state).test_client()
@@ -432,7 +459,7 @@ def test_api_look(app_state):
     def look(text, **more):
         return client.post('/api/equion/look', json={'p': app_state.active, 'path': '분석/소비.equion', 'text': text, **more})
     app_state.projects[app_state.active].readonly = True
-    assert look('show Y').get_json()['result'] == {'op': 'line', 'args': {'path': '분석/소비.equion', 'text': 'show Y'}}
+    assert look('show Y').get_json()['result']['args'] == {'path': '분석/소비.equion', 'text': 'show Y', 'readonly': True}
     r = look('delete Y')
     assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
     assert client.post('/api/equion/look', json={'p': app_state.active, 'path': '../x.equion', 'text': 'show'}).status_code == 403
@@ -488,8 +515,8 @@ def test_broken_values_in_the_config_are_dropped():
     empty = {'space': 'doc', 'split': False}
     assert routes.clean_state(None) == empty and routes.clean_state([1]) == empty and routes.clean_state({'space': 'x', 'split': 1, 'windows': 3}) == empty
     got = routes.clean_state({'space': 'ext', 'split': True, 'width': 5, 'files': float('nan'), 'output': 9999, 'filesOff': True, 'active': 7, 'x': 1,
-                              'windows': [{'path': 'a.equion', 'names': ['Y', 3, '']}, {'names': []}, 'b'], 'open': ['a.equion', 4]})
-    assert got == {'space': 'ext', 'split': True, 'windows': [{'path': 'a.equion', 'names': ['Y']}], 'active': 0, 'open': ['a.equion'],
+                              'windows': [{'path': 'a.equion', 'names': ['Y', 3, ''], 'grid': 'x'}, {'names': []}, 'b', {'path': 'a.equion', 'names': ['Y'], 'grid': True}], 'open': ['a.equion', 4]})
+    assert got == {'space': 'ext', 'split': True, 'windows': [{'path': 'a.equion', 'names': ['Y']}, {'path': 'a.equion', 'names': ['Y'], 'grid': True}], 'active': 1, 'open': ['a.equion'],
                    'width': 20, 'output': 800, 'filesOff': True}
 
 

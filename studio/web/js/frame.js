@@ -8,7 +8,6 @@ import { debounce } from '/static/js/util.js';
 import { aiName } from '/static/js/aitool.js';
 import { t } from '/static/js/i18n.js';
 import { stateOf } from './engine.js';
-import { joinNames } from './data.js';
 
 let box = null;
 export const frame = () => box;
@@ -126,8 +125,9 @@ const send = debounce(() => { for (const tab of [...waiting]) { waiting.delete(t
 const waiting = new Set();
 function post(tab) {
   const st = stateOf(tab);
-  const wins = st.restored ? st.wins.filter((w) => w.kind === 'object').map((w) => ({ path: w.path, names: w.names })) : tab.ext?.windows || [];
-  const at = st.active?.kind === 'object' ? wins.findIndex((w) => w.path === st.active.path && joinNames(w.names) === joinNames(st.active.names)) : -1;
+  const kept = st.wins.filter((w) => w.kind === 'object' || w.kind === 'grid');
+  const wins = st.restored ? kept.map((w) => ({ path: w.path, names: w.names, ...(w.kind === 'grid' ? { grid: true } : {}) })) : tab.ext?.windows || [];
+  const at = kept.indexOf(st.active);
   const l = st.layout;
   const state = { space: tab.space || 'doc', split: !!tab.split, windows: wins, active: st.restored ? Math.max(0, at) : tab.ext?.active || 0, open: [...st.open], width: l.width, files: l.files, output: l.output, filesOff: l.filesOff, outputOff: l.outputOff };
   postJSON('/api/studio/state', { p: tab.id, state }).catch(() => {});   // 보기만 하는 편의 — 실패해도 하던 일은 그대로

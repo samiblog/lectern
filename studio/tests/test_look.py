@@ -7,14 +7,16 @@ from studio import engine
 
 
 class Fake:
-    """equion 이 미리보기(dry)에 답하는 꼴만 흉내 낸다. 한 요청을 calls 에"""
+    """equion 이 readonly 줄에 답하는 꼴만 흉내 낸다. 한 요청을 calls 에"""
 
-    def __init__(self, plan):
-        self.plan, self.calls = plan, []
+    def __init__(self, answer):
+        self.answer, self.calls = answer, []
 
     def call(self, op, args, timeout=0, wait=None):
         self.calls.append((op, args, wait))
-        return self.plan if args.get('dry') else {'md': '표', 'changed': False}
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
 
 
 @pytest.fixture
@@ -26,17 +28,17 @@ def root(tmp_path):
     return tmp_path
 
 
-def test_a_view_runs_after_a_dry_run(root):
-    w = Fake({'line': 'show Y', 'changes': False})
+def test_a_view_runs_read_only(root):
+    w = Fake({'md': '표', 'changed': False})
     assert engine.look(w, root, {'path': '분석/소비.equion', 'text': 'show Y'}, wait=3.0) == {'md': '표', 'changed': False}
     args = {'path': '분석/소비.equion', 'text': 'show Y'}
-    assert w.calls == [('line', {**args, 'dry': True}, 3.0), ('line', args, 3.0)]
+    assert w.calls == [('line', {**args, 'readonly': True}, 3.0)]
 
 
-@pytest.mark.parametrize('plan', [{'changes': True}, {'title': '설명서', 'md': '#'}, {'changes': None}, {'changes': 0}, 'x', None])
-def test_anything_else_is_not_run(root, plan):
-    """고치는 명령 · 설명서('? est') · 모르는 답 — 미리보기에서 멈춘다"""
-    w = Fake(plan)
+@pytest.mark.parametrize('answer', [engine.EquionError('파일을 고치는 줄입니다', 'denied'), {'changed': True, 'md': '#'}, {'help': True, 'changed': False, 'md': '#'}, {'md': '#'}, {'changed': 0}, 'x', None])
+def test_anything_else_is_not_shown(root, answer):
+    """고치는 명령(equion 이 거절한다) · 설명서('? est') · 모르는 답"""
+    w = Fake(answer)
     with pytest.raises(engine.EquionError) as e:
         engine.look(w, root, {'path': '분석/소비.equion', 'text': 'delete Y'})
     assert e.value.kind == 'denied' and len(w.calls) == 1

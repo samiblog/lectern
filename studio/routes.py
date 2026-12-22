@@ -1,7 +1,7 @@
 """분석 공간의 HTTP 경로 (S2) — /api/equion/* 와 /api/studio/state. 토큰·주소 검사는 코어의 server.py 가 먼저 한다.
 
 GET  /api/equion/status          쓸 equion — {ready, version, bundled, problem?, newer?}. 작업 프로세스를 띄우지 않는다
-POST /api/equion/call            {p, op, args} → {result, equion, prompts, quick}
+POST /api/equion/call            {p, op, args} → {result, equion, prompts, quick}. 값 고치기의 틀린 칸은 오류의 cells 로 (S6)
 POST /api/equion/look            {p, path, text} → {result} — 문서의 출처를 다시 본다 (S5). 보기 명령만, 파일을 고치지 않는다
 GET·POST /api/equion/lines       명령 줄에서 친 줄 — 프로젝트마다 최근 50줄, 새것 먼저
 POST /api/equion/stop            {p} — 하던 일 그만두기
@@ -35,7 +35,7 @@ def _window(v: Any) -> dict[str, Any] | None:
         return None
     names = v.get('names')
     names = [n for n in names if isinstance(n, str) and 0 < len(n) <= 200][:engine.MAX_NAMES] if isinstance(names, list) else []
-    return {'path': v['path'], 'names': names}
+    return {'path': v['path'], 'names': names} | ({'grid': True} if v.get('grid') is True else {})   # grid: 값 격자의 창 (S6)
 
 
 def _number(v: Any, low: float, high: float) -> float | None:
@@ -92,7 +92,7 @@ def add(app: Flask, state: AppState, workers: engine.Workers, project_of: Callab
             result = worker.call(op, args, wait=engine.QUICK_WAIT if engine.quick(op, args) else None)
             return jsonify(result=result, equion=worker.info.get('equion'), prompts=worker.info.get('prompts') or {}, quick=worker.info.get('quick') or {})
         except engine.EquionError as exc:
-            return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:]), CODES.get(exc.kind, 500)
+            return jsonify(error=exc.message, kind=exc.kind, code=f'equion_{exc.kind}', detail=exc.detail[-4000:], cells=exc.cells), CODES.get(exc.kind, 500)
 
     @app.post('/api/equion/look')
     def api_equion_look() -> Any:

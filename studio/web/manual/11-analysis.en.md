@@ -42,6 +42,29 @@ Pick first, then decide what to do. equion says what is possible, so the menu de
 
 When an equation or the data changes after estimating or solving, the result is marked **stale**. Nothing is recalculated behind your back — you decide.
 
+## Edit values in a table
+
+Pick series and choose **Edit values** from the context menu or the actions: a table of values opens as a window, with periods as rows and series as columns. Type into the cells as you would in Excel. Your edits stay on the screen until you press **Save** (`Ctrl+S`). They then go into the file together, and the output log keeps one line for them.
+
+| To | Do this |
+|---|---|
+| Enter a new value | Just type a number in the cell. **Enter** moves down, **Tab** moves right |
+| Change part of a value | **F2** · **Enter**, or double-click |
+| Clear | **Delete** — the cell becomes missing (NA) |
+| Paste from Excel | Select the first cell and press **Ctrl+V**. If several cells are selected and you copied one value, all of them get it |
+| Copy to Excel | **Ctrl+C** — unrounded numbers. The context menu also copies periods and names |
+| Add a new quarter or month | Type in the grey periods at the end; saving extends the file to that period |
+| Make a new series, or put another series or expression alongside | **Add column…** — an unknown name makes a new series; an expression such as `dlog(Y)` is view-only |
+| Go to a period | **Ctrl+G** — `2019Q4` · `2019-4` · `2019` |
+| Undo | **Ctrl+Z** — only what you have not saved. **Discard edits** drops everything |
+
+- Cells look rounded but keep their full value. The line below shows the full value of the current cell, or the mean and sum of a selection.
+- After saving, Studio tells you which estimates and solutions used those values and are now stale, with buttons to open them. You run them again yourself.
+- If any cell is not a number, nothing is saved and that cell is marked red. You can save up to 1,000 cells at a time.
+- If the AI tool in the terminal changes the same file meanwhile, your edits stay. If it changed the same cell, nothing is saved and the cell is marked; look at it and save again to write your value.
+- Solution results and expression columns cannot be edited. The line below says why.
+- A dot on the tab means there are unsaved cells. Studio asks before you close the window or the project, or quit.
+
 ## Command line and output log
 
 Type something short like `ls CP c Y` and equion does what it means. New objects such as equations open in their own window; results that only show something go to a single 'result' window.
@@ -96,7 +119,7 @@ The report never changes by itself. When you open the document, and when the wor
 - Numbers in the text are not changed. If an old value from a resent table is still in the text, the status bar says **old values in text 1**, and clicking it takes you to the line. It also finds `0.9067` written as `0.91`. This list is gone when you close Studio.
 - Right-click the table or the source line for **Open in the analysis** and **Unlink from the analysis**.
 
-You may rewrite the source text freely. It stays linked even as `Source: Bank of Korea, author's estimates`. The link is an invisible comment at the end of that line (`<!-- equion … -->`), so just leave it in place when you edit the source. The comment does not go into print, PDF, html, Word or pptx. A table that no view can show again, such as the result of a solve, gets only the source text.
+You may rewrite the source text freely. It stays linked even as `Source: Bank of Korea, author's estimates`. The link is an invisible comment at the end of that line (`<!-- equion … -->`), so just leave it in place when you edit the source. The comment does not go into print, PDF, html, Word or pptx. The result of a solve is linked too. A table that no view can show again gets only the source text.
 
 In Lectern the same document shows the table and the source text, without marks.
 
@@ -155,15 +178,16 @@ To have the tool know equion all the time, match **Equion skill** under **Settin
 
 ## When files change and when they do not
 
-The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, or press Enter for on the command line. A report changes only when you choose **Send to document** or **Resend**, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
+The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, press **Save** for in the table of values, or press Enter for on the command line. A report changes only when you choose **Send to document** or **Resend**, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
 
 | Case | What happens |
 |---|---|
 | The AI tool in the terminal changes the file | The workfile window and open windows are read again |
 | The file changes while you fill in a form | Running does nothing and tells you — **Read again**, then run |
+| The file changes while you edit the table of values | The new values are read and your edits stay. If the same cell changed it is marked, and you press Save again to write yours |
 | The file changes while you type a line | It is not run and the new contents are loaded — press Enter again to run it |
 | A calculation takes long | **Stop** — the file is never left half-written |
 | Marks in a report and the status bar | The workfile is only read. A command written in a document is not run if it would change the file |
-| A view-only project (samples) | Nothing is run or created and there is no command line — copy the folder and open the copy |
+| A view-only project (samples) | Nothing is run, created or saved and there is no command line — copy the folder and open the copy |
 | Remote mode | Works only when `remote_terminal` is `true` in the remote settings. The home PC does the calculating. [Using it remotely](10.5-remote-use.en.md) |
 | Not a workfile, or outside the project or hidden | Not opened |

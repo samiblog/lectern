@@ -30,13 +30,13 @@ from lectern.paths import config_dir, resource_dir
 from lectern.scanner import resolve_inside
 
 PROTOCOL = 2                # 말하는 규약 판
-NEEDS = '0.12.0'            # 객체 목록·명령 줄이 든 첫 equion
+NEEDS = '0.13.0'            # 값 격자(values)와 보기만 하는 줄(readonly)이 든 첫 equion (S6)
 # 화면 낱말 (옛 D252) — 화면(web/js/data.js 의 V2_UI)이 그릴 줄 아는 것. equion 은 이 안에서만 쓴다 (모르는 것은 대체 낱말로).
 # 늘릴 때는 화면의 그리는 코드와 함께 (tests/test_engine.py 가 화면 쪽 목록과 같은지 본다)
 UI = {
     'blocks': ['md', 'form', 'list', 'buttons'],
     'fields': ['text', 'textarea', 'number', 'check', 'select', 'cards', 'buttons', 'project-file', 'project-folder', 'period'],
-    'commands': ['open', 'form', 'run', 'view', 'docs', 'ask', 'object'],
+    'commands': ['open', 'form', 'run', 'view', 'docs', 'ask', 'object', 'grid'],
     'features': ['suggest', 'suffix', 'more', 'sections', 'preview', 'live', 'notice', 'objects', 'multi', 'verbs', 'object-screen', 'quickline', 'studio'],   # studio: 분석 공간의 화면이다 — equion 의 설명서·화면 글이 이것으로 갈린다 (0.13 부터)
     'icons': ['equation', 'model', 'note', 'chart', 'table', 'other', 'series', 'group', 'scenario'],
 }
@@ -47,10 +47,11 @@ CALL_WAIT = 600.0           # 요청 하나 (풀기·전망도 보통 몇 초)
 QUICK_WAIT = 0.4            # 치는 동안 부르는 짧은 요청(제안·미리보기)이 앞의 계산을 기다리는 데 — 넘으면 busy, 화면은 조용히 넘기고 다음에 다시 묻는다 (D255)
 LOOK_WAIT = 3.0             # 문서의 출처를 다시 볼 때 앞의 계산을 기다리는 데 — 넘으면 busy (S5)
 OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form',
-                 'objects', 'verbs', 'line', 'complete', 'history'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252, 뒤의 다섯 — D255)
-# 객체 중심의 요청 다섯이 받는 값 (D255) — 이 밖의 것은 받지 않는다. path 는 모두 꼭 있어야 한다
+                 'objects', 'verbs', 'line', 'complete', 'history', 'values'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252, 뒤의 다섯 — D255, values — S6)
+# 객체 중심의 요청(D255)과 값 격자(S6)가 받는 값 — 이 밖의 것은 받지 않는다. path 는 모두 꼭 있어야 한다
 OBJECT_OPS = {'objects': frozenset({'path'}), 'verbs': frozenset({'path', 'names'}), 'line': frozenset({'path', 'text', 'revision', 'dry'}),
-              'complete': frozenset({'path', 'text', 'cursor', 'history'}), 'history': frozenset({'path', 'limit'})}
+              'complete': frozenset({'path', 'text', 'cursor', 'history'}), 'history': frozenset({'path', 'limit'}),
+              'values': frozenset({'path', 'names', 'start', 'count'})}
 PATH_OPS = frozenset({'outline', 'view', 'new', 'check', *OBJECT_OPS})     # path 가 꼭 있는 요청 (run·form 은 판 2 에서 없어도 된다 — 프로젝트 동작)
 MAX_LINE = 4000             # 명령 줄 한 줄의 글자
 MAX_NAMES = 500             # 고른 객체의 수
@@ -62,11 +63,12 @@ _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 class EquionError(Exception):
     """kind: input(입력) · denied · conflict(그사이 바뀜) · busy · internal · gone(작업 프로세스가 끝남) · missing(등록 없음) · old(판이 맞지 않음)"""
 
-    def __init__(self, message: str, kind: str = 'internal', detail: str = '') -> None:
+    def __init__(self, message: str, kind: str = 'internal', detail: str = '', cells: Any = None) -> None:
         super().__init__(message)
         self.message = message
         self.kind = kind
         self.detail = detail
+        self.cells = cells if isinstance(cells, list) else []   # 값 고치기에서 틀린 칸들 — [{index, name, period, why}] (S6)
 
 
 def advice(message: str, has_bundle: bool) -> str:
@@ -281,7 +283,7 @@ class Worker:
             if resp.get('id') == rid:
                 break
         if not resp.get('ok'):
-            raise EquionError(advice(str(resp.get('error') or ''), bundled() is not None), str(resp.get('kind') or 'internal'), str(resp.get('detail') or ''))
+            raise EquionError(advice(str(resp.get('error') or ''), bundled() is not None), str(resp.get('kind') or 'internal'), str(resp.get('detail') or ''), resp.get('cells'))
         return resp.get('result')
 
     def call(self, op: str, args: dict[str, Any], timeout: float = CALL_WAIT, wait: float | None = None) -> Any:
@@ -378,11 +380,13 @@ def _names(v: Any) -> bool:
 
 
 def _object_args(op: str, args: dict[str, Any]) -> bool:
-    """객체 중심의 요청 다섯(D255)의 값이 맞는 꼴인지 — 정한 칸만, 글·수의 크기까지 (무엇을 뜻하는지는 equion 이 본다)"""
+    """객체 중심의 요청(D255)과 값 격자(S6)의 값이 맞는 꼴인지 — 정한 칸만, 글·수의 크기까지 (무엇을 뜻하는지는 equion 이 본다)"""
     if set(args) - OBJECT_OPS[op]:
         return False
     if op == 'verbs':
         return _names(args.get('names'))
+    if op == 'values':
+        return _names(args.get('names', [])) and _is_int(args.get('start', 0)) and _is_int(args.get('count', 0)) and args.get('count', 0) >= 0
     if op in ('line', 'complete'):
         text = args.get('text')
         if not isinstance(text, str) or len(text) > MAX_LINE or '\n' in text or '\r' in text:
@@ -409,13 +413,18 @@ def changes_file(op: str, args: dict[str, Any]) -> bool:
 
 
 def look(worker: Worker, root: Path, args: Any, wait: float | None = None) -> Any:
-    """보기 명령 하나 (S5) — 문서에 적힌 출처를 다시 볼 때 쓴다. 문서의 글은 믿을 수 없으므로 equion 의 미리보기(dry)가 파일을 고치지 않는다고
-    답한 줄만 한다. 설명서('? est')도 보기가 아니다. args: {path, text}"""
+    """보기 명령 하나 (S5) — 문서에 적힌 출처를 다시 볼 때 쓴다. 문서의 글은 믿을 수 없으므로 readonly 로 부른다: 파일을 고치는 줄이면 equion 이
+    하지 않고 denied 로 답한다 (묻고 다시 부르는 사이의 틈이 없다 — S6). 설명서('? est')는 보기가 아니다. args: {path, text}"""
     args = check_args(root, 'line', args if isinstance(args, dict) and args.keys() <= {'path', 'text'} else None)
-    plan = worker.call('line', {**args, 'dry': True}, wait=wait)
-    if not isinstance(plan, dict) or plan.get('changes') is not False:
+    try:
+        result = worker.call('line', {**args, 'readonly': True}, wait=wait)
+    except EquionError as e:
+        if e.kind != 'denied':
+            raise
+        result = None
+    if not isinstance(result, dict) or result.get('help') or result.get('changed') is not False:
         raise EquionError(t('보기만 하는 명령이 아니어서 하지 않았습니다: {text}', text=args['text']), 'denied')
-    return worker.call('line', args, wait=wait)
+    return result
 
 
 def _context(root: Path, op: str, context: Any) -> dict[str, Any]:

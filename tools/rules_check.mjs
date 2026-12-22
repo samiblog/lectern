@@ -111,6 +111,10 @@ const notes = await load('web/js/notesdata.js');
   say('분석 공간 표 점검', r.fails, r.n);
 }
 {
+  const r = cases('studio/tests/grid_cases.js', await load('studio/web/js/griddata.js'));   // 값 격자 (S6)
+  say('값 격자 표 점검', r.fails, r.n);
+}
+{
   const refs = await load('web/js/refs.js');
   const r = new Function('m', 'core', readFileSync(join(root, 'studio/tests/source_cases.js'), 'utf-8'))(await load('studio/web/js/sourcedata.js'), { captionAt: refs.captionAt, SOURCE: lineops.SOURCE });   // 보고서로 보낸 표의 출처 (S5)
   say('보낸 표의 출처 표 점검', r.fails, r.n);

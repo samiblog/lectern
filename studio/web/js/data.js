@@ -25,7 +25,7 @@ export function demoteHeadings(md, level = 2) {
 // ---- 화면 낱말과 폼 (옛 D252) --------------------------------------------------------------------------
 
 /** 화면 낱말 — 이 화면이 그릴 줄 아는 것 (studio/engine.py 의 UI 와 같아야 한다 — studio/tests/test_engine.py 가 본다) */
-export const V2_UI = {"blocks": ["md", "form", "list", "buttons"], "fields": ["text", "textarea", "number", "check", "select", "cards", "buttons", "project-file", "project-folder", "period"], "commands": ["open", "form", "run", "view", "docs", "ask", "object"], "features": ["suggest", "suffix", "more", "sections", "preview", "live", "notice", "objects", "multi", "verbs", "object-screen", "quickline", "studio"], "icons": ["equation", "model", "note", "chart", "table", "other", "series", "group", "scenario"]};
+export const V2_UI = {"blocks": ["md", "form", "list", "buttons"], "fields": ["text", "textarea", "number", "check", "select", "cards", "buttons", "project-file", "project-folder", "period"], "commands": ["open", "form", "run", "view", "docs", "ask", "object", "grid"], "features": ["suggest", "suffix", "more", "sections", "preview", "live", "notice", "objects", "multi", "verbs", "object-screen", "quickline", "studio"], "icons": ["equation", "model", "note", "chart", "table", "other", "series", "group", "scenario"]};
 
 /**
  * 폼의 칸을 절로 — 처음 나온 차례대로, 절마다 접지 않은 칸과 '더 보기'에 접은 칸(more)

@@ -48,8 +48,9 @@ async function check(res) {
   if (DOWN.has(res.status)) remoteLost('down');
   let message = `HTTP ${res.status}`;
   let code = '';
+  let body = null;
   try {
-    const body = await res.json();
+    body = await res.json();
     if (body?.error) message = body.error;
     if (body?.code) code = body.code;
   } catch { /* 본문이 JSON이 아님 */ }
@@ -57,6 +58,7 @@ async function check(res) {
   const err = /** @type {any} */ (new Error(message));
   err.status = res.status;
   if (code) err.code = code;   // 서버가 붙인 까닭의 이름 (응답의 code)
+  err.body = body;   // 오류와 함께 온 다른 값
   throw err;
 }
 

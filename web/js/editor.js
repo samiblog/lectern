@@ -17,6 +17,7 @@
 //   저장은 사용자가 한다. 새 문서는 newdoc.js 가 먼저 만든다 (경로를 정하면 바로 — '# 제목' 한 줄).
 
 import { S, on, emit } from './store.js';
+import { extUnsaved } from './ext.js';
 import { getJSON, postJSON, hiddenFile } from './api.js';
 import { setLeaveGuard, navigate } from './nav.js';
 import { solo } from './solo.js';
@@ -258,7 +259,8 @@ function settle(ed) {
 
 // ---- 열기·닫기 ------------------------------------------------------------------
 
-const dirtyPaths = () => S.panes.filter((p) => p.editor?.dirty).map((p) => `${p.tab.name}: ${p.editor.path}`);
+const dirtyPaths = () => [...S.panes.filter((p) => p.editor?.dirty).map((p) => `${p.tab.name}: ${p.editor.path}`),
+  ...S.tabs.flatMap((tab) => extUnsaved(tab).map((x) => `${tab.name}: ${x}`))];   // 꽂힌 것의 저장하지 않은 것도
 let reported = '[]';
 let sending = Promise.resolve();   // 차례대로 보낸다 (늦게 간 옛 목록이 새 목록을 덮지 않게)
 
@@ -550,9 +552,9 @@ async function save(ed, force = false) {
 
 // ---- 시작 ----------------------------------------------------------------------
 
-/** 탭을 닫기 전에: 그 탭(문서 탭 모두)에서 저장하지 않은 편집이 있으면 묻기만 한다 (치우지 않는다 — 다른 물음에서 취소할 수 있다). 닫아도 되면 true */
-export function confirmCloseEditor(tab) {
-  const dirty = tab.panes.filter((p) => p.editor?.dirty).map((p) => p.editor.path);
+/** 탭을 닫기 전에: 그 탭(문서 탭 모두)에서 저장하지 않은 편집이 있으면 묻기만 한다 (치우지 않는다 — 다른 물음에서 취소할 수 있다). all: 꽂힌 것의 저장하지 않은 것까지 (프로젝트를 닫을 때). 닫아도 되면 true */
+export function confirmCloseEditor(tab, { all = false } = {}) {
+  const dirty = [...tab.panes.filter((p) => p.editor?.dirty).map((p) => p.editor.path), ...(all ? extUnsaved(tab) : [])];
   return !dirty.length || window.confirm(t('{path} 에 저장하지 않은 편집이 있습니다. 버리고 닫을까요?', { path: dirty.join(', ') }));
 }
 
@@ -591,6 +593,7 @@ export function initEditor() {
   on('text-size', refreshEditors);
   $('#lec-theme-css').addEventListener('load', refreshEditors);   // 스타일 (글꼴이 바뀔 수 있다)
   $('#lec-user-css').addEventListener('load', refreshEditors);
+  on('unsaved', reportDirty);
   setInterval(reportDirty, 5000);   // 못 보낸 목록을 다시
   // 다시 불러오기·창 닫기 전에 (창 모드에서 창을 닫을 때는 서버가 묻는다). 설정에서 이미 버리기로 했으면 묻지 않는다
   window.addEventListener('beforeunload', (e) => { if (!reloading && hasUnsavedEdits()) e.preventDefault(); });

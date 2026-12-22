@@ -236,3 +236,43 @@
 .md-body .src-ok::before { background: currentColor; }
 .md-body .src-wait { color: var(--ui-faint); }
 #lec-status .st-sent.warn { color: var(--ui-fresh); }
+
+/* 값 격자 (S6) — 행의 높이는 grid.js 의 ROW 와 같게 */
+.st-unsaved { flex: none; color: var(--ui-fresh); font-size: 10px; font-style: normal; }
+.st-win > .st-gridwin { display: flex; flex-direction: column; max-width: none; height: 100%; padding: 0 14px; }
+.st-gridwin .st-win-head { flex: none; margin: 0; padding: 10px 0 8px; }
+.st-gridwin .st-win-head .primary { flex: none; height: 26px; padding: 0 14px; }
+.st-gridwin .st-win-head .primary:disabled { opacity: .45; cursor: default; filter: none; }
+.st-gridwin .eq-notice { flex: none; margin: 0 0 8px; }
+.st-goto { flex: 0 1 118px; min-width: 60px; height: 26px; padding: 0 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-fg); font: inherit; font-size: 12px; }
+.st-grid { flex: 1; min-height: 0; position: relative; overflow: auto; border: 1px solid var(--ui-border); outline: none; font-variant-numeric: tabular-nums; user-select: none; cursor: cell; }
+.st-grid:focus-visible, .st-grid:has(.st-gi:focus) { border-color: var(--ui-accent); outline: none; }
+.st-gh { position: sticky; top: 0; z-index: 3; display: flex; min-width: 100%; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel); }
+.st-gh > i, .st-gr > i { flex: none; }
+.st-gh .st-gc { display: block; height: 38px; padding: 3px 8px; line-height: 1.3; text-align: right; }
+.st-gh .st-gc b { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 650; }
+.st-gh .st-gc small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-size: 10.5px; font-weight: 400; }
+.st-gh .st-gc.off b { color: var(--ui-muted); font-style: italic; }
+.st-gh .st-gc.sel, .st-gr .st-gp.sel { background: var(--ui-active-bg); color: var(--ui-active-fg); }
+.st-gb { position: relative; min-width: 100%; }
+.st-gr-box { position: absolute; left: 0; right: 0; }
+.st-gr { display: flex; height: 24px; }
+.st-gp { position: sticky; left: 0; z-index: 1; flex: none; width: 78px; padding: 0 8px; border-right: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-muted); line-height: 23px; }
+.st-gh .st-gp { z-index: 2; }
+.st-gc { flex: none; overflow: hidden; padding: 0 8px; border-right: 1px solid color-mix(in srgb, var(--ui-border) 55%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ui-border) 55%, transparent); line-height: 23px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.st-gc.na { color: var(--ui-faint); font-size: 11px; }
+.st-gr .st-gc.off { background: color-mix(in srgb, var(--ui-panel) 70%, var(--ui-bg)); color: var(--ui-muted); }
+.st-gr.out .st-gc, .st-gr.ahead .st-gc { color: var(--ui-faint); }
+.st-gr.ahead .st-gp { font-style: italic; opacity: .75; }
+.st-gr .st-gc.new { color: var(--ui-fg); font-weight: 650; background: color-mix(in srgb, var(--ui-fresh) 20%, var(--ui-bg)); }
+.st-gr .st-gc.clash { box-shadow: inset 0 0 0 2px var(--ui-fresh); }
+.st-gr .st-gc.bad { box-shadow: inset 0 0 0 2px var(--ui-danger); color: var(--ui-danger); }
+.st-gr .st-gc.sel { background: color-mix(in srgb, var(--ui-accent) 15%, var(--ui-bg)); }
+.st-gr .st-gc.sel.new { background: color-mix(in srgb, var(--ui-accent) 15%, color-mix(in srgb, var(--ui-fresh) 26%, var(--ui-bg))); }
+.st-gr .st-gc.on { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.st-gi { position: absolute; z-index: 1; box-sizing: border-box; height: 24px; margin: 0; padding: 0 7px; border: 2px solid var(--ui-accent); border-radius: 0; background: var(--ui-bg); color: var(--ui-fg); font: inherit; text-align: right; outline: none; user-select: text; }
+.st-grid-foot { flex: none; display: flex; align-items: baseline; gap: 14px; min-height: 26px; padding: 5px 2px; color: var(--ui-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.st-grid-at { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-grid-at b, .st-grid-at code { color: var(--ui-fg); }
+.st-grid-at .bad { color: var(--ui-danger); }
+.st-grid-sum { flex: none; }

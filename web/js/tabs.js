@@ -316,7 +316,7 @@ export async function closeTab(tab) {
   }
   if (!await confirmCloseTerminal(tab)) return;   // 터미널에서 프로그램이 돌고 있으면 묻는다
   // 편집 모드에서 저장하지 않은 것이 있으면 묻는다 (D54 — 묻기만. 편집 상자는 탭이 실제로 닫힌 뒤 syncTabs 가 치운다)
-  if (!confirmCloseEditor(tab)) return;
+  if (!confirmCloseEditor(tab, { all: true })) return;
   await rememberPosition(tab);   // 스크롤을 멈춘 지 얼마 안 됐어도 마지막 위치를 남긴다 (닫은 뒤에는 서버가 받지 않는다)
   const i = S.tabs.indexOf(tab);
   const next = tab === S.tab ? (S.tabs[i + 1] || S.tabs[i - 1] || null) : S.tab;
