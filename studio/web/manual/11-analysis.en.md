@@ -199,7 +199,7 @@ equion comes with Studio, so you do not install it. The `equion` you type in the
 
 ## With AI tools
 
-The AI tool in the terminal works on the same workfile with commands. **Ask {AI tool}** puts a request naming the file and objects of the current window into the terminal — it is sent only when you press Enter. The request has the tool read `equion guide` first, so nothing needs preparing.
+The AI tool in the terminal works on the same workfile with commands. **Ask {AI tool}** puts a request naming the file and objects of the current window into the terminal — it is sent only when you press Enter. The request has the tool read `equion guide` first, so nothing needs preparing. When it writes the report too, have it take results with `--cite`. A command such as `equion consumption.equion show eq_c --cite` puts a source line under each table, and those tables are linked to the analysis just like the ones you send from the screen.
 
 To have the tool know equion all the time, match **Equion skill** under **Settings › AI tools**, 'Teach Lectern'. The rest is in [Teaching AI about Lectern](7.6-teaching-ai-about-lectern.en.md).
 
