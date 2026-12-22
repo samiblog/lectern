@@ -2,6 +2,7 @@
 
 studio/edges/ 의 묶음은 이 파일을 맨 먼저 불러온다. tools/edges/harness.py 를 함께 쓰고, 서버는 Studio 판으로 뜬다 (harness 의 EDITION).
 """
+import atexit
 import json
 import os
 import re
@@ -16,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'edges'))
 from harness import ROOT, check, report, until  # noqa: E402
 
 NEED = (0, 12, 0)
+os.environ['EQUION_UNDO_DIR'] = str(Path(tempfile.gettempdir()) / f'lec-equion-undo-{os.getpid()}')   # 되돌리기의 앞 상태(S8)를 사용자의 것과 섞지 않는다 — 앱이 띄우는 equion 도 물려받는다
+atexit.register(shutil.rmtree, os.environ['EQUION_UNDO_DIR'], ignore_errors=True)
 
 
 def version_of(exe: str) -> tuple[int, ...]:

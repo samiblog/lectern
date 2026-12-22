@@ -1,6 +1,6 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
 const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
-  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf } = m;
+  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -81,7 +81,12 @@ const mine = [{ cmd: 'x = Yy', typed: 'x = Yy', at: '2026-12-22T09:59:00', error
 const log = mergeLog(past, mine);
 eq(log.map((x) => x.cmd), ['x = Yy', 'x = Y', 'show Y', 'ls CP c Y'], '시간 차례 — 같은 일은 한 줄');
 eq([log[3].md, log[3].who, log[1].md], ['# eq', 'lectern', undefined], '고친 일의 결과는 파일에 남은 줄에 붙는다');
-eq(mergeLog(past, [{ cmd: 'x = Y', at: '2026-12-22T11:00:00', changed: true, md: 'z' }]).length, 3, '시각이 먼 것은 다른 일');
+eq(mergeLog(past, [{ cmd: 'x = Y', at: '2026-12-22T11:00:00', changed: true, md: 'z' }]).map((x) => x.md), [undefined, undefined], '파일의 기록에 없는 고친 일은 뺀다 — 시각이 먼 것은 다른 일');
+eq(mergeLog(null, [{ cmd: 'x = Y', at: '2026-12-22T11:00:00', changed: true, md: 'z' }]).length, 1, '기록을 아직 읽지 못했으면 여기서 한 것을 둔다');
+const taken = [{ cmd: 'ls CP c Y', at: '2026-12-22T10:00:05', who: 'lectern', undone: true }, { cmd: 'x = Y', at: '2026-12-22T10:00:00', who: 'claude' }];
+eq(mergeLog(taken, mine).filter((x) => x.changed).map((x) => [x.cmd, !!x.undone, x.md]), [['x = Y', false, undefined], ['ls CP c Y', true, '# eq']], '되돌린 줄은 제자리에 — 그때의 결과도 남는다');
+eq(scriptOf(mergeLog(taken, mine)), 'x = Y', '모두 복사에서 되돌린 줄은 뺀다');
+eq([undoKey({ at: 'a', cmd: 'b' }), undoKey(null)], ['a\nb', ''], '한 일을 가리키는 글');
 eq(mergeLog([{ cmd: 'a', at: '2026-12-22T10:00:01' }, { cmd: 'a', at: '2026-12-22T10:00:00' }], [{ cmd: 'a', at: '2026-12-22T10:00:00', changed: true, md: '1' }, { cmd: 'a', at: '2026-12-22T10:00:01', changed: true, md: '2' }]).map((x) => x.md), ['1', '2'], '같은 명령 둘은 가까운 것끼리');
 eq([mergeLog(null, null), mergeLog([], [{ cmd: 'a', at: '깨짐' }]).length], [[], 1], '빈 기록·이상한 시각');
 eq(scriptOf(log), 'x = Y\nls CP c Y', '모두 복사 — 파일을 고친 명령만');

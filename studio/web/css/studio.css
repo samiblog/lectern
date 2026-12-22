@@ -10,6 +10,8 @@
 .st-groups:not(:empty) { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--ui-border); }
 .st-state { flex: 1 1 0; min-width: 0; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .st-top .tb-spacer { flex: 0 0 0; }
+.st-undo { display: inline-flex; flex: none; gap: 2px; }
+.st-undo .icon-btn.off { opacity: .35; }
 .st-body { flex: 1; min-height: 0; display: flex; }
 .st-files { flex: 0 0 var(--st-files, 250px); min-width: 0; display: flex; flex-direction: column; background: var(--ui-panel); }
 .st-files-head { flex: none; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 14px; font-size: 12.5px; }
@@ -79,6 +81,8 @@
 .st-log-row.view code { color: var(--ui-muted); }
 .st-log-sum { flex: 1 1 0; min-width: 60px; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-size: 12px; }
 .st-log-row.bad code { color: var(--ui-faint); text-decoration: line-through; }
+.st-log-row.undone { opacity: .55; }
+.st-log-row.undone code { text-decoration: line-through; }
 .st-log-row.bad .st-log-sum { color: var(--ui-danger); }
 .st-log-row .text-btn { flex: none; padding: 0 4px; border: 0; background: none; color: var(--ui-accent); font-size: 11.5px; }
 .st-log-row .text-btn:hover { text-decoration: underline; }
@@ -241,7 +245,8 @@
 /* 나란히 볼 때 — 맨 위 줄의 메뉴는 두 줄까지 접힌다 */
 :root.space-split .st-top { flex-wrap: wrap; gap: 4px; padding: 4px 8px; }
 :root.space-split .st-top .parts-send { padding-inline: 7px; }
-:root.space-split .st-state { order: 9; flex: 1 1 100%; margin: 0 2px; }
+:root.space-split .st-undo { order: 8; }
+:root.space-split .st-state { order: 9; flex: 1 1 calc(100% - 76px); margin: 0 2px; }
 :root.space-split .st-groups { flex-wrap: wrap; }
 /* 명령 줄과 그 단추를 가리지 않게 — 팁 · 과제 카드 · 알림을 그 위로 */
 :root.space-over :is(#lec-tip, #lec-tutor-card) { margin-bottom: 76px; }

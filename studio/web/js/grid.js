@@ -13,6 +13,7 @@ import { copyText, toast } from '/static/js/util.js';
 import { emit } from '/static/js/store.js';
 import { t } from '/static/js/i18n.js';
 import { call } from './engine.js';
+import { undoFile } from './undo.js';
 import { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod } from './griddata.js';
 
 const ROW = 24;       // 행의 높이 (studio.css 의 .st-gr 과 같게)
@@ -325,11 +326,19 @@ function redraw(w) {
 function step(w, back) {
   const g = w.grid;
   const from = back ? g.undo : g.redo;
-  if (!from.length || w.running) return;
+  if (w.running) return true;
+  if (!from.length) return false;
   (back ? g.redo : g.undo).push(g.draft);
   g.draft = rebase(from.pop(), { cols: g.cols, periods: [...g.periods, ...g.ahead] }).draft;   // 그사이 파일이 바뀌었을 수 있다
   g.sel = { ...g.sel, r: Math.min(g.sel.r, rowsOf(w) - 1), r2: Math.min(g.sel.r2, rowsOf(w) - 1) };
   redraw(w);
+  return true;
+}
+
+/** 적던 칸의 되돌리기 — 더 되돌릴 칸이 없으면 파일에 한 일로 (한 번 더 눌러야, 누르고 있는 동안은 아니다) */
+async function stepOrFile(w, back, e) {
+  if (step(w, back) || e.repeat) return;
+  if (await undoFile(back, { twice: true })) w.grid.redo = [];   // 파일에 한 일보다 뒤에 적었다 지운 칸 — 먼저 살아나면 차례가 거꾸로다
 }
 
 /** 고른 범위의 칸들 */
@@ -589,8 +598,8 @@ export function gridKey(w, e) {
       case 'End': return go(g.total - 1, g.cols.length - 1);
       default: break;
     }
-    if (e.code === 'KeyZ') { step(w, !e.shiftKey); return true; }
-    if (e.code === 'KeyY' && !e.shiftKey) { step(w, false); return true; }
+    if (e.code === 'KeyZ') { stepOrFile(w, !e.shiftKey, e); return true; }
+    if (e.code === 'KeyY' && !e.shiftKey) { stepOrFile(w, false, e); return true; }
     if (e.code === 'KeyA' && !e.shiftKey) { g.sel = { r: 0, c: 0, r2: g.total - 1, c2: g.cols.length - 1 }; drawHeadRow(w); drawRows(w); return true; }
     return false;
   }

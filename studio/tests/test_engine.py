@@ -43,7 +43,7 @@ FAKE = textwrap.dedent('''
             ops = ['hello', 'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form']
             if mode != 'noobjects':   # equion 0.12 부터 — 객체 목록과 명령 줄
                 ops += ['objects', 'verbs', 'line', 'complete', 'history']
-                ops += ['values'] if mode != 'novalues' else []   # 0.13 부터 — 값 격자
+                ops += ['values', 'undo', 'redo'] if mode != 'novalues' else []   # 0.13 부터 — 값 격자와 되돌리기
             ok = mode != 'old'
             say({'id': rid, 'ok': True, 'result': {'equion': '9.9.9', 'protocol': 2, 'compatible': ok, 'supported': [1, 2], 'ops': ops, 'ui': args.get('ui'),
                  'message': '' if ok else 'equion 을 새 판으로 올리세요', 'who': os.environ.get('EQUION_WHO'),
@@ -325,6 +325,8 @@ def root(tmp_path) -> Path:
     # 값 격자 (S6) — 이름이 없으면 시리즈 모두, 음수는 끝에서
     ('values', {'path': '분석\\소비.equion', 'names': ['Y', 'dlog(CP)'], 'start': -40}), ('values', {'path': '분석/소비.equion'}), ('values', {'path': '분석/소비.equion', 'names': [], 'start': 250, 'count': 250}),
     ('run', {'path': '분석/소비.equion', 'action': 'edit', 'revision': 8, 'opts': {'extend': True}, 'args': {'cells': [{'name': 'CP', 'period': '2019Q4', 'value': '1,234.5'}]}}),
+    # 되돌리기 (S8) — 어느 내용에서인지 꼭 말한다
+    ('undo', {'path': '분석\\소비.equion', 'revision': 8}), ('redo', {'path': '분석/소비.equion', 'revision': 0}),
 ])
 def test_check_args_passes_good_requests(root, op, args):
     got = engine.check_args(root, op, args)
@@ -361,6 +363,8 @@ def test_check_args_passes_good_requests(root, op, args):
     ('values', {'path': '분석/소비.equion', 'start': '0'}, 'input'), ('values', {'path': '분석/소비.equion', 'count': -1}, 'input'), ('values', {'path': '분석/소비.equion', 'count': True}, 'input'),
     ('values', {'path': '분석/소비.equion', 'readonly': True}, 'input'), ('line', {'path': '분석/소비.equion', 'text': 'ls', 'readonly': True}, 'input'),
     ('run', {'path': '../x.equion', 'action': 'edit', 'args': {'cells': []}}, 'denied'),
+    ('undo', {'path': '분석/소비.equion'}, 'input'), ('undo', {'path': '분석/소비.equion', 'revision': None}, 'input'), ('undo', {'path': '분석/소비.equion', 'revision': True}, 'input'),
+    ('redo', {'path': '분석/소비.equion', 'revision': 3, 'who': 'claude'}, 'input'), ('undo', {'path': '../x.equion', 'revision': 3}, 'denied'), ('redo', {'revision': 3}, 'input'),
 ])
 def test_check_args_refuses(root, op, args, kind):
     with pytest.raises(engine.EquionError) as err:
@@ -450,6 +454,22 @@ def test_api_edit_says_which_cells_are_wrong(app_state):
     assert call('values', names=['Y']).status_code == 200
     r = call('run', action='edit', args={'cells': []})
     assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
+
+
+def test_api_undo(app_state):
+    """되돌리기 (S8): 요청이 그대로 가고, 보기만 하는 프로젝트에서는 하지 않는다"""
+    client = create_app(app_state).test_client()
+
+    def call(op, **args):
+        return client.post('/api/equion/call', json={'p': app_state.active, 'op': op, 'args': {'path': '분석/소비.equion', **args}})
+    for op in ('undo', 'redo'):
+        assert engine.changes_file(op, {}) and not engine.quick(op, {})
+        assert call(op, revision=7).status_code == 200
+        assert call(op).status_code == 400
+    app_state.projects[app_state.active].readonly = True
+    for op in ('undo', 'redo'):
+        r = call(op, revision=7)
+        assert r.status_code == 403 and r.get_json()['code'] == 'equion_denied'
 
 
 def test_api_look(app_state):

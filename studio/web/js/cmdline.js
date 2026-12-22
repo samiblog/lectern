@@ -462,7 +462,7 @@ function drawHistory(ln) {
   const word = /** @type {HTMLInputElement} */ (ln.pop.querySelector('.eq-hist-find')).value.trim().toLowerCase();
   const hit = (...xs) => !word || xs.some((x) => String(x || '').toLowerCase().includes(word));
   const mine = lines.filter((x) => hit(x.line));
-  const done = (items || []).filter((x) => hit(x.cmd, x.summary, whoName(x.who)));
+  const done = (items || []).filter((x) => !x.undone && hit(x.cmd, x.summary, whoName(x.who)));
   const row = (cmd, bad, tip, meta) => html`<button type="button" class="eq-hist-row${bad ? ' bad' : ''}" data-cmd="${cmd}" title="${tip}" tabindex="-1"><code>${cmd}</code>${meta ? html`<small>${meta}</small>` : ''}</button>`;
   ln.sel = -1;
   setHtml(/** @type {HTMLElement} */ (ln.pop.querySelector('.eq-hist-list')), [

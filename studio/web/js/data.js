@@ -211,7 +211,8 @@ export const worthWindow = (result) => !result?.changed || /^\s*\|.*\|\s*$|^\s*(
 
 /**
  * 출력 기록 — 파일에 남은 한 일(past, 새것 먼저)과 여기서 한 일(mine, 오래된 것 먼저)을 시간 차례로. 고친 일은 past 의 그 줄에 결과를 붙인다
- * (시각은 1초까지라 같은 명령의 가장 가까운 줄로 맞춘다). 돌려주는 것은 오래된 것 먼저
+ * (시각은 1초까지라 같은 명령의 가장 가까운 줄로 맞춘다). 파일의 기록에 없는 고친 일은 뺀다 — 되돌린 뒤 새 일을 해서 없던 일이 된 것이다 (S8).
+ * past 를 아직 읽지 못했으면(null) 여기서 한 것을 그대로 둔다. 돌려주는 것은 오래된 것 먼저
  */
 export function mergeLog(past, mine) {
   const rows = [...(past || [])].reverse().map((x) => ({ ...x, changed: true }));
@@ -223,6 +224,7 @@ export function mergeLog(past, mine) {
       let best = -1;
       rows.forEach((r, i) => { if (!used.has(i) && r.cmd === m.cmd && Math.abs(Date.parse(r.at) - at) < 120000 && (best < 0 || Math.abs(Date.parse(r.at) - at) <= Math.abs(Date.parse(rows[best].at) - at))) best = i; });
       if (best >= 0) { used.add(best); Object.assign(rows[best], { md: m.md, typed: m.typed }); continue; }
+      if (past) continue;
     }
     extra.push(m);
   }
@@ -230,5 +232,8 @@ export function mergeLog(past, mine) {
   return [...rows, ...extra].map((x, i) => ({ x, i })).sort((a, b) => key(a.x) - key(b.x) || a.i - b.i).map(({ x }) => x);
 }
 
-/** 파일을 고친 명령만 처음부터 차례대로 (틀린 줄·보기만 한 줄은 뺀다) */
-export const scriptOf = (rows) => (rows || []).filter((x) => x.changed && !x.error && x.cmd).map((x) => x.cmd).join('\n');
+/** 되돌리기의 한 일을 가리키는 글 — 객체 목록의 undo·redo 와 기록의 줄이 같은 일인지 이것으로 본다 (S8) */
+export const undoKey = (x) => (x ? `${x.at}\n${x.cmd}` : '');
+
+/** 파일을 고친 명령만 처음부터 차례대로 (틀린 줄·보기만 한 줄·되돌린 줄은 뺀다) */
+export const scriptOf = (rows) => (rows || []).filter((x) => x.changed && !x.error && !x.undone && x.cmd).map((x) => x.cmd).join('\n');

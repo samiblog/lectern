@@ -16,6 +16,7 @@ import { frame, part, buildFrame, applyLayout, toggleFiles, filesShown, save } f
 import { initFiles, drawFiles, refreshList, refreshSoon, focusFiles, focusFilter } from './files.js';
 import { initWindows, openWin, openStart, openDocs, askAi, restoreWins, showActive, activate, closeWin, activeWin, stepWin, nthWin, nthView, focusWin, unsavedWins, restyle, dropTabs } from './windows.js';
 import { gridKey } from './grid.js';
+import { undoFile } from './undo.js';
 import { initOutput, drawOutput } from './output.js';
 import { focusLine, hasLine } from './cmdline.js';
 import { initSources, checkAll } from './source.js';
@@ -27,6 +28,8 @@ const ICONS = `<svg style="display:none" aria-hidden="true">
   <symbol id="i-group" viewBox="0 0 20 20"><path d="m10 3 7 3.5-7 3.5-7-3.5z"/><path d="m3 10 7 3.5 7-3.5M3 13.5 10 17l7-3.5"/></symbol>
   <symbol id="i-scenario" viewBox="0 0 20 20"><path d="M3 10h4.5c3 0 3-5 6-5H17M7.5 10c3 0 3 5 6 5H17"/><path d="m15 3 2 2-2 2M15 13l2 2-2 2"/></symbol>
   <symbol id="i-cal" viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="13" rx="1.8"/><path d="M2.5 8h15M6.5 2.5v3M13.5 2.5v3"/><path d="M6 11h1.5M9.3 11h1.5M12.6 11h1.5M6 14h1.5M9.3 14h1.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H12a4.5 4.5 0 0 1 0 9H7.5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="m13 4 3.5 3.5L13 11"/><path d="M16.5 7.5H8a4.5 4.5 0 0 0 0 9h4.5"/></symbol>
 </svg>`;
 
 const KEYS = () => [
@@ -51,6 +54,7 @@ const KEYS = () => [
     ['Alt+1~9', t('그 순번의 창 (9 는 마지막)')],
     ['Ctrl+W', t('창 닫기')],
     ['Esc', t('열어 둔 폼 닫기 (폼 안에서)')],
+    ['Ctrl+Z / Ctrl+Y', t('작업 파일에 마지막으로 한 일 되돌리기 / 다시 하기')],
   ], 'analysis'],
   [t('값 격자'), [
     [t('Enter / F2 / 두 번 누르기'), t('칸의 값 고치기 — 수를 바로 치면 새로 적기')],
@@ -96,6 +100,10 @@ function onKey(e) {
   if (gridKey(activeWin(), e)) return true;   // 값 격자 안의 키 — 숫자는 보기 고르기가 아니라 칸에 적는 것
   const mod = e.ctrlKey || e.metaKey;
   if (mod && !e.altKey) {
+    if ((e.code === 'KeyZ' || (e.code === 'KeyY' && !e.shiftKey)) && !typing(e)) {   // 파일에 한 일 (S8) — 누르고 있어도 한 번만
+      if (!e.repeat) undoFile(e.code === 'KeyZ' && !e.shiftKey);
+      return true;
+    }
     if (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp') { stepWin(e.key === 'PageUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1); return true; }
     if (e.shiftKey) return false;
     if (e.code === 'KeyW' || e.key === 'F4') { if (activeWin()) closeWin(activeWin()); return true; }
@@ -152,6 +160,8 @@ export async function init() {
     const act = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.st-top [data-act], .st-files-head [data-act], .st-strip'))?.dataset.act;
     if (act === 'new') openStart();
     else if (act === 'files') toggleFiles();
+    else if (act === 'undo') undoFile();
+    else if (act === 'redo') undoFile(false);
     else if (act === 'docs') openDocs();
     else if (act === 'ai') askAi();
   });

@@ -8,9 +8,10 @@ import { showMenu, menuGroups } from '/static/js/ui.js';
 import { toast, copyText, screenRect } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
 import { stateOf, call } from './engine.js';
-import { mergeLog, scriptOf } from './data.js';
+import { mergeLog, scriptOf, undoKey } from './data.js';
 import { part, toggleOutput } from './frame.js';
 import { useCommand, runCommand, whoName } from './cmdline.js';
+import { undoFile } from './undo.js';
 
 const LIMIT = 200;
 /** 그때의 결과를 다시 보이는 함수 (windows.js) */
@@ -44,13 +45,13 @@ export function drawOutput() {
   part('.st-out-resizer').hidden = !path;
   if (!path) { entries = []; setHtml(box, ''); return; }
   const log = logOf(tab, path);
-  entries = mergeLog(log.past || [], log.mine);
+  entries = mergeLog(log.past, log.mine);
   const list = box.querySelector('.st-log');
   const down = !list || list.scrollHeight - list.scrollTop - list.clientHeight < 24 || box.dataset.path !== path;
   box.dataset.path = path;
   const off = stateOf(tab).layout.outputOff;
   setHtml(box, [html`<div class="st-out-head"><button type="button" class="st-out-fold" data-out="fold" aria-expanded="${off ? 'false' : 'true'}" title="${off ? t('출력 기록 펼치기') : t('출력 기록 접기')}"><span class="caret${off ? '' : ' open'}" aria-hidden="true"></span>${t('출력 기록')}</button><span class="st-out-info">${path} · ${log.past ? t('{n}줄', { n: entries.length }) : t('읽는 중…')}</span><span class="tb-spacer"></span><button type="button" class="text-btn" data-out="script" title="${t('파일을 고친 명령만 처음부터 차례대로 복사합니다 — 같은 일을 다시 할 때')}">${t('명령 모두 복사')}</button></div>`,
-    html`<div class="st-log" tabindex="-1">${entries.length ? entries.map((x, i) => html`<div class="st-log-row${x.error ? ' bad' : ''}${x.changed ? '' : ' view'}" data-i="${i}" title="${[x.cmd, x.error || x.summary].filter(Boolean).join('\n')}"><span class="st-log-at">${when(x.at)}</span><span class="st-log-who${x.who === 'claude' ? ' ai' : ''}">${whoName(x.who)}</span><code>${x.cmd}</code><span class="st-log-sum">${x.error || x.summary || ''}</span>${x.md ? html`<button type="button" class="text-btn" data-out="again" title="${t('그때 나온 결과를 다시 봅니다')}">${t('결과')}</button>` : ''}</div>`)
+    html`<div class="st-log" tabindex="-1">${entries.length ? entries.map((x, i) => html`<div class="st-log-row${x.error ? ' bad' : ''}${x.changed ? '' : ' view'}${x.undone ? ' undone' : ''}" data-i="${i}" title="${[x.cmd, x.error || x.summary].filter(Boolean).join('\n')}"><span class="st-log-at">${when(x.at)}</span><span class="st-log-who${x.who === 'claude' ? ' ai' : ''}">${whoName(x.who)}</span><code>${x.cmd}</code><span class="st-log-sum">${x.error || x.summary || ''}</span>${x.md ? html`<button type="button" class="text-btn" data-out="again" title="${t('그때 나온 결과를 다시 봅니다')}">${t('결과')}</button>` : ''}</div>`)
       : log.past ? html`<p class="eq-empty">${t('아직 한 일이 없습니다 — 메뉴에서 고르거나 아래 명령 줄에 치면 여기 한 줄씩 남습니다')}</p>` : ''}</div>`]);
   if (down) { const l = box.querySelector('.st-log'); l.scrollTop = l.scrollHeight; }
 }
@@ -61,7 +62,7 @@ export async function refreshLog(tab, path) {
   const log = logOf(tab, path);
   try {
     log.past = (await call(tab, 'history', { path, limit: LIMIT })).items || [];
-  } catch { log.past ??= []; }
+  } catch { /* 읽지 못했으면 앞의 것 그대로 */ }
   if (tab === S.tab && stateOf(tab).active?.path === path) drawOutput();
 }
 
@@ -85,10 +86,14 @@ function copyScript() {
 function rowMenu(x, y, entry) {
   const tab = S.tab;
   const { path } = stateOf(tab).active;
+  const o = tab.readonly ? null : stateOf(tab).outlines.get(path);
+  const same = (/** @type {any} */ item) => !!item && entry.changed && undoKey(item) === undoKey(entry);
   showMenu(x, y, menuGroups([
     { label: t('명령 줄에 넣기'), hint: t('누르기'), action: () => useCommand(entry.typed || entry.cmd) },
     { label: t('다시 하기'), hint: t('두 번 누르기'), action: () => runCommand(entry.typed || entry.cmd) },
     ...(entry.md ? [{ label: t('그때의 결과 보기'), action: () => showAgain(tab, path, entry) }] : []),
+    ...(same(o?.undo) ? [{ label: t('이 일 되돌리기'), hint: 'Ctrl+Z', action: () => undoFile() }] : []),
+    ...(same(o?.redo) ? [{ label: t('되돌린 것 다시 하기'), hint: 'Ctrl+Y', action: () => undoFile(false) }] : []),
   ], [{ label: t('명령 복사'), action: () => copyText(entry.cmd) }, { label: t('명령 모두 복사'), action: copyScript }]));
 }
 

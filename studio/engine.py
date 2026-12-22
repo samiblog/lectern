@@ -47,11 +47,11 @@ CALL_WAIT = 600.0           # 요청 하나 (풀기·전망도 보통 몇 초)
 QUICK_WAIT = 0.4            # 치는 동안 부르는 짧은 요청(제안·미리보기)이 앞의 계산을 기다리는 데 — 넘으면 busy, 화면은 조용히 넘기고 다음에 다시 묻는다 (D255)
 LOOK_WAIT = 3.0             # 문서의 출처를 다시 볼 때 앞의 계산을 기다리는 데 — 넘으면 busy (S5)
 OPS = frozenset({'list', 'outline', 'catalog', 'view', 'run', 'new', 'check', 'docs', 'screen', 'form',
-                 'objects', 'verbs', 'line', 'complete', 'history', 'values'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252, 뒤의 다섯 — D255, values — S6)
-# 객체 중심의 요청(D255)과 값 격자(S6)가 받는 값 — 이 밖의 것은 받지 않는다. path 는 모두 꼭 있어야 한다
+                 'objects', 'verbs', 'line', 'complete', 'history', 'values', 'undo', 'redo'})   # 화면이 부를 수 있는 요청 (hello 는 여기서. docs — D251, screen·form — 판 2, D252, 뒤의 다섯 — D255, values — S6, undo·redo — S8)
+# 객체 중심의 요청(D255)과 값 격자(S6)·되돌리기(S8)가 받는 값 — 이 밖의 것은 받지 않는다. path 는 모두 꼭 있어야 한다
 OBJECT_OPS = {'objects': frozenset({'path'}), 'verbs': frozenset({'path', 'names'}), 'line': frozenset({'path', 'text', 'revision', 'dry'}),
               'complete': frozenset({'path', 'text', 'cursor', 'history'}), 'history': frozenset({'path', 'limit'}),
-              'values': frozenset({'path', 'names', 'start', 'count'})}
+              'values': frozenset({'path', 'names', 'start', 'count'}), 'undo': frozenset({'path', 'revision'}), 'redo': frozenset({'path', 'revision'})}
 PATH_OPS = frozenset({'outline', 'view', 'new', 'check', *OBJECT_OPS})     # path 가 꼭 있는 요청 (run·form 은 판 2 에서 없어도 된다 — 프로젝트 동작)
 MAX_LINE = 4000             # 명령 줄 한 줄의 글자
 MAX_NAMES = 500             # 고른 객체의 수
@@ -397,6 +397,8 @@ def _object_args(op: str, args: dict[str, Any]) -> bool:
         cursor, history = args.get('cursor', 0), args.get('history', [])
         return (_is_int(cursor) and 0 <= cursor <= MAX_LINE and isinstance(history, list) and len(history) <= MAX_HISTORY
                 and all(isinstance(x, str) and len(x) <= MAX_LINE for x in history))
+    if op in ('undo', 'redo'):
+        return _is_int(args.get('revision'))   # 어느 내용에서 되돌리는지 꼭 말한다 — 그사이 바뀌었으면 하지 않게
     if op == 'history':
         return _is_int(args.get('limit', 1)) and 1 <= args.get('limit', 1) <= 500
     return True
@@ -409,7 +411,7 @@ def quick(op: str, args: dict[str, Any]) -> bool:
 
 def changes_file(op: str, args: dict[str, Any]) -> bool:
     """파일을 고칠 수 있는 요청인지 — 보기만 하는 프로젝트(D71)에서 막는다. 명령 줄(line)은 미리보기(dry)만 두고 막는다 (D255)"""
-    return op in ('run', 'new') or (op == 'line' and args.get('dry') is not True)
+    return op in ('run', 'new', 'undo', 'redo') or (op == 'line' and args.get('dry') is not True)
 
 
 def look(worker: Worker, root: Path, args: Any, wait: float | None = None) -> Any:

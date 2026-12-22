@@ -21,7 +21,7 @@ One workfile holds the data, equations, models, results, notes and history toget
 
 | Place | What |
 |---|---|
-| Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the range and sample of the current file · **Manual** · **Ask Claude** |
+| Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the **Undo** and **Redo** buttons · the range and sample of the current file · **Manual** · **Ask Claude** |
 | Left — workfile window | The workfiles of this project and the objects inside (series, groups, equations, models, scenarios, graphs, notes). **Ctrl+B** hides it |
 | Middle — object windows | One window per object you open, lined up as tabs. Each has **view** buttons and **action** buttons, with the result below |
 | Below — output log | One command line per step. Steps made from the menus and steps made by the AI tool in the terminal are both kept, with who did them |
@@ -56,7 +56,7 @@ Pick series and choose **Edit values** (값 고치기) from the context menu or 
 | Add a new quarter or month | Type in the grey periods at the end; saving extends the file to that period |
 | Make a new series, or put another series or expression alongside | **Add column…** — an unknown name makes a new series; an expression such as `dlog(Y)` is view-only |
 | Go to a period | **Ctrl+G** — `2019Q4` · `2019-4` · `2019` |
-| Undo | **Ctrl+Z** — only what you have not saved. **Discard edits** drops everything |
+| Undo | **Ctrl+Z** — your unsaved cells first, one step at a time. When there are none left, press again to undo what you saved. **Discard edits** drops all unsaved cells |
 
 - Cells look rounded but keep their full value. The line below shows the full value of the current cell, or the mean and sum of a selection.
 - After saving, Studio tells you which estimates and solutions used those values and are now stale, with buttons to open them. You run them again yourself.
@@ -100,8 +100,23 @@ Type something short like `ls CP c Y` and equion does what it means. New objects
 
 - While you type, the left above the line shows the form of the command and the part to type now, the right shows the command it will run. Lines that change the file are marked **Changes the file**.
 - The command line is not a terminal. It takes equion commands only and writes to this file only. The last 50 lines per project are kept in the Studio settings.
-- Lines in the output log can be reused from the context menu — put on the command line, copy the command, show that result.
+- Lines in the output log can be reused from the context menu — put on the command line, copy the command, show that result, undo the last step.
 - **Copy all commands** copies only the commands that changed the file, in order. Use it to repeat the work with next quarter's data.
+
+## Undo what was done
+
+If you changed an equation by mistake or deleted an object, press **Ctrl+Z** or the undo button on the top line. The workfile goes back to how it was before that step. Hover over the button to see what it will undo.
+
+| What you want | How |
+|---|---|
+| Undo the last step | **Ctrl+Z** — one step further back each time. Typing `undo` on the command line works too |
+| Redo what was undone | **Ctrl+Y** (or **Ctrl+Shift+Z**) — not possible once you do something new after undoing |
+| See how far you went back | The output log — undone lines are struck through and left out of **Copy all commands** |
+
+- Cells saved together in the table of values are undone together.
+- If the step was made by the AI tool in the terminal, or typed there by you, Studio asks first. If the file changed in the meantime, nothing is undone and the new contents are read.
+- Undoing does not change the tables in a report. A table you sent is marked **Stale** if it no longer matches.
+- Up to the last 50 steps and 30 days per workfile. The earlier states are kept on this PC only, so there is nothing to undo after you rename or move the file, or open it on another PC.
 
 ## Results into the report
 
@@ -197,7 +212,7 @@ To have the tool know equion all the time, match **Equion skill** under **Settin
 
 ## When files change and when they do not
 
-The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, press **Save** for in the table of values, or press Enter for on the command line. A report changes only when you choose **Send to document** or **Resend**, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
+The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, press **Save** for in the table of values, press **Undo** or **Redo** for, or press Enter for on the command line. A report changes only when you choose **Send to document** or **Resend**, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
 
 | Case | What happens |
 |---|---|
@@ -205,8 +220,9 @@ The only file Studio changes from the analysis space is the workfile you press *
 | The file changes while you fill in a form | Running does nothing and tells you — **Read again**, then run |
 | The file changes while you edit the table of values | The new values are read and your edits stay. If the same cell changed it is marked, and you press Save again to write yours |
 | The file changes while you type a line | It is not run and the new contents are loaded — press Enter again to run it |
+| The file changes just before you undo | Nothing is undone and the new contents are loaded — the undo button now points to the latest step |
 | A calculation takes long | **Stop** — the file is never left half-written |
 | Marks in a report and the status bar | The workfile is only read. A command written in a document is not run if it would change the file |
-| A view-only project (samples) | Nothing is run, created or saved and there is no command line — copy the folder and open the copy |
+| A view-only project (samples) | Nothing is run, created, saved or undone and there is no command line — copy the folder and open the copy |
 | Remote mode | Works only when `remote_terminal` is `true` in the remote settings. The home PC does the calculating. [Using it remotely](10.5-remote-use.en.md) |
 | Not a workfile, or outside the project or hidden | Not opened |

@@ -20,6 +20,7 @@ export function buildFrame(el) {
   setHtml(box, [html`<header class="st-top">
       <button type="button" class="parts-send st-new" data-act="new" title="${t('새 작업 파일 — 빈 파일이나 자료 파일·예제 자료로 (Ctrl+N)')}"><svg aria-hidden="true"><use href="#i-plus"/></svg>${t('새 작업 파일')}</button>
       <span class="st-groups" role="toolbar" aria-label="${t('할 일')}"></span>
+      <span class="st-undo"><button type="button" class="icon-btn" data-act="undo" hidden><svg aria-hidden="true"><use href="#i-undo"/></svg></button><button type="button" class="icon-btn" data-act="redo" hidden><svg aria-hidden="true"><use href="#i-redo"/></svg></button></span>
       <span class="st-state" role="status"></span>
       <span class="tb-spacer"></span>
       <button type="button" class="parts-send" data-act="docs" title="${t('사용설명서의 분석 장(11장)을 따로 창에서 봅니다 — 옆에 두고 따라 해 보세요')}">${t('설명서')}</button>

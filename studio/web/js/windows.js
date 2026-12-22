@@ -29,6 +29,7 @@ import { part, save } from './frame.js';
 import { drawFiles, markCurrent, prunePick, refreshList, toggleFile, setOpener } from './files.js';
 import { attachLine, dropLine } from './cmdline.js';
 import { drawOutput, refreshLog, noteOutput, dropLog, setShowAgain } from './output.js';
+import { initUndo, drawUndo } from './undo.js';
 import { gridMarkup, drawGrid, gridDraft, gridAct, focusGrid, initGrid } from './grid.js';
 
 const winsBox = () => /** @type {HTMLElement} */ (part('.st-windows'));
@@ -158,6 +159,7 @@ function drawTop() {
   say.title = o?.head || '';
   setHtml(part('.st-groups'), (w?.path ? st.catalog?.groups || [] : []).map((g) => html`<button type="button" class="parts-send eq-group" data-group="${g}" aria-haspopup="menu">${g}</button>`));
   part('.st-top [data-act=new]').disabled = !engineInfo().ready || !S.tab || S.tab.readonly;
+  drawUndo();
 }
 
 /** 창을 닫는다. 적던 폼이 있으면 묻지 않고 닫는다 — 폼은 실행하기 전에는 아무것도 바꾸지 않는다. 값 격자에 저장하지 않은 칸이 있으면 묻는다 */
@@ -427,12 +429,13 @@ function showPending(w) {
 
 // ---- 파일이 바뀌었다 -------------------------------------------------------------------
 
-/** 그 파일의 창을 새 내용으로 — 보이는 창은 바로, 가려진 창은 볼 때. from: 'own' 은 여기서 한 일, 'other' 는 밖(터미널의 Claude 등)에서 */
+/** 그 파일의 창을 새 내용으로 — 보이는 창은 바로, 가려진 창은 볼 때. from: 'own' 은 여기서 한 일, 'undo' 는 여기서 되돌린 일(S8 — 적던 폼이 있는 창은 닫지 않는다), 'other' 는 밖(터미널의 Claude 등)에서 */
 async function refreshWins(tab, path, from, skip = null) {
   const sections = stateOf(tab).outlines.get(path)?.sections;
   for (const w of stateOf(tab).wins.filter((x) => x.path === path && (x.kind === 'object' || x.kind === 'grid') && x !== skip)) {
-    if (from === 'own' && w.kind === 'object' && w.names.length && !aliveNames(w.names, sections).length) { closeWin(w, { focus: false }); continue; }   // 여기서 지운 객체의 창
-    w.dirty = w.dirty === 'other' ? 'other' : from;
+    const gone = w.kind === 'object' && w.names.length > 0 && !aliveNames(w.names, sections).length;
+    if (gone && (from === 'own' || (from === 'undo' && !(w.form && w.touched)))) { closeWin(w, { focus: false }); continue; }   // 여기서 지운 객체의 창
+    w.dirty = w.dirty === 'other' || from === 'other' ? 'other' : 'own';
   }
   if (tab !== S.tab) return;
   drawTop();
@@ -442,11 +445,11 @@ async function refreshWins(tab, path, from, skip = null) {
 }
 
 /** 고친 뒤 — 객체 목록과 창들을 새 내용으로 */
-async function applied(tab, path, skip = null) {
+async function applied(tab, path, skip = null, from = 'own') {
   await loadOutline(tab, path);
   prunePick(tab, path);
   if (tab === S.tab) drawFiles();
-  await refreshWins(tab, path, 'own', skip);
+  await refreshWins(tab, path, from, skip);
 }
 
 /** 값 격자가 저장했다 (S6) — 기록에 한 줄, 다른 창들을 새 내용으로, 다시 해야 맞는 결과를 알린다 (다시 하는 것은 사람이) */
@@ -951,6 +954,19 @@ export function initWindows() {
     },
   });
   initGrid({ saved: gridSaved, notice, open: (tab, path, names) => openWin(tab, path, names), tabs: () => { if (S.tab) drawTabs(); }, renamed: (w) => { drawHead(w); if (S.tab) drawTabs(); save(w.tab); } });
+  initUndo({
+    done: async (tab, path) => { await applied(tab, path, null, 'undo'); await refreshLog(tab, path); },
+    reread: async (tab, path) => { await loadOutline(tab, path); if (tab === S.tab) drawFiles(); await refreshWins(tab, path, 'other'); await refreshLog(tab, path); },
+    windows: (tab, path) => stateOf(tab).wins.filter((w) => w.path === path && (w.kind === 'object' || w.kind === 'grid')).map((w) => ({ id: w.id, kind: w.kind, names: w.names, active: w === stateOf(tab).active })),
+    open: (tab, path) => openWin(tab, path),
+    reopen: async (tab, path, x) => {
+      if (findWin(tab, x.kind, path, x.names)) return;
+      if (x.active) { await showWin(tab, x.kind, path, x.names); return; }
+      stateOf(tab).wins.push(makeWin(tab, x.kind, path, x.names));
+      drawTabs();
+      save(tab);
+    },
+  });
   setShowAgain((tab, path, entry) => { putResult(resultWin(tab, path), { md: entry.md, command: entry.cmd, view: entry.view }, entry.typed || ''); });
   const box = winsBox();
   box.addEventListener('click', onClick);
