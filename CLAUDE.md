@@ -7,7 +7,7 @@ Lectern 문서(`.md`)와 HTML(`.html`) 문서, PDF 를 본다. HTML은 문서로
 
 **두 판 (D256)**: 이 저장소 하나에서 **Lectern**(보고서 — 이 파일이 말하는 것)과 **Lectern Studio**(Lectern 전부 + 분석 공간)를 짓는다. 분석에 관한 것은 모두 `studio/` 에 있고 지침·결정·시험도 따로다 — 거기를 고치면 `studio/CLAUDE.md` 를 먼저 읽는다. 의존은 한 방향이다: `studio/` 가 코어(`lectern/`·`web/`·`app.py`)를 부르고, 코어는 `studio/` 도 분석도 모른다 (`tests/test_editions.py` 가 지킨다). 코어에는 꽂을 자리(`lectern/extension.py`·`web/js/ext.js`·`spaces.js`)만 있다. 보고서에 쓰는 기능은 늘 코어에 넣는다 — 두 판이 함께 갖는다. 같은 커밋·같은 버전으로 낸다.
 
-현재 버전 0.139.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
+현재 버전 0.140.0. 판마다 바뀐 것은 `docs/HISTORY.md`, 방향은 `docs/VISION.md`, 다음 할 일은 `docs/ROADMAP.md` 에서 고른다.
 
 ## 반드시 지킬 원칙
 
