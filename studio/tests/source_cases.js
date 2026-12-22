@@ -1,5 +1,5 @@
 // sourcedata.js 의 계산 점검 (S5) — tools/rules_check.mjs 가 돌린다. m: sourcedata.js, core: {captionAt, SOURCE} (코어와 같은 줄을 캡션·자료로 읽는지)
-const { exhibitsIn, titleOf, sumOf, capOf, hashOf, markText, parseMark, withSources, sourcesIn, judge, renew, renewAll, edited, namesIn, bareView, findFile, hasMarks, linksOf, cellsChanged, unlink, levelAt, oldNumbers, oldIn, dropGaps } = m;
+const { exhibitsIn, titleOf, sumOf, capOf, hashOf, markText, parseMark, withSources, sourcesIn, judge, renew, renewAll, edited, namesIn, bareView, findFile, hasMarks, linksOf, cellsChanged, unlink, levelAt, oldNumbers, oldIn, dropGaps, swapOld } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -167,4 +167,9 @@ eq([findFile('분석/소비.equion', ['자료/소비.equion', 'x.equion']), find
   eq(dropGaps([], []), [], '빈 문서');
 }
 
+eq([swapOld('탄력성은 0.91이고, 0.911 과 10.91 은 아니다', '0.91', '0.93'), swapOld('수출 1,234.5억 (1234.5)', '1234.5', '12345.6'), swapOld('-0.35에서 0.35로', '-0.35', '-0.31')],
+  ['탄력성은 0.93이고, 0.911 과 10.91 은 아니다', '수출 12,345.6억 (12345.6)', '-0.31에서 0.35로'], '글 속의 옛 값 바꾸기 — 그 수만, 쉼표는 있던 대로');
+// 이름에 빈칸이 있는 작업 파일 — equion 은 따옴표 없이 준다 (사람 시나리오 141 에서 고친 것)
+eq([bareView('equion 거시 자료.equion show cons'), bareView('equion 내 자료/거시 자료.equion an diag eq_c'), bareView('equion a.equion.bak.equion show'), bareView('equion 소비.EQUION show Y'), bareView('equion "거시 자료.equion" show Y')],
+  ['show cons', 'an diag eq_c', 'show', 'show Y', 'show Y'], '빈칸이 있는 이름');
 return { n, fails };

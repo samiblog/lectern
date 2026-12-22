@@ -153,6 +153,34 @@ export function rebase(draft, now) {
 /** 고친 칸들 → equion 에 보낼 칸들 (열 차례, 그 안에서 기간 차례 — 한 일의 명령이 짧아진다) */
 export const cellsToSend = (/** @type {Map<string, Cell>} */ draft) => [...draft.values()].sort((a, b) => a.col - b.col || a.row - b.row);
 
+const tidy = (/** @type {number} */ v) => Number(v.toPrecision(12));   // 0.1 + 0.2 의 끝자리가 파일에 남지 않게
+
+/**
+ * 채우기 (S14) — 앞의 값들에 이어질 n개.
+ * how: 'auto' 하나면 같은 값, 간격이 같은 수들이면 그 간격으로 이어서, 아니면 되풀이 · 'same' 마지막 값 · 'step' 마지막 두 값의 간격으로 · 'rate' 마지막 두 값의 증가율로
+ * @param {(number | string | null)[]} source 이어 갈 쪽의 차례로
+ * @param {number} n
+ * @param {'auto' | 'same' | 'step' | 'rate'} [how]
+ * @returns {(number | string | null)[] | null} 이을 수 없으면 null
+ */
+export function fillOn(source, n, how = 'auto') {
+  if (!source.length || n < 1) return null;
+  const last = source[source.length - 1];
+  const back = source[source.length - 2];
+  const add = (/** @type {number} */ d) => Array.from({ length: n }, (_, i) => tidy(Number(last) + d * (i + 1)));
+  if (how === 'same') return new Array(n).fill(last);
+  if (how !== 'auto') {
+    if (typeof last !== 'number' || typeof back !== 'number') return null;
+    if (how === 'step') return add(last - back);
+    return back && last / back > 0 ? Array.from({ length: n }, (_, i) => tidy(last * (last / back) ** (i + 1))) : null;
+  }
+  const nums = source.every((v) => typeof v === 'number');
+  const gaps = nums ? source.slice(1).map((v, i) => Number(v) - Number(source[i])) : [];
+  const size = nums ? Math.max(...source.map((v) => Math.abs(Number(v)))) : 0;
+  if (gaps.length && gaps.every((d) => Math.abs(d - gaps[0]) <= size * 1e-9)) return add(gaps[0]);
+  return Array.from({ length: n }, (_, i) => source[i % source.length]);
+}
+
 /** 고른 칸들의 개수·평균·합계 — 수만 */
 export function statsOf(/** @type {(number | string | null)[]} */ values) {
   const nums = values.filter((v) => typeof v === 'number');

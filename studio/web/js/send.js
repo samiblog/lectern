@@ -242,7 +242,7 @@ function endDrag() {
 /** @param {HTMLElement} box 창들의 자리 @param {(el: HTMLElement) => any} winAt 그 자리의 창 */
 export function initSend(box, winAt) {
   box.addEventListener('dragstart', (e) => {
-    const el = /** @type {HTMLElement} */ (e.target).closest?.('.st-grip, [data-act=send]');
+    const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.st-grip, [data-act=send]'));
     const w = el && winAt(el);
     if (!w?.md) return;
     dragging = { w, only: el.classList.contains('st-grip') ? Number(/** @type {HTMLElement} */ (el).dataset.item) : -1 };

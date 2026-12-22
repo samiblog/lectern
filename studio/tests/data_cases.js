@@ -1,6 +1,6 @@
 // data.js 의 계산 점검 — 분석 공간 (S2). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/data.js, 끝에서 {n, fails} 를 돌려준다).
 const { demoteHeadings, V2_UI, groupSections, isRowSection, layoutSections, parseDo, fillPrompt, foldersOf, acceptsFile, joinNames, filterSections, rangeNames, aliveNames, splitVerbs,
-  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid, TILES, seat, fillSeats } = m;
+  replaceRange, restGhost, wantsList, helpTopic, madeName, worthWindow, mergeLog, scriptOf, undoKey, progressView, orderSections, byName, nameGrid, TILES, seat, fillSeats, shellPath } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -113,4 +113,6 @@ eq([fillSeats([], 2, ['a', 'b', 'c'], 'b', 2), fillSeats(['b', null, 'x'], 4, ['
 eq([fillSeats(['a', 'b'], 2, ['a', 'b', 'c'], 'c'), fillSeats([], 2, [], null), fillSeats(['a', 'b', 'c', 'd'], 2, ['a', 'b', 'c', 'd'], 'd')], [['c', 'b'], [null, null], ['d', 'b']], '지금 창은 늘 보인다');
 eq(Object.values(TILES), [2, 2, 4], '모양마다의 자리');
 
+eq(['소비.equion', '분석/나라-2.equion', '거시 자료.equion', 'a&b.equion', 'a(1).equion', ''].map(shellPath), ['소비.equion', '분석/나라-2.equion', '"거시 자료.equion"', '"a&b.equion"', '"a(1).equion"', ''], '터미널에 붙일 경로');
+eq(fillPrompt('@{path} — equion {path} show {name}', { path: '거시 자료.equion', name: 'Y' }), '@거시 자료.equion — equion "거시 자료.equion" show Y', '요청 글의 명령에도');
 return { n, fails };

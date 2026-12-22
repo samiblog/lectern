@@ -7,7 +7,7 @@
 
 import { S, on } from '/static/js/store.js';
 import { showMenu } from '/static/js/ui.js';
-import { addDocItems } from '/static/js/ext.js';
+import { addDocItems, addExportNote } from '/static/js/ext.js';
 import { replaceLines, linesEditable, lineEditing } from '/static/js/lineedit.js';
 import { followLine } from '/static/js/spotlight.js';
 import { showSpace } from '/static/js/spaces.js';
@@ -15,7 +15,7 @@ import { solo } from '/static/js/solo.js';
 import { $$, basename, debounce, screenRect, toast } from '/static/js/util.js';
 import { t } from '/static/js/i18n.js';
 import { engineInfo, stateOf, filesNow, lookAt, namesNow } from './engine.js';
-import { hasMarks, sourcesIn, findFile, namesIn, judge, edited, cellsChanged, renewAll, unlink, oldNumbers, oldIn } from './sourcedata.js';
+import { hasMarks, sourcesIn, findFile, namesIn, judge, edited, cellsChanged, renewAll, unlink, oldNumbers, oldIn, swapOld } from './sourcedata.js';
 import { openView } from './windows.js';
 
 const BUSY_WAIT = 4000;   // 분석이 다른 계산을 하는 중이면 이만큼 뒤에 다시 묻는다
@@ -192,6 +192,30 @@ async function resend(pane, picks, force = false) {
   }
 }
 
+/** 글에 남은 옛 값을 지금 값으로 (S13) — 고른 것만, 저장 한 번에 되돌리기 한 걸음. 뜻이 맞는지는 사람이 읽는다 */
+async function swap(pane, picks) {
+  if (!canEdit(pane)) { toast(t('지금은 이 문서를 고칠 수 없습니다 — 고치던 줄을 마친 뒤 다시 하세요')); return; }
+  const start = Math.min(...picks.map((x) => x.line));
+  const before = pane.source.lines.slice(start - 1, Math.max(...picks.map((x) => x.line)));
+  const after = before.slice();
+  for (const x of picks) after[x.line - start] = swapOld(after[x.line - start], x.was, x.now);
+  if (after.every((s, i) => s === before[i])) return;
+  try {
+    if (!await replaceLines(pane, docPath(pane), start, before, after)) { toast(t('다른 곳에서 문서가 바뀌어 하지 않았습니다 — F5 를 누르면 다시 불러옵니다'), 'error'); return; }
+    followLine(start);
+    toast(picks.length > 1 ? t('글 속의 값 {n}곳을 바꿨습니다 — 앞뒤 글의 뜻도 맞는지 읽어 보세요 (Ctrl+Z 로 되돌립니다)', { n: picks.length })
+      : t('{was} 을(를) {now} 로 바꿨습니다 — 앞뒤 글의 뜻도 맞는지 읽어 보세요 (Ctrl+Z 로 되돌립니다)', { was: picks[0].was, now: picks[0].now }), '', 6000);
+  } catch (e) {
+    toast(t('저장하지 못했습니다: {error}', { error: /** @type {any} */ (e).message }), 'error');
+  }
+}
+
+/** 옛 값 모두 — 어디의 무엇이 바뀌는지 보이고 묻는다 */
+function swapAll(pane, left) {
+  const some = left.slice(0, 12).map((x) => `${t('{a}행', { a: x.line })}: ${x.was} → ${x.now}`).join('\n');
+  if (window.confirm(`${t('글 속의 옛 값 {n}곳을 지금 값으로 바꿀까요? 우연히 같은 수가 섞여 있지 않은지 보세요.', { n: left.length })}\n\n${some}${left.length > 12 ? '\n…' : ''}`)) swap(pane, left);
+}
+
 /** 잇는 주석만 지운다 — 자료 글과 표는 그대로 */
 async function cut(pane, s) {
   if (!canEdit(pane)) return;
@@ -256,7 +280,9 @@ function statusMenu() {
   const left = leftIn(pane);
   if (left.length) {
     items.push('-', { header: t('글에 남은 옛 값 {n} — 다시 보낸 표에서 바뀐 수입니다', { n: left.length }) });
-    for (const x of left.slice(0, 20)) items.push({ label: `${x.was} → ${x.now}`, hint: t('{a}행', { a: x.line }), tip: pane.source.lines[x.line - 1].trim().slice(0, 200), action: () => followLine(x.line) });
+    for (const x of left.slice(0, 20)) items.push(/** @type {MenuItem} */ ({ label: `${x.was} → ${x.now}`, hint: t('{a}행', { a: x.line }), tip: pane.source.lines[x.line - 1].trim().slice(0, 200),
+      ...(canEdit(pane) ? { sub: () => [{ label: t('그 줄로 가기'), action: () => followLine(x.line) }, { label: t('이 값을 {now} 로 바꾸기', { now: x.now }), action: () => swap(pane, [x]) }] } : { action: () => followLine(x.line) }) }));
+    if (left.length > 1 && canEdit(pane)) items.push({ label: t('옛 값 모두 바꾸기 ({n})…', { n: left.length }), action: () => swapAll(pane, left) });
   }
   const old = waiting(pane);
   items.push('-');
@@ -279,7 +305,17 @@ export function initSources() {
   addDocItems(([a, b]) => {
     const pane = S.pane;
     const s = sourcesOf(pane).find((x) => x.from <= b && a <= x.to);
-    return s ? ['-', ...actionsOf(pane, s, false)] : [];
+    if (s) return ['-', ...actionsOf(pane, s, false)];
+    const left = pane && docPath(pane) && pane.source?.path === docPath(pane) && canEdit(pane) ? leftIn(pane).filter((x) => a <= x.line && x.line <= b).slice(0, 4) : [];
+    return left.length ? ['-', ...left.map((x) => ({ label: t('옛 값 {was} 을(를) {now} 로 바꾸기', { was: x.was, now: x.now }), tip: t('분석에서 다시 보낸 표에서 바뀐 수입니다'), action: () => swap(pane, [x]) }))] : [];
+  });
+  addExportNote((pane) => {   // 내보내기 전에 — 막지 않고 알리기만
+    const list = sourcesOf(pane);
+    const bad = list.filter((s) => s.state === 'changed' || s.state === 'stale' || s.state === 'gone').length;
+    const left = list.length ? leftIn(pane).length : 0;
+    if (!bad && !left) return null;
+    return { text: [bad ? t('분석과 다른 표·차트 {n}개가 들어 있습니다', { n: bad }) : '', left ? t('글에 옛 값이 {n}곳 남아 있습니다', { n: left }) : ''].filter(Boolean).join(' · '),
+      label: t('무엇인지 보기'), run: () => requestAnimationFrame(statusMenu) };
   });
   on('rendered', (pane) => check(pane));
   on('view', renderStatus);

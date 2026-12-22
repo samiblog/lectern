@@ -10,8 +10,7 @@ One workfile holds the data, equations, models, results, notes and history toget
 |---|---|
 | Switch between report and analysis | **F9**, or **Report** · **Analysis** at the left of the tab bar |
 | See them side by side — report left, analysis right | **Shift+F9**, or the side-by-side button next to them. Press again for one side |
-| Change the widths | Drag the border between them. Double-click for half and half |
-| Move to the other side while side by side | **F9** — only the focus moves |
+| While side by side | **F9** only moves the focus to the other side. Drag the border to change the widths, or double-click it for half and half |
 
 - Switching keeps your reading position in the report and the windows open in the analysis. Each project remembers the last space and windows and brings them back next time.
 - Both spaces share the terminal. Opening a document (list, open document, search) returns to the report space.
@@ -21,7 +20,7 @@ One workfile holds the data, equations, models, results, notes and history toget
 
 | Place | What |
 |---|---|
-| Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the **Undo** and **Redo** buttons · the range and sample of the current file · **Manual** · **Ask Claude** |
+| Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the **Undo** and **Redo** buttons · the range and sample of the current file (click the sample to change it) · the number of stale results · **Manual** · **Ask Claude** |
 | Left — workfile window | The workfiles of this project and the objects inside. What you made (groups, equations, models, scenarios, graphs, notes) comes first; series sit below as names in several columns. The bottom of the window describes the one you point at: meaning, unit and range. **Ctrl+B** hides the window |
 | Middle — object windows | One window per object you open, lined up as tabs. Each has **view** buttons and **action** buttons, with the result below |
 | Below — output log | One command line per step. Steps made from the menus and steps made by the AI tool in the terminal are both kept, with who did them |
@@ -38,9 +37,18 @@ Pick first, then decide what to do. equion says what is possible, so the menu de
 | Act on the selection | The context menu — with two series: correlation, Granger causality, estimate an equation and so on. … after a name means a form opens |
 | See it another way | The **view** buttons, or the number keys **1–9** on them |
 | Find among many series | **Ctrl+F** — a name or a word from the description. It filters the objects of expanded files too. The button at the right of the series heading offers **With descriptions**, **By name** and **Select all** |
-| Move between windows | **Ctrl+Tab** · **Alt+1–9**; **Ctrl+W** closes |
 
-When an equation or the data changes after estimating or solving, the result is marked **stale**. Nothing is recalculated behind your back — you decide.
+When an equation or the data changes after estimating or solving, the result is marked **stale**. Nothing is recalculated behind your back — you decide. Click **2 stale** on the top line to see which results they are and why; **Recalculate all** runs them again in order, the same way as the first time.
+
+## Arrange windows side by side
+
+Split the middle with the button at the right of the tabs, or with **Ctrl+\\**. You can have one window, two side by side, two stacked, or four. When there is too little room you see only one, and the layout returns once there is room again. Drag the border between panes to resize them.
+
+| To | Do this |
+|---|---|
+| Open an object in the next pane | **Ctrl+Enter** on the object, or **Open beside the current window** in the context menu |
+| Move between windows, close one | **Ctrl+Tab** · **Alt+1–9** · **Ctrl+W** |
+| Move an open window to a pane | Click the pane, then the tab. **Put beside the current window** in the tab's context menu works too |
 
 ## Edit values in a table
 
@@ -55,6 +63,8 @@ Pick series and choose **Edit values** from the context menu or the actions: a t
 | Copy to Excel | **Ctrl+C** — unrounded numbers. The context menu also copies periods and names |
 | Add a new quarter or month | Type in the grey periods at the end; saving extends the file to that period |
 | Make a new series, or put another series or expression alongside | **Add column…** — an unknown name makes a new series; an expression such as `dlog(Y)` is view-only |
+| Fill downwards | Drag the dot at the corner of the selection — one cell repeats, evenly spaced numbers continue. **Ctrl+D** fills the selection with the value before it; for equal growth use **Fill down** in the context menu |
+| Change a series' description or unit | The context menu of its column. It goes into the file as soon as you press Enter |
 | Go to a period | **Ctrl+G** — `2019Q4` · `2019-4` · `2019` |
 | Undo | **Ctrl+Z** — your unsaved cells first, one step at a time. When there are none left, press again to undo what you saved. **Discard edits** drops all unsaved cells |
 
@@ -119,8 +129,7 @@ If you changed an equation by mistake or deleted an object, press **Ctrl+Z** or 
 | See how far you went back | The output log — undone lines are struck through and left out of **Copy all commands** |
 
 - Cells saved together in the table of values are undone together. If the step was made by the AI tool in the terminal, or typed there by you, Studio asks first. If the file changed in the meantime, nothing is undone and the new contents are read.
-- Undoing does not change the tables in a report. A table you sent is marked **Stale** if it no longer matches.
-- Up to the last 50 steps and 30 days per workfile. The earlier states are kept on this PC only, so there is nothing to undo after you rename or move the file, or open it on another PC.
+- Undoing does not change the tables in a report; one that no longer matches is marked **Stale**. Up to the last 50 steps and 30 days per workfile. The earlier states are kept on this PC only, so there is nothing to undo after you rename or move the file, or open it on another PC.
 
 ## Results into the report
 
@@ -132,8 +141,8 @@ If you changed an equation by mistake or deleted an object, press **Ctrl+Z** or 
 | At the cursor of the document being edited | You save it |
 | To a new document… | You save it |
 
-- With several tables or charts, choose one under **Send just one** at the bottom of the menu. Only the caption, the table and the source line go in.
-- In the open document, caption numbers and heading levels are fitted to the place.
+- With the two spaces side by side you can also drag. Point at a table or chart and a handle appears at its top left. Drag it over the report and a line shows where it will go. Dragging the **Send to document** button takes the whole result.
+- With several tables or charts, choose one under **Send just one** at the bottom of the menu. Only the caption, the table and the source line go in. In the open document, caption numbers and heading levels are fitted to the place.
 - **Copy** copies the same text as Markdown. What you paste that way is not linked to the analysis.
 
 ## When a table in the report goes stale
@@ -154,7 +163,8 @@ The report never changes by itself. When you open the document, and when the wor
 
 - **Resend** replaces only that table or chart with the current values and saves. A rewritten caption or source text, the column alignment and the chosen chart look are kept. `Ctrl+Z` undoes it.
 - Click **Stale tables/charts 2/5** in the status bar for the list, and **Resend everything stale** to change them at once. Tables you edited by hand after sending are left alone and reported, so choose them one at a time.
-- Numbers in the text are not changed. If an old value from a resent table is still in the text, the status bar says **old values in text 1**, and clicking it takes you to the line. It also finds `0.9067` written as `0.91`. This list is gone when you close Studio.
+- Numbers in the text do not change by themselves. If an old value from a resent table is still in the text, the status bar says **old values in text 1**. Click it to go to the line or change it to the current value; several can be changed at once. It also finds `0.9067` written as `0.91` and keeps the same number of digits. This list is gone when you close Studio.
+- If a document has tables that differ from the analysis, the top of the export menu and the **PDF · Print** window say how many. You can still export.
 - Right-click the table or the source line for **Open in the analysis** and **Unlink from the analysis**.
 
 You may rewrite the source text freely. It stays linked even as `Source: Bank of Korea, author's estimates`. The link is an invisible comment at the end of that line (`<!-- equion … -->`), so just leave it in place when you edit the source. The comment does not go into print, PDF, html, Word or pptx. The result of a solve is linked too. A table that no view can show again gets only the source text.
@@ -168,12 +178,9 @@ Work through the sample data of a made-up country from start to finish. Each par
 > [!IMPORTANT]
 > The follow-alongs make and change workfiles. Make an empty folder and open it with **Open folder** (Ctrl+O) — the installed sample folder is view-only. This manual is its own window, so keep it beside you.
 
-| No. | Follow-along | Data | What you will try |
-|---|---|---|---|
-| 1 | [A small macro model with quarterly data](follow-01-quarterly.md) | Quarterly | New file · unit root · 2SLS · diagnostics · model · replication · scenarios · forecast |
-| 2 | [Prices and unemployment with monthly data](follow-02-monthly.md) | Monthly | Seasonality · Phillips curve · VAR · Granger causality · notes · frequency conversion |
-| 3 | [Long trends and forecasts with annual data](follow-03-annual.md) | Annual | Descriptive statistics · cointegration · error correction · long-run forecast · comparing scenarios |
-| 4 | [Analysing in conversation with Claude](follow-04-with-claude.md) | Quarterly | Working guide · talk and commands · what Claude keeps to |
+- [Part 1 — a small macro model with quarterly data](follow-01-quarterly.md): from a new file to 2SLS, diagnostics, a model, scenarios and a forecast.
+- [Part 2 — prices and unemployment with monthly data](follow-02-monthly.md): seasonality, Phillips curve, VAR, Granger causality. [Part 3 — long trends with annual data](follow-03-annual.md): cointegration, error correction, long-run forecast.
+- [Part 4 — analysing in conversation with Claude](follow-04-with-claude.md): the working guide, talk and commands, what Claude keeps to.
 
 Each step says what to do on the screen and what to type in the terminal. Either way the same workfile changes. The follow-alongs are in Korean.
 
@@ -181,11 +188,7 @@ Each step says what to do on the screen and what to type in the terminal. Either
 
 <!-- 분석 쪽 -->
 
-| Pages | What |
-|---|---|
-| 11.1 – 11.10 | Data · estimating and diagnosing equations · models and solving · analysis · notes and history · reports · troubleshooting |
-| 11.11 | The four follow-alongs |
-| 11.12 | The equion manual by command line — every command and option |
+11.1 – 11.10 cover data, equations, models, analysis, reports and troubleshooting; 11.11 has the four follow-alongs; 11.12 is the equion manual with every command.
 
 ## The version of equion
 
@@ -205,7 +208,7 @@ To have the tool know equion all the time, match **Equion skill** under **Settin
 
 ## When files change and when they do not
 
-The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, press **Save** for in the table of values, press **Undo** or **Redo** for, or press Enter for on the command line. A report changes only when you choose **Send to document** or **Resend**, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
+The only file Studio changes from the analysis space is the workfile you press **Run** or **Create** for, press **Save** for in the table of values (a series' description or unit: Enter), press **Undo** or **Redo** for, or press Enter for on the command line. A report changes only when you choose **Send to document**, drag something in, **Resend** or change old values, and only that document. Everything else is as in [When files change](10.2-when-files-change.en.md).
 
 | Case | What happens |
 |---|---|

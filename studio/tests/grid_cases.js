@@ -1,5 +1,5 @@
 // griddata.js 의 계산 점검 — 값 격자 (S6). tools/rules_check.mjs 가 돌린다 (m: studio/web/js/griddata.js, 끝에서 {n, fails} 를 돌려준다).
-const { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod } = m;
+const { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod, fillOn } = m;
 let n = 0;
 const fails = [];
 const eq = (got, want, name) => {
@@ -55,4 +55,11 @@ const q = ['2018Q4', '2019Q1', '2019Q4', '2020Q1'];
 eq(['2019', '2019q4', '2019-4', '2019.4', ' 2020 Q1 ', '2021', 'Q4', ''].map((x) => findPeriod(q, x)), [1, 2, 2, 2, 3, -1, -1, -1], '분기');
 eq(['2019-12', '2019M1', '201901', '2019.01'].map((x) => findPeriod(['2019M1', '2019M12'], x)), [1, 0, 0, 0], '달');
 eq(findPeriod(['2019', '2020'], '2020'), 1, '해');
+
+// 채우기 (S14)
+eq([fillOn([5], 3), fillOn([1, 2, 3], 2), fillOn([0.1, 0.2], 2), fillOn([10, 8], 2)], [[5, 5, 5], [4, 5], [0.3, 0.4], [6, 4]], '하나면 같은 값, 간격이 같으면 이어서');
+eq([fillOn([1, 2, 4], 4), fillOn([1, null], 3), fillOn(['Infinity', 2], 2), fillOn([7, 7, 7], 2)], [[1, 2, 4, 1], [1, null, 1], ['Infinity', 2], [7, 7]], '간격이 다르거나 빈 칸이 섞이면 되풀이');
+eq([fillOn([3, 5], 2, 'same'), fillOn([3, 5], 2, 'step'), fillOn([100, 110], 2, 'rate')], [[5, 5], [7, 9], [121, 133.1]], '고른 방법으로');
+eq([fillOn([5], 2, 'step'), fillOn([null, 5], 2, 'rate'), fillOn([0, 5], 2, 'rate'), fillOn([-1, 5], 2, 'rate'), fillOn([], 2), fillOn([1], 0)], [null, null, null, null, null, null], '이을 수 없는 것');
+eq([fillOn([1e9, 1e9 + 1], 1), fillOn([1.1, 1.2, 1.3], 1), fillOn([0, 0], 1, 'step')], [[1000000002], [1.4], [0]], '끝자리의 오차');
 return { n, fails };

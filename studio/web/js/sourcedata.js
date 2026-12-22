@@ -99,8 +99,8 @@ export function parseMark(line) {
 /** 문서에 이어진 출처가 있을 것 같은지 — 그리기 전에 빠르게 */
 export const hasMarks = (lines) => lines.some((s) => s.includes('<!-- equion path='));
 
-/** 터미널의 명령에서 'equion 파일' 을 뺀 보기 명령 — "equion '내 자료/소비.equion' show Y" → 'show Y' */
-export const bareView = (command) => String(command || '').replace(/^equion\s+(?:'[^']*'|"[^"]*"|\S+)\s*/, '').trim();
+/** 터미널의 명령에서 'equion 파일' 을 뺀 보기 명령 — "equion '내 자료/소비.equion' show Y" → 'show Y'. 따옴표 없이 온 '거시 자료.equion' 도 (이름은 늘 .equion 으로 끝난다) */
+export const bareView = (command) => String(command || '').replace(/^equion\s+(?:'[^']*'|"[^"]*"|.*?\.equion(?!\S)|\S+)\s*/i, '').trim();
 
 /** 보기 명령에 나오는 이름 가운데 그 파일에 있는 것들 — 차례대로, 한 번씩 */
 export function namesIn(view, known) {
@@ -199,12 +199,14 @@ export function oldNumbers(cells) {
   return [...out].map(([was, x]) => ({ was, ...x }));
 }
 
+const NUMBER = /(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w]|\.\d)/g;
+
 /** 글에 옛 값이 남은 줄 — [{line(1부터), was, now}]. 이어진 표·차트와 코드 안은 보지 않고, 이어진 표에 그 칸의 값이 도로 있으면(Ctrl+Z 로 되돌렸으면) 옛 값이 아니다 */
 export function oldIn(lines, nums) {
   if (!nums.length) return [];
   const skip = new Set();
   const current = new Set();
-  const tokens = (s) => (s.match(/(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w]|\.\d)/g) || []).map((x) => x.replace(/,/g, ''));
+  const tokens = (s) => (s.match(NUMBER) || []).map((x) => x.replace(/,/g, ''));
   for (const s of sourcesIn(lines)) for (let i = s.from - 1; i < s.to; i += 1) { skip.add(i); if (s.kind === 'table') tokens(lines[i]).forEach((x) => current.add(x)); }
   const map = new Map(nums.filter((x) => !current.has(x.cell)).map((x) => [x.was, x.now]));
   const out = [];
@@ -216,6 +218,11 @@ export function oldIn(lines, nums) {
     for (const x of new Set(tokens(s))) if (map.has(x)) out.push({ line: i + 1, was: x, now: map.get(x) });
   });
   return out;
+}
+
+/** 줄에 남은 옛 값을 지금 값으로 — 천 단위 쉼표는 글에 있던 대로 */
+export function swapOld(line, was, now) {
+  return line.replace(NUMBER, (x) => (x.replace(/,/g, '') !== was ? x : x.includes(',') ? now.replace(/^-?\d+/, (i) => i.replace(/\B(?=(\d{3})+$)/g, ',')) : now));
 }
 
 /**

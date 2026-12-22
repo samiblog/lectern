@@ -14,7 +14,7 @@ import { emit } from '/static/js/store.js';
 import { t } from '/static/js/i18n.js';
 import { call } from './engine.js';
 import { undoFile } from './undo.js';
-import { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod } from './griddata.js';
+import { cellKey, readCell, sameValue, editText, digitsOf, showValue, parseBlock, boxOf, placeBlock, blockText, rebase, cellsToSend, statsOf, findPeriod, fillOn } from './griddata.js';
 
 const ROW = 24;       // 행의 높이 (studio.css 의 .st-gr 과 같게)
 const PERIOD = 78;    // 기간 열의 폭
@@ -35,7 +35,7 @@ export const gridMarkup = () => html`<div class="eq-view st-gridwin">
     <button type="button" class="parts-send" data-act="grid-drop" hidden title="${t('저장하지 않은 값을 모두 버리고 파일의 값으로 돌아갑니다')}">${t('고친 것 버리기')}</button>
     <button type="button" class="primary" data-act="grid-save" disabled title="${t('고친 칸을 한 번에 파일에 씁니다 — 한 일에는 한 줄로 남습니다 (Ctrl+S)')}">${t('저장')}</button></header>
   <div class="eq-notice" role="status" hidden></div>
-  <div class="st-grid" role="grid" tabindex="0" aria-multiselectable="true"><div class="st-gh" role="row"></div><div class="st-gb"><div class="st-gr-box"></div><input type="text" class="st-gi" hidden spellcheck="false" autocomplete="off"></div></div>
+  <div class="st-grid" role="grid" tabindex="0" aria-multiselectable="true"><div class="st-gh" role="row"></div><div class="st-gb"><div class="st-gr-box"></div><input type="text" class="st-gi" hidden spellcheck="false" autocomplete="off"><i class="st-fill-box" hidden></i><i class="st-fill" title="${t('끌어서 이어 채우기 — 칸 하나면 같은 값, 간격이 같은 수면 그 간격으로')}" hidden></i></div></div>
   <footer class="st-grid-foot"><span class="st-grid-at" role="status"></span><span class="st-grid-sum"></span></footer>
 </div>`;
 
@@ -46,6 +46,7 @@ function rowsOf(w) {
   if (!canEdit(w)) return g.total;
   let last = -1;
   for (const c of g.draft.values()) last = Math.max(last, c.row - g.total);
+  last = Math.max(last, (g.reach ?? -1) - g.total);   // 채우기를 끌고 있는 데까지
   return g.total + Math.min(g.ahead.length, last + 1 + AHEAD);
 }
 const labelOf = (g, r) => (r < g.total ? g.periods[r] : g.ahead[r - g.total]);
@@ -196,8 +197,23 @@ function drawRows(w) {
     lines.push(html`<div class="st-gr${out}" role="row" aria-rowindex="${r + 2}" data-row="${r}"><span class="st-gp${r >= s.top && r <= s.bottom ? ' sel' : ''}" role="rowheader" title="${out === ' out' ? t('표본 밖의 기간입니다 — 추정과 풀이에는 쓰지 않습니다') : out ? t('파일에 아직 없는 기간입니다 — 적고 저장하면 파일의 기간이 여기까지 늘어납니다') : ''}">${labelOf(g, r)}</span><i style="width:${g.lefts[a]}px"></i>${cells}</div>`);
   }
   setHtml(list, lines);
+  drawFill(w, s);
   box.setAttribute('aria-activedescendant', `st-g${w.id}-${g.sel.r}-${g.sel.c}`);
   drawFoot(w);
+}
+
+/** 고른 칸의 오른쪽 아래 — 끌어서 채우는 손잡이. 끄는 동안은 채울 데까지 테두리 */
+function drawFill(w, s) {
+  const g = w.grid;
+  const dot = q(w, '.st-fill');
+  const cols = g.cols.slice(s.left, s.right + 1);
+  dot.hidden = !cols.length || !!g.edit || w.running || w.tab.readonly || cols.some((c) => !c.editable);
+  if (!dot.hidden) dot.style.cssText = `top:${(s.bottom + 1) * ROW - 5}px;left:${PERIOD + g.lefts[s.right + 1] - 5}px`;
+  const box = q(w, '.st-fill-box');
+  box.hidden = g.reach == null;
+  if (g.reach == null) return;
+  const top = Math.min(s.top, g.reach);
+  box.style.cssText = `top:${top * ROW}px;height:${(Math.max(s.bottom, g.reach) - top + 1) * ROW}px;left:${PERIOD + g.lefts[s.left]}px;width:${g.lefts[s.right + 1] - g.lefts[s.left]}px`;
 }
 
 /** 아래 줄 — 지금 칸의 반올림하지 않은 값과 앞 값, 왜 못 고치는지. 여럿을 골랐으면 개수·평균·합계 */
@@ -548,19 +564,83 @@ function paste(w, text) {
   if (outside) toast(t('격자 밖으로 나간 {n}칸은 넣지 않았습니다', { n: outside }));
 }
 
+/** 칸들의 글 — change 에 넘길 꼴 */
+const textAt = (v) => (typeof v === 'string' ? v : editText(v));
+
+/** 손잡이를 끈 데(to 행)까지 이어 채운다 (S14) */
+function fillTo(w, to) {
+  const g = w.grid;
+  const s = boxOf(g.sel);
+  const down = to > s.bottom;
+  const n = down ? to - s.bottom : s.top - to;
+  if (n < 1) return;
+  const list = [];
+  for (let col = s.left; col <= s.right; col += 1) {
+    const source = [];
+    for (let r = s.top; r <= s.bottom; r += 1) source.push(valueAt(g, r, col));
+    if (!down) source.reverse();
+    fillOn(source, n).forEach((v, i) => list.push({ row: down ? s.bottom + 1 + i : s.top - 1 - i, col, text: textAt(v) }));
+  }
+  if (!change(w, list)) return;
+  g.sel = { r: Math.min(s.top, to), c: s.left, r2: Math.max(s.bottom, to), c2: s.right };
+  redraw(w);
+}
+
+/** 고른 범위 안에서 채운다 (메뉴 · Ctrl+D) — 앞의 값 있는 칸들에 이어 나머지를. 모두 차 있으면 첫 칸(간격·증가율이면 첫 두 칸)부터. 빈 칸만 골랐으면 바로 위의 값에서 */
+function fillIn(w, how) {
+  const g = w.grid;
+  const s = boxOf(g.sel);
+  const list = [];
+  let short = false;
+  for (let col = s.left; col <= s.right; col += 1) {
+    let have = 0;
+    while (s.top + have <= s.bottom && valueAt(g, s.top + have, col) !== null) have += 1;
+    if (s.top + have > s.bottom) have = how === 'same' ? 1 : 2;
+    const from = s.top + have;
+    const source = [from - 2, from - 1].filter((r) => r >= 0).map((r) => valueAt(g, r, col));
+    const made = from <= s.bottom && source.length && source[source.length - 1] !== null ? fillOn(source, s.bottom - from + 1, how) : null;
+    if (made) made.forEach((v, i) => list.push({ row: from + i, col, text: textAt(v) }));
+    else short = true;
+  }
+  if (list.length) change(w, list);
+  else if (short) toast(how === 'same' ? t('채울 값이 없습니다 — 값이 있는 칸부터 아래로 고르세요') : t('이어 갈 값 둘이 없습니다 — 값이 있는 칸 둘부터 아래로 고르세요'));
+}
+
+/** 열의 설명·단위 (S14) — 한 줄을 묻고 바로 파일에 (한 일에 한 줄) */
+async function editMeta(w, col, key) {
+  const now = col[key] || '';
+  const text = await askText({ title: key === 'desc' ? t('{name} 의 설명', { name: col.name }) : t('{name} 의 단위', { name: col.name }), value: now });
+  if (text === null || text.trim() === now) { focusGrid(w); return; }
+  try {
+    const r = await call(w.tab, 'run', { path: w.path, action: 'meta', args: { name: col.name }, opts: { [key]: text.trim() } });
+    await host.saved(w, r);
+  } catch (e) {
+    host.notice(w, /** @type {any} */ (e).message, { bad: true });
+  }
+  focusGrid(w);
+}
+
 function cellMenu(w, x, y) {
   const g = w.grid;
   const col = g.cols[g.sel.c];
   if (!col) return;
   const mine = picked(w).filter(({ row, col: c }) => draftAt(g, row, c));
   const back = () => focusGrid(w);
+  const fill = (how) => () => { fillIn(w, how); back(); };
+  const meta = !w.tab.readonly && !col.fresh && col.editable;
+  const short = (/** @type {string | null} */ v) => (v && v.length > 18 ? `${v.slice(0, 17)}…` : v || t('없음'));
   showMenu(x, y, menuGroups([
     { label: t('복사'), hint: 'Ctrl+C', action: () => { copyText(selectionText(w)).then(back); } },
     { label: t('기간과 이름도 함께 복사'), action: () => { copyText(selectionText(w, true)).then(back); } },
-  ], w.tab.readonly ? [] : [
+  ], w.tab.readonly ? [] : /** @type {MenuItem[]} */ ([
     { label: t('비우기 (결측으로)'), hint: 'Delete', action: () => { clear(w); back(); } },
+    { label: t('아래로 채우기'), sub: () => /** @type {MenuItem[]} */ ([{ label: t('같은 값으로'), hint: 'Ctrl+D', action: fill('same') }, { label: t('같은 간격으로'), tip: t('마지막 두 값의 차이만큼씩'), action: fill('step') },
+      { label: t('같은 증가율로'), tip: t('마지막 두 값의 비율대로'), action: fill('rate') }]) },
     ...(mine.length ? [{ label: t('고친 값 되돌리기 ({n}칸)', { n: mine.length }), action: () => { change(w, mine.map(({ row, col: c }) => ({ row, col: c, text: editText(baseAt(g, row, c)) }))); back(); } }] : []),
-  ], [
+  ]), meta ? [
+    { label: t('설명 고치기…'), hint: short(col.desc), action: () => editMeta(w, col, 'desc') },
+    { label: t('단위 고치기…'), hint: short(col.unit), action: () => editMeta(w, col, 'unit') },
+  ] : [], [
     ...(col.fresh || col.kind === 'expr' ? [] : [{ label: t('{name} 열기', { name: col.name }), action: () => host.open(w.tab, w.path, [col.name]) }]),
     ...(g.cols.length > 1 ? [{ label: t('이 열 빼기'), tip: t('이 창에서만 뺍니다 — 파일의 시리즈는 그대로입니다. 저장하지 않은 값은 버립니다'), action: () => { dropColumn(w, col); } }] : []),
   ]));
@@ -600,6 +680,7 @@ export function gridKey(w, e) {
       default: break;
     }
     if (e.code === 'KeyZ') { stepOrFile(w, !e.shiftKey, e); return true; }
+    if (e.code === 'KeyD' && !e.shiftKey) { fillIn(w, 'same'); return true; }
     if (e.code === 'KeyY' && !e.shiftKey) { stepOrFile(w, false, e); return true; }
     if (e.code === 'KeyA' && !e.shiftKey) { g.sel = { r: 0, c: 0, r2: g.total - 1, c2: g.cols.length - 1 }; drawHeadRow(w); drawRows(w); return true; }
     return false;
@@ -644,6 +725,43 @@ function editKey(w, e, mod) {
   }
 }
 
+/** 채우기 손잡이를 끈다 — 놓은 데까지 (위로도). 끄는 동안 빈 기간이 이어서 나오고 가장자리에서는 따라 움직인다. Esc 는 그만두기 */
+function pullFill(w, box, e) {
+  const g = w.grid;
+  const s = boxOf(g.sel);
+  e.preventDefault();
+  box.setPointerCapture(e.pointerId);
+  let y = e.clientY;
+  const reach = (/** @type {number} */ r) => {
+    const to = Math.max(0, Math.min(rowsOf(w) - 1, r));
+    if (to === g.reach) return;
+    g.reach = to;
+    drawRows(w);          // 늘어난 줄의 높이를 먼저 — 그래야 거기까지 민다
+    reveal(w, to, s.right);
+  };
+  const move = (ev) => { y = ev.clientY; reach(cellAt(w, ev).r); };
+  const timer = setInterval(() => {   // 가장자리에 대고 있으면 한 줄씩 더
+    const edge = box.getBoundingClientRect();
+    const dir = y > edge.top + box.clientHeight - ROW ? 1 : y < edge.top + q(w, '.st-gh').offsetHeight + 4 ? -1 : 0;
+    if (dir && g.reach != null) reach(g.reach + dir);
+  }, 60);
+  const end = () => {
+    clearInterval(timer);
+    box.removeEventListener('pointermove', move);
+    box.removeEventListener('pointerup', up);
+    box.removeEventListener('pointercancel', drop);
+    document.removeEventListener('keydown', esc, true);
+    g.reach = null;
+  };
+  const up = () => { const to = g.reach; end(); if (to != null) fillTo(w, to); drawRows(w); };
+  const drop = () => { end(); drawRows(w); };
+  const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); drop(); } };
+  box.addEventListener('pointermove', move);
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', drop);
+  document.addEventListener('keydown', esc, true);
+}
+
 function bind(w) {
   const g = w.grid;
   const box = q(w, '.st-grid');
@@ -655,13 +773,14 @@ function bind(w) {
   q(w, '.st-gi').addEventListener('blur', () => endEdit(w));
   box.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.target.closest('.st-gi') || !g.cols.length) return;
+    if (e.target.closest('.st-fill')) { pullFill(w, box, e); return; }
     const edge = box.getBoundingClientRect();
     if (e.clientX - edge.left > box.clientWidth || e.clientY - edge.top > box.clientHeight) return;   // 스크롤 막대
     endEdit(w);
     const at = cellAt(w, e);
     if (at.c >= g.cols.length || at.r >= rowsOf(w)) return;
     const now = performance.now();
-    const twice = !e.shiftKey && down.r === at.r && down.c === at.c && now - down.at < 450;   // 누를 때마다 줄을 다시 그리므로 dblclick 이 오지 않는다 — 직접 센다
+    const twice = !e.shiftKey && (at.r < 0 || (g.sel.r === at.r && g.sel.c === at.c)) && down.r === at.r && down.c === at.c && now - down.at < 450;   // 누를 때마다 줄을 다시 그리므로 dblclick 이 오지 않는다 — 직접 센다
     down = twice ? { r: -9, c: -9, at: 0 } : { ...at, at: now };
     if (twice && at.c >= 0) {
       e.preventDefault();

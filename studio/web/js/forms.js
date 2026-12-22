@@ -43,6 +43,7 @@ export async function openForm(w, action, values = {}) {
   if (w.path) args.path = w.path;
   const f = await call(w.tab, 'form', args);
   if (seq !== w.formSeq || !w.el.isConnected) return false;
+  if (w.touched && w.form?.action === action) { refreshForm(w, ''); return false; }   // 같은 폼이 이미 열려 있어 기다리는 사이 거기에 적었다 — 빈 폼으로 덮지 않는다
   await drawForm(w, f);
   return true;
 }

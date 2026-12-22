@@ -83,8 +83,11 @@ export function parseDo(text) {
 
 /** equion 이 준 요청 글에 경로·이름을 채운다 ({path} · {name} · {names}) */
 export function fillPrompt(template, vars) {
-  return String(template ?? '').replace(/\{(path|names?)\}/g, (_, k) => String(vars?.[k] ?? ''));
+  return String(template ?? '').replace(/(equion )?\{(path|names?)\}/g, (_, cmd, k) => (cmd || '') + (cmd && k === 'path' ? shellPath(vars?.path) : String(vars?.[k] ?? '')));
 }
+
+/** 터미널에 그대로 붙일 수 있는 경로 — 빈칸이나 셸이 달리 읽는 글자가 있으면 따옴표로 (cmd · PowerShell · bash 모두) */
+export const shellPath = (path) => { const s = String(path ?? ''); return /^[\p{L}\p{N}._/\\-]*$/u.test(s) ? s : `"${s}"`; };
 
 /** 파일 경로들 → 그 폴더들 (위 폴더까지, 가나다 차례) */
 export function foldersOf(paths) {

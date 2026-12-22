@@ -1,7 +1,7 @@
 // 꽂힌 것의 자리 (D256 — 서버 쪽은 lectern/extension.py). 같은 코드로 짓는 다른 판이 화면을 더하는 곳이고, Lectern 판은 아무것도 꽂지 않는다.
 // 코어는 꽂힌 것의 이름도 하는 일도 모른다 — 아래의 자리에 넣은 함수를 부를 뿐이다 (tests/test_editions.py 가 지킨다).
 // - 스크립트: index.html 의 <meta name="lec-ext"> 가 주소를 준다. boot() 이 맨 먼저 불러 register() 를, 화면이 다 이어진 뒤 init() 을 부른다 (main.js)
-// - 키(addKeys)·F6 의 초점 자리(addStop)·파일 열기(addOpener)·문서의 우클릭 메뉴(addDocItems)·저장하지 않은 것(addUnsaved)은 여기, 작업 공간은 spaces.js, 설명서의 장·단축키 묶음은 help.js, 문구는 i18n.js
+// - 키(addKeys)·F6 의 초점 자리(addStop)·파일 열기(addOpener)·문서의 우클릭 메뉴(addDocItems)·저장하지 않은 것(addUnsaved)·내보내기 전에 알릴 것(addExportNote)은 여기, 작업 공간은 spaces.js, 설명서의 장·단축키 묶음은 help.js, 문구는 i18n.js
 
 const meta = /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="lec-ext"]'));
 
@@ -40,6 +40,14 @@ export const extStops = () => stops.filter((s) => s.shown());
 const docItems = [];
 export const addDocItems = (/** @type {(range: number[]) => MenuItem[]} */ fn) => { docItems.push(fn); };
 export const extDocItems = (/** @type {number[] | null} */ range) => (range ? docItems.flatMap((fn) => fn(range)) : []);
+
+/**
+ * 내보내기 전에 알릴 것 (D258) — (문서 칸) → {text, label, run} 또는 null. 내보내기 메뉴의 맨 위와 'PDF·인쇄' 창에 한 줄로 보이고, run 은 그것을 보거나 고치는 일.
+ * 내보내기를 막지는 않는다
+ */
+const exportNotes = [];
+export const addExportNote = (/** @type {(pane: any) => {text: string, label: string, run: () => void} | null} */ fn) => { exportNotes.push(fn); };
+export const extExportNotes = (/** @type {any} */ pane) => (pane ? exportNotes.map((fn) => fn(pane)).filter((x) => !!x) : []);
 
 /** 저장하지 않은 것 — (프로젝트 탭) → 사람에게 보일 이름들. 프로젝트를 닫거나 화면을 다시 불러오거나 앱을 끄기 전에 코어의 편집과 함께 묻는다. 바뀌면 'unsaved' 이벤트를 낸다 */
 const unsaved = [];

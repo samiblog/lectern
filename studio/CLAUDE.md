@@ -4,10 +4,10 @@ Lectern Studio 는 Lectern 전부에 **분석 공간**을 더한 판이다 (D256
 
 ## 지킬 것
 
-1. **의존은 한 방향.** `studio/` 가 코어(`lectern/`·`web/js/`)를 부른다. 코어 파일에는 `studio` 도 `equion` 도 분석의 낱말도 적지 않는다 — `tests/test_editions.py` 가 잡는다. 코어에 필요한 자리는 이름 없이 낸다 (`extension.py`, `ext.js` 의 `addKeys`·`addStop`·`addOpener`·`addDocItems`·`addUnsaved`, `spaces.js` 의 `addSpace`, `help.js` 의 `addShortcuts`·`addChapter`).
+1. **의존은 한 방향.** `studio/` 가 코어(`lectern/`·`web/js/`)를 부른다. 코어 파일에는 `studio` 도 `equion` 도 분석의 낱말도 적지 않는다 — `tests/test_editions.py` 가 잡는다. 코어에 필요한 자리는 이름 없이 낸다 (`extension.py`, `ext.js` 의 `addKeys`·`addStop`·`addOpener`·`addDocItems`·`addUnsaved`·`addExportNote`, `spaces.js` 의 `addSpace`, `help.js` 의 `addShortcuts`·`addChapter`).
 2. **보고서에 쓰는 기능은 코어에.** 분석 공간이 있어야만 뜻이 서는 것만 여기에 둔다.
 3. **할 일·폼·결과는 equion 이 보낸다.** 화면은 `engine.UI` 의 화면 낱말만 그린다. 특정 분석(추정법·검정 이름)을 화면 코드에 적지 않는다. 낱말을 늘릴 때는 `engine.UI`, `web/js/data.js` 의 `V2_UI`, 그리는 코드, equion 의 규약 문서를 함께 고친다.
-4. **파일을 고치는 때는 넷뿐이다** — 사람이 '실행'·'만들기'를 누를 때, 값 격자에서 '저장'(Ctrl+S)을 누를 때, '되돌리기'·'다시 하기'(Ctrl+Z·Ctrl+Y)를 누를 때(S8 — 이 화면에서 한 일이 아니면 묻고), 명령 줄에서 Enter 를 칠 때. 그 `.equion` 파일 하나만. 격자에 친 값은 저장할 때까지 화면에만 있다 (S6). 미리보기·제안·보기는 고치지 않는다 (`engine.changes_file` 이 가른다). 보기만 하는 프로젝트(D71)에서는 하지 않는다. 보고서(md)는 사람이 '문서로 보내기'·'다시 보내기'·'연결 끊기'를 고를 때만, 그 문서의 그 자리만, 코어의 저장 길(`insertLines`·`insertIntoDoc`·`replaceLines`)로 고친다 (S5).
+4. **파일을 고치는 때는 넷뿐이다** — 사람이 '실행'·'만들기'를 누를 때(맨 위 줄의 '모두 다시 계산', 격자 열의 설명·단위를 적고 Enter 도 같은 일이다), 값 격자에서 '저장'(Ctrl+S)을 누를 때, '되돌리기'·'다시 하기'(Ctrl+Z·Ctrl+Y)를 누를 때(S8 — 이 화면에서 한 일이 아니면 묻고), 명령 줄에서 Enter 를 칠 때. 그 `.equion` 파일 하나만. 격자에 친 값은 저장할 때까지 화면에만 있다 (S6). 미리보기·제안·보기는 고치지 않는다 (`engine.changes_file` 이 가른다). 보기만 하는 프로젝트(D71)에서는 하지 않는다. 보고서(md)는 사람이 '문서로 보내기'(끌어다 놓기도)·'다시 보내기'·'옛 값 바꾸기'·'연결 끊기'를 고를 때만, 그 문서의 그 자리만, 코어의 저장 길(`insertLines`·`insertIntoDoc`·`replaceLines`)로 고친다 (S5).
 5. **셸이 아니다.** 명령 줄의 글은 equion 의 요청 `line` 으로만 간다. 터미널에 넣는 것은 'AI 에게 맡기기' 하나고, Enter 는 누르지 않는다 (D51).
 6. **equion 은 전체 경로로 띄운다** (D29). 인자는 코드가 정한다. 경로는 `resolve_inside` 를 거친다.
 7. **결과는 Lectern 문서의 꼴**이다 (제목·요약·캡션이 붙은 표·색을 적지 않은 차트). 코어의 문서 렌더러로 그리고, 보고서로 그대로 옮긴다.
@@ -49,9 +49,11 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 | frame.js | 틀 — 맨 위 줄, 작업 파일 창, 객체 창 자리, 출력 기록과 명령 줄의 자리와 크기, 되살릴 상태(`save`) |
 | engine.js | equion 과 주고받기, 프로젝트마다의 상태(`stateOf`) — 파일·객체·동작 목록 |
 | files.js | 왼쪽 작업 파일 창 — 파일과 객체의 나무, 변수의 이름판(S11), 고르기(여럿), 오른쪽 메뉴, 거르기 |
-| windows.js | 가운데 객체 창 — 열기·탭·보기 단추·할 일·실행·낡음·보고서로 보내기·되살리기 |
+| windows.js | 가운데 객체 창 — 열기·탭·보기 단추·할 일·실행·낡음·맨 위 줄의 조각·되살리기 |
+| tiles.js | 바둑판 (S12) — 하나·좌우·위아래·넷, 창의 자리, 경계 끌기, 좁으면 하나로 |
+| send.js | 창의 결과를 보고서로 (S13) — 문서로 보내기 메뉴, 표·차트의 손잡이, 끌어다 놓을 자리 |
 | grid.js | 값 격자의 창 (S6) — 칸 고르기·치기·되돌리기·복사와 붙여 넣기, 모아서 한 번에 저장, 밖에서 바뀐 것과 맞추기 |
-| griddata.js | 값 격자의 계산 (DOM 없음) — 수 읽기·보이는 꼴·붙여 넣을 칸·고치던 칸 옮기기·기간 찾기. `tests/grid_cases.js` |
+| griddata.js | 값 격자의 계산 (DOM 없음) — 수 읽기·보이는 꼴·붙여 넣을 칸·고치던 칸 옮기기·기간 찾기·이어 채우기. `tests/grid_cases.js` |
 | forms.js | 폼 — equion 이 보낸 칸을 그리고 적은 값을 돌려보낸다. 한 줄에 놓는 칸과 차트 미리보기 (S7) |
 | blocks.js | equion 이 보낸 블록(md·list·buttons)과 결과 md 그리기 |
 | undo.js | 되돌리기 (S8) — 맨 위 줄의 두 단추와 키, 남이 한 일이면 묻기, 되돌려서 닫힌 창 다시 열기. 앞의 상태는 equion 이 둔다 |
@@ -59,7 +61,7 @@ python tools/ui_real.py --exe "dist\Lectern Studio\Lectern.exe" --studio   :: �
 | output.js | 출력 기록 — 한 일 한 줄씩, 다시 보기, 명령 모두 복사 |
 | cmdline.js | 명령 줄 — 흐린 글자·제안·기록 창·설명서 |
 | manual.js | 설명서 11장 — 첫 쪽과 equion 이 낸 쪽 |
-| source.js | 보고서의 표·차트와 분석을 잇는다 (S5) — 자료 줄 끝의 표시, 상태줄, 다시 보내기, 분석에서 열기, 연결 끊기. 독립창에서도 돈다 |
+| source.js | 보고서의 표·차트와 분석을 잇는다 (S5) — 자료 줄 끝의 표시, 상태줄, 다시 보내기, 분석에서 열기, 연결 끊기, 옛 값 바꾸기, 내보내기 전에 알리기. 독립창에서도 돈다 |
 | sourcedata.js | 출처의 계산 (DOM 없음) — 표·차트 찾기, 지문, 주석 쓰기·읽기, 견주기, 바꿀 줄, 글에 남은 옛 값. `tests/source_cases.js`(표)·`source_fuzz.js`(임의의 문서) |
 | data.js | DOM 없는 계산 — `tests/data_cases.js` 가 Node 에서 시험한다 |
 | strings.js | 영어 문구를 넣는다 (맨 먼저 import) |

@@ -18,6 +18,7 @@ import { S, on, emit } from './store.js';
 import { native, saveConfig, postJSON, getJSON } from './api.js';
 import { $, $$, toast, isMd, basename, debounce, copyText } from './util.js';
 import { html, setHtml } from './html.js';
+import { extExportNotes } from './ext.js';
 import { buildMdHtml } from './mdhtml.js';
 import { listLayouts, buildLayoutHtml, fieldsOf, fieldSample, ALIAS } from './layout.js';
 import { t, LANG } from './i18n.js';
@@ -174,6 +175,7 @@ export function openPrint(kind = 'pdf') {
   $('#lec-print input[name="pp_format"][value="html"]').disabled = dlg.deck;
   $('#lec-print input[name="pp_format"][value="docx"]').disabled = dlg.deck;
   box().hidden = false;
+  showExt();
   showFormat();
   $('#lec-print-docx-info').textContent = '';   // 앞에 연 문서의 결과가 남지 않게
   $('#lec-print-info').textContent = '';
@@ -282,6 +284,15 @@ function showLayout() {
   $('#lec-pp-layout-info').textContent = lines.join('\n');
   $('#lec-pp-layout-sample').hidden = !empty.length;
   showNote();
+}
+
+/** 꽂힌 것이 내보내기 전에 알리는 것 (ext.js — D258). 단추는 창을 닫고 그 일로 */
+function showExt() {
+  const notes = extExportNotes(dlg.pane);
+  const p = $('#lec-print-ext');
+  p.hidden = !notes.length;
+  setHtml(p, notes.map((x) => html`<span>${x.text}</span> <button type="button" class="text-btn">${x.label}</button> `));
+  $$('button', p).forEach((b, i) => b.addEventListener('click', () => { closePrint(); notes[i].run(); }));
 }
 
 /** 고른 형식에 맞춰 옵션·단추·알림을 보인다 */

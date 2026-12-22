@@ -1694,6 +1694,8 @@ small.fpick-tag { flex: none; padding: 0 6px; border-radius: 4px; background: va
 #lec-print fieldset:disabled { opacity: .45; }
 #lec-print .print-note { margin: 8px 4px; color: var(--ui-muted); font-size: 12px; line-height: 1.5; }
 #lec-print .print-note:empty { display: none; }
+#lec-print .print-ext { padding: 6px 9px; border: 1px solid currentColor; border-radius: 6px; color: var(--md-alert-warning, #9a6700); }
+#lec-print .print-ext[hidden] { display: none; }
 #lec-print :is(.print-layouts, .print-docx) select { width: 100%; margin: 2px 0 0; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--ui-fg); background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 4px; }
 #lec-print :is(.print-layouts, .print-docx) .print-note { white-space: pre-line; margin: 6px 2px; }
 #lec-print :is(.print-layouts, .print-docx) .text-btn { margin: 0 0 6px; padding: 2px 4px; font-size: 12px; }

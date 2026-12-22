@@ -22,6 +22,7 @@ import { gatherOn, leaveGather } from './gather.js';
 import { openPrint, printDoc, canSavePdf, canExportHtml } from './printdoc.js';
 import { aiName, reviewPrompt, voicePrompt, uncolorPrompt, slideRequest } from './aitool.js';
 import { solo } from './solo.js';
+import { extExportNotes } from './ext.js';
 import { isMapPath, mapAt, researchMenuItems, newResearchItem } from './research.js';
 import { asksOfPane, docAskItems } from './asks.js';
 import { ask, askPrompt, canAsk } from './askai.js';
@@ -150,7 +151,8 @@ function exportMenu() {
     toast(t('문서를 볼 때 내보낼 수 있습니다 — 왼쪽에서 문서를 여세요'));
     return;
   }
-  menuUnder('#lec-btn-export', items);
+  const notes = extExportNotes(S.pane);   // 꽂힌 것이 알리는 것 (Lectern 판은 없다)
+  menuUnder('#lec-btn-export', [...notes.flatMap((x) => [{ header: x.text }, { label: x.label, action: x.run }]), ...(notes.length ? /** @type {MenuItem[]} */ (['-']) : []), ...items]);
 }
 
 // ---- AI 요청 ---------------------------------------------------------------------
