@@ -1,4 +1,4 @@
-"""분석 공간 점검의 공통 부분 — 실제 equion(0.14 이상) 찾기 · 등록 · 예제 파일 · Studio 를 띄우고 화면을 읽는 법.
+"""분석 공간 점검의 공통 부분 — 실제 equion(0.14.1 이상) 찾기 · 등록 · 예제 파일 · Studio 를 띄우고 화면을 읽는 법.
 
 studio/edges/ 의 묶음은 이 파일을 맨 먼저 불러온다. tools/edges/harness.py 를 함께 쓰고, 서버는 Studio 판으로 뜬다 (harness 의 EDITION).
 """
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'edges'))
 
 from harness import ROOT, check, report, until  # noqa: E402
 
-NEED = (0, 14, 0)
+NEED = (0, 14, 1)
 os.environ['EQUION_UNDO_DIR'] = str(Path(tempfile.gettempdir()) / f'lec-equion-undo-{os.getpid()}')   # 되돌리기의 앞 상태(S8)를 사용자의 것과 섞지 않는다 — 앱이 띄우는 equion 도 물려받는다
 atexit.register(shutil.rmtree, os.environ['EQUION_UNDO_DIR'], ignore_errors=True)
 
@@ -35,7 +35,7 @@ def find_equion() -> str:
     for c in (os.environ.get('EQUION_EXE'), str(ROOT.parent / 'equion' / '.venv' / 'Scripts' / 'equion.exe'), shutil.which('equion')):
         if c and Path(c).is_file() and version_of(c) >= NEED:
             return str(Path(c).resolve())
-    print('equion(0.14.0 이상)이 없어 건너뜁니다 (EQUION_EXE 로 알려 주면 돈다)')
+    print('equion(0.14.1 이상)이 없어 건너뜁니다 (EQUION_EXE 로 알려 주면 돈다)')
     report()
     raise SystemExit(0)
 

@@ -2,7 +2,7 @@
 # equion 만 새 판이 되면 여기 세 줄과 studio/engine.py 의 NEEDS(필요하면)를 고쳐 패치 판을 낸다.
 
 [equion]
-version = "0.14.0"
-commit = "e2593584408a2bedb4184bf967b9cfb508658941"   # 0.14.0
+version = "0.14.1"
+commit = "b790164e113734ef7aa18f2d91af192ad69ee61d"   # 0.14.1
 protocol = 3
 source = "https://github.com/samiblog/equion.git"

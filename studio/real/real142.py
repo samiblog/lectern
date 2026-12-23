@@ -41,7 +41,7 @@ R.mark_seen(config)
 os.environ['LECTERN_HOME'] = str(home)
 os.environ['EQUION_UNDO_DIR'] = str(base / 'undo')
 if EXE != BUNDLE:
-    (config / 'addons' / 'equion.json').write_text(json.dumps({'name': 'equion', 'tab': 'Equion', 'exe': str(EXE), 'version': '0.14.0', 'protocol': 3}), encoding='utf-8')
+    (config / 'addons' / 'equion.json').write_text(json.dumps({'name': 'equion', 'tab': 'Equion', 'exe': str(EXE), 'version': '0.14.1', 'protocol': 3}), encoding='utf-8')
 
 
 def eq(*args: str) -> None:
@@ -61,10 +61,16 @@ errors: list[str] = []
 win = None
 
 
-def clipboard() -> str:
-    """Windows 클립보드의 글 — 브라우저를 거치지 않고"""
+def clipboard(put: str | None = None) -> str:
+    """Windows 클립보드의 글 — 브라우저를 거치지 않고. put 을 주면 그 글을 놓는다"""
+    if put is not None:
+        subprocess.run(['powershell', '-NoProfile', '-Command', '[Console]::InputEncoding = [Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())'], input=put.encode('utf-8'), timeout=60)
+        return put
     out = subprocess.run(['powershell', '-NoProfile', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw'], capture_output=True, timeout=60).stdout
     return out.decode('utf-8', 'replace').replace('\r\n', '\n').strip('\n')
+
+
+before = clipboard()   # 사용자가 복사해 둔 글 — 끝나면 돌려놓는다
 
 
 try:
@@ -144,6 +150,8 @@ finally:
             win.wait(10)
         except Exception:   # noqa: BLE001
             win.kill()
+    if before:
+        clipboard(before)
     shutil.rmtree(base, ignore_errors=True)
 
 print(f'\n{R.count}개 중 실패 {len(R.fails)}개' + (f' — {", ".join(R.fails)}' if R.fails else ''))
