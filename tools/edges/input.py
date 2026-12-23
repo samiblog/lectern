@@ -409,7 +409,7 @@ try:
         row('b.md').click(button='right')
         page.wait_for_selector('#lec-menu:not([hidden])')
         items = menu_labels()
-        check('트리 메뉴: 새 창에서 열기 — 누르기가 하는 일(새 문서 탭·지금 탭)은 메뉴에 두지 않는다 (D248)', items[:1] == ['새 창에서 열기'] and '새 문서 탭에서 열기' not in items and '외부 편집기로 열기' in items, items)
+        check('트리 메뉴: 별표(D260) 다음이 새 창에서 열기 — 누르기가 하는 일(새 문서 탭·지금 탭)은 메뉴에 두지 않는다 (D248)', items[:2] == ['★ 별표 달기', '새 창에서 열기'] and '새 문서 탭에서 열기' not in items and '외부 편집기로 열기' in items, items)
         page.keyboard.press('Escape')
         settle(200)
         page.locator('#lec-view h2').first.click()

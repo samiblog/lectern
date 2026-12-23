@@ -220,14 +220,13 @@ function buildAll(o) {
   o.allIndex = indexOf(o.all);
 }
 
-/** '별표' 묶음의 나무 (D260): 별표한 것마다 맨 위에 하나씩. 목록에 없는 것은 — 비어 있는 폴더면 빈 폴더로, 그 밖은 흐린 줄(gone)로 */
+/** '별표' 묶음의 나무 (D260): 별표한 것마다 맨 위에 하나씩. 옮겼거나 지운 것은 흐린 줄(gone)로, 있는데 목록에 없는 것(파일이 많아 잘린 목록·빈 폴더)은 이름만으로(far) */
 function buildStar(o) {
   o.starIndex = indexOf(merge(S.tree, o.tree || []));
   o.star = starsOf().map((it) => {
     let n = o.starIndex.get(it.path);
     if (!n) {
-      const empty = it.state === 'ok' && it.type === 'dir';
-      n = { type: it.type, name: it.path.slice(it.path.lastIndexOf('/') + 1), path: it.path, parent: null, ...(empty ? { children: [] } : { gone: true }) };
+      n = { type: it.type, name: it.path.slice(it.path.lastIndexOf('/') + 1), path: it.path, parent: null, ...(it.state !== 'ok' ? { gone: true } : it.type === 'dir' ? { children: [] } : { far: true, open: 'default' }) };
       o.starIndex.set(it.path, n);
     }
     return n;
@@ -333,7 +332,7 @@ function fileRow(o, v, f, depth, sub = '', tell = '') {
   }
   const cur = S.view?.type === 'code' && S.view.path === f.path ? ' active' : '';   // 지금 보는 코드
   const marks = `${f.excluded ? ' excluded' : ''}${f.hidden ? ' hidden' : ''}${f.link ? ' link' : ''}`;   // 숨김·링크는 '폴더' 묶음에만 (D203)
-  const tip = f.link ? `${f.path}\n${t('바로가기 폴더 — 따라가지 않습니다')}` : f.hidden ? `${fileTip(f)}\n${t('숨긴 파일 — 보기만')}` : fileTip(f);
+  const tip = f.far ? f.path : f.link ? `${f.path}\n${t('바로가기 폴더 — 따라가지 않습니다')}` : f.hidden ? `${fileTip(f)}\n${t('숨긴 파일 — 보기만')}` : fileTip(f);
   return [html`<div ${rowAttrs(o, v, f.path, depth, ` file${cur}${marks}`)} title="${tip}"><span class="caret-space"></span>${f.link ? html`<span class="link-mark" aria-hidden="true">↪</span>` : fileIcon(f.name)}`, html`<span class="label${starCls(f.path)}">${f.name}</span>${starHtml(f.path)}${subHtml(sub)}</div>`];
 }
 
@@ -742,7 +741,7 @@ export function fileMenuItems(n, stars = [n.path]) {
   if (n.open === 'default') opens.push({ label: t('외부 편집기로 열기'), pc: true, action: () => openExternal(n.path, undefined, 'editor') });
   opens.push({ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(n.path) });
   // 이름 바꾸기 (D66 — 제외 폴더 안은 하지 않는다)
-  return menuGroups([{ header: `${n.name} · ${formatSize(n.size)} · ${formatDateTime(n.mtime)}` }], [...(starable(n) ? starItems(stars) : []), ...views], copyItems(n), opens, n.excluded ? [] : [renameItem(n.path)]);
+  return menuGroups([{ header: n.far ? n.path : `${n.name} · ${formatSize(n.size)} · ${formatDateTime(n.mtime)}` }], [...(starable(n) ? starItems(stars) : []), ...views], copyItems(n), opens, n.excluded ? [] : [renameItem(n.path)]);
 }
 
 /** '폴더' 묶음의 복사·붙여 넣기 (D203) — 다른 묶음에는 없다 */

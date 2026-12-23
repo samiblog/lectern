@@ -231,6 +231,17 @@ try:
         star('#lec-star-list .row[data-path="자료/수요.csv"]', '별표 떼기')
         check('사람이 적은 글은 그대로', until(page, lambda: page.evaluate(COUNT) == '6') and '메모: 아래는 먼저 볼 것' in STARS.read_text(encoding='utf-8'))
 
+        print('[목록에 없는 파일 — 파일이 많아 잘렸거나 아직 읽지 않은 것]')
+        page.evaluate("""() => import('/static/js/store.js').then(({ S, emit }) => {   // 있는데 받은 목록에는 없는 것처럼
+          const drop = (nodes) => nodes.filter((n) => n.path !== '자료/수요.csv').map((n) => (n.children ? { ...n, children: drop(n.children) } : n));
+          S.tab.others.data = { ...S.tab.others.data, tree: drop(S.tab.others.data.tree) }; emit('doc-kinds');
+          return import('/static/js/stars.js').then((m) => m.setStars(['자료/수요.csv'], true)); })""")
+        check('없어진 것으로 보이지 않는다', until(page, lambda: '자료/수요.csv' in page.evaluate(ROWS)), page.evaluate(ROWS))
+        page.locator('#lec-star-list .row[data-path="자료/수요.csv"]').click()
+        check('눌러 연다', until(page, lambda: '수요.csv' in (page.text_content('.doc-tab.active, .doc-tab.on, .doc-tab[aria-selected="true"]') or '')), page.evaluate("() => [...document.querySelectorAll('.doc-tab')].map((x) => x.className + ':' + x.textContent)"))
+        star('#lec-star-list .row[data-path="자료/수요.csv"]', '별표 떼기')
+        until(page, lambda: page.evaluate(COUNT) == '6')
+
         print('[다른 프로젝트]')
         page.evaluate("(p) => import('/static/js/api.js').then((m) => m.postJSON('/api/open', { path: p }))", str(other))
         page.reload()
