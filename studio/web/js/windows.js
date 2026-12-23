@@ -14,18 +14,20 @@ import { aiName } from '/static/js/aitool.js';
 import { $$, toast, copyText, basename, screenRect } from '/static/js/util.js';
 import { showManual } from '/static/js/help.js';
 import { t } from '/static/js/i18n.js';
+import { defaultColors } from '/static/js/diagramstyles.js';
 import { engineInfo, stateOf, call, loadCatalog, loadOutline, itemOf, askPrompt, filesNow, lookAt } from './engine.js';
 import { doing, stopDoing, drawWork, longNow } from './work.js';
 import { joinNames, aliveNames, parseDo, madeName, worthWindow, shellPath, renamedOf, renameIn } from './data.js';
 import { bareView } from './sourcedata.js';
-import { blockHtml, viewCount, drawMd, iconOf, doAttr } from './blocks.js';
-import { formBox, runInfo, startContext, openForm, closeForm, focusForm, readForm, refreshForm, restyleForm, pickValue, onFormInput } from './forms.js';
+import { blockHtml, viewCount, drawMd, iconOf, inkOf, doAttr } from './blocks.js';
+import { copyPanel, fitRow, watchRow } from './panels.js';
+import { formBox, runInfo, startContext, openForm, closeForm, markForm, focusForm, readForm, refreshForm, restyleForm, pickValue, onFormInput } from './forms.js';
 import { part, save } from './frame.js';
 import { drawFiles, markCurrent, prunePick, refreshList, toggleFile, setOpener } from './files.js';
 import { attachLine, dropLine } from './cmdline.js';
 import { drawOutput, refreshLog, noteOutput, dropLog, setShowAgain } from './output.js';
 import { initUndo, drawUndo, undoFile } from './undo.js';
-import { initSend, sendOut, gripMenu, drawGrips } from './send.js';
+import { initSend, sendOut, gripMenu } from './send.js';
 import { initTiles, setTiles, shapeNow, shownWins, takeSeat, leaveSeat, placeWins } from './tiles.js';
 import { gridMarkup, drawGrid, gridDraft, gridAct, focusGrid, initGrid, renameGrid } from './grid.js';
 
@@ -50,23 +52,38 @@ function makeWin(tab, kind, path = '', names = []) {
   el.hidden = true;
   el.setAttribute('role', 'tabpanel');
   setHtml(el, kind === 'grid' ? gridMarkup() : html`<div class="eq-view">
-    <header class="st-win-head"><svg class="ficon" aria-hidden="true"><use href="#i-file"/></svg><h1 class="eq-title"></h1><span class="eq-stale" hidden>${t('낡음')}</span><span class="tb-spacer"></span>
+    <div class="eq-top"><header class="st-win-head"><span class="eq-kindof"><svg class="ficon" aria-hidden="true"><use href="#i-file"/></svg><span></span></span><h1 class="eq-title"></h1><span class="eq-stale" hidden>${t('낡음')}</span><span class="eq-desc"></span><span class="tb-spacer"></span>
       <button type="button" class="parts-send" data-act="send" draggable="true" title="${t('보이는 결과를 보고서로 보냅니다 — 누르면 보낼 곳, 끌면 옆의 보고서에 놓은 자리로')}">${t('문서로 보내기…')}</button>
       <button type="button" class="parts-send" data-act="copy" title="${t('보이는 결과를 Markdown 으로 복사합니다')}">${t('복사')}</button></header>
+      <div class="eq-bar" hidden></div></div>
     <div class="eq-notice" role="status" hidden></div>
     <div class="eq-before" hidden></div>
     <form class="eq-form" hidden autocomplete="off"></form>
     <div class="eq-after" hidden></div>
     <p class="eq-cmd" hidden></p>
-    <div class="eq-out md-body"></div>
+    <div class="eq-out"></div>
     <div class="eq-tail" hidden></div>
   </div>`);
   winsBox().append(el);
+  watchTop(el);
   return {
     id: ids, tab, kind, path, names, el, view: el.querySelector('.eq-view'), title: '',
-    drawn: false, drawing: null, dirty: '', running: false, seq: 0, screen: null, shown: '', into: '', md: '',
+    drawn: false, drawing: null, dirty: '', running: false, seq: 0, screen: null, shown: '', into: '', md: '', facts: null, lead: null,
     form: null, formSeq: 0, lastSent: '', values: {}, touched: false, runNote: '', liveTimer: 0,
   };
+}
+
+/** 창 위에 붙어 있는 머리(이름 · 보기 · 할 일)의 높이 — 그 아래로 초점과 차트 미리보기가 숨지 않게 (studio.css 의 --eq-top) */
+const tops = new ResizeObserver((list) => {
+  for (const { target } of list) {
+    const win = /** @type {HTMLElement | null} */ (target.closest('.st-win'));
+    const h = /** @type {HTMLElement} */ (target).offsetHeight;
+    if (win && h) win.style.setProperty('--eq-top', `${h}px`);
+  }
+});
+function watchTop(el) {
+  const top = el.querySelector('.eq-top');
+  if (top) tops.observe(top);
 }
 
 const findWin = (tab, kind, path, names = []) => stateOf(tab).wins.find((w) => w.kind === kind && w.path === path && joinNames(w.names) === joinNames(names));
@@ -161,7 +178,7 @@ function drawTabs() {
   const seen = S.tab && shapeNow() ? shownWins() : [];   // 나란히 보이는 창의 탭
   const many = new Set(wins.filter((w) => w.path).map((w) => w.path)).size > 1;   // 파일이 여럿이면 어느 파일인지도
   const held = box.contains(document.activeElement);
-  setHtml(box, wins.map((w) => html`<div class="st-tab${w === st.active ? ' active' : seen.includes(w) ? ' seen' : ''}${staleOf(w) ? ' stale' : ''}" data-win="${w.id}" title="${[w.path, w.names.join(' · '), staleOf(w) ? t('낡음 — 다시 하면 맞습니다') : '', gridDraft(w) ? t('저장하지 않은 칸 {n}개', { n: gridDraft(w) }) : ''].filter(Boolean).join('\n')}"><button type="button" role="tab" aria-selected="${w === st.active ? 'true' : 'false'}" aria-controls="${w.el.id}" tabindex="${w === st.active ? '0' : '-1'}"><svg class="ficon" aria-hidden="true"><use href="#${iconFor(w)}"/></svg><span>${titleOf(w)}${many && w.path && (w.names.length || w.kind === 'result') ? html`<small> ${basename(w.path).replace(/\.equion$/i, '')}</small>` : ''}</span>${gridDraft(w) ? html`<i class="st-unsaved" aria-label="${t('저장하지 않음')}">●</i>` : ''}</button><button type="button" class="st-tab-x" data-close tabindex="-1" title="${t('닫기 (Ctrl+W)')}" aria-label="${t('닫기')}">×</button></div>`));
+  setHtml(box, wins.map((w) => html`<div class="st-tab${w === st.active ? ' active' : seen.includes(w) ? ' seen' : ''}${staleOf(w) ? ' stale' : ''}" data-win="${w.id}" title="${[w.path, w.names.join(' · '), staleOf(w) ? t('낡음 — 다시 하면 맞습니다') : '', gridDraft(w) ? t('저장하지 않은 칸 {n}개', { n: gridDraft(w) }) : ''].filter(Boolean).join('\n')}"><button type="button" role="tab" aria-selected="${w === st.active ? 'true' : 'false'}" aria-controls="${w.el.id}" tabindex="${w === st.active ? '0' : '-1'}"><svg class="ficon ${inkOf(iconFor(w))}" aria-hidden="true"><use href="#${iconFor(w)}"/></svg><span>${titleOf(w)}${many && w.path && (w.names.length || w.kind === 'result') ? html`<small> ${basename(w.path).replace(/\.equion$/i, '')}</small>` : ''}</span>${gridDraft(w) ? html`<i class="st-unsaved" aria-label="${t('저장하지 않음')}">●</i>` : ''}</button><button type="button" class="st-tab-x" data-close tabindex="-1" title="${t('닫기 (Ctrl+W)')}" aria-label="${t('닫기')}">×</button></div>`));
   box.hidden = !wins.length;
   const tabEl = /** @type {HTMLElement | null} */ (box.querySelector('.st-tab.active'));
   tabEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -373,6 +390,15 @@ async function drawNow(w) {
   }
 }
 
+/** 화면의 첫 글 '**종류 이름** — 설명.' — 창 머리에 종류의 표지와 한 줄 설명으로 나눠 놓는다 (S15) */
+const LEAD = /^\s*\*\*([^*\n]+)\*\*\s*(?:—\s*)?/;
+function leadOf(b, name) {
+  if (!b) return null;
+  const what = LEAD.exec(b.md)[1].trim();
+  const kind = name && what.endsWith(name) ? what.slice(0, -name.length).trim() : what;
+  return { kind: what === name ? '' : kind, text: b.md.replace(LEAD, '').replace(/[*`]/g, '').replace(/\s+/g, ' ').replace(/\.\s*$/, '').trim() };
+}
+
 /**
  * 창의 화면을 그린다. view: true 는 첫 보기까지, false 는 머리와 단추만(결과는 그대로), 'again' 은 눌러 둔 보기를 다시
  * @param {any} w
@@ -389,21 +415,24 @@ async function drawObject(w, { view = true } = {}) {
   const top = at < 0 ? blocks : blocks.slice(0, at);
   const tail = at < 0 ? [] : blocks.slice(at + 1);
   w.screen = screen;
+  const isLead = (b) => b.type === 'md' && LEAD.test(b.md || '');
+  w.lead = leadOf(top.find(isLead), w.names.length === 1 ? screen.title : '');
   const items = top.flatMap((b) => (b.type === 'buttons' ? b.items || [] : []));
   const first = items.find((x) => x.into === 'view' && x.primary) || items.find((x) => x.into === 'view');
   let n = 0;
-  for (const [sel, list] of /** @type {[string, any[]][]} */ ([['.eq-before', top], ['.eq-tail', tail]])) {
+  for (const [sel, list] of /** @type {[string, any[]][]} */ ([['.eq-bar', top.filter((b) => b.type === 'buttons')], ['.eq-before', top.filter((b) => b.type !== 'buttons' && !isLead(b))], ['.eq-tail', tail]])) {
     const box = q(w, sel);
     setHtml(box, list.map((b) => { const markup = blockHtml(b, true, n); n += viewCount(b); return markup; }));
     box.hidden = !list.length;
   }
+  for (const row of $$('.eq-verbs .eq-button-row', w.view)) watchRow(row);
   drawHead(w);
   const pressed = view === 'again' && w.into !== first?.id ? items.find((x) => x.id === w.into && x.into === 'view') : null;
   if (pressed) await runInto(w, pressed.id, pressed.do, { quiet: true });
   else if (view && seq === w.seq) {
     w.into = first?.id || '';
     w.shown = viewKey(names);
-    await drawOut(w, at < 0 ? '' : String(blocks[at].md || ''), '');
+    await drawOut(w, at < 0 ? '' : String(blocks[at].md || ''), '', { facts: blocks[at]?.facts });
   }
   markInto(w);
 }
@@ -411,8 +440,14 @@ async function drawObject(w, { view = true } = {}) {
 function drawHead(w) {
   w.title = (w.kind === 'object' && w.names.length <= 1 && w.screen?.title) || titleOf(w);
   q(w, '.eq-title').textContent = w.title;
-  q(w, '.st-win-head use').setAttribute('href', `#${iconFor(w)}`);
+  const icon = iconFor(w);
+  q(w, '.st-win-head use').setAttribute('href', `#${icon}`);
+  q(w, '.eq-kindof').className = `eq-kindof ${inkOf(icon)}`;
   if (w.kind === 'grid') return;
+  q(w, '.eq-kindof span').textContent = w.kind === 'object' ? (w.names.length ? w.lead?.kind || '' : t('작업 파일')) : '';
+  const about = q(w, '.eq-desc');
+  about.textContent = w.kind === 'object' && w.names.length < 2 ? w.lead?.text || '' : '';   // 여럿이면 이름이 이미 제목에 있다
+  about.title = about.textContent;
   const stale = q(w, '.st-win-head .eq-stale');
   stale.hidden = !staleOf(w);
   stale.title = t('추정·풀이 뒤에 식이나 자료가 바뀌었습니다 — 다시 하면 맞습니다');
@@ -426,11 +461,22 @@ function markInto(w) {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
+  markForm(w);
+  for (const row of $$('.eq-verbs.views .eq-button-row', w.view)) fitRow(row);   // 보고 있는 것은 '더 보기' 뒤에 있지 않게
 }
 
-/** 결과 md 를 결과 자리에. typed: 명령 줄에서 친 글, command: 터미널에서 같은 일을 하는 명령, view: 같은 표를 다시 보는 명령 (고친 명령의 결과에 equion 이 준다 — est → show, solve → solution) */
-async function drawOut(w, md, command, typed = '', view = '') {
+/** '더 보기' — 줄에 들지 않은 보기나 할 일 */
+function moreMenu(button) {
+  const row = button.parentElement;
+  const hid = /** @type {HTMLElement[]} */ ($$(':scope > .over', row));
+  const r = screenRect(button);
+  showMenu(r.left, r.bottom + 2, hid.map((b) => ({ label: b.lastChild.textContent, hint: b.querySelector('kbd')?.textContent || '', tip: b.title, action: () => b.click() })));
+}
+
+/** 결과 md 를 결과 자리에. typed: 명령 줄에서 친 글, command: 터미널에서 같은 일을 하는 명령, view: 같은 표를 다시 보는 명령 (고친 명령의 결과에 equion 이 준다 — est → show, solve → solution), facts: 앞글 대신 보일 짝들 */
+async function drawOut(w, md, command, { typed = '', view = '', facts = null } = {}) {
   w.md = md;
+  w.facts = Array.isArray(facts) ? facts.filter((f) => typeof f?.label === 'string' && typeof f.value === 'string') : null;
   w.seeing = view;   // 보낼 때 이을 보기 — 고친 명령의 결과면 equion 이 준 것
   w.command = command || '';   // 보낼 때 다시 볼 명령을 찾는 데 (S5)
   w.rev = revisionOf(w);
@@ -439,15 +485,15 @@ async function drawOut(w, md, command, typed = '', view = '') {
   if (!cmd.hidden) setHtml(cmd, [typed ? html`<span class="eq-typed"><b>›</b> <code>${typed}</code></span>` : '', command ? html`${t('같은 일을 터미널에서:')} <code>equion ${shellPath(w.path)} ${command}</code>` : '']);
   notice(w, '');
   q(w, '.eq-out').classList.toggle('own', w.shown.startsWith('view:'));
-  await drawMd(q(w, '.eq-out'), md, { tab: w.tab, path: w.path });
-  if (w.md === md) drawGrips(w, q(w, '.eq-out'));
+  await paint(w);
 }
+const paint = (w) => drawMd(q(w, '.eq-out'), w.md, { tab: w.tab, path: w.path, panels: true, facts: w.facts });
 
 /** 결과가 창 아래로 밀려 있으면(폼·단추가 길 때) 보이게 올린다 */
 function showOut(w) {
   const cmd = q(w, '.eq-cmd');
   const el = cmd.hidden ? q(w, '.eq-out') : cmd;
-  const bar = q(w, '.st-win-head').offsetHeight;
+  const bar = q(w, '.eq-top').offsetHeight;
   const top = el.getBoundingClientRect().top - w.el.getBoundingClientRect().top;
   if (top < bar || top > w.el.clientHeight * 0.5) w.el.scrollTop += top - bar - 8;
 }
@@ -590,7 +636,7 @@ async function putResult(w, r, typed) {
   w.shown = `run:${r.command || typed}`;
   w.into = '';
   w.seq += 1;
-  await drawOut(w, r.md || '', r.command, typed, r.view || '');
+  await drawOut(w, r.md || '', r.command, { typed, view: r.view || '', facts: r.facts });
   markInto(w);
   if (shownNow(w)) showOut(w);
 }
@@ -614,12 +660,12 @@ async function runInto(w, id, cmd, { quiet = false } = {}) {
   const { seq } = w;
   try {
     const label = (w.screen?.blocks || []).flatMap((b) => (b.type === 'buttons' ? b.items || [] : [])).find((x) => x.id === id)?.label || cmd.run;
-    const r = await doing(w.tab, { key: w, label: `${titleOf(w)} — ${label}` }, (work) => call(w.tab, 'run', { path: w.path, action: cmd.run, values: cmd.values || {} }, work));
+    const r = await doing(w.tab, { key: w, label: `${titleOf(w)} — ${label}` }, (work) => call(w.tab, 'run', { path: w.path, action: cmd.run, values: cmd.values || {}, context: { names: w.names } }, work));   // names: 머리에 이미 보이는 것은 짝에서 뺀다
     if (!alive(w) || seq !== w.seq) return;   // 그사이 다른 것을 눌렀다
     w.into = id;
     w.shown = viewKey(names);
     if (!quiet) noteOutput(w.tab, w.path, { cmd: r.command || cmd.run, summary: r.summary || r.title || '', md: r.md || '', changed: !!r.changed });
-    await drawOut(w, r.md, r.command);
+    await drawOut(w, r.md, r.command, { facts: r.facts });
     markInto(w);
     if (r.changed) await applied(w.tab, w.path, w);
     if (!quiet && shownNow(w)) showOut(w);
@@ -659,6 +705,7 @@ async function doCommand(w, cmd) {
     else if (typeof cmd.docs === 'string' || cmd.docs === true) openDocs(typeof cmd.docs === 'string' ? cmd.docs : '');
     else if (typeof cmd.view === 'string' && w.path) await openWin(tab, w.path, cmd.view ? [cmd.view] : []);
     else if (typeof cmd.form === 'string') {
+      w.formBy = doAttr(cmd);
       if (await openForm(w, cmd.form, cmd.values || {})) focusForm(w);
     } else if (typeof cmd.run === 'string') {
       if (!w.path) { await runProject(w, cmd.run, cmd.values); return; }
@@ -889,6 +936,8 @@ function onClick(e) {
   switch (act?.dataset.act) {
     case 'copy': if (w.md) copyText(w.md).then(() => toast(t('복사했습니다'))); break;
     case 'send': sendOut(w, act); break;
+    case 'panel-copy': copyPanel(act); break;
+    case 'more': moreMenu(act); break;
     case 'close-form': closeForm(w); w.el.focus({ preventScroll: true }); break;
     case 'stop': stopDoing(w.tab, w); break;
     case 'reload': loadOutline(w.tab, w.path).then(() => { drawFiles(); w.dirty = 'other'; draw(w); }, (err) => showError(w, err)); break;
@@ -988,11 +1037,14 @@ export function initWindows() {
   });
 }
 
-/** 문서 스타일·색 조합이 바뀌었다 — 보이는 결과의 차트를 새 색으로 (가려진 창은 볼 때) */
+/** 화면이 바뀌었다 — 밝음과 어둠·색 조합·수식 설정이 달라졌을 때만 결과를 다시 그린다. 문서 스타일을 바꾸는 것만으로는 아무것도 달라지지 않는다 (S15) */
+const lookNow = () => [document.documentElement.dataset.ui, defaultColors(), S.config.math, S.config.md_breaks].join('|');
+let look = '';
 export function restyle() {
-  if (!S.tab) return;
+  if (!S.tab || look === lookNow()) return;
+  look = lookNow();
   for (const w of stateOf(S.tab).wins) {
-    if (w.md) drawMd(q(w, '.eq-out'), w.md, { tab: w.tab, path: w.path }).then(() => drawGrips(w, q(w, '.eq-out')));
+    if (w.md) paint(w);
     restyleForm(w);
   }
 }

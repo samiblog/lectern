@@ -38,7 +38,7 @@ UI = {
     'blocks': ['md', 'form', 'list', 'buttons'],
     'fields': ['text', 'textarea', 'number', 'check', 'select', 'cards', 'buttons', 'project-file', 'project-folder', 'period'],
     'commands': ['open', 'form', 'run', 'view', 'docs', 'ask', 'object', 'grid'],
-    'features': ['suggest', 'suffix', 'more', 'sections', 'preview', 'live', 'notice', 'objects', 'multi', 'verbs', 'object-screen', 'quickline', 'row-fields', 'preview-chart', 'studio'],   # studio: 분석 공간의 화면이다 — equion 의 설명서·화면 글이 이것으로 갈린다 (0.13 부터)
+    'features': ['suggest', 'suffix', 'more', 'sections', 'preview', 'live', 'notice', 'objects', 'multi', 'verbs', 'object-screen', 'quickline', 'row-fields', 'preview-chart', 'studio', 'facts'],   # studio: 분석 공간의 화면이다 — equion 의 설명서·화면 글이 이것으로 갈린다 (0.13 부터)
     'icons': ['equation', 'model', 'note', 'chart', 'table', 'other', 'series', 'group', 'scenario'],
 }
 MAX_ARGS = 256 * 1024       # 요청 하나의 값 (폼의 글) — 넘으면 거른다
@@ -545,11 +545,11 @@ def look(worker: Worker, root: Path, args: Any, wait: float | None = None) -> An
 
 
 def _context(root: Path, op: str, context: Any) -> dict[str, Any]:
-    """화면의 문맥 — 글·수·참거짓만. 객체 화면(screen — D255)은 파일(path)과 고른 이름들(names)도 받는다. path 는 요청의 path 와 같게 본다"""
+    """화면의 문맥 — 글·수·참거짓만. 객체 화면(screen — D255)과 그 보기(run — S15)는 고른 이름들(names)도, 객체 화면은 파일(path)도 받는다. path 는 요청의 path 와 같게 본다"""
     bad = EquionError(t('요청의 값이 맞지 않습니다'), 'input')
     if not isinstance(context, dict):
         raise bad
-    names = context.get('names') if op == 'screen' else None
+    names = context.get('names') if op in ('screen', 'run') else None
     plain = {k: v for k, v in context.items() if names is None or k != 'names'}
     if not _plain_values(plain, nested=False) or (names is not None and not _names(names)):
         raise bad

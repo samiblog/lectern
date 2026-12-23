@@ -101,7 +101,7 @@ CMD = f"() => {{ const c = {WIN}?.querySelector('.eq-cmd'); return c && !c.hidde
 INFO = f"() => {WIN}?.querySelector('.eq-run-info')?.textContent || ''"
 NOTICE = f"() => {{ const n = {WIN}?.querySelector('.eq-notice'); return n && !n.hidden ? n.textContent : ''; }}"
 FORM = f"() => {{ const f = {WIN}?.querySelector('.eq-form'); return f && !f.hidden ? f.innerText : ''; }}"
-VERBS = f"() => [...({WIN}?.querySelectorAll('.eq-verbs button') || [])].map((b) => b.lastChild.textContent)"
+VERBS = f"() => [...({WIN}?.querySelectorAll('.eq-verbs button:not(.eq-over-btn)') || [])].map((b) => b.lastChild.textContent)"
 PRESSED = f"() => [...({WIN}?.querySelectorAll('.eq-verbs button[aria-pressed=true]') || [])].map((b) => b.lastChild.textContent)"
 TABS = "() => [...document.querySelectorAll('.st-tab')].map((x) => x.querySelector('[role=tab] span').firstChild.textContent)"
 ACTIVE = "() => document.querySelector('.st-tab.active [role=tab] span')?.firstChild.textContent || ''"
@@ -177,8 +177,14 @@ def open_obj(page, *names: str, path: str = '') -> bool:
 
 
 def verb(page, label: str) -> None:
-    """지금 창의 보기 · 할 일 단추"""
-    page.locator('.st-win:not([hidden]) .eq-verbs button', has_text=label).first.click()
+    """지금 창의 보기 · 할 일 단추 — 줄에 들지 않으면 '더 보기' 의 메뉴에서"""
+    b = page.locator('.st-win:not([hidden]) .eq-verbs button:not(.eq-over-btn)', has_text=label).first
+    b.wait_for(state='attached')
+    if 'over' in (b.get_attribute('class') or '').split():
+        b.locator('xpath=../button[contains(@class, "eq-over-btn")]').click()
+        page.locator('#lec-menu button', has_text=label).first.click()
+    else:
+        b.click()
 
 
 def submit(page) -> None:

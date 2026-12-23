@@ -16,7 +16,7 @@ import threading
 import time
 import traceback
 
-from kit import ACTIVE, FILES, INFO, INPUT, LINE, LOG, NOTICE, OUT, PRE, TITLE, claude, eq, example, load, make, open_file, open_obj, ready, row, typed
+from kit import ACTIVE, FILES, INFO, INPUT, LINE, LOG, NOTICE, OUT, PRE, TITLE, claude, eq, example, load, make, open_file, open_obj, ready, row, typed, verb
 from playwright.sync_api import sync_playwright
 
 from harness import check, fails, report, serve, stop, until
@@ -122,7 +122,7 @@ try:
         ready(page)
         page.locator(INPUT).fill('')
         open_obj(page, 'nara')
-        page.locator('.st-win:not([hidden]) .eq-verbs button', has_text='확률적 모의').first.click()
+        verb(page, '확률적 모의')
         reps = page.locator('.st-win:not([hidden]) .eq-form [name="x:reps"]')
         reps.fill('1500')
         page.wait_for_timeout(500)

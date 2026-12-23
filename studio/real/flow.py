@@ -63,12 +63,23 @@ def drag(page, grip, to) -> None:
     page.mouse.up()
 
 
+def press(page, label: str) -> None:
+    """창의 보기 · 할 일 — 창이 좁아 줄에 들지 않으면 '더 보기' 의 메뉴에서"""
+    b = page.locator(f'{WIN} .eq-verbs button:not(.eq-over-btn)', has_text=label).first
+    b.wait_for(state='attached')
+    if b.is_visible():
+        b.click()
+        return
+    b.locator('xpath=../button[contains(@class, "eq-over-btn")]').click()
+    page.locator('#lec-menu button', has_text=label).first.click()
+
+
 def round_trip(page, check, menu_click, proj: Path) -> None:
     active = lambda: page.evaluate(ACTIVE)   # noqa: E731
     out = lambda: page.evaluate(OUT)   # noqa: E731
     row = lambda n: page.locator(f'.st-list .row.st-obj[data-obj="{n}"]')   # noqa: E731
     field = lambda n: page.locator(f'{FORM} [name="{n}"]')   # noqa: E731
-    verb = lambda x: page.locator(f'{WIN} .eq-verbs button', has_text=x).first.click()   # noqa: E731
+    verb = lambda x: press(page, x)   # noqa: E731
     objects = lambda: json.dumps(json.loads((proj / f'{NAME}.equion').read_text(encoding='utf-8')), ensure_ascii=False)   # noqa: E731
     report = lambda: (proj / REPORT).read_text(encoding='utf-8')   # noqa: E731
 
@@ -154,13 +165,13 @@ def round_trip(page, check, menu_click, proj: Path) -> None:
     para = lambda x: page.locator('#lec-view p', has_text=x).first   # noqa: E731
     check('나란히 — 왼쪽 보고서, 오른쪽 분석', wait(lambda: para('두 경로를').is_visible() and page.locator(WIN).is_visible()))
     grip = page.locator(f'{WIN} .eq-out .st-grip')
-    check('차트에 손잡이', wait(lambda: grip.count() >= 1), grip.count())
+    check("차트의 조각에 '보고서로'", wait(lambda: grip.count() >= 1), grip.count())
     drag(page, grip.first, para('두 경로를 견준다'))
     check('차트를 끌어다 놓으면 그 절에 들어가 저장된다', wait(lambda: '<!-- equion ' in report() and report().index('## 전망') < report().index('```'), 20), re.sub(r'\{"기간.*?\}(, )?', '', report()))
     page.locator('.st-tab', has_text='cons').first.click()
     wait(lambda: active() == 'cons' and 'dlog(Y)' in out() and grip.count() >= 1)
     drag(page, grip.first, para('소비 함수를 추정한'))
-    check('추정 표는 추정 절에', wait(lambda: report().count('<!-- equion ') == 2 and report().index('| dlog(Y) |') < report().index('## 전망'), 20), report()[:900])
-    check('— 둘 다 분석과 같다는 표시', wait(lambda: page.evaluate("() => [...document.querySelectorAll('#lec-view .st-src')].map((m) => m.classList.contains('src-ok'))") == [True, True], 40),
+    check('추정 결과 한 장(계수 · 통계)은 추정 절에', wait(lambda: report().count('<!-- equion ') == 3 and report().index('| dlog(Y) |') < report().index('## 전망'), 20), report()[:900])
+    check('— 모두 분석과 같다는 표시', wait(lambda: page.evaluate("() => [...document.querySelectorAll('#lec-view .st-src')].map((m) => m.classList.contains('src-ok'))") == [True] * 3, 40),
           page.evaluate("() => [...document.querySelectorAll('#lec-view .st-src')].map((m) => m.className)"))
     check('— 차트가 보고서 안에서 그려진다', wait(lambda: page.locator('#lec-view .lec-chart svg, #lec-view .lec-chart canvas').count() > 0, 30))

@@ -2,7 +2,7 @@
 
 > Lectern Studio has two workspaces — the report space and the analysis space. F9 switches, Shift+F9 puts them side by side. In the analysis space you pick the series, equations and models kept in one workfile (`.equion`), then estimate and solve. The pages from 11.1 come from the bundled equion.
 
-One workfile holds the data, equations, models, results, notes and history together. equion does the calculating and the writing; Studio draws the results the way it draws your report — tables and charts follow the document style and colour set you chose.
+One workfile holds the data, equations, models, results, notes and history together. equion does the calculating and the writing; Studio shows each piece of the result in its own frame. The analysis screen looks the same whatever document style you choose; it only follows light or dark. Tables and charts sent to a report are drawn in that report's style.
 
 ## The two spaces
 
@@ -22,7 +22,7 @@ One workfile holds the data, equations, models, results, notes and history toget
 |---|---|
 | Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the **Undo** and **Redo** buttons · the range and sample of the current file (click the sample to change it) · the number of stale results · **Manual** · **Ask Claude** |
 | Left — workfile window | The workfiles of this project and the objects inside. What you made (groups, equations, models, scenarios, graphs, notes) comes first; series sit below as names in several columns. The bottom of the window describes the one you point at: meaning, unit and range. **Ctrl+B** hides the window |
-| Middle — object windows | One window per object you open, lined up as tabs. Each has **view** buttons and **action** buttons, with the result below |
+| Middle — object windows | One window per object you open, lined up as tabs. The name, the **View** tabs and the **Actions** stay at the top of the window while the result scrolls below. Buttons that do not fit are under **More** |
 | Below — output log | One command line per step. Steps made from the menus and steps made by the AI tool in the terminal are both kept, with who did them |
 | Bottom — command line | For typing short commands instead of using the menus. Press **/** to go there |
 
@@ -141,9 +141,9 @@ If you changed an equation by mistake or deleted an object, press **Ctrl+Z** or 
 | At the cursor of the document being edited | You save it |
 | To a new document… | You save it |
 
-- With the two spaces side by side you can also drag. Point at a table or chart and a handle appears at its top left. Drag it over the report and a line shows where it will go. Dragging the **Send to document** button takes the whole result.
-- With several tables or charts, choose one under **Send just one** at the bottom of the menu. Only the caption, the table and the source line go in. In the open document, caption numbers and heading levels are fitted to the place.
-- **Copy** copies the same text as Markdown. What you paste that way is not linked to the analysis.
+- With the two spaces side by side you can also drag. Drag **To report** on the bar of a piece over the report and a line shows where it will go. Dragging the **Send to document** button takes the whole result.
+- To send a single piece, click **To report** on its bar, or choose it under **Send just one** at the bottom of the menu. Only the caption, the table and the source line go in. In the open document, caption numbers and heading levels are fitted to the place.
+- **Copy** at the top of the window copies the same text as Markdown; **Copy** on a piece copies its values, ready for Excel cells. What you paste that way is not linked to the analysis.
 
 ## When a table in the report goes stale
 

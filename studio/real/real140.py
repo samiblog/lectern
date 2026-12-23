@@ -22,9 +22,11 @@ from pathlib import Path
 
 os.environ['LECTERN_REAL_EDITION'] = 'studio'
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'real'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+import flow  # noqa: E402
 import realwin as R  # noqa: E402
 
 BUNDLE = Path(R.EXE).parent / '_internal' / 'equion' if R.EXE else None
@@ -131,7 +133,7 @@ try:
         first = digest()
         obj('CP').dblclick()
         shown()
-        page.locator('.st-win:not([hidden]) .eq-verbs button', has_text='값 고치기').first.click()
+        flow.press(page, '값 고치기')
         R.wait(lambda: page.evaluate(f"() => !!{WIN}?.querySelector('.st-grid')") and page.evaluate("() => document.activeElement?.className || ''"), 60)
         page.keyboard.press('Control+g')
         page.keyboard.type('2015Q1')
@@ -161,7 +163,7 @@ try:
         print('[차트 고치기]')
         obj('g1').dblclick()
         shown()
-        page.locator('.st-win:not([hidden]) .eq-verbs button', has_text='차트 고치기').first.click()
+        flow.press(page, '차트 고치기')
         R.check('폼 옆에 차트가 그려진다', R.wait(lambda: page.evaluate(CHART), 60))
         page.screenshot(path=str(R.HERE / 'real140-chart.png'))
 

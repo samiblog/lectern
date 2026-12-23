@@ -12,7 +12,7 @@ import { $$, toast, copyText, debounce, keepFocus, screenRect } from '/static/js
 import { t } from '/static/js/i18n.js';
 import { engineInfo, stateOf, call, loadList, loadOutline, askPrompt } from './engine.js';
 import { PLAIN, byName, filterSections, nameGrid, orderSections, rangeNames, aliveNames, splitVerbs } from './data.js';
-import { iconOf, verbLabel } from './blocks.js';
+import { iconOf, inkOf, verbLabel } from './blocks.js';
 import { part, save, filesShown, toggleFiles } from './frame.js';
 import { longNow } from './work.js';
 
@@ -39,7 +39,7 @@ function objRow(f, x, plain) {
   const tip = [x.label || x.name, x.info, x.stale ? STALE() : ''].filter(Boolean).join('\n');
   const old = x.stale ? html`<span class="eq-stale">${plain ? '' : t('낡음')}</span>` : '';
   return html`<div class="row st-obj${x.stale ? ' stale' : ''}" role="treeitem" tabindex="-1" data-eq="${f.path}" data-obj="${x.name}" title="${tip}">${plain ? ''
-    : html`<svg class="ficon" aria-hidden="true"><use href="#${iconOf(x.icon)}"/></svg>`}<span class="label">${x.label || x.name}</span>${plain ? '' : html`<span class="st-info">${x.info || ''}</span>`}${old}</div>`;
+    : html`<svg class="ficon ${inkOf(iconOf(x.icon))}" aria-hidden="true"><use href="#${iconOf(x.icon)}"/></svg>`}<span class="label">${x.label || x.name}</span>${plain ? '' : html`<span class="st-info">${x.info || ''}</span>`}${old}</div>`;
 }
 
 /**
@@ -108,7 +108,8 @@ function keepPlace(draw) {
 }
 
 const pen = document.createElement('canvas').getContext('2d');
-const CELL = 14;   // 이름판 한 칸의 안쪽 여백 (studio.css 의 .st-names .row)
+const CELL = 11;   // 이름판 한 칸의 안쪽 여백과 테두리 (studio.css 의 .st-names .row)
+const GAP = 3;     // 칸과 칸 사이
 
 /** 이름의 폭을 재어 이름판의 열을 나누고, 설명과 함께 볼 때는 설명이 한 줄로 서게 이름 칸의 폭을 맞춘다. 창의 폭이 바뀔 때마다 */
 function fitNames() {
@@ -124,7 +125,7 @@ function fitNames() {
       box.style.setProperty('--name', `${Math.min(most, Math.round(room * 0.45))}px`);
       continue;
     }
-    const { cols, spans } = nameGrid(widths.map((w) => w + CELL), room);
+    const { cols, spans } = nameGrid(widths.map((w) => w + CELL + GAP), room + GAP);
     box.style.setProperty('--cols', String(cols));
     labels.forEach((x, i) => { x.parentElement.style.gridColumn = spans[i] > 1 ? `span ${spans[i]}` : ''; });
   }

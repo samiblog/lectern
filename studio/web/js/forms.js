@@ -48,6 +48,11 @@ export async function openForm(w, action, values = {}) {
   return true;
 }
 
+/** 폼을 연 단추를 눌린 모양으로 — 무엇을 적고 있는지 할 일의 줄에서도 보이게 */
+export function markForm(w) {
+  for (const b of $$('.eq-verbs [data-do]', w.view)) b.classList.toggle('open', !!w.form && b.dataset.do === w.formBy);
+}
+
 export function closeForm(w) {
   w.formSeq += 1;
   clearTimeout(w.liveTimer);
@@ -56,6 +61,7 @@ export function closeForm(w) {
   form.hidden = true;
   form.classList.remove('eq-charted');
   setHtml(form, '');
+  markForm(w);
 }
 
 /** 연 폼의 첫 칸으로 — 폼이 보이게 */
@@ -106,6 +112,7 @@ async function drawForm(w, f, lists = null) {
   const form = formBox(w);
   const focus = rememberFocus(form);
   form.hidden = false;
+  markForm(w);
   form.classList.toggle('eq-new', f.scope === 'project');
   const pv = f.preview || null;
   const chart = pv?.kind === 'chart';   // 차트는 칸들 옆에 (좁으면 위에) — 고치는 동안 늘 보이게
@@ -161,7 +168,7 @@ async function drawChart(w, md) {
   c.seq += 1;
   const seq = c.seq;
   const next = document.createElement('div');
-  next.className = 'md-body eq-chart-next';
+  next.className = 'eq-md eq-chart-next';
   c.host.append(next);
   await drawMd(next, md, { tab: w.tab, path: w.path });
   if (w.chart !== c || seq !== c.seq) { next.remove(); return; }   // 그리는 사이 더 고쳤다
@@ -177,7 +184,7 @@ export function restyleForm(w) {
 function previewHtml(pv) {
   const acts = pv.actions || [];
   const chart = pv.kind === 'chart';
-  const inside = chart ? [pv.bad ? html`<p class="eq-err" role="status">${pv.md}</p>` : '', html`<div class="eq-chart-slot"></div>`] : html`<div class="md-body">${smallMd(pv.md)}</div>`;
+  const inside = chart ? [pv.bad ? html`<p class="eq-err" role="status">${pv.md}</p>` : '', html`<div class="eq-chart-slot"></div>`] : html`<div class="eq-md">${smallMd(pv.md)}</div>`;
   return html`<div class="eq-preview${chart ? ' eq-chart' : ''}${pv.bad ? ' bad' : ''}"><div class="eq-preview-title">${t('미리보기')}</div>${inside}${acts.length ? html`<div class="eq-button-row">${acts.map((a) => html`<button type="button" class="parts-send" data-do="${doAttr(a.do)}">${a.label}</button>`)}</div>` : ''}</div>`;
 }
 

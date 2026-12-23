@@ -29,7 +29,7 @@ const num = (/** @type {number} */ n) => n.toLocaleString('en-US', { maximumSign
 
 /** 창의 안 — windows.js 의 makeWin 이 부른다 */
 export const gridMarkup = () => html`<div class="eq-view st-gridwin">
-  <header class="st-win-head"><svg class="ficon" aria-hidden="true"><use href="#i-table"/></svg><h1 class="eq-title"></h1><span class="eq-stale" hidden></span><span class="tb-spacer"></span>
+  <header class="st-win-head"><span class="eq-kindof"><svg class="ficon" aria-hidden="true"><use href="#i-table"/></svg><span></span></span><h1 class="eq-title"></h1><span class="eq-stale" hidden></span><span class="tb-spacer"></span>
     <input type="text" class="st-goto" placeholder="${t('기간으로 가기')}" aria-label="${t('기간으로 가기')}" title="${t('기간을 치고 Enter — 2019Q4 · 2019-4 · 2019 (Ctrl+G)')}" spellcheck="false" autocomplete="off">
     <button type="button" class="parts-send" data-act="grid-add" title="${t('이 파일의 다른 시리즈나 새 시리즈를 열로 더합니다')}">${t('열 더하기…')}</button>
     <button type="button" class="parts-send" data-act="grid-drop" hidden title="${t('저장하지 않은 값을 모두 버리고 파일의 값으로 돌아갑니다')}">${t('고친 것 버리기')}</button>

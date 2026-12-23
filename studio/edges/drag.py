@@ -1,4 +1,4 @@
-"""결과를 보고서로 끌어다 놓기 (S13) — 표·차트 옆의 손잡이 · 놓을 자리의 줄 · 하나와 전부 · 제목 위와 표 사이는 뺀 자리 · 손잡이 누르기 · 편집 중인 문서 · Esc ·
+"""결과를 보고서로 끌어다 놓기 (S13) — 조각마다의 '보고서로'(S15) · 놓을 자리의 줄 · 하나와 전부 · 제목 위와 표 사이는 뺀 자리 · 손잡이 누르기 · 편집 중인 문서 · Esc ·
 보고서 밖에 놓기 · 보기만 하는 프로젝트."""
 import re
 import traceback
@@ -54,11 +54,10 @@ try:
         open_file(page, A)
         open_obj(page, 'eq_c')
 
-        print('[1. 손잡이]')
+        print('[1. 조각]')
         grips = page.locator(f'{WIN} .eq-out .st-grip')
         n = page.locator(f'{WIN} .eq-out table').count()
-        check('표마다 손잡이 하나', until(page, lambda: grips.count() == n and n >= 2, 5000), [grips.count(), n])
-        check('— 복사한 글에는 섞이지 않는다', '⠿' not in page.evaluate("() => window.__st().active.md"))
+        check("계수표에 이어 붙은 통계까지 한 틀 — '보고서로' 도 하나", until(page, lambda: grips.count() == 1 and n == 2, 5000), [grips.count(), n])
         para = page.locator('#lec-view p', has_text='여기에 표를 넣는다')
         line = drag(page, grips.nth(0), para, drop=False, dy=0.9)
         box = para.bounding_box()
@@ -70,9 +69,9 @@ try:
 
         print('[2. 놓기]')
         drag(page, grips.nth(0), para, dy=0.9)
-        expect(page, '표 하나가 그 문단 아래에, 출처와 함께 저장된다', lambda: re.search(r'여기에 표를 넣는다\.\n\n(표|\*\*표)[^\n]*\n\n\|.*?자료: 소비\.equion[^\n]*<!-- equion [^\n]*-->\n\n- 하나', read(), re.S), lambda: read()[:900], ms=15000)
-        check('— 표 하나만 (둘째 표는 없다)', read().count('<!-- equion ') == 1, read().count('<!-- equion '))
-        expect(page, '— 분석과 같다는 표시', lambda: page.evaluate(MARKS) == ['ok'], lambda: page.evaluate(MARKS), ms=20000)
+        expect(page, '한 틀의 표가 그 문단 아래에, 저마다 출처와 함께 저장된다', lambda: re.search(r'여기에 표를 넣는다\.\n\n(표|\*\*표)[^\n]*\n\n\|.*?자료: 소비\.equion[^\n]*<!-- equion [^\n]*-->\n\n- 하나', read(), re.S), lambda: read()[:900], ms=15000)
+        check('— 계수와 통계 둘', read().count('<!-- equion ') == 2, read().count('<!-- equion '))
+        expect(page, '— 분석과 같다는 표시', lambda: page.evaluate(MARKS) == ['ok', 'ok'], lambda: page.evaluate(MARKS), ms=20000)
         one = read()
         page.locator('#lec-view p', has_text='소비를 본다').click()
         page.keyboard.press('Control+z')
@@ -91,11 +90,16 @@ try:
         check('있던 표와 그 캡션 사이는 건너뛴다', line is not None and (line < o['y'] - 20 or line > o['y'] + o['height']), [line, o])
         page.keyboard.press('Escape')
         page.mouse.up()
+        open_file(page, A)   # 시리즈 · 객체 — 따로인 조각은 하나씩
+        until(page, lambda: grips.count() >= 2, 15000)
+        grips.nth(1).scroll_into_view_if_needed()
         drag(page, grips.nth(1), old, dy=0.98)
         expect(page, '표의 아래쪽에 놓으면 그 표의 자료 줄 다음에', lambda: re.search(r'자료: 한국은행 \(2024\)\n\n(표|\*\*표)[^\n]*\n\n\|', read()), lambda: read()[:700], ms=15000)
-        check('— 고른 둘째 표가 간다', '표준오차' in read() or read().count('|') > FIRST.count('|') + 6)
+        check('— 고른 둘째 조각만 간다', read().count('<!-- equion ') == 1 and re.search(r'\| 이름 \| 종류 \|', read()) is not None, read()[:700])
+        open_obj(page, 'eq_c')
+        until(page, lambda: grips.count() == 1, 15000)
 
-        print('[4. 전부 · 차트 · 손잡이 누르기]')
+        print('[4. 전부 · 차트 · 누르기]')
         send = page.locator(f'{WIN} .st-win-head [data-act=send]')
         before = read().count('<!-- equion ')
         drag(page, send, page.locator('#lec-view p', has_text='끝.'), dy=0.9)
@@ -107,7 +111,7 @@ try:
         page.locator(f'{WIN} .eq-out .st-grip').click()
         until(page, "() => !document.querySelector('#lec-menu').hidden", 5000)
         items = menu_items(page, sub=False)
-        check('손잡이를 누르면 보낼 곳 — 그 하나만이라 고르는 목록은 없다', len(items) == 2 and '현재 줄 아래에' in items[0] and '새 문서로' in items[1], items)
+        check('누르면 보낼 곳 — 그 하나만이라 고르는 목록은 없다', len(items) == 2 and '현재 줄 아래에' in items[0] and '새 문서로' in items[1], items)
         page.keyboard.press('Escape')
 
         print('[5. 다른 곳에 놓기 · 편집 중]')

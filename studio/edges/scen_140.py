@@ -132,7 +132,7 @@ try:
         ready(page, 'eq_c')
         check('그 식의 창에 낡음 표시', page.locator('.st-tab.active.stale').count() == 1)
         until(page, lambda: page.locator('.st-win:not([hidden]) .eq-verbs button', has_text='다시').count() > 0, 5000)
-        page.locator('.st-win:not([hidden]) .eq-verbs button', has_text='다시').first.click()
+        verb(page, '다시')
         page.wait_for_timeout(600)
         if page.locator('.st-win:not([hidden]) .eq-form [type=submit]').is_visible():
             submit(page)

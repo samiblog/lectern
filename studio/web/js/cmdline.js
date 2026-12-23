@@ -52,12 +52,12 @@ export function attachLine(dock, tab, host) {
   el.className = 'eq-dock';
   const id = 'st-line-pop';
   setHtml(el, html`<div class="eq-pop" id="${id}" hidden></div>
-    <div class="eq-hintline"><span class="eq-hint"></span><span class="eq-pre" role="status"></span></div>
-    <div class="eq-line"><span class="eq-prompt" title="${host.path}"><b>${basename(host.path)}</b> ›</span>
+    <div class="eq-line"><b class="eq-cmdmark" aria-hidden="true">${t('명령')}</b><span class="eq-prompt" title="${host.path}"><b>${basename(host.path)}</b> ›</span>
       <span class="eq-linebox"><span class="eq-ghost" aria-hidden="true"><i></i><b></b></span><input type="text" class="eq-input" role="combobox" aria-label="${t('명령 줄')}" aria-autocomplete="both" aria-expanded="false" aria-controls="${id}" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="${host.quick?.placeholder || ''}"></span>
       <button type="button" class="parts-send" data-line-act="stop" hidden title="${t('하던 계산을 그만둡니다 — 파일은 그대로입니다')}">${t('그만두기')}</button>
       <button type="button" class="parts-send" data-line-act="history" title="${t('기록 — 앞서 친 줄과 이 파일의 한 일 (줄에서 Ctrl+R)')}">${t('기록 보기')}</button>
-      <button type="button" class="parts-send" data-line-act="help" title="${t('치던 명령의 설명서, 빈 줄이면 꼴 표 (줄에서 F1)')}" aria-label="${t('명령의 설명서')}">?</button></div>`);
+      <button type="button" class="parts-send" data-line-act="help" title="${t('치던 명령의 설명서, 빈 줄이면 꼴 표 (줄에서 F1)')}" aria-label="${t('명령의 설명서')}">?</button></div>
+    <div class="eq-hintline"><span class="eq-hint"></span><span class="eq-pre" role="status"></span></div>`);
   dock.append(el);
   const input = /** @type {HTMLInputElement} */ (el.querySelector('.eq-input'));
   const ln = {

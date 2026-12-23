@@ -18,7 +18,7 @@ HOST = f"document.querySelector('{F} .eq-chart-host')"
 # 지금 보이는 차트: [개수, 그려졌나, 흐린가, 캡션]
 SEEN = f"""() => {{ const h = {HOST}; if (!h) return null; const now = [...h.children].filter((x) => !x.classList.contains('eq-chart-next'));
   return [now.length, !!now[0]?.querySelector('svg, canvas'), h.classList.contains('old'), now[0]?.textContent.match(/그림 1\\. \\S+/)?.[0] || '', h.children.length]; }}"""
-AXES = f"() => {{ const s = {HOST}?.querySelector('.md-body:not(.eq-chart-next)'); return s ? [...s.querySelectorAll('svg text')].map((t) => t.textContent).filter((x) => /%|보통|지수|단위/.test(x)) : []; }}"
+AXES = f"() => {{ const s = {HOST}?.querySelector('.eq-md:not(.eq-chart-next)'); return s ? [...s.querySelectorAll('svg text')].map((t) => t.textContent).filter((x) => /%|보통|지수|단위/.test(x)) : []; }}"
 ROWS = f"() => [...document.querySelectorAll('{F} .eq-row')].map((r) => [r.querySelector('.eq-row-title').textContent, r.classList.contains('head')])"
 BAD = f"() => document.querySelector('{F} .eq-chart .eq-err')?.textContent || ''"
 READY = f"() => !document.querySelector('{F} [type=submit]').disabled"
@@ -55,7 +55,7 @@ try:
         check('지금 모양의 차트가 칸들 옆에', drawn(page) and page.evaluate(f"() => {HOST}.getBoundingClientRect().left > document.querySelector('{at('a:name')}'.replaceAll('\"', \"'\")).getBoundingClientRect().right") is True, page.evaluate(SEEN))
         check('시리즈마다 한 줄, 칸 이름은 첫 줄에만', page.evaluate(ROWS) == [['Y', True], ['CP', False], ['R', False], ['왼쪽 축', True]], page.evaluate(ROWS))
         check('— 읽어 주는 이름은 줄마다', page.locator(f'{F} [role=group][aria-label=CP]').get_by_label('축').count() == 1)
-        head = page.evaluate(f"() => {{ const h = document.querySelector('.st-win:not([hidden]) .st-win-head').getBoundingClientRect(); return document.querySelector('{F}').getBoundingClientRect().top - h.bottom; }}")
+        head = page.evaluate(f"() => {{ const h = document.querySelector('.st-win:not([hidden]) .eq-top').getBoundingClientRect(); return document.querySelector('{F}').getBoundingClientRect().top - h.bottom; }}")
         check('폼의 제목이 창 머리에 가리지 않는다', head >= -1, head)
 
         print('[2. 고치면 차트가 따라온다]')
@@ -76,7 +76,7 @@ try:
         page.locator(at('o:yrange')).fill('10:-5')
         check('까닭이 차트 위에, 마지막 차트는 흐리게', until(page, lambda: page.evaluate(BAD) != '', 6000) and page.evaluate(SEEN)[:3] == [1, True, True], [page.evaluate(BAD), page.evaluate(SEEN)])
         check('— 저장은 막힌다', page.evaluate(READY) is False)
-        check('— 그 까닭이 창 머리에 가리지 않는다', page.evaluate(f"() => {{ const h = document.querySelector('.st-win:not([hidden]) .st-win-head').getBoundingClientRect(); return document.querySelector('{F} .eq-chart .eq-err').getBoundingClientRect().top >= h.bottom - 1; }}"))
+        check('— 그 까닭이 창 머리에 가리지 않는다', page.evaluate(f"() => {{ const h = document.querySelector('.st-win:not([hidden]) .eq-top').getBoundingClientRect(); return document.querySelector('{F} .eq-chart .eq-err').getBoundingClientRect().top >= h.bottom - 1; }}"))
         page.locator(at('o:yrange')).fill('')
         check('— 고치면 돌아온다', until(page, lambda: page.evaluate(BAD) == '' and page.evaluate(SEEN)[2] is False, 6000) and page.evaluate(READY))
         for v in ('bar', 'area', 'line', ''):
@@ -147,7 +147,7 @@ try:
         check('나란히 볼 때는 차트가 칸들 위에', page.evaluate(f"() => {HOST}.getBoundingClientRect().bottom <= document.querySelector('{F} .eq-form-body').getBoundingClientRect().top + 1"))
         page.keyboard.press('Shift+F9')
         page.wait_for_timeout(400)
-        page.evaluate(f"() => {{ {HOST}.querySelector('.md-body').dataset.old = '1'; }}")
+        page.evaluate(f"() => {{ {HOST}.querySelector('.eq-md').dataset.old = '1'; }}")
         page.locator('#lec-theme').select_option('dark')
         check('스타일을 바꾸면 미리보기도 다시 그린다', until(page, lambda: page.evaluate(f"() => !{HOST}.querySelector('[data-old]')"), 8000) and drawn(page), page.evaluate(SEEN))
         check('화면의 오류 없음', not errors, errors)

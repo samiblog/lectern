@@ -223,6 +223,8 @@ function colors() {
   const v = mermaidTheme().themeVariables;
   return { dark: !!v.darkMode, text: v.textColor, line: v.lineColor, border: v.primaryBorderColor, bg: v.background };
 }
+/** 그 차트를 그릴 색 — 문서 스타일과 따로 도는 화면이면 부르는 쪽이 준 것 (renderCharts 의 ctx.colors) */
+const inks = (ctx) => ctx.colors?.() || colors();
 
 // 글자 크기는 본문에 맞게 라이브러리 기본보다 조금 크게 (Vega 는 10~11px, ECharts 제목은 18px 굵게).
 // pal: 색 조합(D213 — chartPalette)의 계열 색 — 없으면 라이브러리의 기본색. 차트가 색을 정했으면 그것이 먼저다.
@@ -361,7 +363,7 @@ const ratioOf = (w, h) => (Number.isFinite(w) && Number.isFinite(h) && w > 0 && 
 
 async function drawVega(kind, src, width, ctx, fit = 0, slide = false, pal = null) {
   const spec = parseSpec(src);
-  const config = vegaConfig(colors(), pal);
+  const config = vegaConfig(inks(ctx), pal);
   let fluid = false;
   if (spec && typeof spec === 'object') {
     const single = !['facet', 'repeat', 'concat', 'hconcat', 'vconcat'].some((k) => k in spec);
@@ -422,7 +424,7 @@ function dropImages(node, depth = 0) {
   }
 }
 
-async function drawECharts(src, width, fit = 0, slide = false, pal = null) {
+async function drawECharts(src, width, fit = 0, slide = false, pal = null, c = colors()) {
   const option = parseSpec(src);
   if (!option || typeof option !== 'object' || Array.isArray(option)) throw new SpecError(t('설정을 읽지 못했습니다 — JSON 형식을 확인하세요 (블록 {line}행)', { line: 1 }));
   // 크기: 폭은 문서 폭(설정의 width 가 숫자면 그것), 높이는 설정의 height 아니면 360 — ECharts 에는 없는 키라 여기서만 쓴다.
@@ -439,7 +441,7 @@ async function drawECharts(src, width, fit = 0, slide = false, pal = null) {
   delete option.width;
   dropImages(option);
   const echarts = await LIBS.echarts();
-  const chart = echarts.init(null, echartsTheme(colors(), pal), { renderer: 'svg', ssr: true, width: Math.max(slide ? SLIDE_MIN_W : MIN_W, w), height: Math.max(120, height) });
+  const chart = echarts.init(null, echartsTheme(c, pal), { renderer: 'svg', ssr: true, width: Math.max(slide ? SLIDE_MIN_W : MIN_W, w), height: Math.max(120, height) });
   try {
     chart.setOption({ ...option, animation: false, ...(fit ? { backgroundColor: 'transparent' } : {}) });   // 칸의 바탕이 보이게
     return { svg: chart.renderToSVGString(), fluid };
@@ -453,7 +455,7 @@ const PLOTLY_MAPS = /^(scattergeo|choropleth|scattermapbox|choroplethmapbox|dens
 // 연속 값을 색으로 칠하는 Plotly 종류 — colorscale 을 쓴다
 const PLOTLY_RAMP = /^(heatmap|contour|histogram2d|histogram2dcontour)$/;
 
-async function drawPlotly(src, width, fit = 0, slide = false, pal = null) {
+async function drawPlotly(src, width, fit = 0, slide = false, pal = null, c = colors()) {
   let fig = parseSpec(src);
   if (Array.isArray(fig)) fig = { data: fig };   // 그래프 목록만 적어도 된다
   if (!fig || typeof fig !== 'object' || !Array.isArray(fig.data)) throw new SpecError(t('Plotly 설정은 data(그래프 목록)와 layout 을 가진 JSON 입니다'));
@@ -463,7 +465,7 @@ async function drawPlotly(src, width, fit = 0, slide = false, pal = null) {
   // 그리는 동안 Plotly 가 그림을 불러오므로 미리 지운다 — 배경 그림(layout.images)·image 종류의 주소는 data: 만
   if (Array.isArray(layout.images)) layout.images = layout.images.filter((im) => /^data:/i.test(String(im?.source || '')));
   for (const tr of fig.data) if (tr?.type === 'image' && tr.source && !/^data:/i.test(String(tr.source))) delete tr.source;
-  if (!layout.template) layout.template = plotlyTemplate(colors());
+  if (!layout.template) layout.template = plotlyTemplate(c);
   if (pal && !layout.colorway) layout.colorway = pal.series;   // 색 조합 (D213) — 계열 색만, 자기 template 의 글자·바탕은 그대로
   if (pal) {
     // 연속 값의 색(열지도·등고선)은 colorway 를 쓰지 않는다 — 색을 적지 않은 그래프만 색 조합의 두 끝으로 (0.113.1). 그리는 동안만, 원문은 그대로
@@ -525,9 +527,9 @@ const drawn = new WeakMap();   // pre.lec-chart → {ctx, width, seq, timer, key
  * 다시 그릴 때 그대로 쓸 수 있는 그림의 열쇠 (D243): 종류·원문·색·폭·칸 높이가 같으면 같은 그림이 나온다.
  * 파일을 읽는 차트("url" — 그 파일이 바뀌었을 수 있다)는 늘 새로 그린다
  */
-function reuseKey(kind, src, { colorsNo, pal, width, fit, zoom, look, sig }) {
+function reuseKey(kind, src, { colorsNo, pal, width, fit, zoom, look, sig, ink }) {
   if (/"url"\s*:/.test(src)) return '';
-  return `${kind}|${colorsNo}|${look}|${zoom}|${Math.round(width)}|${Math.round(fit)}|${sig}|${JSON.stringify(pal)}|${JSON.stringify(colors())}\n${src}`;
+  return `${kind}|${colorsNo}|${look}|${zoom}|${Math.round(width)}|${Math.round(fit)}|${sig}|${JSON.stringify(pal)}|${JSON.stringify(ink)}\n${src}`;
 }
 
 /** 슬라이드 한 장의 글 (그림 · 노트는 빼고) — 장의 글이 같으면 넘침 맞춤도 같다 */
@@ -637,14 +639,14 @@ async function draw(node, ctx) {
   // 같은 원문 · 같은 장의 글이면 맞춤도 같으니 그린 것(청한 높이로 그린 것까지)을 그대로 쓴다
   // Graphviz 의 도해 스타일은 그린 뒤에 입히지만 여기서 한 번 정한다 — 그리는 사이에 설정이 바뀌어도 열쇠 · 번호 · 모양이 같은 값이게
   const dotStyle = kind === 'dot' ? styleOf(src, 'dot', ctx.marks) : 0;
-  const key = reuseKey(kind, src, { colorsNo, pal, width, fit: base, zoom, look: dotStyle, sig: slide ? slideSig(node) : '' });
+  const key = reuseKey(kind, src, { colorsNo, pal, width, fit: base, zoom, look: dotStyle, sig: slide ? slideSig(node) : '', ink: inks(ctx) });
   if (!drawn.has(node) && reuseChart(node, key, ctx)) return;
   const info = drawn.get(node) || { ctx, seq: 0 };
   const seq = ++info.seq;
   let out;
   try {
-    if (kind === 'echarts') out = await drawECharts(src, width / zoom, fit, slide, pal);
-    else if (kind === 'plotly') out = await drawPlotly(src, width / zoom, fit, slide, pal);
+    if (kind === 'echarts') out = await drawECharts(src, width / zoom, fit, slide, pal, inks(ctx));
+    else if (kind === 'plotly') out = await drawPlotly(src, width / zoom, fit, slide, pal, inks(ctx));
     else if (kind === 'dot') out = await drawDot(src, ctx.marks);
     else out = await drawVega(kind, src, width / zoom, ctx, fit, slide, pal);
   } catch (e) {
@@ -680,7 +682,7 @@ async function draw(node, ctx) {
   node.replaceChildren(el);
   addChartTools(node, ctx, parseSpec);   // [표]·[복사] (D136) — 칸의 안을 바꿔 끼웠으니 다시
   if (kind === 'dot') {
-    paintGraph(el, { ...colors(), border: palette(colorsNo).border });   // 글자 폭을 재지 않으므로 붙인 뒤 어디서든 (테두리는 색 조합의 색 — D213)
+    paintGraph(el, { ...inks(ctx), border: palette(colorsNo).border });   // 글자 폭을 재지 않으므로 붙인 뒤 어디서든 (테두리는 색 조합의 색 — D213)
     const style = dotStyle;
     node.dataset.diagramStyle = String(style);
     try {
@@ -700,7 +702,8 @@ async function draw(node, ctx) {
 /**
  * root 안의 pre.lec-chart 를 그림으로 바꾼다. root 는 화면(문서 트리)에 붙어 있어야 폭을 잰다 (doc.js 의 무대).
  * ctx: {tab, path — 문서, sanitize — doc.js 의 sanitizeHtml, resolveRef — doc.js 의 것, marks — 문서의 기본 도해 스타일·색 조합 (D213, 없어도 된다),
- *   reuse — 다시 그릴 때 그대로 쓸 그림 (drawnCharts — D243, 없어도 된다)}
+ *   reuse — 다시 그릴 때 그대로 쓸 그림 (drawnCharts — D243, 없어도 된다),
+ *   colors — 문서 스타일과 따로 도는 화면의 색을 주는 함수 ({dark, text, line, border, bg}, 없으면 문서 스타일의 색)}
  */
 export async function renderCharts(root, ctx) {
   for (const node of root.querySelectorAll('pre.lec-chart:not(.chart-ok)')) {

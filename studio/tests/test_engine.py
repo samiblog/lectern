@@ -336,6 +336,7 @@ def root(tmp_path) -> Path:
     # 판 2 (D252) — 파일 없는 화면·폼·프로젝트 동작, 폼의 값
     ('screen', {}), ('screen', {'name': 'start', 'context': {'folder': '분석'}}), ('form', {'action': 'new', 'values': {'source': 'example'}}),
     ('form', {'action': 'est', 'path': '분석/소비.equion', 'values': {'a:name': 'eq1', 'o:lags': 4}, 'changed': 'a:name', 'context': {'name': ''}}),
+    ('run', {'action': 'an:hist', 'path': '분석/소비.equion', 'values': {'a:name': 'CP'}, 'context': {'names': ['CP']}}),
     ('run', {'action': 'new', 'values': {'source': 'data', 'data': '자료/a.csv', 'x': None, 'y': True, 'z': ['a', 'b']}}),
     ('run', {'path': '분석/소비.equion', 'action': 'est', 'values': {'a:name': 'eq1'}, 'revision': 3}),
     # 객체 중심 (옛 D255) — 객체 목록, 고른 것으로 할 일, 객체 화면, 명령 줄, 제안, 한 일
@@ -374,7 +375,7 @@ def test_check_args_passes_good_requests(root, op, args):
     ('verbs', {'path': '분석/소비.equion', 'names': [1]}, 'input'), ('verbs', {'path': '분석/소비.equion', 'names': ['x'] * 501}, 'input'),
     ('screen', {'name': 'object', 'context': {'path': '../x.equion', 'names': []}}, 'denied'), ('screen', {'name': 'object', 'context': {'path': 'a.md'}}, 'denied'),
     ('screen', {'name': 'object', 'context': {'path': '분석/소비.equion', 'names': [['Y']]}}, 'input'), ('screen', {'context': ['x']}, 'input'),
-    ('form', {'action': 'est', 'path': '분석/소비.equion', 'context': {'names': ['Y']}}, 'input'),
+    ('form', {'action': 'est', 'path': '분석/소비.equion', 'context': {'names': ['Y']}}, 'input'), ('run', {'action': 'an:hist', 'path': '분석/소비.equion', 'context': {'names': [1]}}, 'input'),
     ('line', {'path': '../x.equion', 'text': 'ls'}, 'denied'), ('line', {'text': 'ls'}, 'input'), ('line', {'path': '분석/소비.equion'}, 'input'),
     ('line', {'path': '분석/소비.equion', 'text': 'a\nb'}, 'input'), ('line', {'path': '분석/소비.equion', 'text': 'x' * 4001}, 'input'),
     ('line', {'path': '분석/소비.equion', 'text': 'ls', 'dry': 'yes'}, 'input'), ('line', {'path': '분석/소비.equion', 'text': 'ls', 'revision': '3'}, 'input'),

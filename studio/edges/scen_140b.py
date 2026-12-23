@@ -32,8 +32,8 @@ server = None
 VIEW = '.st-win:not([hidden])'
 F = f'{VIEW} .eq-form'
 HOST = f"document.querySelector('{F} .eq-chart-host')"
-SEEN = f"() => {{ const h = {HOST}; const x = h?.querySelector('.md-body:not(.eq-chart-next)'); return [h?.children.length || 0, !!x?.querySelector('svg, canvas'), x?.innerText.split('\\n').find((l) => l.startsWith('그림')) || '']; }}"
-TEXTS = f"() => [...({HOST}?.querySelectorAll('.md-body:not(.eq-chart-next) svg text') || [])].map((t) => t.textContent)"
+SEEN = f"() => {{ const h = {HOST}; const x = h?.querySelector('.eq-md:not(.eq-chart-next)'); return [h?.children.length || 0, !!x?.querySelector('svg, canvas'), x?.innerText.split('\\n').find((l) => l.startsWith('그림')) || '']; }}"
+TEXTS = f"() => [...({HOST}?.querySelectorAll('.eq-md:not(.eq-chart-next) svg text') || [])].map((t) => t.textContent)"
 PREVIEW = f'{F} .eq-chart'
 MARKS = "() => [...document.querySelectorAll('#lec-view .st-src')].map((m) => [...m.classList].find((c) => c.startsWith('src-')).slice(4))"
 
@@ -123,9 +123,9 @@ try:
 
         print('[4. 자료를 고친다]')
         back(page)
-        was = page.evaluate(f"() => {HOST}.querySelector('.md-body').innerHTML.length + ':' + [...{HOST}.querySelectorAll('svg path')].map((x) => x.getAttribute('d')).join('').slice(-400)")
+        was = page.evaluate(f"() => {HOST}.querySelector('.eq-md').innerHTML.length + ':' + [...{HOST}.querySelectorAll('svg path')].map((x) => x.getAttribute('d')).join('').slice(-400)")
         eq(proj, A, 'edit', 'Y=1400@2024Q4')
-        check('값이 바뀌면 폼을 연 채로도 미리보기가 따라온다', until(page, lambda: page.evaluate(f"() => {HOST}.querySelector('.md-body').innerHTML.length + ':' + [...{HOST}.querySelectorAll('svg path')].map((x) => x.getAttribute('d')).join('').slice(-400)") != was, 15000))
+        check('값이 바뀌면 폼을 연 채로도 미리보기가 따라온다', until(page, lambda: page.evaluate(f"() => {HOST}.querySelector('.eq-md').innerHTML.length + ':' + [...{HOST}.querySelectorAll('svg path')].map((x) => x.getAttribute('d')).join('').slice(-400)") != was, 15000))
         check('— 그래프의 모양이 바뀐 것은 아니라 알리지 않는다', '폼을 연 뒤' not in page.locator(PREVIEW).inner_text())
 
         print('[5. Claude 와 번갈아]')

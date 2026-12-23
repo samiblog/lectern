@@ -76,7 +76,7 @@ try:
         verb(page, '값 표')
         until(page, lambda: page.evaluate(PRESSED) == ['값 표'], 15000)
         eq(proj, A, 'meta', 'CP', '--desc', '터미널이 고친 설명')
-        check('터미널이 고치면 보던 보기를 새 내용으로 — 눌러 둔 보기 그대로', until(page, lambda: '터미널이 고친 설명' in page.locator('.st-win:not([hidden]) .eq-before').inner_text(), 20000)
+        check('터미널이 고치면 보던 보기를 새 내용으로 — 눌러 둔 보기 그대로', until(page, lambda: '터미널이 고친 설명' in page.locator('.st-win:not([hidden]) .eq-desc').inner_text(), 20000)
               and until(page, lambda: page.evaluate(PRESSED) == ['값 표'], 8000) and '다시 읽었습니다' in page.evaluate(NOTICE), [page.evaluate(PRESSED), page.evaluate(NOTICE)])
         open_obj(page, 'eq_cp')
         eq(proj, A, 'genr', 'CP = CP*1.01')

@@ -1,6 +1,6 @@
 // 결과 보내기 (S2·S5·S13): 창의 결과를 보고서로 — 보고 있는 문서의 현재 줄 아래 · 편집 중인 문서의 커서 자리 · 새 문서, 그리고 끌어다 놓은 자리.
 // 표·차트마다 바로 아래에 자료 줄(출처)을 단다. 저장은 코어의 길(insertLines — 되돌리기 한 걸음 · insertIntoDoc — 편집기에)뿐이다.
-// 끌기는 표·차트 옆의 손잡이(.st-grip)로 — 글자를 고르는 끌기와 섞이지 않게. 창 머리의 '문서로 보내기' 를 끌면 결과 전부다.
+// 끌기는 조각 틀의 '보고서로'(.st-grip — panels.js 가 단다)로 — 글자를 고르는 끌기와 섞이지 않게. 창 머리의 '문서로 보내기' 를 끌면 결과 전부다.
 
 import { S } from '/static/js/store.js';
 import { showMenu } from '/static/js/ui.js';
@@ -61,13 +61,13 @@ async function sourceOf(w) {
 
 const exhibitsOf = (w) => exhibitsIn(w.md.replace(/\r\n?/g, '\n').split('\n'));
 
-/** only 번째 표·차트(-1 은 전부)를 넣을 글 — body(level): level 은 결과의 제목이 될 단계 */
+/** only: 표·차트의 순번들 (0부터 — 한 틀에 든 것은 함께), null 은 전부. body(level): 넣을 글 — level 은 결과의 제목이 될 단계 */
 async function pieceOf(w, only) {
   const n = exhibitsOf(w).length;
   const { md } = w;
   const from = await sourceOf(w);
-  const lost = (only < 0 ? from.links.slice(0, n) : [from.links[only]]).filter((x) => !x).length + (from.links.length ? 0 : only < 0 ? n : 0);
-  return { body: (level) => withSources(only < 0 ? demoteHeadings(md, level) : md, from, only),
+  const lost = from.links.length ? (only ? only.map((i) => from.links[i]) : from.links.slice(0, n)).filter((x) => !x).length : only ? only.length : n;
+  return { body: (level) => (only ? only.map((i) => withSources(md, from, i)).join('\n\n') : withSources(demoteHeadings(md, level), from)),
     note: n && lost ? ` · ${t('{n}개는 다시 볼 보기가 없어 자료 글만 달았습니다', { n: lost })}` : '' };
 }
 
@@ -104,8 +104,8 @@ function openDoc() {
   return { pane, editing, reading };
 }
 
-/** '문서로 보내기' 와 손잡이의 메뉴. only: 표·차트 하나만 (-1 은 전부 — 아래에 하나씩 고르는 길도) */
-function sendMenu(w, button, only = -1) {
+/** '문서로 보내기' 와 조각의 '보고서로' 메뉴. only: 그 표·차트들만 (null 은 전부 — 아래에 하나씩 고르는 길도) */
+function sendMenu(w, button, only = null) {
   if (!w.md) return;
   const list = exhibitsOf(w);
   const lines = w.md.split('\n');
@@ -134,40 +134,22 @@ function sendMenu(w, button, only = -1) {
     { label: t('새 문서로…'), action: guard(toNew, k) },
   ];
   const r = screenRect(button);
-  showMenu(r.left, r.bottom + 2, [...places(only), ...(only < 0 && list.length > 1 ? /** @type {MenuItem[]} */ (['-', { header: t('하나만 보내기') },
-    ...list.slice(0, 20).map((x, i) => ({ label: x.caption < 0 ? (x.kind === 'chart' ? t('차트') : t('표')) : lines[x.caption].trim().replace(/\*\*/g, ''), sub: () => places(i) }))]) : [])]);
+  showMenu(r.left, r.bottom + 2, [...places(only), ...(!only && list.length > 1 ? /** @type {MenuItem[]} */ (['-', { header: t('하나만 보내기') },
+    ...list.slice(0, 20).map((x, i) => ({ label: x.caption < 0 ? (x.kind === 'chart' ? t('차트') : t('표')) : lines[x.caption].trim().replace(/\*\*/g, ''), sub: () => places([i]) }))]) : [])]);
 }
 export const sendOut = (w, button) => sendMenu(w, button);
 
 // ---- 끌어다 놓기 (S13) --------------------------------------------------------------------
 
 const TYPE = 'application/x-lectern-result';
-/** @type {{w: any, only: number} | null} 끄는 중인 것 — 같은 창 안에서만 */
+/** @type {{w: any, only: number[] | null} | null} 끄는 중인 것 — 같은 창 안에서만 */
 let dragging = null;
 /** @type {{line: number, ch?: number, y: number, left: number, width: number} | null} */
 let spot = null;
 
-/** 결과의 표·차트마다 손잡이 — 글과 짝이 맞을 때만 (n번째 표·차트 = md 의 n번째) */
-export function drawGrips(w, box) {
-  $$('.st-grip', box).forEach((x) => x.remove());
-  const els = $$('table, pre.lec-chart', box).filter((el) => !el.parentElement.closest('table, pre.lec-chart'));
-  if (!w.md || els.length !== exhibitsOf(w).length) return;
-  els.forEach((el, i) => {
-    const holder = el.closest('.lec-exhibit, .table-wrap') || el;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'st-grip';
-    b.draggable = true;
-    b.dataset.item = String(i);
-    b.title = t('끌어서 옆의 보고서에 놓기 — 누르면 보낼 곳');
-    b.setAttribute('aria-label', t('이 표·차트 보내기'));
-    b.textContent = '⠿';
-    holder.before(b);
-  });
-}
-
-/** 창의 결과에서 눌린 손잡이 */
-export const gripMenu = (w, grip) => sendMenu(w, grip, Number(grip.dataset.item));
+const itemsOf = (grip) => String(grip.dataset.items).split(' ').map(Number);
+/** 조각의 '보고서로' 를 눌렀다 */
+export const gripMenu = (w, grip) => sendMenu(w, grip, itemsOf(grip));
 
 function lineMark() {
   let el = document.getElementById('lec-ext-drop');
@@ -245,11 +227,11 @@ export function initSend(box, winAt) {
     const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.st-grip, [data-act=send]'));
     const w = el && winAt(el);
     if (!w?.md) return;
-    dragging = { w, only: el.classList.contains('st-grip') ? Number(/** @type {HTMLElement} */ (el).dataset.item) : -1 };
+    dragging = { w, only: el.classList.contains('st-grip') ? itemsOf(el) : null };
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setData(TYPE, '1');
-    const holder = dragging.only < 0 ? null : el.nextElementSibling;
-    if (holder) e.dataTransfer.setDragImage(holder, 12, 12);
+    const panel = dragging.only && el.closest('.eq-panel');
+    if (panel) e.dataTransfer.setDragImage(panel, 12, 12);
     document.documentElement.classList.add('st-dragging');
   });
   box.addEventListener('dragend', endDrag);
