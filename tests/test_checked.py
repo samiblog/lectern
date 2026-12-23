@@ -28,6 +28,12 @@ def test_entries_of_reads_only_lectern_lines():
                                         {'path': '폴더/띄운 이름.md', 'at': '2026-12-17', 'fp': '0123456789ab'}]
 
 
+def test_name_with_brackets(tmp_path):
+    root = tmp_path.resolve()
+    doc(root, 'a[1].md', '# 에이\n')
+    assert checked.set_checked(root, 'a[1].md', True)['items'][0]['path'] == 'a[1].md'   # D260 과 함께 고침 — 적고도 읽지 못했다
+
+
 def test_set_and_state(tmp_path):
     root = tmp_path.resolve()
     doc(root, 'research/구리 동향.md', '# 구리\n\n본문 물음\n')

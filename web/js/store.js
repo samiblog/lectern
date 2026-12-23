@@ -17,6 +17,7 @@
 //   clips-state      조각의 원래 문서와 대조한 것이 바뀜 (tab)              (clipstore → basket·clipview, D198)
 //   others           탭(tab)의 문서 외 파일이 생기거나 지워짐             (watch → others·search·parts)
 //   touched          탭(tab)의 문서 외 파일이 생기거나 지워지거나 고쳐짐   (watch → recent)
+//   stars            탭(tab)의 별표를 읽었거나 바뀜                    (stars → tree·recent·search·others, D260)
 //   titles           '제목' 버튼(파일 이름 / 문서 제목)이 바뀜             (tree → recent·search·others)
 //   changed          '변경됨' 표시 집합이 바뀜 (어느 탭이든)              (watch·doc → tree·tabs)
 //   refresh-view     칸(pane, 없으면 모든 탭)을 같은 스크롤 위치로 다시 그림 (watch·theme·settings → nav)

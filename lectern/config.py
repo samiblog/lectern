@@ -59,7 +59,7 @@ DEFAULTS: dict[str, Any] = {
     'clip_sort': 'time',     # 사이드바 '리서치' 탭의 리서치·근거함 차례: time (마지막에 고친 것부터 — D198·D224) | name
     'research_mindmap': False,   # 리서치 지도의 마인드맵을 막대 아래에 펼침 (D225 — 모든 지도에)
     'overview_mindmap': True,    # 폴더 개요 맨 아래에 하위 폴더와 문서의 마인드맵 (D231 — 모든 폴더에, 하위 폴더가 있을 때)
-    'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — docs·code·others·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
+    'files_open': 'docs',    # 사이드바 '파일' 탭에서 펼친 묶음 — star(별표 — D260)·docs·code·others·work·folder (D143 — 한 번에 하나만 펼친다, folder 는 폴더 구조 그대로 — D169)
     'docs_kind': 'all',      # '문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·marks·tasks·word·ppt·excel·hwp (D143·D201·D202)
     'doc_kinds': [],         # '문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp (D206 — 기본은 없음: '문서' 에는 md·html 만, 나머지는 '자료'. D202·D204)
     'work_kind': 'tasks',    # '작업' 묶음에서 펼친 하위 묶음 — marks·tasks (D204 — 업무 카드는 D218 에 걷음, 리서치는 사이드바 리서치 탭 D220)
@@ -128,7 +128,7 @@ REMOTE_KEYS = ('remote_host', 'remote_users', 'remote_roots', 'remote_home', 're
 
 AI_TOOLS = ('claude', 'codex', 'antigravity', 'opencode', 'any')
 AI_STYLES = ('research', 'brief', 'academic', 'plain')   # 설정 ai_style (D161 — web/help/writing-styles.json 의 id 와 같게, 시험이 견준다)
-FILES_OPEN = ('docs', 'code', 'others', 'work', 'folder')   # 설정 files_open (D143·D169 — 화면은 others.js)
+FILES_OPEN = ('star', 'docs', 'code', 'others', 'work', 'folder')   # 설정 files_open (D143·D169 — 화면은 others.js)
 DOC_KINDS_OPTIONAL = ('pdf', 'word', 'ppt', 'excel', 'hwp', 'marks', 'tasks')   # 설정 doc_kinds — 고를 수 있는 하위 묶음 (D202)
 DIAGRAM_STYLES = 10   # 도해 스타일의 수 (D212 — web/js/diagramstyles.js 의 STYLES 와 같게, 시험이 견준다)
 DIAGRAM_COLORS = 8    # 색 조합의 수 (D213 — web/js/diagramstyles.js 의 PALETTES 와 같게, 시험이 견준다)

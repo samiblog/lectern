@@ -7,6 +7,7 @@ import { S, on } from './store.js';
 import { getJSON, saveConfig } from './api.js';
 import { labelOf, tipOf, telling, tellHtml } from './tree.js';
 import { bindFileRows, fileTip } from './others.js';
+import { starCls, starHtml } from './stars.js';
 import { fileIcon } from './icons.js';
 import { html, setHtml } from './html.js';
 import { $, dirname, timeAgo, keepFocus } from './util.js';
@@ -48,8 +49,8 @@ function render() {
     const tell = telling(top.filter((f) => f.kind), { folders: true });   // 옆에 폴더를 적는다 — 같은 제목에만 파일 이름 (D179)
     markup = top.map((f) => {
       const doc = !!f.kind;
-      const cls = `row recent${f.path === current() ? ' active' : ''}`;
-      return [html`<div class="${cls}" data-file="${f.path}" title="${doc ? tipOf(f) : fileTip(f)}" tabindex="0">`, html`<span class="when">${timeAgo(f.mtime)}</span><span class="label">${fileIcon(f.name, f.kind, f.deck)}${doc ? labelOf(f) : f.name}${doc ? tellHtml(tell(f)) : ''}</span>`, html`${doc && S.changed.has(f.path) ? html`<span class="dot"></span>` : ''}`, html`${dirname(f.path) ? html`<span class="sub">${dirname(f.path)}</span>` : ''}</div>`];
+      const cls = `row recent${f.path === current() ? ' active' : ''}${starCls(f.path)}`;
+      return [html`<div class="${cls}" data-file="${f.path}" title="${doc ? tipOf(f) : fileTip(f)}" tabindex="0">`, html`<span class="when">${timeAgo(f.mtime)}</span><span class="label">${fileIcon(f.name, f.kind, f.deck)}${doc ? labelOf(f) : f.name}${doc ? tellHtml(tell(f)) : ''}</span>${starHtml(f.path)}`, html`${doc && S.changed.has(f.path) ? html`<span class="dot"></span>` : ''}`, html`${dirname(f.path) ? html`<span class="sub">${dirname(f.path)}</span>` : ''}</div>`];
     });
   }
   if (r?.error && filesKey()) markup = [markup, html`<p class="side-empty">${t('코드·자료를 읽지 못했습니다 ({error}). F5 를 누르면 다시 읽습니다.', { error: r.error })}</p>`];
@@ -127,6 +128,7 @@ export function initRecent() {
   });
   on('tab', onTab);
   on('titles', render);
+  on('stars', (tab) => { if (tab === S.tab) render(); });   // 별표 (D260)
   on('panel', (name) => { if (name === 'recent') ensure(); });
   // 코드·자료가 생기거나 지워지거나 고쳐짐 (watch.js 가 tab.recent.stale 을 단다)
   on('touched', (tab) => { if (tab === S.tab) ensure(); });

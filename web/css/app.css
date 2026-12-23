@@ -14,6 +14,7 @@
   --ui-active-bg: color-mix(in srgb, var(--md-link, #1f5f9f) 16%, var(--md-bg, #ffffff));
   --ui-active-fg: var(--md-heading, #1b3a5c);
   --ui-accent: var(--md-link, #1f5f9f);
+  --ui-star: #c98a00;        /* 별표 (D260) */
   --ui-fresh: #d99a06;       /* 새 변경 표시 (호박색) */
   --ui-danger: #b42318;
   --ui-find: #ffe28a;
@@ -28,6 +29,7 @@
   --ui-active-bg: color-mix(in srgb, var(--md-link, #8ab9e8) 20%, var(--md-bg, #1f242b));
   /* 어두운 스타일의 제목 색(Nord 청록 등)은 고른 행 바탕 위에서 대비가 모자라서, 본문 글자를 더 밝게 해서 쓴다 */
   --ui-active-fg: color-mix(in srgb, var(--md-fg, #d5dbe1) 65%, #ffffff);
+  --ui-star: #e8b33c;
   --ui-fresh: #e9b440;
   --ui-danger: #f1776b;
   --ui-find: #6b5a1c;
@@ -603,6 +605,7 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
 #lec-files { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .side-sec { min-height: 0; display: flex; flex-direction: column; }
 .side-sec + .side-sec { border-top: 1px solid var(--ui-border); }
+.side-sec[hidden] + .side-sec { border-top: 0; }   /* 별표가 없어 감춘 '별표' 다음의 '문서' (D260) */
 .side-sec.grow { flex: 1 1 0; min-height: 64px; }
 .side-sec.closed { flex: none; }
 .side-sec.closed > .side-list, .side-sec.closed > .doc-kinds { display: none; }
@@ -674,6 +677,15 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
 .row.hidden > .label { font-style: italic; }
 .row.link > .link-mark { display: inline-block; width: 16px; margin-right: 6px; text-align: center; color: var(--ui-muted); }
 .explorer .row.picked { background: var(--ui-active-bg); color: var(--ui-active-fg); }   /* 여럿 고른 행 (D203 — Ctrl·Shift+누르기) */
+/* 별표 (D260 — stars.js): 이름 바로 옆의 ★ — 이름은 제 글자만큼만 차지하고, 뒤에 오는 폴더 이름·바뀜 점은 오른쪽 끝에 */
+.star-mark { flex: none; position: relative; top: -1px; color: var(--ui-star); font-size: 13px; line-height: 1; }
+.row .label.starred { flex: 0 1 auto; }
+.row .label.starred ~ .sub { flex: none; }   /* 이름이 길면 이름이 줄어든다 */
+.row .label.starred ~ .sub, .row .label.starred ~ .dot { margin-left: auto; }
+.row .label.starred ~ .sub ~ .dot { margin-left: 4px; }
+.row.gone > .label, .row.gone > .ficon, .row.gone > .star-mark { opacity: .45; }   /* 옮겼거나 지운 것 */
+.row.gone > .label { text-decoration: line-through; }
+.side-head .star-mark { margin-right: 3px; }
 .row .sub { color: var(--ui-faint); font-size: 12px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 /* 같은 글 가르기 (D179 — tree.telling): 같은 이름이면 폴더, 같은 제목이면 파일 이름을 글 뒤에 흐리게 */
 .label > .tell, .doc-tab .name > .tell { margin-left: 6px; color: var(--ui-faint); font-size: .9em; font-weight: 400; }
@@ -915,6 +927,10 @@ mark.pv-hit { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb,
 .row.recent .when { color: var(--ui-faint); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
 .row.recent .sub { grid-column: 2 / 4; max-width: none; }
 .row.recent .dot { grid-row: 1; grid-column: 3; }
+.row.recent.starred { grid-template-columns: 58px minmax(0, max-content) auto 1fr; }   /* 별은 이름 옆에, 바뀜 점은 오른쪽 끝에 (D260) */
+.row.recent.starred .star-mark { grid-row: 1; grid-column: 3; align-self: center; margin-left: -3px; }
+.row.recent.starred .sub { grid-column: 2 / 5; }
+.row.recent.starred .dot { grid-column: 4; justify-self: end; }
 
 /* ---- 목차 ------------------------------------------------------------------ */
 .toc-head { margin: 0 0 8px 10px; font-size: 12px; font-weight: 700; color: var(--ui-muted); }

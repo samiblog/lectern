@@ -29,7 +29,7 @@ CHECKED_REL = f'{NOTES_DIR}/{CHECKED_FILE}'
 MAX_ITEMS = 2000
 READ_LIMIT = 2 * 1024 * 1024
 _MARK_TAG = re.compile(r'</?mark\b[^>]*>', re.IGNORECASE)
-_ENTRY = re.compile(r'^- (?P<at>\d{4}-\d{2}-\d{2}) · (?P<fp>[0-9a-f]{12}) · \[[^\]]*\]\(<(?P<path>[^>]+)>\)\s*$')
+_ENTRY = re.compile(r'^- (?P<at>\d{4}-\d{2}-\d{2}) · (?P<fp>[0-9a-f]{12}) · \[.*\]\(<(?P<path>[^>]+)>\)\s*$')
 
 
 def checked_path(root: Path) -> Path:

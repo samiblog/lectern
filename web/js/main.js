@@ -85,6 +85,7 @@ import { initSpaces, isSpaceKey, spaceKey, spaceStops, spaceOver, toggleSide } f
 import { initResearch } from './research.js';
 import { initAsks } from './asks.js';
 import { initChecked } from './checked.js';
+import { initStars } from './stars.js';
 import { initClaims } from './claims.js';
 import { initResearchStart } from './researchstart.js';
 import { initCommands } from './commands.js';
@@ -684,6 +685,7 @@ async function boot() {
   initActivity();
   initResearch();   // 리서치 지도 — 지도 막대·거꾸로 연결 (D219)
   initAsks();   // 물음 — 상태줄·풀이의 ✓ (D235)
+  initStars();   // 별표 — 이름 옆 ★ 과 '별표' 묶음 (D260)
   initChecked();   // 확인 — 상태줄·지도 막대의 확인 수 (D236)
   initClaims();   // 근거 층 — 주장-근거 표의 줄마다 근거 상태 (D237)
   initResearchStart();   // 리서치 탭의 새 리서치 칸 (D224)

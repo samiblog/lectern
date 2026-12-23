@@ -189,6 +189,12 @@
            Ctrl+Shift+E 는 펼친 묶음으로 초점 — 그 안에서 다시 누르면 다음 묶음). '폴더'는 문서·코드·자료를 폴더 구조 그대로 한 트리에.
            '문서' 안의 하위 묶음(전체·문서·슬라이드·HTML·PDF·오피스 — tree.js)도 한 번에 하나만, 펼친 것 아래에 트리가 온다 -->
       <div id="lec-files">
+        <!-- 별표 (D260 — others.js·stars.js): 우클릭해 별표를 단 문서·자료·코드·폴더. 별표가 있는 프로젝트에만 보인다 -->
+        <section id="lec-stars" class="side-sec" aria-label="별표" hidden>
+          <button type="button" id="lec-stars-head" class="side-head" aria-expanded="false" title="별표 목록 펼치기 — 별표를 단 문서·자료·코드·폴더 (이름을 우클릭해 달고 뗍니다)">
+            <span class="caret" aria-hidden="true"></span><span class="star-mark" aria-hidden="true">★</span><span>별표</span><span id="lec-stars-count" class="n"></span></button>
+          <div id="lec-star-list" class="side-list explorer" role="tree" aria-label="별표" data-list="star"></div>
+        </section>
         <section id="lec-docs" class="side-sec" aria-label="문서">
           <button type="button" id="lec-docs-head" class="side-head" aria-expanded="true" title="문서 목록 펼치기 (Markdown·HTML 문서)">
             <span class="caret open" aria-hidden="true"></span><span>문서</span><span id="lec-docs-count" class="n"></span></button>

@@ -69,10 +69,11 @@ function makeTab(p) {
     // 목록마다 펼친 폴더(open, '폴더' 묶음은 folderOpen), '폴더' 묶음의 문서와 합친 트리(all·allIndex — D169), 고른 행(selected), 스크롤 위치
     others: {
       data: null, tree: null, lazy: new Map(), loadingDirs: new Set(), trees: null, index: null, counts: null, error: null, stale: true, loading: null,
-      open: { files: new Set(), code: new Set() }, folderOpen: null, all: null, allIndex: null,
+      open: { files: new Set(), code: new Set(), star: new Set() }, folderOpen: null, all: null, allIndex: null,
       // '폴더' 묶음의 모든 것 (D203): 숨김·링크·빈 폴더(hidden — /api/others/hidden), 펼쳐 읽은 폴더(lazyAll), 숨긴 파일의 경로(hiddenSet), 여럿 고른 행(picked)
       hidden: null, hiddenStale: true, hiddenLoading: null, lazyAll: new Map(), hiddenSet: new Set(), picked: new Set(),
-      selected: { files: null, code: null, folder: null }, scroll: { files: 0, code: 0, folder: 0 },
+      selected: { files: null, code: null, folder: null, star: null }, scroll: { files: 0, code: 0, folder: 0, star: 0 },
+      star: null, starIndex: null, starAt: null,   // '별표' 묶음 (D260): 별표한 것들의 나무·색인, 고른 행이 어느 별표 아래인지
     },
   };
   tab.pane = createPane(tab);   // 고른 문서 탭의 칸 (doctabs.js — D64)

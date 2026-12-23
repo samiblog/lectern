@@ -21,7 +21,7 @@ from typing import Any
 
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
-from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, extension, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, styles, terminal
+from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, extension, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, stars, styles, terminal
 from .config import MAX_DOC_TABS, is_number
 from .docinfo import doc_info, read_text
 from .marks import EXPLAIN_NAMES, MARKS_READ, explain_name, mark_solved, marks_of, solutions_of
@@ -533,6 +533,23 @@ def create_app(state: AppState) -> Flask:
         except editing.EditError as exc:
             return jsonify(error=exc.message), exc.status
 
+    @app.get('/api/stars')
+    def api_stars() -> Any:
+        """별표 (D260 — .lectern/stars.md, 없으면 만들지 않고 빈 목록): {path, exists, items:[{path, type: dir | file, state: ok | missing}]}"""
+        return jsonify(stars.state_of(arg_project().root))
+
+    @app.post('/api/stars')
+    def api_stars_set() -> Any:
+        """{p, paths, on} — 문서·자료·코드·폴더에 별표를 달거나(on) 뗀다 (D260 — 사람이 누를 때만, .lectern/stars.md 한 파일에만). 돌려주는 것은 GET 과 같다"""
+        data = body()
+        rels = data.get('paths')
+        if not isinstance(rels, list) or not all(isinstance(x, str) for x in rels):
+            abort(400)
+        try:
+            return jsonify(stars.set_stars(project_of(data.get('p')).root, rels, bool(data.get('on'))))
+        except editing.EditError as exc:
+            return jsonify(error=exc.message), exc.status
+
     @app.get('/api/overview')
     def api_overview() -> Any:
         project = arg_project()
@@ -1015,6 +1032,7 @@ def create_app(state: AppState) -> Flask:
             return jsonify(error=exc.message), exc.status
         path = target.relative_to(project.root).as_posix()
         state.board.renamed(data.get('p'), rel, path)
+        stars.renamed(project.root, rel, path)   # 별표가 새 이름을 따라간다 (D260)
         return jsonify(path=path)
 
     @app.get('/api/folders')

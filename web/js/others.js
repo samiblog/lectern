@@ -1,8 +1,10 @@
-// 사이드바 '파일' 탭 (D36, D37, D42, D48, D169). 위에서부터 네 묶음:
+// 사이드바 '파일' 탭 (D36, D37, D42, D48, D169, D260)의 묶음들:
 // - '문서'(문서 트리, tree.js), '코드'(소스·스크립트·웹·설정 — icons.js 의 코드 종류), '자료'(문서도 코드도 아닌 파일 — 목록 이름은 files)는 종류로 나눈 것,
 //   '폴더'(목록 이름 folder — D169)는 문서·파일·코드를 폴더 구조 그대로 한 트리에 (전에는 거르기 칸 옆 '폴더' 버튼이 세 묶음 대신 보이던 것 — D37).
 //   코드·자료·폴더는 같은 모양의 탐색기 같은 목록이다. 한 번에 한 묶음만 펼치고(D143 — 설정 files_open, 프로젝트 탭마다 tab.side.filesOpen)
 //   그것이 남은 높이를 모두 갖는다. 접힌 머리줄에도 개수(거르는 중이면 맞는 수)가 보인다 — '폴더'는 위 셋을 더한 수라 보이지 않는다.
+//   맨 위의 '별표'(목록 이름 star — D260)는 사람이 별표를 단 문서·자료·코드·폴더를 한 목록에 — 별표가 있는 프로젝트에만 보인다 (stars.js).
+//   별표한 폴더는 그 자리에서 펼친다. 같은 파일이 별표한 폴더 안에도 있을 수 있어, 행마다 어느 별표 아래인지(data-at)를 함께 본다.
 //   Ctrl+Shift+E 는 펼친 묶음으로 초점, 그 안에서 다시 누르면 다음 묶음 (focusFiles — D169).
 // - '폴더'의 문서 행은 문서 트리처럼 누르면 뷰어에서 열고(제목·바뀜 점·지금 보는 문서 강조 — 두 번 누르면 새 문서 탭, D67), 파일 행은 탐색기처럼.
 //   펼쳐 있을 때만 그린다 (문서 트리 전체와 합치는 일이라).
@@ -35,32 +37,37 @@ import { $, $$, dirname, formatDateTime, formatSize, copyText, toast, keepFocus,
 import { t } from './i18n.js';
 import { sendItem } from './aitool.js';
 import { sideOrder } from './sideorder.js';
+import { starsOf, isStar, starItems, starHtml, starCls } from './stars.js';
 
 const MAX_FILTER_RESULTS = 300;
 const OPEN_HINT = { default: t('기본 앱으로'), editor: t('편집기로'), reveal: t('탐색기에서 선택만 (실행하지 않음)') };
 
-// 목록 셋: 자료(files), 코드, 폴더(folder — 문서·파일·코드를 합친 트리, D169)
+// 목록 넷: 자료(files), 코드, 폴더(folder — 문서·파일·코드를 합친 트리, D169), 별표(star — 별표한 것만, D260)
 const LISTS = {
   files: { el: '#lec-others-list', none: t('문서나 코드가 아닌 파일이 없습니다'), noHit: t('일치하는 자료가 없습니다'), section: 'others' },
   code: { el: '#lec-code-list', none: t('코드 파일이 없습니다'), noHit: t('일치하는 코드가 없습니다'), section: 'code' },
   folder: { el: '#lec-folder-list', none: t('문서나 파일이 없습니다'), noHit: t('일치하는 문서나 파일이 없습니다'), section: 'folder' },
+  star: { el: '#lec-star-list', none: '', noHit: t('별표한 것 가운데 일치하는 것이 없습니다'), section: 'star' },
 };
-// 묶음 넷 (위에서부터 — index.html 의 순서와 같게). 한 번에 하나만 펼친다 (D143). list: 그 묶음의 목록 (문서는 tree.js 의 #lec-tree)
-// 차례는 문서 → 자료 → 코드 → 작업 → 폴더 (D205 — 사용자 요청)
-const SECTIONS = [{ name: 'docs', el: '#lec-docs', list: '#lec-tree' }, { name: 'others', el: '#lec-others', list: '#lec-others-list' },
+// 묶음 (위에서부터 — index.html 의 순서와 같게). 한 번에 하나만 펼친다 (D143). list: 그 묶음의 목록 (문서는 tree.js 의 #lec-tree)
+// 차례는 문서 → 자료 → 코드 → 작업 → 폴더 (D205 — 사용자 요청), 별표가 있으면 '별표' 가 맨 위 (D260)
+const SECTIONS = [{ name: 'star', el: '#lec-stars', list: '#lec-star-list' }, { name: 'docs', el: '#lec-docs', list: '#lec-tree' }, { name: 'others', el: '#lec-others', list: '#lec-others-list' },
   { name: 'code', el: '#lec-code', list: '#lec-code-list' }, { name: 'work', el: '#lec-work', list: '#lec-work-list' },   // 작업 — 형광펜·할 일 (D204, tree.js)
   { name: 'folder', el: '#lec-folder', list: '#lec-folder-list' }];
 
 const listEl = (k) => $(LISTS[k].el);
 const keyOf = (el) => el?.closest?.('[data-list]')?.dataset.list || 'files';
 const state = () => S.tab?.others || null;
-/** 펼친 묶음 — docs·code·others·folder (프로젝트 탭마다, 처음은 마지막에 고른 것) */
+/** 지금 보이는 묶음 — '별표' 는 별표가 하나라도 있을 때만 (D260) */
+const sections = () => SECTIONS.filter((s) => s.name !== 'star' || starsOf().length > 0);
+/** 펼친 묶음 — star·docs·code·others·work·folder (프로젝트 탭마다, 처음은 마지막에 고른 것) */
 export function openSection() {
   const v = S.tab?.side?.filesOpen ?? S.config.files_open;
-  return SECTIONS.some((s) => s.name === v) ? v : 'docs';
+  return sections().some((s) => s.name === v) ? v : 'docs';
 }
 const filesShown = () => !!S.tab && !$('#lec-files').hidden;
 const folderShown = () => openSection() === 'folder';
+const starShown = () => openSection() === 'star';
 export { fileTip };
 
 /** 경로 → 노드 (부모 경로를 parent 로 단다 — ← 로 부모에 갈 때). 아직 읽지 않은 제외 폴더는 children 이 null */
@@ -213,6 +220,30 @@ function buildAll(o) {
   o.allIndex = indexOf(o.all);
 }
 
+/** '별표' 묶음의 나무 (D260): 별표한 것마다 맨 위에 하나씩. 목록에 없는 것은 — 비어 있는 폴더면 빈 폴더로, 그 밖은 흐린 줄(gone)로 */
+function buildStar(o) {
+  o.starIndex = indexOf(merge(S.tree, o.tree || []));
+  o.star = starsOf().map((it) => {
+    let n = o.starIndex.get(it.path);
+    if (!n) {
+      const empty = it.state === 'ok' && it.type === 'dir';
+      n = { type: it.type, name: it.path.slice(it.path.lastIndexOf('/') + 1), path: it.path, parent: null, ...(empty ? { children: [] } : { gone: true }) };
+      o.starIndex.set(it.path, n);
+    }
+    return n;
+  });
+}
+
+/** 거르는 글에 맞는 것 (D260): 별표한 것 자신과, 별표한 폴더 안의 문서·파일. 같은 것은 한 번 */
+function starHits(o, terms) {
+  const dirs = starsOf().filter((x) => x.type === 'dir').map((x) => `${x.path}/`);
+  const mine = (path) => isStar(path) || dirs.some((d) => path.startsWith(d));
+  const hit = (hay) => terms.every((w) => hay.toLowerCase().includes(w));
+  const folders = starsOf().filter((x) => x.type === 'dir' && x.state === 'ok' && hit(x.path)).map((x) => ({ type: 'dir', path: x.path }));
+  const docs = S.files.filter((f) => mine(f.path) && hit(`${f.title || ''} ${f.path}`)).map((f) => ({ ...f, doc: true }));
+  return [...folders, ...docs, ...[...filesIn(o.tree || [])].filter((f) => mine(f.path) && hit(f.path))];
+}
+
 // ---- 그리기 -------------------------------------------------------------------
 
 // '자료' 묶음의 하위 묶음 (D207 — '문서' 묶음과 같은 짜임): 종류로 거른 트리, 폴더는 늘 펼친다. 그 파일이 없는 종류와 '전체' 와 같은 종류는 감춘다.
@@ -260,6 +291,7 @@ function dirsOf(nodes, out = new Set()) {
 /** 목록 k 의 지금 모양: {tree, index(경로 → 노드), open(펼친 폴더), sel(고른 행을 기억하는 이름)} */
 function view(o, k) {
   if (k === 'folder') return { tree: o.all || [], index: o.allIndex || new Map(), open: o.folderOpen || new Set(), sel: 'folder' };
+  if (k === 'star') return { tree: o.star || [], index: o.starIndex || new Map(), open: o.open.star, sel: 'star' };   // D260
   if (k === 'files' && o.trees) {   // '자료' 의 하위 묶음 (D207)
     const kind = otherKind(otherKinds(o));
     if (kind.keep) {
@@ -285,22 +317,24 @@ function renderOtherKinds(o) {
 }
 
 function rowAttrs(o, v, path, depth, extra = '') {
-  const sel = path === o.selected[v.sel];
+  const sel = path === o.selected[v.sel] && (v.at === undefined || v.at === o.starAt);   // v.at: 어느 별표 아래의 행인지 (D260)
   const picked = v.sel === 'folder' && o.picked.has(path) ? ' picked' : '';   // 여럿 고른 행 (D203 — Ctrl·Shift+누르기)
-  return [html`class="row${extra}${sel ? ' selected' : ''}${picked}" role="treeitem" aria-selected="${sel || !!picked}" data-path="${path}"`, html` style="--d:${depth}" tabindex="${sel ? 0 : -1}"`];
+  return [html`class="row${extra}${sel ? ' selected' : ''}${picked}" role="treeitem" aria-selected="${sel || !!picked}" data-path="${path}"`, v.at === undefined ? '' : html` data-at="${v.at}"`, html` style="--d:${depth}" tabindex="${sel ? 0 : -1}"`];
 }
 
+const GONE = () => t('이 자리에 없습니다 — 옮겼거나 지웠습니다. 우클릭해 별표를 떼거나, 옮긴 것에 새로 다세요');
 const subHtml = (sub) => (sub ? html`<span class="sub">${sub}</span>` : '');
 
 function fileRow(o, v, f, depth, sub = '', tell = '') {
+  if (f.gone) return html`<div ${rowAttrs(o, v, f.path, depth, ' file gone')} title="${f.path}\n${GONE()}"><span class="caret-space"></span>${f.type === 'dir' ? folderIcon() : fileIcon(f.name)}<span class="label starred">${f.name}</span>${starHtml(f.path)}${subHtml(sub)}</div>`;   // D260
   if (f.doc) {   // '폴더' 묶음의 문서: 문서 트리와 같은 글·바뀜 점, 지금 보는 문서 강조. 같은 제목이면 파일 이름을 흐리게 (D179)
     const active = S.view?.type === 'doc' && S.view.path === f.path ? ' active' : '';
-    return [html`<div ${rowAttrs(o, v, f.path, depth, ` file doc${active}`)} title="${tipOf(f)}"><span class="caret-space"></span>`, html`${fileIcon(f.name, f.kind, f.deck)}<span class="label">${labelOf(f)}${tellHtml(tell)}</span>${subHtml(sub)}`, html`${S.changed.has(f.path) ? html`<span class="dot" title="${t('열어 보기 전에 바뀜')}"></span>` : ''}</div>`];
+    return [html`<div ${rowAttrs(o, v, f.path, depth, ` file doc${active}`)} title="${tipOf(f)}"><span class="caret-space"></span>`, html`${fileIcon(f.name, f.kind, f.deck)}<span class="label${starCls(f.path)}">${labelOf(f)}${tellHtml(tell)}</span>${starHtml(f.path)}${subHtml(sub)}`, html`${S.changed.has(f.path) ? html`<span class="dot" title="${t('열어 보기 전에 바뀜')}"></span>` : ''}</div>`];
   }
   const cur = S.view?.type === 'code' && S.view.path === f.path ? ' active' : '';   // 지금 보는 코드
   const marks = `${f.excluded ? ' excluded' : ''}${f.hidden ? ' hidden' : ''}${f.link ? ' link' : ''}`;   // 숨김·링크는 '폴더' 묶음에만 (D203)
   const tip = f.link ? `${f.path}\n${t('바로가기 폴더 — 따라가지 않습니다')}` : f.hidden ? `${fileTip(f)}\n${t('숨긴 파일 — 보기만')}` : fileTip(f);
-  return [html`<div ${rowAttrs(o, v, f.path, depth, ` file${cur}${marks}`)} title="${tip}"><span class="caret-space"></span>${f.link ? html`<span class="link-mark" aria-hidden="true">↪</span>` : fileIcon(f.name)}`, html`<span class="label">${f.name}</span>${subHtml(sub)}</div>`];
+  return [html`<div ${rowAttrs(o, v, f.path, depth, ` file${cur}${marks}`)} title="${tip}"><span class="caret-space"></span>${f.link ? html`<span class="link-mark" aria-hidden="true">↪</span>` : fileIcon(f.name)}`, html`<span class="label${starCls(f.path)}">${f.name}</span>${starHtml(f.path)}${subHtml(sub)}</div>`];
 }
 
 /** 목록 안의 안내 줄 (제외 폴더를 읽는 중 등) — 그 깊이의 행 글자에 맞춰 들인다 */
@@ -315,19 +349,19 @@ function nodesHtml(o, v, nodes, depth, inside = false) {
       continue;
     }
     const open = v.open.has(n.path);
-    const folder = v.sel === 'folder';
+    const folder = v.sel === 'folder' || v.sel === 'star';   // 문서와 파일을 함께 보이는 목록
     const cur = folder && S.view?.type === 'overview' && S.view.path === n.path ? ' active' : '';
     const dot = folder && !open && hasChangedInside(n.path) ? html`<span class="dot" title="${t('안쪽 문서가 바뀜')}"></span>` : '';
     const tip = n.hidden ? `${n.path}/\n${t('숨긴 폴더 — 펼칠 때 안을 읽습니다. 안의 파일은 보기만 합니다.')}`
       : n.excluded && !inside ? `${n.path}/\n${t('제외 폴더 — 펼칠 때 안을 읽습니다. 문서 트리와 검색에는 나오지 않습니다.')}` : `${n.path}/`;
-    markup.push([html`<div ${rowAttrs(o, v, n.path, depth, ` dir${cur}${n.excluded ? ' excluded' : ''}${n.hidden ? ' hidden' : ''}`)} aria-expanded="${open}" title="${tip}">`, html`<span class="caret${open ? ' open' : ''}" data-toggle aria-hidden="true"></span>${folderIcon()}<span class="label">${n.name}</span>${dot}</div>`]);
+    markup.push([html`<div ${rowAttrs(o, v, n.path, depth, ` dir${cur}${n.excluded ? ' excluded' : ''}${n.hidden ? ' hidden' : ''}`)} aria-expanded="${open}" title="${tip}">`, html`<span class="caret${open ? ' open' : ''}" data-toggle aria-hidden="true"></span>${folderIcon()}<span class="label${starCls(n.path)}">${n.name}</span>${starHtml(n.path)}${depth ? '' : subHtml(v.sub)}${dot}</div>`]);
     if (!open) continue;
     if (!n.children) {   // 아직 읽지 않은 제외 폴더 ('폴더' 묶음은 숨긴 폴더도 — 모두 읽는다, D203)
       markup.push(noteHtml(depth + 1, t('읽는 중…')));
       const tab = S.tab;
       queueMicrotask(() => loadDir(tab, n.path, v.sel === 'folder'));
     } else if (n.error) markup.push(noteHtml(depth + 1, t('이 폴더를 읽지 못했습니다 ({error})', { error: n.error })));
-    else if ((n.excluded || v.sel === 'folder') && !n.children.length) markup.push(noteHtml(depth + 1, t('빈 폴더')));
+    else if ((n.excluded || folder) && !n.children.length) markup.push(noteHtml(depth + 1, t('빈 폴더')));
     else {
       markup.push(nodesHtml(o, v, n.children, depth + 1, inside || n.excluded));
       if (n.truncated) markup.push(noteHtml(depth + 1, t('항목이 많아 {n}개까지만 보입니다', { n: n.limit })));
@@ -362,6 +396,17 @@ function folderHtml(o, v, terms) {
   return o.all.length ? nodesHtml(o, v, o.all, 0) : html`<p class="side-empty">${t('문서나 파일이 없습니다')}</p>`;
 }
 
+/** '별표' 묶음 (D260): 별표한 것마다 한 줄, 상위 폴더를 오른쪽에 흐리게. 폴더는 그 자리에서 펼친다 */
+function starHtmlList(o, v, terms) {
+  const top = terms ? starHits(o, terms).slice(0, MAX_FILTER_RESULTS).map((n) => (n.type === 'dir' ? o.starIndex.get(n.path) : n)) : sideOrder([...o.star].sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || byName(a, b)));   // 폴더 먼저, 이름순 — 시간순·형식순은 '차례' 대로
+  if (!top.length) return html`<p class="side-empty">${LISTS.star.noHit}</p>`;
+  const tell = telling(top.filter((f) => f.doc), { folders: true });
+  return top.map((n) => {
+    const at = { ...v, at: n.path, sub: dirname(n.path) };
+    return n.type === 'dir' && !n.gone ? nodesHtml(o, at, [n], 0) : fileRow(o, at, n, 0, at.sub, n.doc ? tell(n) : '');
+  });
+}
+
 /** 묶음 머리줄의 개수 — 거르는 중이면 맞는 수 (접힌 묶음에서도 어디에 있는지 보이게, D143) */
 function renderHead() {
   const o = state();
@@ -371,6 +416,7 @@ function renderHead() {
   const hit = (hay) => !terms || terms.every((w) => hay.includes(w));
   const docs = S.files.filter(docShown);   // 켜지 않은 PDF 는 '자료' 에서 센다 (D206)
   $('#lec-docs-count').textContent = S.tab?.treeLoaded ? String(terms ? docs.filter((f) => hit(`${(f.title || '').toLowerCase()} ${f.path.toLowerCase()}`)).length : docs.length) : '';
+  $('#lec-stars-count').textContent = !starsOf().length ? '' : String(terms ? starHits(o, terms).length : starsOf().length);   // D260
   for (const [k, id] of [['files', '#lec-others-count'], ['code', '#lec-code-count']]) {
     if (!o?.trees) $(id).textContent = '';
     else $(id).textContent = terms ? String([...filesIn(o.trees[k])].filter((f) => hit(f.path.toLowerCase())).length) : `${o.counts[k]}${more}`;
@@ -381,17 +427,18 @@ function renderList(k) {
   const o = state();
   const box = listEl(k);
   const folder = k === 'folder';
-  if (!o || (folder ? !S.tab.treeLoaded : !o.data)) {   // 탭이 없거나 아직 읽는 중
+  if (!o || (folder ? !S.tab.treeLoaded : !o.data) || (k === 'star' && !S.tab.treeLoaded)) {   // 탭이 없거나 아직 읽는 중
     setHtml(box, o?.error && !folder ? html`<p class="side-empty">${o.error}</p>` : '');
     return;
   }
   if (folder) buildAll(o);
+  if (k === 'star') buildStar(o);
   if (k === 'files') renderOtherKinds(o);   // D207
   const v = view(o, k);
   const query = $('#lec-filter').value.trim().toLowerCase();
   const terms = query ? query.split(/\s+/) : null;
-  const markup = [folder ? folderHtml(o, v, terms) : kindHtml(o, k, v, terms)];
-  if (o.data?.truncated) markup.push(html`<p class="side-empty">${t('파일이 많아 {n}개까지만 보입니다', { n: o.data.limit })}</p>`);
+  const markup = [folder ? folderHtml(o, v, terms) : k === 'star' ? starHtmlList(o, v, terms) : kindHtml(o, k, v, terms)];
+  if (o.data?.truncated && k !== 'star') markup.push(html`<p class="side-empty">${t('파일이 많아 {n}개까지만 보입니다', { n: o.data.limit })}</p>`);
   keepFocus(box, () => { setHtml(box, markup); });
   // Tab 키로 목록에 들어올 행: 고른 행, 없으면 첫 행
   if (!box.querySelector('.row[tabindex="0"]')) box.querySelector('.row')?.setAttribute('tabindex', '0');
@@ -402,6 +449,7 @@ function render() {
   renderList('files');
   renderList('code');
   if (folderShown()) renderList('folder');   // 문서 트리 전체와 합치므로 펼쳐 있을 때만
+  if (starShown()) renderList('star');   // 같은 까닭 (D260)
 }
 
 /**
@@ -519,6 +567,10 @@ function setAllOpen(mode) {
       if (!S.tab?.treeLoaded) continue;
       buildAll(o);   // 아직 펼쳐 보지 않았어도 — 펼치면 이대로
     }
+    if (k === 'star') {
+      if (!S.tab?.treeLoaded || !o.data || !starsOf().length) continue;
+      buildStar(o);
+    }
     const v = view(o, k);
     if (mode !== 'all') {
       for (const p of [...v.open]) if (v.index.get(p)?.excluded) forgetDir(o, p);
@@ -584,7 +636,7 @@ function overviewable(v, path) {
   }
   return v.index.get(path)?.type === 'dir';
 }
-const OVERVIEW_KIND = { files: 'files', code: 'code', folder: 'all' };   // 목록 → 개요의 종류 (D233)
+const OVERVIEW_KIND = { files: 'files', code: 'code', folder: 'all', star: 'all' };   // 목록 → 개요의 종류 (D233)
 
 /** F5: 서버에서 새로 훑는다 (감시가 놓친 변경까지) */
 export function refreshOthers() {
@@ -599,7 +651,11 @@ export function refreshOthers() {
 
 // ---- 고르기·열기 ----------------------------------------------------------------
 
-const rowOf = (k, path) => listEl(k).querySelector(`.row[data-path="${CSS.escape(path)}"]`);
+const rowOf = (k, path) => listEl(k).querySelector(`.row[data-path="${CSS.escape(path)}"]${k === 'star' ? `[data-at="${CSS.escape(state()?.starAt ?? '')}"]` : ''}`);
+/** '별표' 묶음 (D260): 다룰 행이 어느 별표 아래인지 적어 둔다 — 같은 파일이 두 줄일 수 있다 */
+function noteAt(k, row) {
+  if (k === 'star' && row && state()) state().starAt = row.dataset.at;
+}
 
 function select(k, path, { focus = true } = {}) {
   const o = state();
@@ -638,7 +694,8 @@ function toggle(k, path, open) {
 function activate(k, path, how = {}) {
   const n = view(state(), k).index.get(path);
   if (!n) return;
-  if (n.link) toast(t('바로가기 폴더는 따라가지 않습니다 — 탐색기에서 여세요'));   // D203
+  if (n.gone) toast(`${n.path} — ${GONE()}`, '', 5000);   // D260
+  else if (n.link) toast(t('바로가기 폴더는 따라가지 않습니다 — 탐색기에서 여세요'));   // D203
   else if (n.type === 'dir') toggle(k, path);
   else if (n.doc) emit('open', { type: 'doc', path, ...how });
   else openExternal(path);
@@ -665,8 +722,11 @@ function copyItems(n) {
   return items;
 }
 
+/** 별표를 달 수 있는 것 (D260) — 숨긴 것·바로가기·제외 폴더(와 그 안)는 아니다. 달아 둔 것은 뗄 수 있게 */
+const starable = (n) => !!n && (isStar(n.path) || (!n.hidden && !n.link && !n.excluded));
+
 /** 코드·자료 파일의 우클릭 메뉴 — 이 목록과 다른 탭의 파일 행(bindFileRows)이 함께 쓴다 */
-export function fileMenuItems(n) {
+export function fileMenuItems(n, stars = [n.path]) {
   /** @type {MenuItem[]} */
   const views = [];
   /** @type {MenuItem[]} */
@@ -682,7 +742,7 @@ export function fileMenuItems(n) {
   if (n.open === 'default') opens.push({ label: t('외부 편집기로 열기'), pc: true, action: () => openExternal(n.path, undefined, 'editor') });
   opens.push({ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(n.path) });
   // 이름 바꾸기 (D66 — 제외 폴더 안은 하지 않는다)
-  return menuGroups([{ header: `${n.name} · ${formatSize(n.size)} · ${formatDateTime(n.mtime)}` }], views, copyItems(n), opens, n.excluded ? [] : [renameItem(n.path)]);
+  return menuGroups([{ header: `${n.name} · ${formatSize(n.size)} · ${formatDateTime(n.mtime)}` }], [...(starable(n) ? starItems(stars) : []), ...views], copyItems(n), opens, n.excluded ? [] : [renameItem(n.path)]);
 }
 
 /** '폴더' 묶음의 복사·붙여 넣기 (D203) — 다른 묶음에는 없다 */
@@ -699,12 +759,15 @@ function clipItems(k, n) {
 const newAnyItem = (dir) => ({ label: t('새로 만들기…'), tip: t('문서·코드·자료 파일'), action: () => emit('new-doc', { dir, section: 'folder' }) });
 
 function menuItems(k, n) {
-  if (n.doc) return k === 'folder' ? menuGroups(docMenuItems(n.path), clipItems(k, n)) : docMenuItems(n.path);   // 문서 트리와 같은 메뉴
+  if (n.gone) return menuGroups([{ header: `${n.path} · ${t('이 자리에 없음')}` }], starItems([n.path]), [{ label: t('위치 복사'), tip: `@${n.path}`, action: () => copy(`@${n.path}`) }]);   // D260
+  // 별표는 여럿 고른 것에 한꺼번에 ('폴더' 묶음 — D203·D260)
+  const stars = k === 'folder' ? pickedOr(n.path).filter((p) => starable(view(state(), k).index.get(p))) : [n.path];
+  if (n.doc) return k === 'folder' ? menuGroups(docMenuItems(n.path, 'doc', stars), clipItems(k, n)) : docMenuItems(n.path);   // 문서 트리와 같은 메뉴
   if (n.link) return menuGroups([{ header: `${n.path} · ${t('바로가기 폴더 — 따라가지 않습니다')}` }], copyItems(n), [{ label: t('탐색기에서 보기'), pc: true, action: () => revealInExplorer(dirname(n.path)) }]);
-  if (n.type !== 'dir') return k === 'folder' ? menuGroups(fileMenuItems(n), clipItems(k, n)) : fileMenuItems(n);
+  if (n.type !== 'dir') return k === 'folder' ? menuGroups(fileMenuItems(n, stars), clipItems(k, n)) : fileMenuItems(n);
   const top = n.excluded && !view(state(), k).index.get(n.parent)?.excluded;   // 제외 폴더 자체 (그 안의 폴더가 아니라)
   /** @type {MenuItem[]} */
-  const items = [{ label: view(state(), k).open.has(n.path) ? t('접기') : t('펼치기'), hint: 'Enter', action: () => toggle(k, n.path) }];
+  const items = [...(starable(n) ? starItems(stars) : []), { label: view(state(), k).open.has(n.path) ? t('접기') : t('펼치기'), hint: 'Enter', action: () => toggle(k, n.path) }];
   if (overviewable(view(state(), k), n.path)) items.push({ label: t('폴더 개요 보기'), action: () => emit('open', { type: 'overview', path: n.path, kind: OVERVIEW_KIND[k] }) });   // D233
   // 새로 만들기 (D65·D177) — 그 묶음의 것만, 폴더는 '폴더' 묶음에서만 (D203). 제외 폴더·숨긴 폴더 안은 트리에 보이지 않아 만들지 않는다
   if (!n.excluded && !n.hidden) items.push(...(k === 'code' ? [newFileItem(n.path, 'code')] : k === 'files' ? [newFileItem(n.path, 'data')]
@@ -840,10 +903,14 @@ function onKey(e) {
   if (!o || !all.length) return;
   const v = view(o, k);
   const cur = e.target.closest?.('.row') || rowOf(k, o.selected[v.sel] ?? '') || all[0];
+  noteAt(k, cur);
   const i = all.indexOf(cur);
   const path = cur.dataset.path;
   const n = v.index.get(path);
-  const go = (row) => row && select(k, row.dataset.path);
+  const go = (row) => {
+    noteAt(k, row);
+    if (row) select(k, row.dataset.path);
+  };
   if (k === 'folder' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyC' || e.code === 'KeyV')) {   // D203
     e.preventDefault();
     e.stopPropagation();
@@ -864,7 +931,7 @@ function onKey(e) {
     else if (n?.parent && rowOf(k, n.parent)) select(k, n.parent);   // 거른 목록에서는 부모가 보이지 않아 그대로
   } else if (e.key === 'Enter') enter(k, path, openHow(e));
   else if (e.key === 'F2') {   // 이름 바꾸기 (D66) — 파일만, 제외 폴더 안은 하지 않는다
-    if (n && n.type !== 'dir' && !n.excluded && path) emit('rename', { path });
+    if (n && n.type !== 'dir' && !n.excluded && !n.gone && path) emit('rename', { path });
   } else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
     const r = cur.getBoundingClientRect();
     openMenu(k, path, r.left + 24, r.bottom);
@@ -887,8 +954,10 @@ function onKey(e) {
 
 function applyLayout() {
   const cur = openSection();   // 한 번에 하나 — 그것이 남은 높이를 모두 갖는다 (D143)
+  const shown = sections();
   for (const s of SECTIONS) {
     const sec = $(s.el);
+    sec.hidden = !shown.includes(s);   // '별표' 는 별표가 있을 때만 (D260)
     const open = s.name === cur;
     sec.classList.toggle('closed', !open);
     sec.classList.toggle('grow', open);
@@ -939,21 +1008,22 @@ function sectionTarget(s) {
 /**
  * Ctrl+Shift+E (D169): 사이드바 '파일' 탭의 펼친 묶음으로 초점. 초점이 이미 그 묶음의 목록 안에 있으면 다음 묶음을 펼치고 그리로
  * (머리줄을 마우스로 누른 뒤처럼 머리줄에 있으면 그 목록으로 — 시나리오 시험에서 찾음)
- * (문서 → 자료 → 코드 → 작업 → 폴더 → 문서 — D205). 다른 사이드바 탭이면 '파일' 탭으로 (감춘 사이드바는 main.js 가 먼저 보인다)
+ * (문서 → 자료 → 코드 → 작업 → 폴더 → 문서 — D205, 별표가 있으면 폴더 다음에 별표 — D260). 다른 사이드바 탭이면 '파일' 탭으로 (감춘 사이드바는 main.js 가 먼저 보인다)
  */
 export async function focusFiles() {
   if (!S.tab) return;
   const wasShown = filesShown();
   if (!wasShown) switchPanel('files', { focus: false });
-  let i = SECTIONS.findIndex((s) => s.name === openSection());
-  const here = $(SECTIONS[i].el);
-  const empty = !$(SECTIONS[i].list)?.querySelector('.row');
+  const list = sections();
+  let i = list.findIndex((s) => s.name === openSection());
+  const here = $(list[i].el);
+  const empty = !$(list[i].list)?.querySelector('.row');
   // 목록 안일 때만 — 머리줄을 누른 뒤면 그 목록으로 들어간다. 목록에 행이 없으면(빈 '작업' 등) 머리줄에서도 다음 묶음으로 (D204 — 거기 머물지 않게)
-  if (wasShown && ($(SECTIONS[i].list).contains(document.activeElement) || (empty && here.contains(document.activeElement)))) {
-    i = (i + 1) % SECTIONS.length;
-    openSectionNamed(SECTIONS[i].name);
+  if (wasShown && ($(list[i].list).contains(document.activeElement) || (empty && here.contains(document.activeElement)))) {
+    i = (i + 1) % list.length;
+    openSectionNamed(list[i].name);
   }
-  const s = SECTIONS[i];
+  const s = list[i];
   if (s.name !== 'docs' && !state()?.data) {   // 코드·자료·폴더의 목록을 아직 받는 중 — 받은 뒤에 행으로
     $(s.el).querySelector('.side-head').focus();
     await loadOthers(S.tab);
@@ -976,6 +1046,7 @@ function bindList(k) {
     const row = e.target.closest('.row');
     if (!row) return;
     const { path } = row.dataset;
+    noteAt(k, row);
     if (e.target.closest('[data-toggle]')) {
       toggle(k, path);
       return;
@@ -996,7 +1067,8 @@ function bindList(k) {
       if (overviewable(view(state(), k), path)) emit('open', { type: 'overview', path, kind: OVERVIEW_KIND[k] });
       return;
     }
-    if ((k === 'folder' || k === 'files') && n?.doc) activate(k, path, openHow(e));   // D91 — '자료' 의 PDF 도 (D206)
+    if (n?.gone) activate(k, path);   // 옮겼거나 지운 별표 — 알리기만 (D260)
+    else if (k !== 'code' && n?.doc) activate(k, path, openHow(e));   // D91 — '자료' 의 PDF 도 (D206)
     else if (isViewFile(n)) emit('open', { type: 'code', path, ...openHow(e) });
   });
   middleClickOpens(box, '.row');
@@ -1004,11 +1076,13 @@ function bindList(k) {
     const row = e.target.closest('.row');
     if (!row || e.target.closest('[data-toggle]')) return;
     const { path } = row.dataset;
+    noteAt(k, row);
     if (k === 'files' && view(state(), k).index.get(path)?.doc) {   // '자료' 의 PDF — 한 번 누르면 보기, 두 번 누르면 기본 앱 (D201·D206)
       openExternal(path);
       return;
     }
-    if (k === 'folder' && view(state(), k).index.get(path)?.doc) return;   // 한 번 누를 때 이미 열었다
+    const n = view(state(), k).index.get(path);
+    if ((k === 'folder' || k === 'star') && (n?.doc || n?.gone)) return;   // 한 번 누를 때 이미 열었다
     activate(k, path);
   });
   box.addEventListener('contextmenu', (e) => {
@@ -1021,6 +1095,7 @@ function bindList(k) {
       return;
     }
     e.preventDefault();
+    noteAt(k, row);
     openMenu(k, row.dataset.path, e.clientX, e.clientY);
   });
   box.addEventListener('keydown', onKey);
@@ -1066,8 +1141,15 @@ export function initOthers() {
     if (o?.data) build(o);
     render();
   });
-  on('changed', () => { if (folderShown()) render(); });
-  on('titles', () => { if (folderShown()) render(); });
+  on('changed', () => { if (folderShown() || starShown()) render(); });
+  on('titles', () => { if (folderShown() || starShown()) render(); });
+  on('stars', (tab) => {   // 별표를 달거나 뗌·읽음 (D260)
+    // 별표가 없는데 '별표' 를 펼쳐 둔 것이면 '문서' 로 못박는다 — 다음에 첫 별표를 달 때 보던 묶음이 저절로 바뀌지 않게
+    if (tab.side && !starsOf(tab).length && (tab.side.filesOpen ?? S.config.files_open) === 'star') tab.side.filesOpen = 'docs';
+    if (tab !== S.tab) return;
+    applyLayout();
+    render();
+  });
   on('side-sort', render);   // 목록의 차례 (D97)
   on('side-open', setAllOpen);   // 폴더 모두 펼치기·접기 (D125 — tree.js 의 '펼침')
   on('view', revealCurrent);

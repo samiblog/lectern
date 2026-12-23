@@ -26,7 +26,7 @@ export const OV_KINDS = () => [
   { id: 'work', name: t('작업'), tip: t('문서 속 형광펜과 열린 할 일 — 문서마다') },
   { id: 'all', name: t('모두'), tip: t("문서와 파일 모두 — 사이드바 '폴더' 와 같게") },
 ];
-const FROM_SECTION = { docs: 'docs', others: 'files', code: 'code', work: 'work', folder: 'all' };
+const FROM_SECTION = { star: 'all', docs: 'docs', others: 'files', code: 'code', work: 'work', folder: 'all' };
 
 /** 개요의 종류 — 주지 않았거나 모르는 것이면 사이드바에서 펼친 묶음의 종류 */
 export const kindOf = (kind) => (IDS.includes(kind) ? kind : FROM_SECTION[openSection()] || 'docs');

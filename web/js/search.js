@@ -18,6 +18,7 @@ import { blockOfLine } from './lineunits.js';
 import { fileIcon, isCode } from './icons.js';
 import { labelOf, telling, tellHtml } from './tree.js';
 import { loadOthers, otherFiles, bindFileRows, fileTip } from './others.js';
+import { starHtml } from './stars.js';
 import { html, setHtml } from './html.js';
 import { $, debounce, dirname, basename, isHtml, keepFocus, middleClickOpens, openHow, repeatClick, toast, clickFromKey } from './util.js';
 import { goToLine as goToCodeLine } from './codeview.js';
@@ -84,7 +85,7 @@ function nameRow(f, q) {
   const has = (s) => (s || '').toLowerCase().includes(q.toLowerCase());
   const label = f.kind && !has(f.name) ? f.title : (f.kind ? labelOf(f) : f.name);   // 문서는 제목이 맞으면 제목
   const tip = f.kind ? [f.title, f.path].filter(Boolean).join('\n') : fileTip(f);
-  return [html`<div class="sr-name" data-file="${f.path}" tabindex="0" title="${tip}">${fileIcon(f.name, f.kind, f.deck)}`, html`<span class="label">${highlight(label, q)}</span>${dirname(f.path) ? html`<span class="sub">${dirname(f.path)}</span>` : ''}</div>`];
+  return [html`<div class="sr-name" data-file="${f.path}" tabindex="0" title="${tip}">${fileIcon(f.name, f.kind, f.deck)}`, html`<span class="label">${highlight(label, q)}</span>${starHtml(f.path)}${dirname(f.path) ? html`<span class="sub">${dirname(f.path)}</span>` : ''}</div>`];
 }
 
 function render(d, names = null) {
@@ -288,6 +289,7 @@ export function initSearch() {
   on('tree', () => { if (input().value.trim() && !$('#lec-search').hidden) again(); });
   on('others', () => { if (input().value.trim() && !$('#lec-search').hidden && (wantCode() || wantOthers())) again(); });   // 파일이 생기거나 지워짐
   on('titles', () => { if (shown) render(shown.d, shown.names); });
+  on('stars', (tab) => { if (shown && tab === S.tab) render(shown.d, shown.names); });   // 별표 (D260)
   on('tab', (tab) => {
     later.cancel();
     again.cancel();

@@ -12,6 +12,7 @@ import { t } from './i18n.js';
 import { sendItem, slideRequest } from './aitool.js';
 import { askItems, docAskItems, projectAskItems } from './asks.js';
 import { sideOrder } from './sideorder.js';
+import { starItems, starHtml, starCls } from './stars.js';
 
 const MAX_FILTER_RESULTS = 300;
 
@@ -122,13 +123,13 @@ export const kindBadge = (f) => (f.kind === 'html' ? html`<span class="kind" tit
 function fileRow(f, depth, extra = null, tell = '') {
   const cls = ['row', 'file'];
   if (f.path === activeDoc()) cls.push('active');
-  return [html`<div class="${cls.join(' ')}" data-doc="${f.path}" style="--d:${depth}" title="${tipOf(f)}" tabindex="-1">`, html`<span class="caret-space"></span>${fileIcon(f.name, f.kind, f.deck)}<span class="label">${labelOf(f)}${tellHtml(tell)}</span>${extra}`, html`${S.changed.has(f.path) ? html`<span class="dot" title="${t('열어 보기 전에 바뀜')}"></span>` : ''}</div>`];
+  return [html`<div class="${cls.join(' ')}" data-doc="${f.path}" style="--d:${depth}" title="${tipOf(f)}" tabindex="-1">`, html`<span class="caret-space"></span>${fileIcon(f.name, f.kind, f.deck)}<span class="label${starCls(f.path)}">${labelOf(f)}${tellHtml(tell)}</span>${starHtml(f.path)}${extra}`, html`${S.changed.has(f.path) ? html`<span class="dot" title="${t('열어 보기 전에 바뀜')}"></span>` : ''}</div>`];
 }
 
 /** 오피스 하위 묶음의 파일 행 (D202) — '자료' 목록의 파일처럼 data-file (누르기·두 번 누르기·우클릭은 others.js 의 bindFileRows) */
 function officeRow(f, depth, extra = null) {
   const active = S.view?.type === 'code' && S.view.path === f.path ? ' active' : '';
-  return [html`<div class="row file office${active}" data-file="${f.path}" style="--d:${depth}" title="${fileTip(f)}" tabindex="-1">`, html`<span class="caret-space"></span>${fileIcon(f.name)}<span class="label">${f.name}</span>${extra}</div>`];
+  return [html`<div class="row file office${active}" data-file="${f.path}" style="--d:${depth}" title="${fileTip(f)}" tabindex="-1">`, html`<span class="caret-space"></span>${fileIcon(f.name)}<span class="label${starCls(f.path)}">${f.name}</span>${starHtml(f.path)}${extra}</div>`];
 }
 
 /** opts: {allOpen — 폴더를 모두 펼쳐 보임(S.open 은 그대로), after(f, depth) — 문서 행 아래에 붙일 줄, office — 파일 행을 오피스 행으로} */
@@ -144,7 +145,7 @@ function nodesHtml(nodes, depth, opts = null) {
     const open = !!opts?.allOpen || S.open.has(n.path);
     const cls = ['row', 'dir'];
     if (n.path === activeDir()) cls.push('active');
-    markup.push([html`<div class="${cls.join(' ')}" data-dir="${n.path}" style="--d:${depth}" title="${n.path}" tabindex="-1">`, html`<span class="caret${open ? ' open' : ''}" data-toggle aria-hidden="true"></span>${folderIcon()}<span class="label">${n.name}</span>`, html`${!open && hasChangedInside(n.path) ? html`<span class="dot" title="${t('안쪽 문서가 바뀜')}"></span>` : ''}</div>`]);
+    markup.push([html`<div class="${cls.join(' ')}" data-dir="${n.path}" style="--d:${depth}" title="${n.path}" tabindex="-1">`, html`<span class="caret${open ? ' open' : ''}" data-toggle aria-hidden="true"></span>${folderIcon()}<span class="label${starCls(n.path)}">${n.name}</span>${starHtml(n.path)}`, html`${!open && hasChangedInside(n.path) ? html`<span class="dot" title="${t('안쪽 문서가 바뀜')}"></span>` : ''}</div>`]);
     if (open) markup.push(nodesHtml(n.children, depth + 1, opts));
   }
   return markup;
@@ -549,13 +550,14 @@ export const newFileItem = (dir, kind) => ({ label: kind === 'code' ? t('새 코
 /**
  * 문서 행의 우클릭 메뉴 — 새 창에서 열기(D95)·경로 항목·이름 바꾸기(D66) (트리·'코드'·'자료' 목록의 문서·최근 변경·검색이 함께 쓴다).
  * 누르기가 하는 일(새 문서 탭·지금 탭에서 열기)은 메뉴에 두지 않는다 (D248). 슬라이드로 바꾸기 요청은 아래쪽에 — 탭 막대 'AI 요청' 에도 있다
+ * stars: 별표 항목이 다룰 경로들 — '폴더' 묶음에서 여럿 골랐으면 그것들 (D260)
  */
-export function docMenuItems(path, type = 'doc') {
+export function docMenuItems(path, type = 'doc', stars = [path]) {
   /** @type {MenuItem[]} */
   const asks = type === 'doc' && isMd(path) && !S.tab?.fileMap.get(path)?.deck
     ? [{ label: t('Lectern 슬라이드로 바꾸기 요청'), tip: t('터미널에 (Enter 는 누르지 않음)'), send: true, action: () => emit('term-paste', slideRequest(path)) }]
     : [];
-  return menuGroups([{ header: path }], [{ label: t('새 창에서 열기'), action: () => emit('open-window', { type, path }) }], pathMenuItems(path, true, true), asks, [renameItem(path)]);
+  return menuGroups([{ header: path }], [...starItems(stars), { label: t('새 창에서 열기'), action: () => emit('open-window', { type, path }) }], pathMenuItems(path, true, true), asks, [renameItem(path)]);
 }
 
 /** 형광펜·물음·할 일 줄의 우클릭 (D143·D235): 그 자리로, 메모 달기, 형광펜이면 이것만·이 문서의 것 모두 지우기, 물음이면 풀이·AI 도구에·지우기 */
@@ -619,7 +621,7 @@ function onContextMenu(e) {
     if (asks.length) items.push('-', ...asks);
     showMenu(e.clientX, e.clientY, S.tab?.readonly ? items : [...items, '-', newDocItem(dirname(path)), ...(isPdf(path) ? [] : [deleteItem(path)])]);   // PDF 는 보기만 (D201)
   }
-  else showMenu(e.clientX, e.clientY, [newDocItem(row.dataset.dir), '-', ...pathMenuItems(row.dataset.dir, false)]);
+  else showMenu(e.clientX, e.clientY, menuGroups([{ header: `${row.dataset.dir}/` }], [...starItems([row.dataset.dir]), newDocItem(row.dataset.dir)], pathMenuItems(row.dataset.dir, false)));
 }
 
 // 글자를 치면 그 글자로 시작하는 다음 행으로 (탐색기처럼 — others.js 와 같게). 잠깐 사이에 이어 치면 이어진 글자로
@@ -775,5 +777,6 @@ export function initTree() {
   on('tab', onTab);
   on('view', revealCurrent);
   on('others-read', (tab) => { if (tab === S.tab) render(); });   // 오피스 하위 묶음 (D202) — 문서 외 파일 목록을 받으면
+  on('stars', (tab) => { if (tab === S.tab) render(); });   // 이름 옆의 별 (D260)
   on('titles', render);   // 설정 창의 '문서 제목 보이기' (사이드바 '제목' 버튼과 같다)
 }
