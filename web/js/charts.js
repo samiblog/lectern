@@ -19,6 +19,7 @@ import { openLightbox } from './ui.js';
 import { SLIDE_ZOOM, chartFloor } from './slides.js';
 import { t } from './i18n.js';
 import { addChartTools } from './chartdata.js';
+import { periodAxes } from './periodaxis.js';
 
 const LIB = '/static/vendor';
 const FONT = '"Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif';   // mermaid.js 와 같은 글꼴
@@ -393,10 +394,19 @@ async function drawVega(kind, src, width, ctx, fit = 0, slide = false, pal = nul
   let vgSpec = spec;
   if (kind === 'vega-lite') vgSpec = (await LIBS['vega-lite']()).compile(spec, { config }).spec;
   const problems = [];
-  const view = new vega.View(vega.parse(vgSpec, kind === 'vega' ? config : undefined), {
+  const open = () => new vega.View(vega.parse(vgSpec, kind === 'vega' ? config : undefined), {
     renderer: 'none', loader: vegaLoader(vega, ctx, problems), logger: vegaLogger(vega, problems),
   });
+  let view = open();
   try {
+    // 가로축이 연·분기·월이면 눈금을 폭에 맞춰 고른다 (D261) — 축의 값과 자리는 한 번 돌려야 안다 (자료가 다른 파일일 수도, 걸러질 수도 있다)
+    if (kind === 'vega-lite') {
+      await view.runAsync();
+      if (!problems.length && periodAxes(spec, vgSpec, view)) {
+        view.finalize();
+        view = open();
+      }
+    }
     const svg = await view.toSVG();
     if (problems.length) throw problems[0];
     // 칸 크기에 맞춰 그릴 때 범례가 더 길면 그림 밖으로 잘린다 — 끝까지 보이게 키를 알린다 (draw 가 늘린다)

@@ -76,6 +76,8 @@ The `> [!NOTE]` kind that used to be called a box is now a callout.
 
 Colors follow the document style. Settings are JSON and functions can't be used. Write the data in the document or point to a CSV or JSON file in the project with a relative path (internet addresses are not read). There is no movement such as showing values on hover, and Plotly map charts are not drawn because they need map data from the internet.
 
+When the x axis of a time series (`vega-lite`) holds years, quarters or months, only the years are shown, level — 20 years from `2006Q1` read 2006 · 2008 · 2010 …. The step changes with the width (every 1, 2, 5 or 10 years), and short data of two or three years keeps its quarters or months. See the value of each period with the chart's **[Table]** button. If the chart sets its own axis, it is drawn as written.
+
 ## Diagram styles
 
 Pick the look of Mermaid and Graphviz diagrams by number. Colors follow the document style and the number sets only the shape — so it fits dark styles and print too.

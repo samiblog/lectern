@@ -76,7 +76,7 @@ Pick series and choose **Edit values** from the context menu or the actions: a t
 
 ## Edit a chart while you look at it
 
-Open a graph and choose **Edit chart…** from its actions: the chart appears next to the fields. It follows every change you make, and goes into the file only when you press the save button. With series selected, **Save as graph…** opens the same form for a new graph.
+Open a graph and choose **Edit chart…** from its actions: the chart appears next to the fields. It follows every change you make, and goes into the file only when you press the save button. With series selected, **Save as graph…** opens the same form for a new graph. The x axis shows only the years. In a narrow window that becomes every 2 or 5 years, and a graph of two or three years shows its quarters or months. To read the value of each period, open the series and look at its table of values.
 
 | To | Do this |
 |---|---|

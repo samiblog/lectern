@@ -36,6 +36,15 @@ def vendor_dir():
     return next((r for r in roots if (r / 'vega').exists()), None)
 
 
+def period_axis(root):
+    """시계열 가로축의 눈금 — 앱의 web/js/periodaxis.js 를 그대로 (없으면 라이브러리의 축으로 그린다)."""
+    path = root.parent / 'js' / 'periodaxis.js'
+    try:
+        return '<script>' + re.sub(r'^export ', '', path.read_text(encoding='utf-8'), flags=re.M).replace('</', '<\\/') + '</script>'
+    except OSError:
+        return ''
+
+
 def edge():
     for base in (os.environ.get('ProgramFiles(x86)'), os.environ.get('ProgramFiles')):
         if base:
@@ -57,8 +66,13 @@ async function draw() {
     }
     spec.background = null;
     const compiled = kind === 'vega-lite' ? vegaLite.compile(spec).spec : spec;
-    const view = new vega.View(vega.parse(compiled), { renderer: 'svg', container: box, hover: false });
-    await view.runAsync();
+    const open = () => new vega.View(vega.parse(compiled), { renderer: 'svg', container: box, hover: false });
+    const view = await open().runAsync();
+    if (kind === 'vega-lite' && typeof periodAxes === 'function' && periodAxes(spec, compiled, view)) {   // 가로축이 연·분기·월이면 앱과 같은 눈금으로 (D261)
+      view.finalize();
+      box.replaceChildren();
+      await open().runAsync();
+    }
   } else if (kind === 'echarts') {
     const chart = echarts.init(box, null, { renderer: 'svg', width: W, height: H });
     const option = JSON.parse(source); option.animation = false;
@@ -284,6 +298,8 @@ def draw(kind, source, width, height, out, base=None):
         source = json.dumps(spec, ensure_ascii=False)
     w, h = max(120, round(width / ZOOM)), max(90, round(height / ZOOM))
     scripts = ''.join(f'<script src="{(root / lib).as_uri()}"></script>' for lib in LIBS[kind])
+    if kind == 'vega-lite':
+        scripts += period_axis(root)
     body = SCRIPT % {'w': w, 'h': h, 'kind': json.dumps(kind), 'source': json.dumps(source, ensure_ascii=False).replace('</', '<\\/')}
     html = (f'<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;background:transparent;font-family:"Segoe UI","Malgun Gothic",sans-serif}}#box{{width:{w}px;height:{h}px}}</style>'
             f'{scripts}</head><body><div id="box"></div><script>{body}</script></body></html>')

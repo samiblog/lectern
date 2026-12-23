@@ -381,3 +381,13 @@ def test_blank_png_is_a_failed_drawing(tmp_path, monkeypatch):
     empty.write_bytes(png(40, 30, b'\x00\x00\x00\x00'))
     drawn.write_bytes(png(40, 30, b'\x10\x20\x30\xff'))
     assert f.blank(empty) and not f.blank(drawn)
+
+
+def test_figure_uses_the_apps_period_axis(monkeypatch, tmp_path):
+    """시계열의 가로축 (D261) — 앱의 periodaxis.js 를 그대로 넣는다. 그 파일은 import 없이 export 만 떼면 돌아야 한다"""
+    f = figure_png(monkeypatch)
+    root = ROOT / 'web' / 'vendor'
+    js = f.period_axis(root)
+    assert js.startswith('<script>') and 'function periodAxes(' in js
+    assert not re.search(r'^(export|import)\b', js, re.M) and js.count('</') == 1
+    assert f.period_axis(tmp_path / 'web' / 'vendor') == ''   # 예전 설치본 — 라이브러리의 축으로
