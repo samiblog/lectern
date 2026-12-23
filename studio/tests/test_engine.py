@@ -596,6 +596,9 @@ def test_stop_ends_a_stuck_calculation(root, fake, monkeypatch):
     pid = w.info['pid']
     th, out = start(w, 'w1')
     running(w, 'w1', ms=4000)
+    end = time.monotonic() + 5
+    while w._job.rid is None and time.monotonic() < end:   # 보내기 직전에 멈추면 보내지 않고 끝나 'stopped' 다 — 보낸 뒤를 본다
+        time.sleep(0.01)
     assert w.cancel('w1') == 'ended'
     th.join(5)
     assert out[0].kind == 'cancelled' and not w.alive
