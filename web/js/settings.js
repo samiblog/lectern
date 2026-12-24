@@ -16,6 +16,7 @@ import { openRaw } from './rawview.js';
 import { OPTIONAL_KINDS, setKindOn } from './tree.js';
 import { diagramStyles, defaultStyle, diagramColors, defaultColors, myDiagrams, DIAGRAM_SAMPLES } from './diagramstyles.js';
 import { renderMermaid } from './mermaid.js';
+import { tableStyles, defaultTable, styleTable, TABLE_SAMPLE } from './tablestyles.js';
 
 const box = () => $('#lec-settings');
 const TERM_FONT_BASE = 14;   // 터미널 글자 크기의 기본 (D130 — terminal.js 의 TERM_FONT.base, config.py 의 기본값과 같게. 범위는 입력 칸의 min·max)
@@ -49,6 +50,9 @@ function fillControls() {
   setHtml($('#lec-dcolors'), numberOptions(diagramColors()));
   $('#lec-dcolors').value = String(defaultColors());
   renderMyDiagrams();
+  setHtml($('#lec-tstyle'), numberOptions(tableStyles()));   // 표 스타일 (D267)
+  $('#lec-tstyle').value = String(defaultTable());
+  tablePreview();
   // 사이드바 '문서'의 하위 묶음 (D202)
   const kinds = Array.isArray(S.config.doc_kinds) ? S.config.doc_kinds : [];
   setHtml($('#lec-set-kinds'), OPTIONAL_KINDS().map((k) => html`<label><input type="checkbox" data-kind="${k.id}"><span>${k.name}</span></label>`));
@@ -89,6 +93,15 @@ const DSTYLE_SAMPLE = () => `flowchart LR
   A[${t('자료 수집')}<br>${t('통계·보고서 12건')}] --> B{${t('충분한가')}}
   B --> C[${t('분석')}<br>${t('수요 모형')}]:::key --> D([${t('보고서')}])
   B -.-> R[${t('재조사')}]:::warn`;
+/** 표 스타일의 미리보기 — 고른 번호로 그린 작은 표 (D267) */
+function tablePreview() {
+  const rows = [[t('전력망'), '412', '438', '+6.3%'], [t('건설'), '388', '371', '−4.4%'], [t('합계'), '800', '809', '+1.1%']];
+  const box = $('#lec-tstyle-preview');
+  setHtml(box, html`<div class="md-body"><div class="table-wrap"><table><thead><tr><th>${t('용도')}</th><th class="num">2025</th><th class="num">2026</th><th class="num">${t('증감')}</th></tr></thead>
+    <tbody>${rows.map((r) => html`<tr>${r.map((c, i) => html`<td class="${i ? 'num' : ''}">${c}</td>`)}</tr>`)}</tbody></table></div></div>`);
+  styleTable(box.querySelector('table'));
+}
+
 let dstyleSeq = 0;
 async function dstylePreview() {
   const box = $('#lec-dstyle-preview');
@@ -197,7 +210,7 @@ on('config-follow', (keys) => {
     else location.reload();
     return;
   }
-  if (keys.has('math') || keys.has('md_breaks') || keys.has('table_align')) emit('refresh-view');
+  if (keys.has('math') || keys.has('md_breaks') || keys.has('table_align') || keys.has('table_style')) emit('refresh-view');
   if (keys.has('vi_keys')) emit('vi-keys');
   if (keys.has('editor_keys')) emit('editor-keys');
   if (keys.has('print_font')) emit('print-font');
@@ -323,6 +336,12 @@ async function onChange(e) {
   if (e.target.id === 'lec-dstyle' || e.target.id === 'lec-dcolors') {   // 도해 스타일 (D212)·색 조합 (D213 — diagramstyles.js): 표시 줄이 없는 그림 모두 — 문서를 다시 그린다
     await saveConfig({ [e.target.id === 'lec-dstyle' ? 'diagram_style' : 'diagram_colors']: Number(e.target.value) });
     dstylePreview();
+    emit('refresh-view');
+    return;
+  }
+  if (e.target.id === 'lec-tstyle') {   // 기본 표 스타일 (D267 — 표시 줄이 없는 표 모두)
+    await saveConfig({ table_style: Number(e.target.value) });
+    tablePreview();
     emit('refresh-view');
     return;
   }
@@ -504,6 +523,7 @@ export function initSettings() {
     fillControls();
     dstylePreview();
   });
+  $('#lec-tstyle-samples').addEventListener('click', () => emit('open-sample', TABLE_SAMPLE));   // 번호마다 그린 표 (D267)
   $('#lec-dcolors-samples').addEventListener('click', () => emit('open-sample', DIAGRAM_SAMPLES.colors));
   $('#lec-aiguide-samples').addEventListener('click', () => {
     closeSettings();

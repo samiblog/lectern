@@ -83,8 +83,9 @@ html body .md-body:not(.lec-deck) table {
   width: 100%; font-family: var(--print-body); font-size: 9pt; line-height: 1.45; border-collapse: collapse; border: 0;
   border-top: 1.3pt solid #000; border-bottom: 1.3pt solid #000; text-align: left;
 }
+html body .md-body:not(.lec-deck) table:not(.lec-ts) thead th { background: #ececec !important; }
 html body .md-body:not(.lec-deck) thead th {
-  background: #ececec !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #000;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #000;
   text-align: center; border: 0; border-bottom: .7pt solid #000; padding: 4pt 7pt; font-family: var(--print-head);
 }
 html body .md-body:not(.lec-deck) td { padding: 3.5pt 7pt; border: 0; border-bottom: .4pt solid #b5b5b5; background: none; }
@@ -95,8 +96,13 @@ html body .md-body:not(.lec-deck) table:has(tr > :nth-child(9)) { font-size: 8pt
 html body .md-body:not(.lec-deck) table:has(tr > :nth-child(9)) :is(th, td) { padding: 3pt 3.5pt; }
 html body .md-body:not(.lec-deck) table:has(tr > :nth-child(13)) { font-size: 7pt; }
 html body .md-body:not(.lec-deck) table:has(tr > :nth-child(13)) :is(th, td) { padding: 2.5pt 2.5pt; }
-html body .md-body:not(.lec-deck) tbody tr { background: none !important; }
+html body .md-body:not(.lec-deck) table:not(.lec-ts) tbody tr { background: none !important; }
 html body .md-body:not(.lec-deck) tbody tr:last-child td { border-bottom: 0; }
+/* 표 스타일 (D267 — 모양은 base.css): 종이에서는 문서 스타일의 색이 아니라 보고서 양식의 먹색 */
+html body .md-body:not(.lec-deck) table.lec-ts {
+  --md-heading: #000; --ts-paper: transparent; --ts-ink: #000; --ts-line: #000; --ts-strong: #3a3a3a; --ts-on: #fff; --ts-soft: #e4e4e4; --ts-soft-ink: #000;
+  --ts-stripe: #f0f0f0; --ts-fill: #ececec; --ts-hair: #b5b5b5; --ts-gray: #777; --ts-mute: #444;
+}
 /* 쪽 나누기 — 짧은 표는 한 덩어리로, 12행이 넘는 표는 쪽을 나눠 싣고 머리행을 쪽마다 되풀이한다 (통째로 다음 쪽으로 밀면
    캡션만 남고 빈 공간이 생긴다). 행은 쪼개지 않는다 */
 html body .md-body:not(.lec-deck) table { break-inside: auto; }

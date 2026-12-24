@@ -77,15 +77,15 @@ def _command() -> list[str]:
     return [str(folder / 'lectern-skill.exe') if folder else sys.executable, str(script)]
 
 
-def build(md: Path, style: Any) -> tuple[bytes, dict[str, Any]]:
+def build(md: Path, style: Any, table_style: int = 1) -> tuple[bytes, dict[str, Any]]:
     """md 문서를 docx 바이트로. style 이 있으면 보관소의 그 양식으로, 없으면 Lectern 의 기본 보고서 양식.
-    (바이트, build_docx 의 보고 {figures, notes})"""
-    args: list[str] = []
+    table_style 은 표 스타일의 기본 번호 (설정 — D267, 문서의 표시 줄이 먼저). (바이트, build_docx 의 보고 {figures, notes})"""
+    args: list[str] = ['--table-style', str(table_style)] if table_style != 1 else []
     if style:
         path = style_path(style)
         if path is None:
             raise ExportError(404, t("Word 양식 '{name}' 이 보관소에 없습니다 — 다른 양식을 고르세요", name=style))
-        args = ['--template', str(path)]
+        args += ['--template', str(path)]
     with tempfile.TemporaryDirectory(prefix='lectern-docx-') as tmp:
         out = Path(tmp) / 'out.docx'
         try:

@@ -1,9 +1,9 @@
 """마인드맵 스타일 (D263).
 
-- 마인드맵 막대의 스타일 단추(S)로 여덟 가지를 미리보기와 함께 고른다. 고르면 바로 바뀌고 칸은 열려 있다. 화살표로 옮기며 견주고 Enter·Esc 로 닫는다.
+- 마인드맵 막대의 스타일 단추(S)로 열여섯 가지를 (D263·D268) 미리보기와 함께 고른다. 고르면 바로 바뀌고 칸은 열려 있다. 화살표로 옮기며 견주고 Enter·Esc 로 닫는다.
 - 고른 가지·접고 펼친 것·보던 문서는 그대로, 문서 파일도 그대로. 고른 것은 모든 문서와 다음 실행에.
 - 문서 스타일의 바탕·글자색과 문서의 색 조합을 따른다. 문서 스타일을 바꾸면 마인드맵도 함께.
-- 글과 바탕의 대비: 문서 스타일 모두 × 색 조합 모두 × 스타일 여덟 × 수준·가지마다 4.5 이상, 선은 3 이상. 화면에 그려진 색으로도 잰다.
+- 글과 바탕의 대비: 문서 스타일 모두 × 색 조합 모두 × 스타일 모두 × 수준·가지마다 4.5 이상, 선은 3 이상. 화면에 그려진 색으로도 잰다.
 - 좁은 칸, 영어 화면, 빈 곳 우클릭, 두 번 누르기로 확대하지 않음, 바깥 요청 없음."""
 import json
 import tempfile
@@ -84,7 +84,7 @@ SWEEP = """async () => { const { S } = await import('/static/js/store.js'); cons
   const keep = { ...S.config }; const bad = []; let n = 0; const ids = [...document.querySelectorAll('#lec-theme option')].map((o) => o.value).filter((v) => v !== 'auto' && !v.startsWith('__')); const seen = new Set();
   for (const id of ids) { S.config.theme = id; for (const c of ds.diagramColors().map((x) => x.n)) for (const { n: k, key } of ms.mapStyles()) {
     const look = ms.mapLook(k, c); seen.add(look.canvas);
-    for (let d = 0; d < 6; d++) for (let b = -1; b < 9; b++) for (const head of [true, false]) { n += 1; const s = look.node(d, b, head); const r = ms.contrast(s.fg ?? look.text, s.bg ?? look.canvas); if (r < 4.5) bad.push([id, c, key, d, b, head, r.toFixed(2)].join(' '));
+    for (let d = 0; d < 6; d++) for (let b = -1; b < 9; b++) for (const head of [true, false]) { n += 1; const s = look.node(d, b, head); const r = Math.min(ms.contrast(s.fg ?? look.text, s.bg ?? look.canvas), s.hl ? Math.min(ms.contrast(s.fg, s.hl), ms.contrast(s.fg, look.canvas)) : 99, s.bar ? ms.contrast(s.bar, look.canvas) + 1.55 : 99); if (r < 4.5) bad.push([id, c, key, d, b, head, r.toFixed(2)].join(' '));
       if (d && key !== 'plain') { const l = ms.contrast(look.line(d, b), look.canvas); if (l < 2.95) bad.push([id, c, key, 'line', d, b, l.toFixed(2)].join(' ')); } } } }
   Object.assign(S.config, keep); return { n, bad: bad.slice(0, 12), count: bad.length, themes: ids.length, canvases: seen.size }; }"""
 
@@ -140,9 +140,12 @@ try:
         page.wait_for_timeout(150)
         thumbs = page.evaluate("() => [...document.querySelectorAll('.dm-look .dm-thumb')].map((e) => e.innerHTML)")
         names = page.evaluate("() => [...document.querySelectorAll('.dm-look b')].map((e) => e.textContent)")
-        check('미리보기 여덟 — 모두 다르다', len(thumbs) == 8 and len(set(thumbs)) == 8 and names == ['기본', '가지별 색', '수준별 색', '농담', '가지별 바탕', '카드', '굵기', '진한 바탕'], names)
+        ALL = ['기본', '가지별 색', '수준별 색', '농담', '가지별 바탕', '카드', '굵기', '진한 바탕', '굵은 줄기', '둥근 테두리', '왼쪽 띠', '형광펜', '쪽지', '먹', '내용 강조', '종이']
+        check('미리보기 열여섯 — 모두 다르다', len(thumbs) == 16 and len(set(thumbs)) == 16 and names == ALL, names)
+        size = page.evaluate("() => { const m = window.__S.pane.docmap.box.getBoundingClientRect(), a = document.querySelector('.dm-looks').getBoundingClientRect(), g = document.querySelector('.dm-looks'); return [Math.round(a.height), Math.round(m.height), g.scrollHeight <= g.clientHeight + 1]; }")
+        check('넓은 화면에서는 두 줄 — 굴리지 않고 다 보이고 마인드맵을 반 넘게 남긴다', size[0] < size[1] * 0.5 and size[2], size)
         seen = {}
-        for n in range(1, 9):
+        for n in range(1, 17):
             page.click(f'[data-dm-look="{n}"]')
             now = steady(page)
             seen[now['look']] = (now['bg'], now['lines'])
@@ -152,10 +155,11 @@ try:
             check(f'{names[n - 1]} — 그려진 글의 대비 4.5 이상', k[0] >= 4.5, k)
             top = page.evaluate("() => { const m = window.__S.pane.docmap.box, s = m.querySelector('.dm-svg').getBoundingClientRect(); return [...m.querySelectorAll('.dm-n')].every((e) => { const r = e.getBoundingClientRect(); return r.top >= s.top - 1 && r.bottom <= s.bottom + 1; }); }")
             check(f'{names[n - 1]} — 위아래로 잘리지 않는다', top)
-        check('여덟 가지가 모두 입혀졌다', len(seen) == 8, seen)
+        check('열여섯 가지가 모두 입혀졌다', len(seen) == 16, seen)
         check('가지별 색의 선은 여럿, 기본·굵기는 하나', seen['branch'][1] >= 3 and seen['plain'][1] == 1 and seen['bold'][1] == 1, seen)
-        check('카드·진한 바탕은 바탕색이 다르다', len({seen['plain'][0], seen['card'][0], seen['board'][0]}) == 3, seen)
-        check('설정에 적는다', page.evaluate(CONFIG) == 8, page.evaluate(CONFIG))
+        check('카드·진한 바탕·종이는 바탕색이 다르다', len({seen['plain'][0], seen['card'][0], seen['board'][0], seen['paper'][0]}) == 4, seen)
+        check('먹·종이·형광펜·왼쪽 띠의 선은 한 색', all(seen[k][1] == 1 for k in ('ink', 'paper', 'marker', 'bar')), seen)
+        check('설정에 적는다', page.evaluate(CONFIG) == 16, page.evaluate(CONFIG))
         check('문서는 바뀌지 않는다', doc.read_text(encoding='utf-8') == TEXT)
 
         print('[키]')
@@ -164,7 +168,7 @@ try:
         page.keyboard.press('ArrowRight')
         expect(page, '→ 는 옆 것을 바로 입혀 본다', lambda: page.evaluate(NOW)['look'] == 'branch' and page.evaluate(NOW)['focus'] == '2', lambda: page.evaluate(NOW))
         page.keyboard.press('ArrowDown')
-        expect(page, '↓ 는 아랫줄', lambda: page.evaluate(NOW)['look'] in ('card', 'bold', 'zone'), lambda: page.evaluate(NOW))
+        expect(page, '↓ 는 아랫줄', lambda: page.evaluate(NOW)['look'] == 'pill', lambda: page.evaluate(NOW))
         page.keyboard.press('Escape')
         now = steady(page)
         check('Esc 로 닫고 마인드맵으로', not now['open'] and now['focus'] == 'map', now)
@@ -202,17 +206,17 @@ try:
         for tid in ['dark', 'paper', 'contrast', 'solarized-dark']:
             now = theme(page, tid)
             bad = []
-            for n in range(1, 9):
+            for n in range(1, 17):
                 page.evaluate("(n) => import('/static/js/api.js').then((m) => m.saveConfig({ docmap_style: n })).then(() => import('/static/js/store.js')).then((m) => m.emit('config-follow', new Set(['docmap_style'])))", n)
                 until(page, f"() => window.__S.pane.docmap.box.look?.n === {n}")
-                page.wait_for_timeout(250)
+                page.wait_for_timeout(150)
                 k = page.evaluate(DRAWN)
                 if k[0] < 4.5:
                     bad.append((n, k))
-            check(f'문서 스타일 {tid} — 여덟 가지 모두 그려진 글의 대비 4.5 이상', not bad, bad)
+            check(f'문서 스타일 {tid} — 열여섯 가지 모두 그려진 글의 대비 4.5 이상', not bad, bad)
         body = page.evaluate("() => getComputedStyle(window.__S.pane.view).color")
         theme(page, 'default')
-        check('문서 스타일을 바꾸면 마인드맵의 색도', page.evaluate("() => getComputedStyle(window.__S.pane.view).color") != body and page.evaluate(NOW)['look'] == 'board')
+        check('문서 스타일을 바꾸면 마인드맵의 색도', page.evaluate("() => getComputedStyle(window.__S.pane.view).color") != body and page.evaluate(NOW)['look'] == 'paper')
         got = page.evaluate(SWEEP)
         check(f"문서 스타일 {got['themes']}가지 × 색 조합 × 스타일 — 대비 계산 {got['n']}번", got['count'] == 0 and got['themes'] >= 20, got)
 

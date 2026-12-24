@@ -54,7 +54,7 @@
 | `--md-th-bg` | 표 머리행 바탕 |
 | `--md-th-fg` | 표 머리행 글자 (머리행을 짙게 칠할 때 흰 글자로 — 없으면 제목 색) |
 | `--md-th-rule` | 표 머리행 아래 굵은 선 |
-| `--md-stripe` | 표의 짝수 행 바탕 |
+| `--md-stripe` | 표의 짝수 행 바탕 (`--md-th-*`·이 값은 표 스타일 1 에만 — 2~10 은 `--md-fg`·`--md-heading`·`--md-link`·`--md-bg` 를 섞어 그린다) |
 | `--md-alert-note` / `-tip` / `-important` / `-warning` / `-caution` | 강조글(`> [!NOTE]` 등)의 막대·옅은 바탕 색 |
 | `--md-font` | 본문 글꼴 |
 | `--md-heading-font` | 제목 글꼴 |

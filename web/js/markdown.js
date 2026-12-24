@@ -8,6 +8,7 @@ import { marklistPlugin } from './marklist.js';
 import { tocKind, isPageBreak } from './refs.js';
 import { isTextboxOpen, isTextboxClose, textboxName } from './docops.js';
 import { noteOfRow, noteTailOf, quoteOf } from './lineops.js';
+import { tableMark, isTableCaption } from './tablemarks.js';
 import { t } from './i18n.js';
 
 const instances = new Map();
@@ -279,6 +280,29 @@ function textboxMarks(state) {
 }
 
 /**
+ * 표 스타일 줄 (D267 — tablemarks.js): 표마다 듣는 번호를 data-ts 로 단다 — 바로 위(캡션을 건너서도)의 '<!-- 표: 스타일 4 -->', 없으면 문서의 처음
+ * '<!-- 모든 표: 스타일 2 -->'. 둘 다 없으면 달지 않는다 (설정의 것 — tablestyles.js 의 styleTable). 슬라이드에서는 하지 않는다
+ */
+function tableMarks(state) {
+  if (state.env.deck) return;
+  const toks = state.tokens;
+  const marks = toks.map((x) => (x.type === 'html_block' ? tableMark(x.content.trim()) : null));
+  if (!marks.some(Boolean)) return;
+  const all = marks.find((m) => m?.all)?.n || 0;
+  let own = 0;
+  for (let i = 0; i < toks.length; i++) {
+    const x = toks[i];
+    if (marks[i]) {
+      if (!marks[i].all) own = marks[i].n;
+    } else if (own && x.type === 'paragraph_open' && toks[i + 1]?.type === 'inline' && isTableCaption(toks[i + 1].content)) i += 2;   // 표시와 표 사이의 캡션
+    else {
+      if (x.type === 'table_open' && (own || all)) x.attrSet('data-ts', String(own || all));
+      if (x.nesting !== -1) own = 0;
+    }
+  }
+}
+
+/**
  * 표에 붙여 쓴 주·자료 줄 (D227): Markdown 은 표 바로 아래에 빈 줄 없이 쓴 줄을 표의 행으로 읽어 글이 첫 칸에 들어가고 첫 열이 넓어진다.
  * 표의 끝 행 가운데 주·자료 줄(lineops.js 의 noteTailOf — '주: …'·'자료: …' 줄과 그 이어 쓴 줄, 첫 칸에만 그 글을 넣은 행)을 표 뒤의 문단으로 꺼낸다 —
  * 원문은 그대로, 그릴 때만. 줄마다 한 문단(이어 쓴 줄은 앞 문단에)이고 줄 범위도 그 줄이다. inline 전에 돌아 링크·서식은 보통 문단처럼 읽힌다
@@ -350,6 +374,7 @@ function create(math, breaks) {
   md.core.ruler.after('block', 'lec_table_notes', tableNotes);   // 표에 붙여 쓴 주·자료 줄을 표 뒤의 문단으로 (D227) — inline 전에
   md.use(sourceLines);
   md.core.ruler.push('lec_doc_marks', docMarks);   // 문서 안 목차 줄 (D121) — source_lines 뒤에 (줄 범위는 스스로 단다)
+  md.core.ruler.push('lec_table_marks', tableMarks);   // 표 스타일 줄 (D267)
   md.core.ruler.push('lec_textbox', textboxMarks);   // 박스글 (D126)
   // 쪽 나눔 줄 (D121): 화면에는 점선과 '쪽 나눔', 인쇄에서는 쪽이 바뀐다 (base.css). 다른 뷰어에서는 빈 div 라 보이지 않는다
   const htmlBlock = md.renderer.rules.html_block;

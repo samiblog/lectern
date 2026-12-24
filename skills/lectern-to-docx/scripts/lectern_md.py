@@ -189,13 +189,53 @@ def image_block(m):
     return {'kind': 'image', 'src': m[2].strip('<>'), 'w': width, 'h': height, 'alt': ' '.join(alt), 'link': m[3]}
 
 
+# 표 스타일의 표시 줄 (Lectern D267 — web/js/tablemarks.js 와 같게): '<!-- 표: 스타일 4 -->' 는 바로 아래의 표, '<!-- 모든 표: 스타일 2 -->' 는 문서의 표 모두
+TABLE_MARK = re.compile(r'^\s*<!--[ \t]*(모든[ \t]*표|표|all[ \t]+tables|tables?)[ \t]*[:：][ \t]*(?:스타일|style)(?:[ \t]*[:：=][ \t]*|[ \t]+)(.+?)[ \t]*-->\s*$', re.I)
+TABLE_NAMES = (('기본', 'Default'), ('세 줄', 'Three rules'), ('줄무늬', 'Stripes'), ('진한 머리행', 'Dark header'), ('옅은 머리행', 'Light header'),
+               ('격자', 'Grid'), ('첫 열 강조', 'First column'), ('합계 강조', 'Totals'), ('넓은 간격', 'Airy'), ('촘촘하게', 'Compact'))
+TABLE_CAPTION = re.compile(r'^\s*[〈<]?(?:표|Table)\s*\d{1,4}(?=\.|:|-|[〉>])')
+
+
+def table_mark(line):
+    """표시 줄이면 (문서의 표 모두인지, 번호 — 모르면 0), 아니면 None"""
+    m = TABLE_MARK.match(line)
+    if not m:
+        return None
+    value = m[2].strip()
+    lead = re.match(r'\d+', value)
+    name = re.sub(r'[\s_-]+', '', value).lower()
+    n = int(lead[0]) if lead else next((i + 1 for i, two in enumerate(TABLE_NAMES) if name in [re.sub(r'\s+', '', t).lower() for t in two]), 0)
+    return m[1].lower() not in ('표', 'table'), n if 1 <= n <= len(TABLE_NAMES) else 0
+
+
 def read_blocks(lines):
+    """줄 → 블록. 표에는 바로 위(캡션을 건너서도)의 표시 줄이 고른 스타일 번호를 단다"""
+    out, own = [], 0
+    for b in _blocks(lines):
+        if b['kind'] == 'tablemark':
+            own = b['n']
+            continue
+        if b['kind'] == 'table' and own:
+            b['style'] = own
+        if not (b['kind'] == 'para' and TABLE_CAPTION.match(plain(b['runs']))):
+            own = 0
+        out.append(b)
+    return out
+
+
+def _blocks(lines):
     out = []
     i, n = 0, len(lines)
     while i < n:
         line = lines[i]
         text = line.strip()
         if not text:
+            i += 1
+            continue
+        mark = table_mark(text)
+        if mark:
+            if not mark[0]:
+                out.append({'kind': 'tablemark', 'n': mark[1]})
             i += 1
             continue
         fence = re.match(r'^(`{3,}|~{3,})\s*(\S*)', text)
@@ -279,7 +319,7 @@ def read_blocks(lines):
             continue
         para = []
         while i < n and lines[i].strip() and not LIST.match(lines[i]) and not IMG.match(lines[i].strip()) \
-                and not re.match(r'^(#{1,6}\s|`{3,}|~{3,}|>|\|)', lines[i].strip()):
+                and not re.match(r'^(#{1,6}\s|`{3,}|~{3,}|>|\|)', lines[i].strip()) and not table_mark(lines[i]):
             para.append(lines[i].strip())
             i += 1
         if para:
@@ -389,6 +429,8 @@ def read_slide(text, inherited):
                     (spot if d[1] else local)[d[2]] = clean_value(d[3].strip())
                 elif re.match(r'^\s*(?:도해|diagrams?)\s*[:：]', comment, flags=re.I):
                     pass   # 문서의 기본 도해 스타일·색 조합 줄 (Lectern D213) — 발표자 노트가 아니다
+                elif table_mark(f'<!--{comment}-->'):
+                    pass   # 표 스타일 줄 (Lectern D267) — 슬라이드의 표는 슬라이드 스타일이 그린다
                 elif comment.strip():
                     notes.append(comment.strip())
             i += 1

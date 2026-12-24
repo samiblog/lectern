@@ -62,6 +62,8 @@ import { $, toast, copyText, rangeText, lineRef, blockedReadOnly, isMd } from '.
 import { t, LANG } from './i18n.js';
 import { rewritePrompt } from './aitool.js';
 import { applyFormat, clearFormats, paintOf, sourceRange } from './inlinefmt.js';
+import { markAbove, markOf as tableMarkOf, allMark, tableMark, ownCount, setMark, setAll } from './tablemarks.js';
+import { tableStyles, defaultTable } from './tablestyles.js';
 import { showMenu, menuGroups } from './ui.js';
 import { labelOf } from './tree.js';
 
@@ -1115,6 +1117,7 @@ function whyNot(error) {
     case 'mixed': return t('수준이 다른 항목은 함께 옮기지 못합니다 — 한 항목씩 옮깁니다');
     case 'table': return t('표의 행은 복제하지 않습니다 — Shift+Enter 로 새 행을 더합니다');
     case 'not-table': return t('표 안에서 누르세요');
+    case 'table-moved': return t('다른 곳에서 이 표가 바뀌어 저장하지 않았습니다 — 다시 우클릭해 고르세요');
     case 'last-column': return t('하나뿐인 열은 지우지 않습니다 — 표를 지우세요');
     case 'not-box': return t('강조글 안에서 누르세요');
     case 'not-textbox': return t('박스글 안에서 누르세요');
@@ -2551,6 +2554,33 @@ function menuOp(op, after = null) {
   });
 }
 
+/**
+ * 우클릭 '표 스타일…' (D267) — 그 표를 번호마다 그려 보이는 창(tablepick.js)을 연다. 고르면 그 표의 표시 줄이나 문서의 기본 줄 하나를 쓴다
+ * (null 이면 걷는다). 문서의 표 모두로 고르면 이 표의 표시 줄은 걷는다 — 고른 것이 보여야 한다. 표가 그사이 바뀌었으면 쓰지 않는다
+ */
+function tableStyleItem(line, table) {
+  const src = sourceLines();
+  const head = tableAt(src, line)?.head;
+  if (!head) return null;   // HTML 로 쓴 표
+  const first = src[head - 1];
+  const mine = tableMarkOf(src, head);
+  const own = mine ? tableMark(src[mine - 1]).n : 0;
+  const every = allMark(src);
+  const all = every ? tableMark(src[every - 1]).n : 0;
+  const base = defaultTable();
+  const now = own || all || base;
+  const en = LANG === 'en';
+  const save = (n, whole, done) => menuOp((x) => {
+    const at = tableAt(x, line)?.head;
+    if (!at || x[at - 1] !== first) return { error: 'table-moved' };
+    let r = whole ? setAll(x, at, n, en) : setMark(x, at, n, en);
+    if (whole && n != null) r = setMark(r.lines, r.head, null);
+    return { lines: r.lines, line: line + r.head - at };
+  }, () => toast(done));
+  return { label: t('표 스타일…'), hint: `${now} ${tableStyles()[now - 1].name}`, tip: t('이 표를 번호마다 그려 보이는 창을 엽니다 — 이 표만, 또는 이 문서의 표 모두'),
+    action: () => emit('table-pick', { table, own, all, base, others: ownCount(src) - (mine ? 1 : 0), save }) };
+}
+
 /** 메뉴의 '여기에 넣기…'·'이 줄 바꾸기…' 를 칸 없이 쓸 때: 그 줄 아래에 새 줄을 열고 고른다 */
 async function putBelow(line, target) {
   await beginNew(line, true, { end: !!target.closest?.(`${ATOMIC}, img, table, pre`), after: true });   // 표·코드 블록의 줄이면 그 블록 아래에 — 행·코드 줄을 더하는 것은 Shift+Enter (D158·D164 — 문서 끝에서도 같다)
@@ -2807,9 +2837,9 @@ const boxTitleOf = (line) => {
 const calloutToTextbox = (n) => (src) => boxToTextbox(src, n, textboxTitle(t('박스'), nextCaption(src, t('박스')), t('제목')),
   (s) => /^(?:박스|Box)$/.test(captionAt(s)?.word ?? ''));   // i18n-ok (원문의 캡션 낱말)
 
-/** 표 위의 캡션 줄 (빈 줄 건너) — 없으면 0 */
+/** 표 위의 캡션 줄 (빈 줄과 표 스타일 줄을 건너) — 없으면 0 */
 function captionAbove(src, head) {
-  let n = head - 1;
+  let n = (markAbove(src, head) || head) - 1;
   while (n >= 1 && isBlank(src[n - 1])) n -= 1;
   return n >= 1 && captionAt(src[n - 1]) ? n : 0;
 }
@@ -2945,6 +2975,8 @@ export function lineMenuParts(target) {
           return span ? { ...deleteLines(x, span[0], span[1]), ask: t('표를 지울까요?') } : { error: 'not-table' };
         }) },
       ]) });
+    const look = deck ? null : tableStyleItem(line, table);
+    if (look) edit.push(look);
     more.push(putItem);   // 표 아래에 넣기는 더 보기에 (D248)
     return withCells(line);
   }

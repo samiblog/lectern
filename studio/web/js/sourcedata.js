@@ -18,6 +18,7 @@ const STYLE_LINE = /^\s*(?:\/\/|%%)/;   // 도해 스타일·색 조합의 표�
 const MARK = /[ \t]*<!-- equion path="([^"]*)" view="([^"]*)" item=(\d{1,4}) rev=(\d{1,9}) sum=([0-9a-f]{8})-([0-9a-f]{8}) -->/;
 const REVISION = /(고친 차례|revision) \d+/;   // i18n-ok
 
+const LOOK = /^[ \t]*(?:>[ \t]?)*[ \t]*<!--[ \t]*(?:표|tables?)[ \t]*[:：][ \t]*(?:스타일|style)[ \t:：=].*-->[ \t]*$/i;   // i18n-ok (표 스타일 줄)
 const blank = (s) => !(s || '').trim();
 const cellsOf = (row) => row.trim().replace(/^\|/, '').replace(/(?<!\\)\|\s*$/, '').split(/(?<!\\)\|/).map((c) => c.trim());
 
@@ -46,7 +47,9 @@ export function exhibitsIn(lines) {
   const out = [];
   const add = (kind, a, b) => {
     let c = a - 1;
-    while (c >= 0 && a - c <= 2 && blank(lines[c])) c -= 1;
+    const top = kind === 'table' && LOOK.test(lines[c] ?? '') ? c : a;   // 표 바로 위의 스타일 줄(D267)은 건너뛴다 — 캡션은 그 위에. 몸체(a)는 표부터라 다시 보내도 그 줄은 남는다
+    if (top !== a) c -= 1;
+    while (c >= 0 && top - c <= 2 && blank(lines[c])) c -= 1;
     const title = titleOf(lines[c]);
     const notes = [];
     for (let i = b + 1, gap = 0; i < lines.length && gap < 2; i += 1) {

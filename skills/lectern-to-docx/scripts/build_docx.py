@@ -230,6 +230,40 @@ THEME = {   # 기본 보고서 양식의 모양 — 양식(tools/make_docx_templ
 }
 
 
+# 표 스타일 (Lectern D267 — web/js/tablestyles.js 의 열 가지와 같은 번호). 1 은 양식의 표 스타일 그대로다.
+# 값은 (선의 굵기 — 1/8pt, 색의 이름). 색은 양식의 표 스타일과 제목에서 가져온다 (table_colors)
+TABLE_LOOKS = {
+    2: {'top': (12, 'rule'), 'under': (6, 'rule'), 'bottom': (12, 'rule')},
+    3: {'under': (12, 'rule'), 'bottom': (12, 'rule'), 'stripe': 'stripe'},
+    4: {'head': 'strong', 'head_color': 'FFFFFF', 'rows': (4, 'inner'), 'bottom': (12, 'strong')},
+    5: {'top': (12, 'rule'), 'head': 'fill', 'rows': (4, 'inner'), 'bottom': (6, 'rule')},
+    6: {'top': (4, 'gray'), 'under': (4, 'gray'), 'rows': (4, 'gray'), 'bottom': (4, 'gray'), 'sides': (4, 'gray'), 'cols': (4, 'gray'), 'head': 'fill'},
+    7: {'top': (12, 'rule'), 'under': (6, 'rule'), 'rows': (4, 'inner'), 'bottom': (12, 'rule'), 'first': 'fill', 'first_bold': True},
+    8: {'top': (12, 'rule'), 'under': (6, 'rule'), 'rows': (4, 'inner'), 'bottom': (12, 'rule'), 'sum': 'fill'},
+    9: {'head_color': '555555', 'first_bold': True, 'pad': (80, 160)},
+    10: {'top': (4, 'gray'), 'under': (4, 'gray'), 'rows': (4, 'inner'), 'bottom': (4, 'gray'), 'head': 'fill', 'pad': (15, 70), 'small': True},
+}
+SUM_ROW = re.compile(r'^(?:합|총|소|누)?\s*계$|^(?:총합|총액|전체|평균|합산)(?:\s*[(（].*)?$|^(?:합계|총계|소계|누계|계)\s*[(（].*$|^(?:grand\s+|sub-?)?totals?(?:\s*\(.*)?$|^(?:sum|average|mean|overall)(?:\s*\(.*)?$', re.I)
+
+
+def table_colors(styles_xml, sid):
+    """양식의 표 스타일과 제목 1 에서 표 스타일이 쓸 색 — 없으면 기본 양식의 것. 흰 글자를 얹을 strong 은 어두운 색만"""
+    def style(key):
+        m = re.search(r'<w:style\b[^>]*w:styleId="' + re.escape(str(sid.get(key))) + r'"[^>]*>.*?</w:style>', styles_xml, re.S)
+        return m[0] if m else ''
+
+    def first(pattern, text, default):
+        m = re.search(pattern, text)
+        return m[1].upper() if m else default
+    table = style('table')
+    rule = first(r'<w:top\b[^>]*w:color="([0-9A-Fa-f]{6})"', table, THEME['rule'])
+    strong = next((c for c in (first(r'<w:color\b[^>]*w:val="([0-9A-Fa-f]{6})"', style('h1'), ''), rule) if c and sum(int(c[i:i + 2], 16) * k for i, k in ((0, .299), (2, .587), (4, .114))) < 110), '333333')
+    fill = first(r'<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"', table, THEME['th_fill'])
+    if sum(int(fill[i:i + 2], 16) for i in (0, 2, 4)) < 3 * 190:   # 양식의 머리행이 진한 색이면 옅은 회색으로 — 검은 글자를 얹는다
+        fill = THEME['th_fill']
+    return {'rule': rule, 'inner': first(r'<w:insideH\b[^>]*w:color="([0-9A-Fa-f]{6})"', table, THEME['inner']), 'fill': fill, 'strong': strong, 'gray': '7F7F7F', 'stripe': 'F3F5F7'}
+
+
 def body_size_of(styles_xml):
     """본문 글자 크기 (반 포인트) — 기본 단락 스타일의 것, 없으면 문서 기본값, 그것도 없으면 Word 의 기본 10pt"""
     normal = re.search(r'<w:style\b[^>]*w:type="paragraph"[^>]*w:default="1"[^>]*>(.*?)</w:style>', styles_xml, re.S) \
@@ -488,6 +522,20 @@ def mark_levels(blocks):
                 above = it['level']
 
 
+def all_tables(lines):
+    """문서의 기본 표 스타일 줄('<!-- 모든 표: 스타일 2 -->')의 번호 — 코드 블록 밖의 처음 것, 없으면 0"""
+    fence = None
+    for line in lines:
+        f = re.match(r'^\s*(`{3,}|~{3,})', line)
+        if f:
+            fence = f[1] if fence is None else None if line.strip().startswith(fence) else fence
+        elif fence is None:
+            mark = LM.table_mark(line)
+            if mark and mark[0]:
+                return mark[1]
+    return 0
+
+
 def read_body(lines, store):
     """줄 → 블록. lectern_md.read_blocks 에 Lectern 문서의 줄(박스글·쪽 나눔·목차·$$ 수식·주석)을 더한다.
     문장 속 수식은 store 에 모으고 그 자리에 표시를 둔다 (protect_math)"""
@@ -567,6 +615,10 @@ def read_body(lines, store):
             continue
         if re.match(r'^<details\b[^>]*>\s*<summary>', s, re.I) or re.match(r'^<summary>', s, re.I):
             line = re.sub(r'^(?:<details\b[^>]*>)?\s*<summary>(.*?)</summary>\s*$', r'**\1**', s, flags=re.I)
+        if LM.table_mark(line):   # 표 스타일 줄 — 표와 함께 read_blocks 가 읽는다 (문서의 기본 줄은 all_tables 가)
+            buf.append(line)
+            i += 1
+            continue
         if s.startswith('<!--'):
             flush()
             while i < len(lines) and '-->' not in lines[i]:
@@ -675,6 +727,8 @@ class Builder:
         self.heads: dict[str, str] = {}                     # 제목 앵커 → 책갈피
         self.drawing_id = 1000
         self.texts: list[str] = []                           # 문장 속 수식 (protect_math 가 모은 것)
+        self.table_style = 1                                 # 표시 줄이 없는 표의 스타일 번호 (문서의 기본 줄 > --table-style)
+        self.table_colors: dict[str, str] = {}               # 표 스타일이 쓰는 색 (table_colors)
         self.body_hp = 21                                    # 본문 글자 크기 (반 포인트) — 양식의 것 (body_size_of)
 
     # -- 관계
@@ -959,8 +1013,8 @@ class Builder:
         self.list_nums.append((num_id, lvl, start))
         return num_id
 
-    def cell(self, inner, fill=None, width=None, header=False):
-        tcpr = (f'<w:tcW w:w="{width}" w:type="dxa"/>' if width else '') + (f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/>' if fill else '')
+    def cell(self, inner, fill=None, width=None, header=False, borders=''):
+        tcpr = (f'<w:tcW w:w="{width}" w:type="dxa"/>' if width else '') + (f'<w:tcBorders>{borders}</w:tcBorders>' if borders else '') + (f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/>' if fill else '')
         return f'<w:tc><w:tcPr>{tcpr}</w:tcPr>{inner or self.para("", self.sid["cell"])}</w:tc>'
 
     def table(self, b):
@@ -973,7 +1027,19 @@ class Builder:
         aligns = (b.get('align') or []) + [None] * cols
         numeric = [all(re.fullmatch(r'[-+]?[\d,.]+%?p?|[-+]?[\d,.]+\s*[%배원톤t$]?', LM.plain(r[c]).strip() or '0') for r in rows[1:] if c < len(r)) for c in range(cols)]
         grid = ''.join(f'<w:gridCol w:w="{col_w}"/>' for _ in range(cols))
-        out = [f'<w:tbl><w:tblPr><w:tblStyle w:val="{self.sid["table"]}"/><w:tblW w:w="{width}" w:type="dxa"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>{grid}</w:tblGrid>']
+        look = TABLE_LOOKS.get(b.get('style') or self.table_style)
+        tint = {**{k: THEME[k] for k in ('rule', 'inner')}, 'fill': THEME['th_fill'], 'strong': '333333', 'gray': '7F7F7F', 'stripe': 'F3F5F7', **self.table_colors}
+
+        def edge(side, spec):
+            return f'<w:{side} w:val="single" w:sz="{spec[0]}" w:space="0" w:color="{tint[spec[1]]}"/>' if spec else f'<w:{side} w:val="nil"/>'
+        direct = ''
+        if look:
+            get = look.get
+            direct = '<w:tblBorders>' + ''.join(edge(s, get(k)) for s, k in (('top', 'top'), ('left', 'sides'), ('bottom', 'bottom'), ('right', 'sides'), ('insideH', 'rows'), ('insideV', 'cols'))) + '</w:tblBorders>'
+            if get('pad'):
+                v, h = look['pad']
+                direct += f'<w:tblCellMar><w:top w:w="{v}" w:type="dxa"/><w:left w:w="{h}" w:type="dxa"/><w:bottom w:w="{v}" w:type="dxa"/><w:right w:w="{h}" w:type="dxa"/></w:tblCellMar>'
+        out = [f'<w:tbl><w:tblPr><w:tblStyle w:val="{self.sid["table"]}"/><w:tblW w:w="{width}" w:type="dxa"/>{direct}<w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>{grid}</w:tblGrid>']
         whole = len(rows) <= 15   # 짧은 표는 쪽·단에서 가르지 않는다 (2단 양식에서 3행 표가 두 단에 갈라졌다). 머리행은 늘 첫 행과 함께
         # '다음 단락과 함께' 는 행마다 첫 칸에만 — Word 는 한 칸에만 걸려도 그 행을 다음 행과 함께 둔다 (실제 Word 로 1단·2단 확인).
         # 칸마다 걸면 단락 기호를 보이는 Word 에서 칸마다 ▪ 가 붙어 문단마다 글머리가 있는 것처럼 보였다 (2026-12-10 사용자 보고)
@@ -982,12 +1048,26 @@ class Builder:
             trpr = '<w:cantSplit/>' + ('<w:tblHeader/>' if head else '')
             keep = '<w:keepNext/>' if ri < len(rows) - 1 and (whole or head) else ''
             cells = []
+            total = bool(look) and not head and bool(row) and bool(SUM_ROW.match(LM.plain(row[0]).strip()))
             for c in range(cols):
                 runs = row[c] if c < len(row) else []
+                fill, rpr, lines = None, '', ''
+                if look:
+                    fill = tint.get(look.get('head', ''), 'auto') if head else tint['stripe'] if look.get('stripe') and ri % 2 else None
+                    if c == 0 and look.get('first'):
+                        fill = tint[look['first']]
+                    if total and look.get('sum'):
+                        fill = tint[look['sum']]
+                    bold = not head and ((c == 0 and look.get('first_bold')) or (total and look.get('sum')))
+                    rpr = ('<w:b/><w:bCs/>' if bold else '') + (f'<w:color w:val="{look.get("head_color", "111111")}"/>' if head else '') + ('<w:sz w:val="15"/><w:szCs w:val="15"/>' if look.get('small') else '')
+                    if head:
+                        lines = edge('bottom', look.get('under'))
+                    elif total and look.get('sum'):
+                        lines = edge('top', (6, 'rule'))
                 align = aligns[c] or ('right' if numeric[c] and not head else None)
                 jc = f'<w:jc w:val="{ {"right": "right", "center": "center"}.get(align, "left")}"/>'
-                inner = self.para(self.runs(self.inline_runs(runs)), self.sid['cell'], (keep if c == 0 else '') + jc)
-                cells.append(self.cell(inner, None, col_w))
+                inner = self.para(self.runs(self.inline_runs(runs), rpr), self.sid['cell'], (keep if c == 0 else '') + jc)
+                cells.append(self.cell(inner, fill, col_w, borders=lines))
             out.append(f'<w:tr><w:trPr>{trpr}</w:trPr>{"".join(cells)}</w:tr>')
         out.append('</w:tbl>')
         return ''.join(out)
@@ -1314,7 +1394,7 @@ def fm_text(value):
     return text
 
 
-def build(md_path, out_path, template=None, lang=None):
+def build(md_path, out_path, template=None, lang=None, table_style=1):
     """md 문서 → docx. template 은 .dotx·.docx 경로나 Lectern 양식의 id·이름 (resolve_template).
     양식 본문에 {{body}} 문단이 있으면 양식의 본문(표지·요약 자리·차례…)을 두고 그 자리에 본문을 넣는다 (D147 — template_fill.py).
     없으면 양식의 스타일·머리글·바닥글·쪽 설정만 빌리고 본문은 새로 쓴다"""
@@ -1386,6 +1466,8 @@ def build(md_path, out_path, template=None, lang=None):
     vals.update({'title': str(title), 'author': author, 'date': fm_text(fm.get('date')) or TF.today()})
     with tempfile.TemporaryDirectory() as tmp:
         bld = Builder(md_path, lang, sid, width, notes, tmp)
+        bld.table_style = all_tables(lines) or table_style
+        bld.table_colors = table_colors(styles, sid)
         bld.body_hp = body_size_of(styles)
         bld.texts = math
         bld.name_heads(blocks)
@@ -1517,6 +1599,8 @@ def main(argv=None):
     ap.add_argument('--out')
     ap.add_argument('--template', help='양식 — .dotx·.docx 경로, 또는 Lectern 양식의 id·이름 (--templates 로 목록)')   # i18n-ok
     ap.add_argument('--lang', choices=['ko', 'en'])
+    ap.add_argument('--table-style', type=int, default=1, choices=range(1, len(LM.TABLE_NAMES) + 1), metavar='1~10',
+                    help="표 스타일의 기본 번호 — 문서의 표시 줄('<!-- 표: 스타일 4 -->')이 먼저")   # i18n-ok
     ap.add_argument('--templates', action='store_true', help='Lectern 양식 목록을 JSON 으로')   # i18n-ok
     a = ap.parse_args(argv)
     if a.templates:
@@ -1524,7 +1608,7 @@ def main(argv=None):
         return 0
     if not a.md or not a.out:
         ap.error('md 와 --out 이 필요합니다')   # i18n-ok
-    report = build(a.md, a.out, a.template, a.lang)
+    report = build(a.md, a.out, a.template, a.lang, a.table_style)
     print(json.dumps(report, ensure_ascii=False))
     return 0
 

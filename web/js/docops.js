@@ -7,6 +7,7 @@
 import { quoteOf, itemOf, isBlank, fencesOf, fenceAt, frontEnd, blocksOf, blockAt, tableIn, deckOf, bodyEnd, notesStart, itemSpan, indentLines, indentItem, outdentItem,
   listNear, renumberFrom, renumberAt, siblingsOf, inTable } from './lineops.js';
 import { wholeOf, stripFormat, wrapWhole, nextValue, spansOf, SIMPLE } from './inlinefmt.js';
+import { markAbove } from './tablemarks.js';
 
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 
@@ -610,10 +611,10 @@ export function alignColumn(lines, n, col, align) {
   return { lines: eachRow(lines, table, (cells, sep) => (sep ? cells.map((c, i) => (i === col ? mark : c)) : cells)), line: n, cell: col };
 }
 
-/** 표 전체의 줄 범위 [a, b] */
+/** 표 전체의 줄 범위 [a, b] — 표 바로 위의 표 스타일 줄(D267)도 */
 export function tableSpan(lines, n) {
   const table = tableAt(lines, n);
-  return table ? [table.head, table.last] : null;
+  return table ? [markAbove(lines, table.head) || table.head, table.last] : null;
 }
 
 // ---- 덩어리 바꾸기 (D155) -----------------------------------------------------------
@@ -658,7 +659,7 @@ export function tableToList(lines, n, { caption = 0 } = {}) {
     if (text) items.push(`${quote}- ${text}`);
   }
   if (!items.length) return { error: 'empty-table' };
-  let from = table.head;
+  let from = markAbove(lines, table.head) || table.head;   // 표 스타일 줄(D267)도 함께
   if (caption) {
     from = caption;
     while (from > 1 && isBlank(lines[from - 2])) from -= 1;

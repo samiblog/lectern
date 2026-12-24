@@ -226,7 +226,7 @@ def create_app(state: AppState) -> Flask:
         if target.suffix.lower() != '.md':
             abort(404)
         try:
-            data, report = docxexport.build(target, body().get('style') or '')
+            data, report = docxexport.build(target, body().get('style') or '', state.config.get('table_style') or 1)
         except docxexport.ExportError as exc:
             return jsonify(error=exc.message), exc.status
         return jsonify(token=pdfexport.keep_preview(data, 'docx'), size=len(data), **report)

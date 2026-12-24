@@ -172,6 +172,9 @@ export function tableIn(lines, blk) {
   return null;
 }
 
+/** 표 하나의 스타일 줄인지 (D267 — 읽고 고치는 것은 tablemarks.js). 표째 지울 때 함께 지운다 */
+const TABLE_MARK = /^[ \t]*(?:>[ \t]?)*[ \t]*<!--[ \t]*(?:표|tables?)[ \t]*[:：][ \t]*(?:스타일|style)[ \t:：=].*-->[ \t]*$/i;   // i18n-ok (표시 줄의 말)
+
 export const blockAt = (blocks, n) => blocks.find((x) => n >= x.a && n <= x.b) || null;
 
 /** 줄 n 이 블록 blk 의 표에 든 줄인지 — 표에 붙여 쓴 주·자료 줄은 아니다 (D227) */
@@ -855,6 +858,7 @@ export function deleteLines(lines, a, b, { code = false, plain = false } = {}) {
     if (blk.b < a || blk.a > b) continue;
     const table = tableIn(lines, blk);
     if (table && a <= table.sep && b >= table.head && !(a <= table.head && b >= table.last)) return { error: 'table-head' };
+    if (table && a === table.head && a > blk.a && TABLE_MARK.test(lines[a - 2])) a -= 1;   // 표째 지우면 표 바로 위의 스타일 줄도 — 남으면 다음 표에 듣는다 (D267)
   }
   let ask = b - a + 1 > 10;
   for (let n = a; n <= b && !ask; n++) {

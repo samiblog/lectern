@@ -54,6 +54,11 @@ const notes = await load('web/js/notesdata.js');
   say('문서의 부제 임의의 글', r.problems, r.runs);
 }
 {
+  const r = cases('tools/edges/tablemarks_cases.js', { ...await load('web/js/tablemarks.js'), ...lineops, ...await load('web/js/docops.js') });   // 표 스타일의 표시 줄 (D267)
+  say('표 스타일 줄 표 점검', r.fails, r.n);
+  say('표 스타일 줄 임의의 문서', r.problems, r.runs);
+}
+{
   const r = cases('tools/edges/doctree_cases.js', await load('web/js/doctree.js'));   // 문서의 마인드맵 (D262)
   say('문서의 나무 표 점검', r.fails, r.n);
   say('문서의 나무 임의의 문서', r.problems, r.runs);

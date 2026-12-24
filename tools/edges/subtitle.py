@@ -322,7 +322,7 @@ try:
         page.keyboard.press('Enter')
         became(page, "'부제 넣기' — 맨 앞 설정에", plain, '---\n부제: 다시 쓴 부제\n---\n\n' + BODY)
         looks = page.evaluate("() => import('/static/js/mapstyles.js').then((m) => m.mapStyles().map((x) => [x.n, x.name]))")
-        check('스타일이 여덟', len(looks) == 8, looks)
+        check('스타일이 열여섯', len(looks) == 16, looks)
         for n, look in looks:
             page.evaluate(f"() => Promise.all([import('/static/js/store.js')]).then(([m]) => {{ m.S.config.docmap_style = {n}; m.emit('config-follow', new Set(['docmap_style'])); }})")
             until(page, f"() => import('/static/js/mapstyles.js').then((m) => document.querySelector('.dm-svg').dataset.look === m.mapStyles()[{n - 1}].key)", ms=3000)

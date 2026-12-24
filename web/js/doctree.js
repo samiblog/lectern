@@ -13,6 +13,7 @@ import { headLevel, bareText, textboxesIn, isTextboxOpen, isTextboxClose } from 
 import { captionAt, tocKind, isPageBreak } from './refs.js';
 import { RANKS, markOf, markText } from './marklist.js';
 import { spansOf, visibleOf } from './inlinefmt.js';
+import { markAbove } from './tablemarks.js';
 import { subtitleOf, titleLine } from './subtitle.js';
 
 const COMMENT = /^[ \t]*<!--.*-->[ \t]*$/;
@@ -185,7 +186,9 @@ export function docTree(lines, { name = '' } = {}) {
       if (table && n === table.head) {
         let end = n + 1;   // 표는 빈 줄까지 — 목록 항목·인용·주석·제목이 끊는다
         while (end < blk.b && !itemOf(lines[end]) && !QUOTED.test(lines[end]) && !/^\s*<!--/.test(lines[end]) && !headLevel(lines[end])) end += 1;
-        exhibit(holder(indentOf(s)), { kind: 'table', a: n, b: end, text: headCells(s) });
+        const node = exhibit(holder(indentOf(s)), { kind: 'table', a: n, b: end, text: headCells(s) });
+        const mark = markAbove(lines, node.a);   // 표 스타일 줄(D267)은 표와 함께 옮기고 지운다 — 화면에는 없는 줄이라 갈 곳(at)은 따로
+        if (mark) Object.assign(node, { a: mark, at: node.a });
         n = end + 1;
         continue;
       }

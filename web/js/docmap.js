@@ -125,7 +125,7 @@ function content(box, node, depth, b) {
   const look = box.look.node(depth, b, node.kind === 'root' || node.kind === 'head');
   const css = nodeCss(look);
   const sub = node.kind === 'root' && node.sub ? html`<small class="dm-sub">${node.sub.length > 90 ? `${node.sub.slice(0, 89)}…` : node.sub}</small>` : '';   // 부제 (D266)
-  return html`<span class="dm-n dm-${node.kind}${node.alert ? ` dm-a-${node.alert.toLowerCase()}` : ''}${depth === 1 ? ' dm-top' : ''}${look.bg || look.bd ? ' dm-chip' : ''}${EXHIBITS.has(node.kind) || node.kind === 'notes' ? ' dm-part' : ''}" data-i="${node.i}" id="${box.id}-${node.i}"${css ? html` style="${css}"` : ''} role="treeitem" aria-level="${depth + 1}"${
+  return html`<span class="dm-n dm-${node.kind}${node.alert ? ` dm-a-${node.alert.toLowerCase()}` : ''}${depth === 1 ? ' dm-top' : ''}${look.bg || look.bd ? ' dm-chip' : ''}${look.bar ? ' dm-bar' : ''}${look.hl ? ' dm-hl' : ''}${EXHIBITS.has(node.kind) || node.kind === 'notes' ? ' dm-part' : ''}" data-i="${node.i}" id="${box.id}-${node.i}"${css ? html` style="${css}"` : ''} role="treeitem" aria-level="${depth + 1}"${
     more ? html` data-more` : ''}${full ? html` title="${full.length > 400 ? `${full.slice(0, 399)}…` : full}"` : ''}>${body}${sub}${n ? html`<i class="dm-count">${n}</i>` : ''}</span>`.text;
 }
 
@@ -441,17 +441,17 @@ function leadDoc(box, node) {
       return;
     }
     if (node.kind === 'root' && node.a <= 1) sc.scrollTop = 0;
-    const el = node.kind === 'root' ? null : blockOfLine(pane.view, node.a) ?? blockOfLine(pane.view, node.b);
+    const el = node.kind === 'root' ? null : blockOfLine(pane.view, node.at ?? node.a) ?? blockOfLine(pane.view, node.b);
     const whole = el && (EXHIBITS.has(node.kind) ? el.closest('.lec-exhibit') ?? el : el);
     if (whole) {
-      revealAt(node.a);
+      revealAt(node.at ?? node.a);
       unfoldTo(whole);   // 접힌 절이면 편다
       const r = whole.getBoundingClientRect();
       const v = sc.getBoundingClientRect();
       if (node.kind === 'head' || r.height > v.height - 60) sc.scrollTop += r.top - v.top - 28;
       else if (r.top < v.top + 24 || r.bottom > v.bottom - 24) sc.scrollTop += r.top - v.top - (v.height - r.height) / 2;
     }
-    followLine(node.a || 1);
+    followLine(node.at || node.a || 1);
   } finally {
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { box.leading = false; })));   // 'reveal' 이 두 프레임 뒤에 현재 줄을 정한다
   }
@@ -995,9 +995,13 @@ function drawLooks(box) {
   const now = mapStyle();
   const c = schemeOf(box.pane.source.lines);
   const focus = looksOf(box).contains(document.activeElement);
+  const { scrollTop } = looksOf(box);
   setHtml(looksOf(box), [html`<div class="dm-looks-grid" role="listbox" aria-label="${t('마인드맵 스타일')}">${mapStyles().map((s) => html`<button type="button" role="option" class="dm-look" data-dm-look="${s.n}" aria-selected="${s.n === now}" tabindex="${s.n === now ? 0 : -1}" title="${s.tip}">${thumb(s.n, c)}<b>${s.name}</b></button>`)}</div>`,
     html`<p class="dm-looks-tip"><span>${mapStyles()[now - 1].tip}</span><small>${t('글꼴과 바탕은 문서 스타일을, 여러 색은 색 조합을 따릅니다. 문서는 바뀌지 않습니다')}</small></p>`]);
-  if (focus) /** @type {HTMLElement} */ (looksOf(box).querySelector('[aria-selected="true"]')).focus();
+  looksOf(box).scrollTop = scrollTop;
+  const on = /** @type {HTMLElement} */ (looksOf(box).querySelector('[aria-selected="true"]'));
+  if (focus) on.focus({ preventScroll: true });
+  on.scrollIntoView({ block: 'nearest' });   // 좁은 칸에서는 칸 안에서 굴린다
 }
 
 /** 고르는 칸을 열고 닫는다. 고르면 바로 바뀌고 칸은 열려 있다 — 견주어 보게 */

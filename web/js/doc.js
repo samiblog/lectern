@@ -26,6 +26,7 @@ import { captionAt, captionId } from './refs.js';
 import { addTableCopy } from './tablecopy.js';
 import { markHangs, fitHangs } from './hang.js';
 import { subtitleOf, titleLine } from './subtitle.js';
+import { styleTable } from './tablestyles.js';
 
 const PURIFY = {
   SANITIZE_DOM: false,          // 제목 id(예: 'title', 'images')가 지워지지 않도록. document 를 가리는 img 의 name 은 훅에서 지운다 (D15)
@@ -424,6 +425,7 @@ function decorateTables(root, copy = false) {
     wrap.append(table);
     markColumns(table);
     if (!deck && S.config?.table_align === 'report') table.classList.add('lec-report');   // 보고서식 맞춤 (D174 — 설정 '표 칸 맞춤')
+    if (!deck) styleTable(table);   // 표 스타일 (D267)
     if (copy && !deck) addTableCopy(wrap);
   }
 }

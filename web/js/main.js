@@ -42,6 +42,7 @@ import { checkAiNotice } from './aisetup.js';
 import { initRaw, closeRaw } from './rawview.js';
 import { initStylePick, closeStylePick } from './stylepick.js';
 import { initDiagramPick, closeDiagramPick, loadMyDiagrams } from './diagrampick.js';
+import { initTablePick, closeTablePick } from './tablepick.js';
 import { initPrint, closePrint } from './printdoc.js';
 import {
   initHelp, toggleManual, closeManual, manualOpen, manualToWindow, toggleShortcuts, closeShortcuts, toggleManualNav,
@@ -559,7 +560,7 @@ function bindKeys() {
     } else if (e.key === 'Tab' && !mod && !e.altKey && (!typing(e) || paneField(e)) && !overlayOpen() && trapTab(e)) {   // 문서 칸 밖으로 나가지 않게 — 폴더 개요·html 문서·찾기 막대 (D167)
       e.preventDefault();
     } else if (e.key === 'Escape') {
-      if (closeChart() || closeDiagramPick() || closePalette() || closeGallery() || closePptx() || closeHtmlExport() || closePrint() || closeMdStyle() || closePut() || closeBlock(S.pane) || closeInsert() || closeNewDocument() || closeRename() || closeFolderPick() || closeDelete() || closeRaw() || closeStylePick() || closeSettings() || closeShortcuts() || hideMenu() || closeNotes() || closeLightbox() || closeFind() || closeManual({ user: true })
+      if (closeChart() || closeDiagramPick() || closeTablePick() || closePalette() || closeGallery() || closePptx() || closeHtmlExport() || closePrint() || closeMdStyle() || closePut() || closeBlock(S.pane) || closeInsert() || closeNewDocument() || closeRename() || closeFolderPick() || closeDelete() || closeRaw() || closeStylePick() || closeSettings() || closeShortcuts() || hideMenu() || closeNotes() || closeLightbox() || closeFind() || closeManual({ user: true })
         || clearPick() || escSpotlight()) e.preventDefault();
     }
   });
@@ -648,6 +649,7 @@ async function boot() {
   initRaw();   // 설정 원문 보기 (D160)
   initStylePick();   // 글쓰기 스타일 고르기 (D161)
   initDiagramPick();   // 도해 고르기 창 (D214)
+  initTablePick();   // 표 스타일 고르기 창 (D267)
   await loadExtension();   // 꽂힌 것의 스크립트 (D256 — Lectern 판은 없다). 설명서·단축키 표를 그리기 전에
   initHelp();
   initPosition();

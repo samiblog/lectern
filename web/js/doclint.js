@@ -7,6 +7,7 @@
 // - 문서 속 그림이 없는 것처럼 화면에서만 알 수 있는 것은 doccheck.js 가 더한다.
 // 표 점검·임의 시험은 tools/edges/lint_cases.js (rules_check).
 
+import { tableMark } from './tablemarks.js';
 import { fencesOf, fenceAt, frontEnd, deckOf, blocksOf, tableIn, itemOf, itemSpan, quoteOf, isBlank, renumberFrom, siblingsOf, SOURCE, noteOfRow } from './lineops.js';
 import { marklistPlugin } from './marklist.js';
 import { captionsIn, captionAt, refTargets, captionId, CAPTION_WORDS } from './refs.js';
@@ -398,7 +399,7 @@ export function lintDoc(lines, { slug = (s) => s.toLowerCase().replace(/\s+/g, '
   exhibits.sort((x, y) => x.a - y.a);
   const near = (from, dir) => {   // 위(-1)·아래(1)의 첫 글 줄
     let n = from + dir;
-    while (n >= 1 && n <= lines.length && isBlank(lines[n - 1])) n += dir;
+    while (n >= 1 && n <= lines.length && (isBlank(lines[n - 1]) || tableMark(lines[n - 1]))) n += dir;   // 표 스타일 줄(D267)은 건너뛴다
     return n >= 1 && n <= lines.length ? n : 0;
   };
   const starts = new Set(exhibits.map((e) => e.a));

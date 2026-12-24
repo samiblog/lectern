@@ -159,7 +159,7 @@ function directivesOf(text) {
 }
 
 const COMMENT = /<!--([\s\S]*?)-->/g;
-const DOC_MARK = /^\s*(?:도해|diagrams?)\s*[:：]/i;   // i18n-ok — '<!-- 도해: 스타일 8 · 색 2 -->' (D213)
+const DOC_MARK = /^\s*(?:도해|diagrams?)\s*[:：]|^\s*(?:모든\s*표|표|all\s+tables|tables?)\s*[:：]\s*(?:스타일|style)[\s:：=]/i;   // i18n-ok — '<!-- 도해: 스타일 8 · 색 2 -->' (D213), 표 스타일 줄 (D267 — 슬라이드는 쓰지 않지만 노트도 아니다)
 const STYLE_BLOCK = /^\s*<style(\s+scoped)?\s*>([\s\S]*?)<\/style>\s*$/i;
 const BG_FILTERS = { blur: '10px', brightness: '1.5', contrast: '2', grayscale: '1', 'hue-rotate': '180deg', invert: '1', opacity: '.5', saturate: '2', sepia: '1' };
 

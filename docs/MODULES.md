@@ -49,7 +49,7 @@
 | mapedit.js | 마인드맵에서 고치기 (D264) — 가지 위의 글 칸(`.dm-edit`), 새 가지·지우기·레벨·위아래 키(`mapEditKey`)와 우클릭 항목(`mapEditItems`), 가지 끌기(놓을 자리를 미리 계산해 보인다). docmap 이 `bindMapEdit` 로 자기 함수를 건넨다(순환 없음), 저장은 lineedit 의 `saveMapEdit` |
 | subtitle.js | 문서의 부제 (D266, DOM 없음) — 맨 앞 설정의 `부제:`·`subtitle:` 줄을 읽고(`subtitleOf`) 넣고·고치고·지우는(`setSubtitle` — 설정이 없으면 만들고 비면 걷는다) 계산, 부제가 붙을 제목의 줄(`titleLine`). doc.js 가 그리고 lineedit.js·mapedit.js 가 저장한다 |
 | treeops.js | 나무의 가지를 옮기고·고치고·더하고·지운 문서의 줄 계산 (D264, DOM 없음) — `moveNode`·`shiftNode`·`removeNode`·`setText`·`addNode`. 결과는 `{lines, line, at, map(옛 번호 → 새 번호)}` 또는 `{error}`. 제목·목록의 수준과 글머리를 자리에 맞추고, 만든 줄을 doctree 로 다시 읽어 바란 나무와 같을 때만 돌려준다 |
-| mapstyles.js | 마인드맵 스타일 (D263) — 여덟 가지(`STYLES`)와 그 색 계산(`mapLook` — 문서 스타일의 바탕·글자색과 색 조합에서, 글의 대비 4.5 를 지킨다), 고르기 창의 작은 그림(`thumb`). 고른 것은 설정 `docmap_style` |
+| mapstyles.js | 마인드맵 스타일 (D263·D268) — 열여섯 가지(`STYLES`)와 그 색 계산(`mapLook` — 문서 스타일의 바탕·글자색과 색 조합에서, 글의 대비 4.5 를 지킨다), 고르기 창의 작은 그림(`thumb`). 고른 것은 설정 `docmap_style` |
 | folderpick.js | 원격 모드의 폴더 열기 창 (D234 — `tabs.chooseAndOpen` 이 원격 모드에서만 부른다): 열 수 있는 곳 안의 폴더를 `/api/remote/folders` 로 둘러보고(누르면 그 안으로·↑ 위로·맨 위는 열 수 있는 곳들), 경로 칸의 ▾ 는 최근에 연 폴더(`/api/recent`), '새 폴더' 는 지금 폴더 안에 하나(`/api/remote/folders/new`), '열기' 는 지금 폴더를 고른다. 처음 자리는 지금 프로젝트의 위 폴더 |
 | ovkinds.js | 폴더 개요의 종류 (D233) — 머리의 단추 '문서 · 자료 · 코드 · 작업 · 모두'(`kindButtons`), 처음 종류는 사이드바에서 펼친 묶음(`kindOf` — `others.openSection`). 자료·코드·모두는 `others.overviewTree`(문서 외 파일 트리 — 제외 폴더는 뺀다), 작업은 `tree.loadMarks` 의 형광펜·할 일을 그 폴더 아래로 잘라 최근 변경·하위 폴더·이 폴더의 파일(작업은 문서마다의 줄 — 누르면 그 줄로)을 짓는다(`kindData`·`kindParts`). 마인드맵(foldermap.js)도 `kindTree`·`nodesAt` 를 쓴다. 보기만 |
 | researchstart.js | 리서치 탭의 '새 리서치' 칸 (D224) — 목록 아래(`#lec-rs-start`): 질문 칸, AI 에 시작 요청(`researchPrompt('new')` + 질문 → 'term-paste'), 빈 지도로 시작…('new-doc' 의 research 종류 — newdialog·newdoc 이 머리 설정과 권하는 절 제목으로 새 문서 하나), 리서치가 없으면 세 단계, 예제 리서치 지도('open-sample')·사용설명서 7.5('manual-at') |
@@ -76,6 +76,9 @@
 | linenums.js | 줄 번호 (D80) — 툴바 `#lec-btn-lines`·Alt+L(설정 line_numbers), 칸마다 스크롤 상자에 덮개 `.lec-gutter`, `collectUnits` 의 단위마다 원문 줄 번호, md 문서만 |
 | docwidth.js | 툴바의 문서 폭 [좁게][폭 100%][넓게] (D68 — 설정 doc_width, CSS 변수 --md-wide 를 md 본문과 슬라이드 보기(D240)의 max-width 에 곱함, '가득' = 칸 폭) |
 | toolbarfit.js | 툴바를 한 줄에 (D230) — 폭 기준(@media)으로도 넘치면(원격 모드의 '원격' 표시·다른 글꼴) 넘치는 만큼만 fit-1 이름 빼기 → fit-2 좁히기 → fit-3 옆으로 넘기기, 폭이 바뀔 때마다 다시 잰다 (ResizeObserver) |
+| tablemarks.js | 표 스타일의 표시 줄 (D267, DOM 없음) — `<!-- 표: 스타일 4 -->`·`<!-- 모든 표: 스타일 2 -->` 읽기(`tableMark`·`markOf`·`allMark`)와 쓰기(`setMark`·`setAll`), 열 가지의 이름(`TABLE_NAMES`). 규칙 시험 `tools/edges/tablemarks_cases.js` |
+| tablestyles.js | 표 스타일 (D267) — 표에 번호의 모양을 입힌다(`styleTable` — 표의 줄 → 문서의 줄 → 설정 `table_style`), 합계 행 찾기(`isSum`). 모양은 `base.css` 의 `table.lec-ts-…`, 종이는 `print.css` |
+| tablepick.js | 표 스타일 고르기 창 (D267) — 우클릭한 표를 번호마다 그린다. 이 표만·이 문서의 표 모두, 따르기, 견본·설정 |
 | tablefit.js | 표 열 너비 — 모든 열 맞추기(D173 — 열마다 가장 긴 낱말 폭부터, 후보 다섯: 표가 가장 낮아지게·열 평균 비례·그 제곱근·두 낱말 폭, table-layout: fixed)와 첫 열 넓히기(D68)를 그려 보고 나은 것 (10% 넘게 높은 것은 빼고, 옆 스크롤은 마지막 수단) (`fitTables(view)` — doc.js 가 바꿔 끼운 뒤, 표 상자의 ResizeObserver·text-size 로 다시, 단계마다 모든 표를 한꺼번에) |
 | tablefitplan.js | 표 열 너비의 계산 (D173, DOM 없음) — 잰 값으로 열 폭 후보를 짓고(`plan`·`planAvg`·`planPair`·`scrollPlan`) 그려 잰 나쁨으로 고른다(`choose`). 규칙 시험 `tools/edges/tablefit_cases.js` 가 node 에서 임의의 표로 본다 |
 | diffmark.js | 자동 새로고침 때 바뀐 블록 강조, 상태줄 '바뀐 곳' 버튼과 F7·Shift+F7 (D170) |

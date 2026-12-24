@@ -43,6 +43,7 @@ const r1 = L(RESULT('0.0012', 1));
 const ex1 = exhibitsIn(r1);
 eq(ex1.map((x) => [x.kind, x.title, r1[x.a].slice(0, 6), r1[x.caption].slice(0, 4)]), [['table', '계수 추정값', '| 계수 |', '표 1.'], ['table', '적합 통계', '| R² |', '표 2.'], ['chart', 'Y(표본 1980Q1~2024Q4)', '```veg', '그림 1']], '표 둘과 차트 하나');
 eq(exhibitsIn(L('| 글 | 만 |\n\n```text\n| a | b |\n|---|---|\n```\n\n글 | 글')), [], '구분 줄이 없는 줄·코드 안의 표는 아니다');
+eq(exhibitsIn(L('표 1. 가\n\n<!-- 표: 스타일 4 -->\n| a |\n|---|\n| 1 |\n\n자료: 나')).map((x) => [x.a, x.caption, x.title, x.end]), [[3, 0, '가', 7]], '표 스타일 줄 위의 캡션 — 몸체는 표부터');
 eq(exhibitsIn(L('| a |\n|---|\n| 1 |\n주: 잠정치\n자료: 한국은행\n\n끝')).map((x) => [x.caption, x.notes, x.end]), [[-1, [3, 4], 4]], '캡션이 없는 표와 붙여 쓴 주·자료');
 eq(exhibitsIn(L('| a |\n|---|\n| 1 |\n\n주: 잠정치\n\n자료: 한국은행\n\n\n\n주: 먼 글')).map((x) => x.notes), [[4, 6]], '빈 줄 하나씩 띄운 주·자료까지');
 eq(exhibitsIn(L('```vega-lite\n{"a": 1}')), [], '닫지 않은 울타리');

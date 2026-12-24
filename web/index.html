@@ -630,6 +630,14 @@
       <div id="lec-dstyle-preview" class="dstyle-preview"></div>
       <div id="lec-mydiag" class="mydiag"></div><!-- 내 도해 스타일·내 색 조합 (D215 — 설정 폴더 diagram-styles) -->
     </div>
+    <div class="opt-block dstyle" aria-labelledby="lec-tstyle-title"><!-- 표 스타일 (D267 — tablestyles.js) -->
+      <span class="opt-head"><b id="lec-tstyle-title">표 스타일</b><small>Lectern 문서의 표를 그리는 기본 모양입니다. 색은 문서 스타일을 따릅니다. 표 하나나 문서 하나만 바꾸려면 표를 우클릭해 '표 스타일…'을 고르거나, 표 바로 위에 '&lt;!-- 표: 스타일 4 --&gt;', 문서 위쪽에 '&lt;!-- 모든 표: 스타일 2 --&gt;' 한 줄을 적습니다</small></span>
+      <div class="dstyle-picks">
+        <label><span>모양</span><select id="lec-tstyle"></select></label>
+        <span class="dstyle-samples"><button type="button" id="lec-tstyle-samples" class="text-btn" title="예제 가이드 창에서 번호마다 그린 견본을 엽니다">표 스타일 견본</button></span>
+      </div>
+      <div id="lec-tstyle-preview" class="dstyle-preview"></div>
+    </div>
     <div class="opt-choice" role="radiogroup" aria-labelledby="lec-talign-title"><!-- 표 칸 맞춤 (D174 — doc.js) -->
       <span class="opt-head"><b id="lec-talign-title">표 칸 맞춤</b><small>Lectern 문서의 표에서 칸의 글을 맞추는 방식입니다. 원문에 맞춤 표시(:---:)가 있는 열은 그 표시를 따릅니다 — 표를 우클릭해 열마다 바꿀 수 있습니다</small></span>
       <label><input type="radio" name="table_align" value="auto"><span>기본<small>글은 왼쪽, 숫자는 오른쪽, 칸의 위에 맞춤</small></span></label>
@@ -800,6 +808,23 @@
     <div class="dialog-foot">
       <span></span>
       <button type="button" id="lec-stylepick-close" class="primary">닫기</button>
+    </div>
+  </div>
+</div>
+<div id="lec-tpick" class="overlay" hidden>
+  <!-- 표 스타일 고르기 (D267 — tablepick.js): 우클릭한 표를 번호마다 작게 그려 나란히. 고르면 문서에 표시 줄 하나 -->
+  <div class="dialog-box dpick-box" role="dialog" aria-labelledby="lec-tpick-title">
+    <div class="raw-head"><h2 id="lec-tpick-title">표 스타일</h2><small>이 표를 번호마다 그렸습니다. 누르거나 Enter 로 고르면 문서에 표시 줄 하나를 씁니다 — Ctrl+Z 로 되돌립니다</small></div>
+    <div id="lec-tpick-scope" class="tpick-scope" role="radiogroup" aria-label="어느 표에">
+      <label><input type="radio" name="tpick_scope" value="one" checked><span>이 표만</span></label>
+      <label><input type="radio" name="tpick_scope" value="all"><span>이 문서의 표 모두</span></label>
+      <small id="lec-tpick-note"></small>
+    </div>
+    <div id="lec-tpick-grid" class="dpick-grid tpick-grid" role="listbox" aria-labelledby="lec-tpick-title"></div>
+    <p id="lec-tpick-tip" class="dpick-tip"></p>
+    <div class="dialog-foot">
+      <span class="dpick-acts"><button type="button" id="lec-tpick-follow" class="text-btn" hidden></button><button type="button" id="lec-tpick-samples" class="text-btn">표 스타일 견본 보기</button><button type="button" id="lec-tpick-default" class="text-btn" title="설정 창 — 표시 줄이 없는 표 모두">기본 표 스타일 바꾸기…</button></span>
+      <button type="button" id="lec-tpick-close" class="text-btn">취소</button>
     </div>
   </div>
 </div>

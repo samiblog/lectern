@@ -26,7 +26,7 @@ def manual_rows(name: str) -> list[tuple[int, str]]:
 
 
 def test_count_matches_config():
-    assert len(style_names()) == config.DOCMAP_STYLES == 8
+    assert len(style_names()) == config.DOCMAP_STYLES == 16
 
 
 def test_manual_table_matches():
@@ -38,7 +38,8 @@ def test_manual_table_matches():
 
 @pytest.mark.parametrize('key, good, bad', [
     ('docmap', ['split', 'map'], ['text', '', None, 1]),
-    ('docmap_style', [1, 8], [0, 9, 1.5, '1', True, None]),
+    ('docmap_style', [1, 16], [0, 17, 1.5, '1', True, None]),
+    ('table_style', [1, 10], [0, 11, 1.5, '1', True, None]),
     ('docmap_width', [0.2, 0.5, 0.8], [0.1, 0.9, 'half', None, True]),
 ])
 def test_setting_values(tmp_path, key, good, bad):

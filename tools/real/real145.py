@@ -1,4 +1,4 @@
-"""0.145.0 — 부제 (D266) 를 실제 창(WebView2)에서: 넣기 창으로 넣고, 그 자리에서 고치고, 마인드맵에서 고치고, 비워 없앤다. 문서에는 맨 앞 설정의 그 줄만.
+"""0.145.0 — 부제 (D266), 표 스타일 (D267), 마인드맵 스타일 9~16 (D268) 을 실제 창(WebView2)에서. 부제: 넣기 창으로 넣고, 그 자리에서 고치고, 마인드맵에서 고치고, 비워 없앤다. 문서에는 맨 앞 설정의 그 줄만.
     python tools/real/real145.py [--exe <Lectern.exe>]"""
 import json
 import os
@@ -173,6 +173,34 @@ try:
         settle(page)
         page.keyboard.press('Control+z')
         R.check('Ctrl+Z', saved(with_sub('나눠서 산다')), text()[:120])
+        settle(page)
+        seen = []
+        page.click('[data-dm-act="looks"]')
+        for n in range(9, 17):
+            page.click(f'[data-dm-look="{n}"]')
+            page.wait_for_timeout(350)
+            seen.append(page.evaluate(LOOK))
+            page.screenshot(path=str(R.HERE / f'real145-look{n}.png'))
+        R.check('마인드맵 스타일 9~16', seen == ['trunk', 'pill', 'bar', 'marker', 'note', 'ink', 'leaf', 'paper'], seen)
+        page.click('[data-dm-act="looks"]')
+        page.keyboard.press('Alt+g')
+        R.wait(lambda: page.evaluate(MODE) != 'map', 15)
+        if page.evaluate(MODE) != 'text':
+            page.click('#lec-docmap-mode [data-mode="text"]')
+        page.wait_for_timeout(500)
+        before = text()
+        page.locator('#lec-view .table-wrap td').first.click(button='right')
+        page.locator('#lec-menu button', has_text='표 스타일…').click()
+        page.wait_for_selector('#lec-tpick:not([hidden])')
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(R.HERE / 'real145-table.png'))
+        R.check('표 스타일 창 — 그 표를 열 가지로', page.locator('#lec-tpick .dpick-card table').count() == 10 and '9,754' in page.locator('#lec-tpick .dpick-card').nth(9).inner_text())
+        page.locator('#lec-tpick .dpick-card[data-n="4"]').click()
+        R.check('표 바로 위에 한 줄', saved(before.replace('| 분기 |', '<!-- 표: 스타일 4 진한 머리행 -->\n| 분기 |')), text()[-260:])
+        R.check('그 모양으로 그린다', R.wait(lambda: page.locator('#lec-view table.lec-ts-solid').count() == 1, 8))
+        page.wait_for_timeout(300)
+        page.keyboard.press('Control+z')
+        R.check('Ctrl+Z 로 되돌린다', saved(before), text()[-200:])
         R.check('화면 오류 없음', not errors, errors[:5])
 except Exception:   # noqa: BLE001
     traceback.print_exc()

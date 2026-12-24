@@ -355,6 +355,61 @@
   .md-body table.lec-fit > * > tr:first-child > * { width: var(--lec-w); }
   .md-body table.lec-fit :is(th, td) { overflow-wrap: break-word; }
 }
+/* 표 스타일 (D267 — tablestyles.js): 번호마다 줄·바탕·간격만 정한다. 1 은 위의 것 그대로 (class 를 달지 않는다).
+   색은 문서 스타일의 글자·바탕·제목·링크·테두리 색을 섞는다 — 밝은·어두운·내 스타일·지면 틀 어디서나. 종이는 print.css 가 먹색으로.
+   .lec-ts 를 두 번 적어 문서 스타일·지면 틀·print.css 의 표 규칙(class 둘까지)보다 앞선다 */
+.md-body table.lec-ts {
+  --ts-paper: var(--md-bg, #fff); --ts-ink: var(--md-fg); --ts-line: var(--md-link); --ts-strong: var(--md-heading); --ts-on: var(--md-bg, #fff);
+  --ts-soft: color-mix(in srgb, var(--md-link) 11%, var(--md-bg, #fff)); --ts-soft-ink: color-mix(in srgb, var(--md-heading) 55%, var(--md-fg));
+  --ts-stripe: color-mix(in srgb, var(--md-link) 7%, var(--md-bg, #fff)); --ts-fill: color-mix(in srgb, var(--md-fg) 8%, var(--md-bg, #fff));
+  --ts-hair: color-mix(in srgb, var(--md-fg) 20%, var(--md-bg, #fff)); --ts-gray: color-mix(in srgb, var(--md-fg) 52%, var(--md-bg, #fff));
+  --ts-mute: var(--md-muted);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.md-body .table-wrap.lec-ts-wrap { border: 0; border-radius: 0; box-shadow: none; }
+.md-body table.lec-ts.lec-ts, .md-body table.lec-ts.lec-ts :is(th, td) { border: 0; }
+.md-body table.lec-ts.lec-ts tbody tr { background: none; }
+.md-body table.lec-ts.lec-ts thead th { background: var(--ts-paper); color: var(--md-heading); }   /* 머리행은 붙어 있으므로(sticky) 비치지 않게 */
+.md-body :is(.lec-textbox, .markdown-alert, blockquote) table.lec-ts { --ts-paper: transparent; }   /* 칠해진 상자 안에서는 상자의 바탕 */
+/* 2 세 줄 */
+.md-body table.lec-ts-lines.lec-ts-lines { border-top: 2px solid var(--ts-ink); border-bottom: 2px solid var(--ts-ink); }
+.md-body table.lec-ts-lines.lec-ts-lines.lec-ts thead th { border-bottom: 1px solid var(--ts-ink); }
+/* 3 줄무늬 */
+.md-body table.lec-ts-stripe.lec-ts-stripe { border-bottom: 2px solid var(--ts-line); }
+.md-body table.lec-ts-stripe.lec-ts-stripe.lec-ts thead th { border-bottom: 2px solid var(--ts-line); }
+.md-body table.lec-ts-stripe.lec-ts-stripe.lec-ts tbody tr:nth-child(odd) { background: var(--ts-stripe); }
+/* 4 진한 머리행 — 제목색 바탕에 문서 바탕색 글자 (어두운 스타일이면 밝은 띠에 어두운 글자) */
+.md-body table.lec-ts-solid.lec-ts-solid { border-bottom: 2px solid var(--ts-strong); }
+.md-body table.lec-ts-solid.lec-ts-solid.lec-ts thead th { background: var(--ts-strong); color: var(--ts-on); }
+.md-body table.lec-ts-solid.lec-ts-solid.lec-ts tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--ts-hair); }
+/* 5 옅은 머리행 */
+.md-body table.lec-ts-soft.lec-ts-soft { border-top: 2px solid var(--ts-line); border-bottom: 1px solid var(--ts-line); }
+.md-body table.lec-ts-soft.lec-ts-soft.lec-ts thead th { background: var(--ts-soft); color: var(--ts-soft-ink); }
+.md-body table.lec-ts-soft.lec-ts-soft.lec-ts tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--ts-hair); }
+/* 6 격자 */
+.md-body table.lec-ts-grid.lec-ts-grid.lec-ts, .md-body table.lec-ts-grid.lec-ts-grid.lec-ts :is(th, td) { border: 1px solid var(--ts-gray); }
+.md-body table.lec-ts-grid.lec-ts-grid.lec-ts thead th { background: var(--ts-fill); }
+/* 7 첫 열 강조 */
+.md-body table.lec-ts-first.lec-ts-first { border-top: 2px solid var(--ts-line); border-bottom: 2px solid var(--ts-line); }
+.md-body table.lec-ts-first.lec-ts-first.lec-ts thead th { border-bottom: 1px solid var(--ts-line); }
+.md-body table.lec-ts-first.lec-ts-first.lec-ts tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--ts-hair); }
+.md-body table.lec-ts-first.lec-ts-first.lec-ts tr > :first-child { background: var(--ts-soft); color: var(--ts-soft-ink); font-weight: 650; }
+/* 8 합계 강조 — .lec-sum 은 첫 칸이 합계·총계·소계·평균인 행 */
+.md-body table.lec-ts-total.lec-ts-total { border-top: 2px solid var(--ts-ink); border-bottom: 2px solid var(--ts-ink); }
+.md-body table.lec-ts-total.lec-ts-total.lec-ts thead th { border-bottom: 1px solid var(--ts-ink); }
+.md-body table.lec-ts-total.lec-ts-total.lec-ts tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--ts-hair); }
+.md-body table.lec-ts-total.lec-ts-total.lec-ts tbody tr.lec-sum { background: var(--ts-soft); }
+.md-body table.lec-ts-total.lec-ts-total.lec-ts tbody tr.lec-sum > * { border-top: 1px solid var(--ts-ink); color: var(--ts-soft-ink); font-weight: 700; }
+/* 9 여백 */
+.md-body table.lec-ts-air.lec-ts-air.lec-ts :is(th, td) { padding: .55em 1em; }
+.md-body table.lec-ts-air.lec-ts-air.lec-ts tr > :first-child { padding-left: 0; }
+.md-body table.lec-ts-air.lec-ts-air.lec-ts thead th { padding-bottom: .3em; color: var(--ts-mute); font-size: .9em; font-weight: 600; }
+.md-body table.lec-ts-air.lec-ts-air.lec-ts tbody tr > :first-child { font-weight: 650; }
+/* 10 촘촘하게 */
+.md-body table.lec-ts-dense.lec-ts-dense { font-size: .8em; line-height: 1.35; border-top: 1px solid var(--ts-gray); border-bottom: 1px solid var(--ts-gray); }
+.md-body table.lec-ts-dense.lec-ts-dense.lec-ts :is(th, td) { padding: .18em .6em; }
+.md-body table.lec-ts-dense.lec-ts-dense.lec-ts thead th { background: var(--ts-fill); border-bottom: 1px solid var(--ts-gray); }
+.md-body table.lec-ts-dense.lec-ts-dense.lec-ts tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--ts-hair); }
 /* 재는 동안만 (tablefit.js): 낱말을 끊지 않는 가장 좁은 폭 (열마다 가장 긴 낱말) */
 .md-body table.lec-measure-min { width: min-content; table-layout: auto; }
 .md-body table.lec-measure-min :is(th, td) { overflow-wrap: normal; word-break: keep-all; }
