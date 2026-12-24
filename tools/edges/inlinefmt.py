@@ -206,6 +206,8 @@ try:
         page.keyboard.press('s')
         page.keyboard.press('i')
         check('다시 누르면 푼다', until(page, lambda: read() == DOC), read())
+        until(page, "() => !document.querySelector('#lec-view li em, #lec-view li s, #lec-view li del') && document.querySelectorAll('#lec-view li').length === 2")   # 저장 뒤 다시 그리며 고른 줄을 되살린다 — 그 뒤에 누른다
+        page.wait_for_timeout(250)
         page.keyboard.press('Escape')
         page.locator('#lec-view li', has_text='항목 하나').click()
         page.keyboard.press('Shift+ArrowDown')

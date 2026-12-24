@@ -2010,7 +2010,8 @@ button.primary:hover { filter: brightness(1.08); }
 /* 마인드맵 스타일(mapstyles.js, D263)이 가지마다 적는 값: --n-bg 바탕·--n-fg 글자·--n-bd 테두리·--n-w 굵기·--n-s 크기·--n-sh 그림자 */
 .dm-n[style] { background: var(--n-bg, transparent); }
 .dm-chip { padding: 2px 8px; border: 1px solid var(--n-bd, transparent); box-shadow: var(--n-sh, none); }
-.dm-chip .dm-soft { color: inherit; opacity: .78; }
+.dm-n .dm-soft { color: inherit; opacity: .78; }
+.dm-part .dm-soft { opacity: 1; }
 .dm-n:hover { outline: 1px solid color-mix(in srgb, var(--dm-ring, var(--ui-accent)) 45%, transparent); outline-offset: 1px; }
 .dm-svg[data-look="plain"] .dm-n.sel { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
 .dm-n.sel { outline: 1.5px solid color-mix(in srgb, var(--dm-ring, var(--ui-accent)) 70%, transparent); outline-offset: 0; }
@@ -2026,14 +2027,30 @@ button.primary:hover { filter: brightness(1.08); }
 .dm-n.dm-textbox { max-width: 280px; padding: 3px 8px 3px 6px; border: 1px solid var(--n-bd, color-mix(in srgb, var(--ui-accent) 35%, var(--ui-border))); color: var(--n-fg, inherit); font-weight: 600; }
 .dm-n.dm-box, .dm-n.dm-quote { max-width: 300px; padding-left: 9px; border-radius: 0 6px 6px 0; border-left: 3px solid color-mix(in srgb, var(--dm-ring, var(--ui-accent)) 60%, transparent); color: var(--n-fg, var(--md-muted, var(--ui-muted))); }
 .dm-n.dm-quote { border-left-color: var(--ui-border); }
+/* 강조글은 문서와 같은 종류의 색으로 (D72) — 종류의 이름은 적지 않는다 */
+.dm-a-note { --dm-alert: var(--md-alert-note); }
+.dm-a-tip { --dm-alert: var(--md-alert-tip); }
+.dm-a-important { --dm-alert: var(--md-alert-important); }
+.dm-a-warning { --dm-alert: var(--md-alert-warning); }
+.dm-a-caution { --dm-alert: var(--md-alert-caution); }
+.dm-n[class*="dm-a-"] { border-left-color: var(--dm-alert); }
+.lec-docmap .dm-n[class*="dm-a-"] .dm-icon { color: var(--dm-alert); opacity: 1; }
+.dm-svg[data-look="board"] .dm-n[class*="dm-a-"] { --dm-alert: color-mix(in srgb, var(--md-alert-note) 55%, #fff); }
+.dm-svg[data-look="board"] .dm-n.dm-a-tip { --dm-alert: color-mix(in srgb, var(--md-alert-tip) 55%, #fff); }
+.dm-svg[data-look="board"] .dm-n.dm-a-important { --dm-alert: color-mix(in srgb, var(--md-alert-important) 55%, #fff); }
+.dm-svg[data-look="board"] .dm-n.dm-a-warning { --dm-alert: color-mix(in srgb, var(--md-alert-warning) 55%, #fff); }
+.dm-svg[data-look="board"] .dm-n.dm-a-caution { --dm-alert: color-mix(in srgb, var(--md-alert-caution) 55%, #fff); }
+.dm-ref { margin-left: 1px; font-size: .72em; font-weight: 600; line-height: 0; }
 .lec-docmap .dm-n .dm-icon { width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
 .dm-num { font-weight: 600; }
-.dm-n mark { padding: 0 1px; border-radius: 2px; color: inherit; background: color-mix(in srgb, var(--md-alert-warning, #d9a400) 28%, transparent); }
-.dm-n mark.green { background: color-mix(in srgb, var(--md-alert-tip, #2da44e) 26%, transparent); }
-.dm-n mark.pink { background: color-mix(in srgb, var(--md-alert-caution, #cf222e) 22%, transparent); }
-.dm-n mark.blue { background: color-mix(in srgb, var(--md-alert-note, #0969da) 22%, transparent); }
-.dm-n mark.ask { background: none; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
-.dm-n code { font-family: var(--md-mono, Consolas, monospace); font-size: .92em; }
+/* Markmap 이 스스로 넣는 색(.markmap-foreign mark · code)보다 앞서게 .lec-docmap 을 붙인다 — 그 색은 어두운 바탕을 모른다 */
+.lec-docmap .dm-n mark { padding: 0 1px; border-radius: 2px; color: inherit; background: color-mix(in srgb, var(--md-alert-warning, #d9a400) 22%, transparent); }
+.lec-docmap .dm-n mark.green { background: color-mix(in srgb, var(--md-alert-tip, #2da44e) 20%, transparent); }
+.lec-docmap .dm-n mark.pink { background: color-mix(in srgb, var(--md-alert-caution, #cf222e) 18%, transparent); }
+.lec-docmap .dm-n mark.blue { background: color-mix(in srgb, var(--md-alert-note, #0969da) 18%, transparent); }
+.lec-docmap .dm-n mark.ask { background: none; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
+.lec-docmap .dm-n code { padding: 0 .25em; border-radius: 3px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; font-family: var(--md-mono, Consolas, monospace); font-size: .92em; }
+.lec-docmap .dm-n.dm-chip code { padding: 0; background: none; }   /* 바탕이 있는 가지에서는 글꼴로만 */
 .dm-count { display: none; margin-left: 6px; padding: 0 5px; border-radius: 8px; background: var(--ui-hover); color: var(--ui-muted); font: 600 11px/16px var(--ui-font); vertical-align: 1px; }
 .markmap-fold .dm-count { display: inline-block; }
 .dm-chip .dm-count { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }

@@ -48,3 +48,19 @@ def test_setting_values(tmp_path, key, good, bad):
     for v in bad:
         assert not config.value_ok(key, v), (key, v)
     assert config.value_ok(key, Config(tmp_path / 'config.json').get(key))
+
+
+def test_settings_other_windows_follow():
+    """'config-follow' 를 듣는 모듈이 보는 열쇠는 모두 api.js 의 FOLLOW 에 있다 — 빠지면 다른 창이 따라오지 않는다 (0.143 의 시나리오가 찾았다)"""
+    js = ROOT / 'web' / 'js'
+    api = (js / 'api.js').read_text(encoding='utf-8')
+    known = set(re.findall(r"'(\w+)'", re.search(r'const FOLLOW = \[(.*?)\];', api, re.S)[1]))
+    missing = {}
+    for f in js.glob('*.js'):
+        text = f.read_text(encoding='utf-8')
+        for m in re.finditer(r"on\('config-follow', \(keys\) => ", text):
+            body = text[m.end():m.end() + 900].split('\n  });')[0].split('\n});')[0]
+            miss = set(re.findall(r"keys\.has\('(\w+)'\)", body)) - known
+            if miss:
+                missing[f.name] = miss
+    assert not missing

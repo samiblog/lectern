@@ -36,6 +36,11 @@ TEXT = """# 구매 시점 검토
 ## 둘째 달이 쌌음
 
 - 네 분기 내리 낮았음
+- <mark>노랑</mark> <mark class="green">초록</mark> <mark class="pink">분홍</mark> <mark class="blue">파랑</mark> <mark class="ask">물음</mark> `코드` ~~지움~~[^1]
+
+| 캡션 | 없는 표 |
+|---|---|
+| 1 | 2 |
 
 표 1. 분기 평균
 
@@ -49,6 +54,8 @@ TEXT = """# 구매 시점 검토
 ## 맺음
 
 끝.
+
+[^1]: 각주.
 """
 doc = proj / '검토.md'
 doc.write_text(TEXT, encoding='utf-8', newline='\n')
@@ -66,8 +73,12 @@ DRAWN = """() => { const m = window.__S.pane.docmap.box; const svg = m.querySele
   const px = (...cs) => { cv.clearRect(0, 0, 1, 1); for (const c of cs) { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); } return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
   const page = getComputedStyle(m).backgroundColor, canvas = getComputedStyle(svg).backgroundColor; let min = [99, ''];
-  for (const e of m.querySelectorAll('.dm-n')) { const s = getComputedStyle(e); const under = px(page, canvas, s.backgroundColor); const a = lum(under), b = lum(px(page, canvas, s.backgroundColor, s.color));
-    const k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (k < min[0]) min = [Math.round(k * 100) / 100, `${e.className} ${e.textContent.slice(0, 20)}`]; }
+  const own = (x) => [...x.childNodes].some((c) => c.nodeType === 3 && c.nodeValue.replace(/[\\s…]/g, ''));   // 뒤가 더 있다는 '…' 은 재지 않는다
+  for (const n of m.querySelectorAll('.dm-n')) for (const e of [n, ...n.querySelectorAll('mark, code, b, i, s, sup, span')]) { if (e !== n && !own(e) || e.closest('.katex, .dm-count')) continue;   // 가지 안의 형광펜·코드·번호도
+    const layers = []; let dim = 1; for (let x = e; x !== n.parentElement; x = x.parentElement) { const s = getComputedStyle(x); layers.unshift(s.backgroundColor); dim *= Number(s.opacity); }
+    const under = px(page, canvas, ...layers); const over = px(page, canvas, ...layers, getComputedStyle(e).color).map((v, i) => v * dim + under[i] * (1 - dim)); const a = lum(under), b = lum(over);
+    const k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05) * (e.closest('mark') ? 1.5 : 1);   // 형광펜을 칠한 낱말은 3 이상이면 된다 (문서에서도 바탕이 칠해져 옅어진다)
+    if (k < min[0]) min = [Math.round(k * 100) / 100, `${n.className} <${e.tagName} ${e.className}> ${e.textContent.slice(0, 20)}`]; }
   return min; }"""
 SWEEP = """async () => { const { S } = await import('/static/js/store.js'); const th = await import('/static/js/theme.js'); const ms = await import('/static/js/mapstyles.js'); const ds = await import('/static/js/diagramstyles.js');
   const keep = { ...S.config }; const bad = []; let n = 0; const ids = [...document.querySelectorAll('#lec-theme option')].map((o) => o.value).filter((v) => v !== 'auto' && !v.startsWith('__')); const seen = new Set();

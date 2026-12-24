@@ -3029,6 +3029,7 @@ export default {
   "파일은 그대로 두고 별표만 뗍니다": "Removes only the star — the file stays as it is",
   "{n}수준까지만 펼치기": "Expand to level {n} only",
   "각주 {n}개": "{n} footnotes",
+  "각주 {n}": "Footnote {n}",
   "글과 마인드맵을 나란히 (Alt+G)": "Text and mind map side by side (Alt+G)",
   "글로 보기 (Alt+G)": "View as text (Alt+G)",
   "글에서 보기": "Show in the text",

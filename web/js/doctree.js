@@ -26,7 +26,9 @@ const CHARTS = new Set(['vega-lite', 'vegalite', 'vega', 'echarts', 'plotly']);
 const DIAGRAMS = new Set(['mermaid', 'dot', 'graphviz']);
 const FORMULAS = new Set(['math', 'latex', 'tex', 'katex']);
 /** \\[ … \\] 로 쓴 수식 문단 */
-const DISPLAY = /^\s*\\\[([\s\S]*?)\\\]\s*$/;
+const DISPLAY = /^\s*(?:\\\[([\s\S]*?)\\\]|\$\$((?:(?!\$\$)[\s\S])+?)\$\$)\s*$/;   // 한 문단으로 쓴 \[…\] 와 $$…$$
+const UNDERLINE = /^ {0,3}(=+|-+)\s*$/;   // 글 바로 아래의 === · --- 는 그 글을 제목으로 만든다 (문서가 그리는 대로 — 빈 줄을 두지 않은 가로줄도)
+const NOTE_REF = '\uE000';   // 가지의 글에서 각주 표시가 있던 자리 (runsOf 가 번호의 조각으로)
 /** 글머리 글자 목록을 여는 글자 (marklist.js 와 같게 — '-' 는 Markdown 목록이 먼저) */
 const MARKS = RANKS[0] + RANKS[1] + RANKS[3];
 /** 캡션·자료 줄이 딸리는 가지 */
@@ -190,10 +192,12 @@ export function docTree(lines, { name = '' } = {}) {
         const body = lines.slice(n - 1, end).map((x) => x.slice(quoteOf(x).length));
         const alert = ALERT.exec(body[0].trim());
         if (alert) body[0] = body[0].trim().slice(alert[0].length);
+        const lead = alert && body[0].trim() && body.length > 1 ? squeeze(body[0]) : '';   // 표시 옆에 쓴 줄은 제목처럼 읽는다
+        if (lead) body[0] = '';
         const from = body.findIndex((x) => x.trim());
         const stop = body.findIndex((x, i) => i > from && !x.trim());
         flush();
-        put(holder(indentOf(s)), { kind: alert ? 'box' : 'quote', a: n, b: end, alert: alert?.[1].toUpperCase() ?? '', text: from < 0 ? '' : joined(body.slice(from, stop < 0 ? undefined : stop)), children: [] });
+        put(holder(indentOf(s)), { kind: alert ? 'box' : 'quote', a: n, b: end, alert: alert?.[1].toUpperCase() ?? '', ...(lead ? { lead } : {}), text: from < 0 ? '' : joined(body.slice(from, stop < 0 ? undefined : stop)), children: [] });
         skip = end;
         n = end + 1;
         continue;
@@ -238,7 +242,7 @@ export function docTree(lines, { name = '' } = {}) {
         flush();
         itemAt(it.width);
         let end = n;   // 이어 쓴 줄 — 다음 항목·빈 줄·표·주석 앞까지
-        while (end < blk.b && end + 1 !== table?.head && !itemOf(lines[end]) && !COMMENT.test(lines[end])) end += 1;
+        while (end < blk.b && end + 1 !== table?.head && !itemOf(lines[end]) && !COMMENT.test(lines[end]) && !RULE.test(lines[end])) end += 1;
         // □ · ○ 아래에 빈 줄을 두고 쓴 '-' 목록은 그 항목의 하위다 (보고서의 차례 □ > ○ > - > ·)
         if (!items.length && it.marker === '-') while (marks.length && marks.at(-1).node.mark && !(RANKS[0] + RANKS[1]).includes(marks.at(-1).node.mark)) marks.pop();
         else if (!items.length) marks = marks[0]?.head ? marks.slice(0, 1) : [];
@@ -274,13 +278,24 @@ export function docTree(lines, { name = '' } = {}) {
         continue;
       }
       let end = n;   // 문단 — 항목·표·캡션·주석·인용 앞까지
-      while (end < blk.b && end + 1 !== table?.head && !itemOf(lines[end]) && !COMMENT.test(lines[end]) && !IMAGE.test(lines[end]) && !isTextboxOpen(lines[end])
+      while (end < blk.b && !(end > n && UNDERLINE.test(lines[end - 1])) && end + 1 !== table?.head && !itemOf(lines[end]) && !COMMENT.test(lines[end]) && !IMAGE.test(lines[end]) && !isTextboxOpen(lines[end])
         && !(captionAt(lines[end]) && (end + 1 === blk.b || end + 2 === table?.head))) end += 1;
       const text = joined(lines.slice(n - 1, end));
+      const line = end > n && !itemAt(indentOf(s)) && UNDERLINE.exec(lines[end - 1]);
+      if (line) {
+        flush();
+        closeLists();
+        const level = line[1][0] === '=' ? 1 : 2;
+        while (heads.length > 1 && heads.at(-1).level >= level) heads.pop();
+        const node = put(base(), { kind: 'head', a: n, b: end, level, text: joined(lines.slice(n - 1, end - 1)), children: [] });
+        heads.push({ level, node });
+        n = end + 1;
+        continue;
+      }
       const at = holder(indentOf(s));
       const formula = DISPLAY.exec(lines.slice(n - 1, end).join('\n'));
       if (formula) {
-        exhibit(at, { kind: 'math', a: n, b: end, text: formula[1].trim() });
+        exhibit(at, { kind: 'math', a: n, b: end, text: (formula[1] ?? formula[2]).trim() });
         n = end + 1;
         continue;
       }
@@ -292,7 +307,10 @@ export function docTree(lines, { name = '' } = {}) {
     }
   }
   flush();
-  if (notes) root.children.push(notes);
+  if (notes) {
+    root.children.push(notes);
+    notes.refs = noteOrder(lines);
+  }
 
   /** 다음 블록이 표·그림이면 캡션은 그것의 것이다 */
   function startsExhibit(next) {
@@ -341,14 +359,36 @@ const MATH = /(?<![\\$\w])\$(?![\s$])((?:[^$\\\n]|\\.)+?)(?<!\s)\$(?![\d$])/g;
 
 /** 화면에 보일 글로 다듬는다 — 각주 표시·그림·서식이 아닌 HTML 을 걷고 \(…\) 수식은 $…$ 로. 코드 표시(`…`) 안은 그대로 */
 const TIDY = /(`+)(?:(?!\1)[\s\S])+?\1(?!`)|\[\^[^\]]+\]|!\[([^\]]*)\]\([^)]*\)(?:\{[^}]*\})?|\\\((.+?)\\\)|<br\s*\/?>|<!--.*?-->|<(?!\/?mark\b|\/?span\b)\/?[a-zA-Z][^>]*>/gi;
-const cleaned = (raw) => raw.replace(TIDY, (all, ticks, alt, tex) => (ticks ? all : alt != null ? alt : tex != null ? `$${tex.trim()}$` : /^<br/i.test(all) ? ' ' : ''));
+const cleaned = (raw, ref = /** @type {(id: string) => string} */ (() => '')) => knownTags(raw.replace(TIDY, (all, ticks, alt, tex) => (ticks ? all : alt != null ? alt : tex != null ? `$${tex.trim()}$` : /^<br/i.test(all) ? ' ' : all.startsWith('[^') ? ref(all.slice(2, -1)) : '')));
+
+/** 서식으로 읽지 못하는 <span …>·<mark …> 은 글만 남긴다 (다른 곳에서 가져온 글의 '<span style="color:#c00">') — 모르는 속성의 mark 는 보통 형광펜으로 */
+function knownTags(src) {
+  if (!/<\/?(?:mark|span)\b/i.test(src)) return src;
+  const sweep = (text, re, to) => {
+    const spans = spansOf(text);
+    return text.replace(re, (tag, at) => (spans.some((s) => (s.kind === 'code' ? at >= s.oa && at < s.cb : (at >= s.oa && at < s.a) || (at >= s.b && at < s.cb))) ? tag : to));
+  };
+  return sweep(sweep(src, /<mark\b[^>]*>/gi, '<mark>'), /<\/?(?:mark|span)\b[^>]*>/gi, '');
+}
+
+/** 각주의 번호 — 문서가 그리는 것처럼 본문에서 처음 나온 차례로 (풀이가 있는 것만): {이름: 번호} */
+function noteOrder(lines) {
+  const code = fencesOf(lines);
+  const known = new Set(lines.map((s) => /^ {0,3}\[\^([^\]]+)\]:/.exec(s)?.[1]).filter(Boolean));
+  const out = {};
+  lines.forEach((s, i) => {
+    if (fenceAt(code, i + 1) || FOOTNOTE.test(s)) return;
+    for (const [, ticks, id] of s.matchAll(/(`+)(?:(?!\1).)+?\1(?!`)|\[\^([^\]]+)\]/g)) if (!ticks && known.has(id) && !(id in out)) out[id] = Object.keys(out).length + 1;
+  });
+  return out;
+}
 
 /** 서식을 걷은 글 */
 export const visibleText = (raw) => squeeze(visibleOf(cleaned(raw)).text);
 
 /** 첫 문장이 끝나는 자리 (글자 수) — 문장이 하나뿐이면 글의 끝. '3.5'·'1. 제목'·'vs. ' 에서는 끊지 않는다 */
 export function firstSentence(text) {
-  for (const m of text.matchAll(/[.!?。？！]["'”’」』)\]]*(?=\s)/g)) {
+  for (const m of text.matchAll(/[.!?。？！]["'”’」』)\]\uE000]*(?=\s)/g)) {
     const at = m.index + m[0].length;
     const before = text.slice(0, m.index);
     if (at < 5 || /(?:^|\s)\(?(?:\d{1,3}|[A-Za-z가-힣]|vs|al|cf|no|fig|dr|mr|ms|mrs|st|e\.g|i\.e|etc|pp|vol)$/i.test(before) && m[0][0] === '.') continue;
@@ -358,13 +398,14 @@ export function firstSentence(text) {
 }
 
 /**
- * 원문의 글 → 그릴 조각 {runs: [{s, bold?, italic?, strike?, code?, mark?, color?} | {tex}], more(뒤가 더 있는지)}.
+ * 원문의 글 → 그릴 조각 {runs: [{s, bold?, italic?, strike?, code?, mark?, color?} | {tex} | {note(각주의 이름)}], more(뒤가 더 있는지)}.
  * sentence 면 첫 문장까지만, max 는 글자 수의 끝 (낱말 사이에서 끊는다). 수식($…$)은 조각 하나로.
  * @param {string} raw
  * @param {{max?: number, sentence?: boolean}} [opts]
  */
 export function runsOf(raw, { max = 140, sentence = false } = {}) {
-  const src = cleaned(raw);
+  const refs = [];
+  const src = cleaned(raw.replaceAll(NOTE_REF, ''), (id) => { refs.push(id); return NOTE_REF; });
   const spans = spansOf(src);
   const v = visibleOf(src);
   const math = [...src.matchAll(MATH)].filter((m) => !spans.some((s) => s.kind === 'code' && m.index >= s.a && m.index < s.b)).map((m) => ({ a: m.index, b: m.index + m[0].length, tex: m[1] }));
@@ -392,6 +433,11 @@ export function runsOf(raw, { max = 140, sentence = false } = {}) {
       style = null;
       continue;
     }
+    if (v.text[i] === NOTE_REF) {
+      runs.push({ note: refs.shift() });
+      style = null;
+      continue;
+    }
     const on = {};
     for (const s of spans) if (at >= s.a && at < s.b) on[s.kind] = s.kind === 'mark' || s.kind === 'color' ? s.value || 'yellow' : true;
     const key = JSON.stringify(on);
@@ -400,7 +446,7 @@ export function runsOf(raw, { max = 140, sentence = false } = {}) {
     runs.at(-1).s += v.text[i];
   }
   for (const r of runs) delete r.at;
-  return { runs: runs.filter((r) => r.tex || r.s), more: !!v.text.slice(stop).trim() };
+  return { runs: runs.filter((r) => r.tex || r.s || r.note), more: !!v.text.slice(stop).replaceAll(NOTE_REF, '').trim() };
 }
 
 /**

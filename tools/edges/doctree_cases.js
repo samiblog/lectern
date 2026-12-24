@@ -51,7 +51,7 @@ eq(tree('# 가\n\n그림 1. 추이\n\n```vega-lite\n{"title": "x"}\n```\n\n자�
 eq(tree('# 가\n\n```vega-lite\n{"title": {"text": "가격 추이"}}\n```'), 'root:가(chart:가격 추이)', '캡션 없는 차트는 차트의 제목');
 eq(tree('# 가\n\n```mermaid\nflowchart LR\n```\n\n```python\nprint(1)\n```'), 'root:가(diagram: code:print(1))', '도해와 코드');
 eq(tree('# 가\n\n![설명](그림/a.png)\n\n![](b/c.png "x")'), 'root:가(figure:설명 figure:c.png)', '그림');
-eq(tree('# 가\n\n$$\nx = 1\n$$\n\n```math\ny\n```\n\n\\[ z \\]').replace(/\s+/g, ' '), 'root:가(math:x = 1 math:y math:z)', '수식');
+eq(tree('# 가\n\n$$\nx = 1\n$$\n\n```math\ny\n```\n\n\\[ z \\]\n\n$$w$$').replace(/\s+/g, ' '), 'root:가(math:x = 1 math:y math:z math:w)', '수식');
 eq(tree('# 가\n\n```\n# 제목 아님\n- 항목 아님\n```\n\n글'), 'root:가(code:# 제목 아님 para:글)', '코드 안의 제목·목록은 읽지 않는다');
 
 // 강조글 · 박스글 · 각주 · 뺄 것
@@ -61,6 +61,12 @@ eq(tree('# 가\n\n<!-- box -->\n글만\n<!-- /box -->\n\n## 나'), 'root:가(tex
 eq(tree('# 가\n\n<!-- box -->\n글\n\n## 나\n\n글2'), 'root:가(textbox:(para:글) head:나(para:글2))', '닫지 않은 박스글');
 eq(tree('# 가\n\n글[^1]\n\n[^1]: 각주 글\n[^2]: 또\n\n## 나'), 'root:가(para:글 head:나 notes:)', '각주는 맨 끝에 하나로');
 eq(docTree(['글[^1]', '', '[^1]: 하나', '[^2]: 둘']).children.at(-1).count, 2, '각주의 수');
+eq(JSON.stringify(docTree(['글[^나] `[^가]` 글[^없음][^가][^나]', '', '[^가]: 하나', '[^나]: 둘']).children.at(-1).refs), '{"나":1,"가":2}', '각주의 번호는 본문에 나온 차례');
+eq(tree('# 가\n\n> [!WARNING] 값의 기준\n> 종가 기준이다.\n\n> [!TIP] 한 줄뿐'), 'root:가(box:종가 기준이다. box:한 줄뿐)', '강조글의 제목 줄은 따로');
+eq(docTree(['> [!WARNING] 값의 기준', '> 종가 기준이다.']).children[0].lead, '값의 기준', '강조글의 제목 줄');
+eq(tree('# 가\n\n글이다\n---\n\n아래 글\n\n### 나'), 'root:가(head:글이다(para:아래 글 head:나))', '글 바로 아래의 --- 는 제목 (문서가 그리는 대로)');
+eq(tree('제목\n===\n\n글\n\n---\n\n끝'), 'root:(head:제목(para:글 para:끝))', '=== 도 제목, 빈 줄을 둔 --- 는 가로줄');
+eq(tree('- 항목\n---\n\n글'), 'root:(item:항목 para:글)', '목록 아래의 --- 는 가로줄');
 eq(tree('# 가\n\n[목차]\n\n---\n\n<!-- 주석 -->\n\n<div style="page-break-after: always;"></div>\n\n글'), 'root:가(para:글)', '목차·가로줄·주석·쪽 나눔');
 eq(tree('# 가\n\n<!--\n여러 줄\n\n주석\n-->\n\n글'), 'root:가(para:글)', '여러 줄 주석');
 
@@ -71,14 +77,19 @@ eq([1, 3, 4, 5, 6, 7, 8, 9, 10, 14, 16, 18].map((k) => nodeAtLine(root, k).kind[
 eq(root.children.map((c) => [c.a, c.end]), [[3, 3], [5, 16], [18, 18]], '하위 가지까지의 줄');
 
 // 글
-const cut = (s, opts) => { const r = runsOf(s, opts); return r.runs.map((x) => (x.tex != null ? `<${x.tex}>` : `${x.bold ? '*' : ''}${x.code ? '`' : ''}${x.s}`)).join('|') + (r.more ? '…' : ''); };
+const cut = (s, opts) => { const r = runsOf(s, opts); return r.runs.map((x) => (x.note != null ? `^${x.note}` : x.tex != null ? `<${x.tex}>` : `${x.bold ? '*' : ''}${x.code ? '`' : ''}${x.s}`)).join('|') + (r.more ? '…' : ''); };
 eq(cut('**굵게** 보통 `a*b*c` 끝'), '*굵게| 보통 |`a*b*c| 끝', '서식 조각');
 eq(cut('첫 문장이다. 둘째 문장이다.', { sentence: true }), '첫 문장이다.…', '첫 문장');
 eq(cut('값은 3.5배다. 뒤.', { sentence: true }), '값은 3.5배다.…', '소수점에서 끊지 않는다');
 eq(cut('식 $P_t = 1.5 x$ 이다. 뒤.', { sentence: true }), '식 |<P_t = 1.5 x>| 이다.…', '수식은 조각 하나');
 eq(cut('값은 $10,600에서 $11,400 사이다'), '값은 $10,600에서 $11,400 사이다', '달러는 수식이 아니다');
 eq(cut('비율 \\(a/b\\) 는'), '비율 |<a/b>| 는', '\\( \\) 수식');
-eq(cut('가 `<br>` 나<br>다[^3]'), '가 |`<br>| 나 다', '코드 안의 태그는 글, 밖의 태그·각주 표시는 뺀다');
+eq(cut('가 `<br>` 나<br>다[^3]'), '가 |`<br>| 나 다|^3', '코드 안의 태그는 글, 밖의 태그는 빼고 각주 표시는 번호의 조각으로');
+eq(cut('<span style="color:#c00">빨간</span> 글 `<span>`'), '빨간 글 |`<span>', '모르는 span 은 글만, 코드 안은 그대로');
+eq(cut('<mark class="note" id="x">칠한</mark> 글</mark>'), '칠한| 글', '모르는 속성의 mark 는 보통 형광펜');
+eq(cut('첫 문장이다[^1]. 둘째 문장.', { sentence: true }), '첫 문장이다|^1|.…', '각주가 달린 첫 문장');
+eq(cut('첫 문장이다.[^가] 둘째 문장.', { sentence: true }), '첫 문장이다.|^가…', '마침표 뒤의 각주는 첫 문장에 딸린다');
+eq(cut('글뿐이다.[^1]', { sentence: true }), '글뿐이다.|^1', '각주만 남으면 줄인 것이 아니다');
 eq(cut('가나다라 마바사아 자차카타', { max: 10 }), '가나다라 마바사아…', '낱말 사이에서 줄인다');
 eq(cut('[글](경로.md) 과 [[표 1]]').startsWith('글 과'), true, '링크는 글만');
 eq(['첫 문장. 둘.', '1. 하나다. 둘', '그림 vs. 표를 본다. 끝', '끝이 없는 글', '“따옴표다.” 뒤'].map((s) => s.slice(0, firstSentence(s))), ['첫 문장.', '1. 하나다.', '그림 vs. 표를 본다.', '끝이 없는 글', '“따옴표다.”'], '문장의 끝');

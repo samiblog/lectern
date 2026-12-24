@@ -77,7 +77,8 @@ const nameOf = (kind) => (kind === 'quote' ? t('인용') : kind === 'notes' ? t(
 const icon = (kind) => html`<svg class="dm-icon"><use href="#${ICONS[kind]}"/></svg>`;
 
 /** 글의 조각들 → HTML (값은 html`` 이 이스케이프한다, 수식은 KaTeX 가 그린 것) */
-const runsHtml = (runs) => runs.map((r) => {
+const runsHtml = (runs, refs = {}) => runs.map((r) => {
+  if (r.note != null) return refs[r.note] ? html`<sup class="dm-ref" title="${t('각주 {n}', { n: refs[r.note] })}">${refs[r.note]}</sup>` : '';
   if (r.tex != null) return S.config.math === false ? `$${r.tex}$` : raw(renderTex(r.tex, false));
   let out = /** @type {any} */ (r.s);
   if (r.code) out = html`<code>${out}</code>`;
@@ -91,7 +92,7 @@ const runsHtml = (runs) => runs.map((r) => {
 const count = (node) => node.children.reduce((n, c) => n + 1 + count(c), 0);
 
 /** 가지 하나의 {html, more(글을 줄였는지), full(전문)} */
-function labelOf(node) {
+function labelOf(node, refs) {
   const { kind } = node;
   if (kind === 'notes') return { body: [icon(kind), t('각주 {n}개', { n: node.count })], more: true, full: '' };
   if (EXHIBITS.has(kind)) {   // 표·차트·그림·코드·수식 — 캡션, 없으면 안의 것
@@ -110,18 +111,18 @@ function labelOf(node) {
   const mark = node.num || (node.mark && !/[□■ㅁ▢▣○●ㅇ◎◦\-–—－·ㆍ•∙‧]/.test(node.mark) ? node.mark : '');   // 차례를 뜻하는 머리 글자만 (□·○ 는 가지의 수준이 말한다)
   const body = [
     ICONS[kind] ? icon(kind) : '', node.task ? html`<span class="dm-task">${node.task === 'x' ? '☑' : '☐'}</span> ` : '', mark ? html`<span class="dm-num">${mark}</span> ` : '',
-    title ? html`<span>${runsHtml(r.runs)}</span>` : runsHtml(r.runs), r.more ? html`<span class="dm-soft">\u00a0…</span>` : '',
+    node.lead ? html`<b>${runsHtml(runsOf(node.lead, { max: 80 }).runs, refs)}</b>${node.text ? ' — ' : ''}` : '', title ? html`<span>${runsHtml(r.runs, refs)}</span>` : runsHtml(r.runs, refs), r.more ? html`<span class="dm-soft">\u00a0…</span>` : '',
   ];
-  return { body, more: r.more, full: r.more ? visibleText(node.text) : '' };
+  return { body, more: r.more, full: r.more ? [node.lead, node.text].filter(Boolean).map(visibleText).join(' — ') : '' };
 }
 
 /** 가지 하나의 HTML — Markmap 이 노드 안에 넣는다 */
 function content(box, node, depth, b) {
-  const { body, more, full } = labelOf(node);
+  const { body, more, full } = labelOf(node, box.tree.children.at(-1)?.refs);
   const n = count(node);
   const look = box.look.node(depth, b, node.kind === 'root' || node.kind === 'head');
   const css = nodeCss(look);
-  return html`<span class="dm-n dm-${node.kind}${depth === 1 ? ' dm-top' : ''}${look.bg || look.bd ? ' dm-chip' : ''}${EXHIBITS.has(node.kind) || node.kind === 'notes' ? ' dm-part' : ''}" data-i="${node.i}" id="${box.id}-${node.i}"${css ? html` style="${css}"` : ''} role="treeitem" aria-level="${depth + 1}"${
+  return html`<span class="dm-n dm-${node.kind}${node.alert ? ` dm-a-${node.alert.toLowerCase()}` : ''}${depth === 1 ? ' dm-top' : ''}${look.bg || look.bd ? ' dm-chip' : ''}${EXHIBITS.has(node.kind) || node.kind === 'notes' ? ' dm-part' : ''}" data-i="${node.i}" id="${box.id}-${node.i}"${css ? html` style="${css}"` : ''} role="treeitem" aria-level="${depth + 1}"${
     more ? html` data-more` : ''}${full ? html` title="${full.length > 400 ? `${full.slice(0, 399)}…` : full}"` : ''}>${body}${n ? html`<i class="dm-count">${n}</i>` : ''}</span>`.text;
 }
 
@@ -414,13 +415,14 @@ function closeCard(box) {
 function showCard(box, node) {
   const { view } = box.pane;
   const el = box.querySelector(`.dm-n[data-i="${node.i}"]`);
-  const wants = EXHIBITS.has(node.kind) || node.kind === 'notes' || el?.hasAttribute('data-more') || ['box', 'quote'].includes(node.kind);
+  const wants = EXHIBITS.has(node.kind) || node.kind === 'notes' || el?.hasAttribute('data-more') || ['box', 'quote', 'textbox'].includes(node.kind);
   if (!wants || docMapMode(box.pane) !== 'map') {
     closeCard(box);
     return;
   }
   let els = [];
   if (node.kind === 'notes') els = [view.querySelector('.footnotes')];
+  else if (node.kind === 'textbox') els = [boxOf(view, node)];
   else {
     const seen = new Set();
     for (let n = node.a; n <= node.b; n++) {   // 캡션·몸체·자료 줄의 블록들
@@ -444,15 +446,23 @@ function showCard(box, node) {
     const copy = /** @type {HTMLElement} */ (x.cloneNode(true));
     for (const c of [copy, ...copy.querySelectorAll('[id]')]) if (!c.closest('svg')) c.removeAttribute('id');   // 문서의 절 링크가 이 사본으로 오지 않게 (svg 안의 id 는 그림이 쓴다)
     for (const c of [copy, ...copy.querySelectorAll('[data-lines]')]) c.removeAttribute('data-lines');
+    for (const c of copy.querySelectorAll('.footnote-backref')) c.remove();
+    if (copy.matches('.lec-textbox')) {   // 접어 둔 박스글도 카드에서는 편 채로
+      copy.classList.remove('lec-textbox-folded');
+      copy.querySelector('.lec-textbox-fold')?.remove();
+    }
     return copy;
   }));
-  card.querySelector('.dm-card-where').textContent = node.kind === 'notes' ? t('각주') : [nameOf(node.kind), lineText(node)].filter(Boolean).join(' · ');
+  card.querySelector('.dm-card-where').textContent = node.kind === 'notes' ? t('각주') : [nameOf(node.kind), lineText(node.kind === 'textbox' && els[0] ? { a: node.a, b: Number(els[0].dataset.lines.split('-')[1]) } : node)].filter(Boolean).join(' · ');
   card.hidden = false;
   body.scrollTop = 0;
   if (box.sel != null) requestAnimationFrame(() => clearOfCard(box));
 }
 
 const lineText = (node) => (node.a === node.b ? t('{a}행', { a: node.a }) : t('{a}~{b}행', { a: node.a, b: node.b }));
+
+/** 박스글 가지의 상자 — 여는 줄이 같은 것 */
+const boxOf = (view, node) => [...view.querySelectorAll('aside.lec-textbox')].find((x) => Number(/** @type {HTMLElement} */ (x).dataset.lines?.split('-')[0]) === node.a) ?? null;
 
 /** 목록 항목의 자기 글만 — 하위 목록은 빼고 */
 function ownText(li) {
@@ -1017,8 +1027,7 @@ export function initDocMap() {
   on('here', ({ pane, line }) => follow(pane, line));
   // 글이 보여야 하는 일(찾기·한 줄 편집·넣기·지우기)을 시키면 나란히로 — 그 일을 하는 모듈(lineedit.js)보다 먼저 듣는다 (main.js 가 먼저 부른다)
   for (const ev of ['need-text', 'line-put', 'line-add', 'line-change-win', 'line-chars', 'line-delete']) on(ev, () => { if (docMapMode() === 'map') setMode(S.pane, 'split'); });
-  on('config-follow', (keys) => {   // 다른 창에서 바꾼 것
-    if (keys.has('docmap_width')) applyShare();
+  on('config-follow', (keys) => {   // 다른 창에서 바꾼 스타일 (나란히의 폭은 창마다)
     if (keys.has('docmap_style')) restyleAll();
   });
   new ResizeObserver(() => { for (const pane of S.panes) if (pane.docmap?.box) fitWidth(pane); }).observe($('#lec-panes'));
