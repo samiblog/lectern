@@ -2,7 +2,7 @@
 
 1. 거친 글 — 2만 자 한 문단, 400행 표, 띄어쓰기 없는 긴 주소, 이모지·일본어·아랍어, 글 속의 스크립트 조각, 여덟 수준까지 내려가는 목록, 제목 수준을 건너뛴 글, '#' 가 여럿인 글. 가지가 겹치거나 넘치지 않고 아무것도 돌지 않는다.
 2. 노트북·큰 글자·세로 모니터 — 배율 1.25·1.5, 글자 150%, 좁은 창·세로로 긴 창. 도구·카드·스타일 창이 칸 안에, 가지는 읽히는 크기로.
-3. 마인드맵만 보다가 문서의 키를 누른다 — 형광펜(M)·물음(?)·지우기·할 일·줄 옮기기. 보이지 않는 글이 바뀌지 않는다.
+3. 마인드맵만 보다가 문서의 키를 누른다 — 형광펜(M)·물음(?)·할 일·넣기. 보이지 않는 글이 바뀌지 않는다 (지우기·옮기기는 0.144 부터 마인드맵의 것 — scen_144).
 4. 다른 창(독립창)에 같은 문서 — 한쪽에서 고치면 두 마인드맵이 모두 새 글로, 스타일을 바꾸면 따라온다.
 5. 회의실에서 연결이 끊긴다 — 보던 마인드맵은 남고, 돌아오면 그사이 바뀐 글로.
 6. 마인드맵을 보다가 html 로 내보낸다 — 글이 모두 나온다. 화면을 어둡게 해도 글자가 읽힌다."""
@@ -140,7 +140,7 @@ try:
             go(page, '보고.md', mode)
             page.evaluate("() => { const m = window.__S.pane.docmap.box; m.focus(); [...m.querySelectorAll('.dm-n')].find((e) => e.textContent.startsWith('재고가')).click(); m.focus(); }")
             page.wait_for_timeout(200)
-            for key in ['m', '?', 'x', 'Delete', 'Backspace', 'Alt+ArrowUp', 'Alt+ArrowDown', 'Tab', 'Shift+Tab', 'Control+m', 'Control+b', 'Control+d', 'i', 'o', '1', 'Control+x', 'Control+v', 'Control+z']:
+            for key in ['m', '?', 'x', 'Backspace', 'Control+m', 'Control+b', 'Control+d', 'i', 'o', '1', 'Control+x', 'Control+v', 'Control+z']:
                 page.evaluate("() => window.__S.pane.docmap.box.focus()")
                 page.keyboard.press(key)
                 page.wait_for_timeout(60)

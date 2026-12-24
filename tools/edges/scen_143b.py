@@ -306,7 +306,7 @@ try:
         page.evaluate("() => window.__S.pane.docmap.box.focus()")
         page.keyboard.press('Enter')
         page.wait_for_timeout(600)
-        check('고치기는 열리지 않고 파일은 그대로', not page.locator('.lec-line-edit').count() and (ROOT / 'samples/reports/3분기-구리-구매-전략.md').read_bytes() == was, page.locator('.lec-line-edit').count())
+        check('고치기는 열리지 않고 파일은 그대로', not page.locator('.lec-line-edit, .dm-edit').count() and (ROOT / 'samples/reports/3분기-구리-구매-전략.md').read_bytes() == was, page.locator('.lec-line-edit').count())
         page.keyboard.press('Shift+ArrowRight')
         page.wait_for_timeout(300)
         check('끝까지 화면 오류가 없다', not extra, extra)

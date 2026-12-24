@@ -1567,6 +1567,22 @@ export function joinPicked() {
   });
 }
 
+/** 열린 한 줄 편집과 앞의 저장이 끝나기를 기다린다 (마인드맵의 편집 — mapedit.js) */
+export async function settleLineEdit() {
+  if (session) await finish(true);
+  await turn;
+}
+
+/**
+ * 마인드맵에서 고친 줄들을 저장한다 (mapedit.js, D264) — 한 줄 편집과 같은 길이라 번호가 맞춰지고 Ctrl+Z 로 한 걸음에 되돌아온다. 저장했으면 true.
+ * old 는 고칠 때 보던 원문이다 — 그사이 파일이 바뀌었으면 고친 줄을 찾아 바꾸고, 그 줄이 달라졌으면 저장하지 않고 알린다
+ */
+export async function saveMapEdit(pane, path, old, next, note = '') {
+  const job = turn.then(() => commit(pane, path, old, next, { note }));
+  turn = job.then(() => null, () => null);
+  return (await job) != null;
+}
+
 /** 목차에서 끈 절을 옮긴다 (D121 — toc.js 의 'section-move'): 제목 줄 from 의 절을 제목 줄 to 앞으로, to 가 null 이면 문서 끝으로 */
 async function moveSectionNow({ from, to }) {
   const pane = S.pane;
@@ -3069,7 +3085,7 @@ export function moveLit(dir) {
 }
 
 /** 칸 안에서도 앱이 받는 키 (D152) — main.js 가 전체 편집 상자에서 앱으로 넘기는 것과 같다: F1·Ctrl+/(단축키 표), 문서·프로젝트 탭, 문서 열기·새 문서·편집 모드·설정 */
-function appKey(e) {
+export function appKey(e) {
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (e.key === 'F1' || (mod && !e.altKey && !e.shiftKey && e.code === 'Slash')) return true;

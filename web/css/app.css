@@ -2070,6 +2070,27 @@ button.primary:hover { filter: brightness(1.08); }
 .dm-looks-tip { display: flex; flex-direction: column; gap: 1px; margin: 6px 4px 0; font-size: 12px; line-height: 1.4; }
 .dm-looks-tip small { color: var(--ui-muted); font-size: 11px; }
 /* 마인드맵만 볼 때 — 고른 표·차트·줄인 글의 실제 모습 */
+/* 마인드맵에서 고치기 (D264): 글을 쓰는 칸, 끄는 가지와 놓을 자리 */
+.dm-svg, .dm-n { user-select: none; }
+.dm-edit { position: absolute; z-index: 4; box-sizing: border-box; padding: 2px; border-radius: 7px; background: var(--md-bg, var(--ui-bg)); color: var(--md-fg, var(--ui-fg)); box-shadow: 0 0 0 2px var(--ui-accent), 0 6px 20px rgba(0, 0, 0, .22); }
+.dm-edit textarea { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 2px 6px; border: 0; outline: none; resize: none; overflow: auto; background: none; color: inherit; font: inherit; font-family: var(--md-font, var(--ui-font)); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.dm-edit-head textarea { font-weight: 600; }
+.dm-edit-hint { position: absolute; top: calc(100% + 5px); left: 2px; padding: 1px 6px; border-radius: 5px; background: var(--ui-bg); color: var(--ui-muted); font: 400 11px/16px var(--ui-font); white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, .16); pointer-events: none; }
+.dm-moving { opacity: .35; }
+.dm-gone { pointer-events: none; }
+.dm-dragging, .dm-dragging .dm-svg, .dm-dragging .dm-n { cursor: grabbing; }
+.dm-dragging .dm-n:hover { outline: 0; }
+.dm-ghost { position: absolute; z-index: 5; top: 0; left: 0; max-width: 300px; padding: 3px 9px; border: 1px solid var(--ui-accent); border-radius: 7px; background: var(--ui-bg); color: var(--ui-fg); font: 400 12.5px/18px var(--ui-font); box-shadow: 0 4px 14px rgba(0, 0, 0, .2); pointer-events: none; }
+.dm-ghost b { font-weight: 600; }
+.dm-ghost i { margin-left: 6px; color: var(--ui-muted); font-style: normal; }
+.dm-ghost.dm-no { border-color: var(--ui-danger); }
+.dm-ghost-why { display: block; color: var(--ui-danger); font-size: 11.5px; line-height: 16px; }
+.dm-ghost-why:empty { display: none; }
+.dm-drop { position: absolute; z-index: 4; box-sizing: border-box; pointer-events: none; }
+.dm-drop[hidden] { display: none; }
+.dm-drop-before, .dm-drop-after { border-top: 3px solid var(--ui-accent); border-radius: 2px; transform: translateY(-1.5px); }
+.dm-drop-into { border: 2px solid var(--ui-accent); border-radius: 7px; background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
+.dm-drop.dm-no { border-color: var(--ui-danger); background: none; }
 .dm-card { position: absolute; left: 14px; right: 14px; bottom: 14px; max-width: 900px; max-height: 52%; margin: 0 auto; display: flex; flex-direction: column; border: 1px solid var(--ui-border); border-radius: 9px;
   background: var(--md-bg, var(--ui-bg)); box-shadow: 0 6px 24px rgb(0 0 0 / .16); overflow: hidden; user-select: text; }
 .dm-card[hidden] { display: none; }

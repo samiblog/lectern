@@ -181,7 +181,7 @@ try:
         check('빈 곳을 두 번 눌러도 확대하지 않는다', page.evaluate(NOW)['t'] == t, (t, page.evaluate(NOW)['t']))
         page.mouse.click(60 + page.locator('.dm-svg').bounding_box()['x'], page.locator('.dm-svg').bounding_box()['y'] + 30, button='right')
         items = menu_items(page)
-        check('빈 곳 우클릭 — 스타일·모두 펼치기·맞추기', [any(w in x for x in items) for w in ['마인드맵 스타일', '모두 펼치기', '맞추기']] == [True] * 3 and not any('이 줄 고치기' in x for x in items), items)
+        check('빈 곳 우클릭 — 스타일·모두 펼치기·맞추기', [any(w in x for x in items) for w in ['마인드맵 스타일', '모두 펼치기', '맞추기']] == [True] * 3 and not any('글 고치기' in x for x in items), items)
         page.keyboard.press('Escape')
 
         print('[문서 스타일과 색 조합]')

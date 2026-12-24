@@ -20,6 +20,19 @@ const say = (name, problems, count) => {
   for (const p of problems.slice(0, 8)) console.log(`     ${String(p).slice(0, 300)}`);
 };
 const cases = (file, m) => new Function('m', readFileSync(join(root, file), 'utf-8'))(m);
+/** 저장소의 md 문서들 [[경로, 줄들]] */
+const documents = (dirs) => {
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (entry.name.endsWith('.md')) out.push([rel, readFileSync(join(root, rel), 'utf-8').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n')]);
+    }
+  };
+  for (const dir of dirs) if (existsSync(join(root, dir))) walk(dir);
+  return out;
+};
 
 const lineops = await load('web/js/lineops.js');
 const slideops = await load('web/js/slideops.js');
@@ -39,6 +52,14 @@ const notes = await load('web/js/notesdata.js');
   const r = cases('tools/edges/doctree_cases.js', await load('web/js/doctree.js'));   // 문서의 마인드맵 (D262)
   say('문서의 나무 표 점검', r.fails, r.n);
   say('문서의 나무 임의의 문서', r.problems, r.runs);
+}
+{
+  globalThis.TREE_FUZZ = process.env.LECTERN_TEST_FUZZ === 'all' ? 20000 : 1500;
+  globalThis.TREE_EACH = process.env.LECTERN_TEST_FUZZ === 'all' ? 60 : 4;
+  globalThis.TREE_DOCS = documents(['samples', 'web/help', 'docs', 'tests/corpus']);
+  const r = cases('tools/edges/treeops_cases.js', await load('web/js/treeops.js'));   // 마인드맵에서 고치기 (D264)
+  say('가지 옮기기 표 점검', r.fails, r.n);
+  say('가지 옮기기 임의의 문서', r.problems, r.runs);
 }
 {
   const r = cases('tools/edges/periodaxis_cases.js', await load('web/js/periodaxis.js'));   // 시계열 차트의 가로축 (D261)

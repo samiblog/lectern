@@ -278,7 +278,7 @@ export function docTree(lines, { name = '' } = {}) {
         continue;
       }
       let end = n;   // 문단 — 항목·표·캡션·주석·인용 앞까지
-      while (end < blk.b && !(end > n && UNDERLINE.test(lines[end - 1])) && end + 1 !== table?.head && !itemOf(lines[end]) && !COMMENT.test(lines[end]) && !IMAGE.test(lines[end]) && !isTextboxOpen(lines[end])
+      while (end < blk.b && !(end > n && UNDERLINE.test(lines[end - 1])) && end + 1 !== table?.head && (!itemOf(lines[end]) || UNDERLINE.test(lines[end])) && !COMMENT.test(lines[end]) && !IMAGE.test(lines[end]) && !isTextboxOpen(lines[end])
         && !(captionAt(lines[end]) && (end + 1 === blk.b || end + 2 === table?.head))) end += 1;
       const text = joined(lines.slice(n - 1, end));
       const line = end > n && !itemAt(indentOf(s)) && UNDERLINE.exec(lines[end - 1]);

@@ -1,12 +1,12 @@
 // 문서의 마인드맵 보기 (D262): 문서 하나를 글·나란히·마인드맵 세 모양으로 본다 — 문서 탭 줄의 오른쪽 [글 · 나란히 · 마인드맵], Alt+G.
-// 파일은 하나다. 나무는 원문의 줄에서 바로 짓고(doctree.js), 문서가 바뀌면(한 줄 편집·AI 가 고침) 마인드맵도 그 자리에서 다시 그린다.
+// 파일은 하나다. 나무는 원문의 줄에서 바로 짓고(doctree.js), 문서가 바뀌면(한 줄 편집·AI 가 고침) 마인드맵도 그 자리에서 다시 그린다. 가지를 고치고 옮기는 것은 mapedit.js (D264).
 // 그리기는 리서치 지도(mindmap.js, D225)와 같은 Markmap — 처음 켤 때 불러온다. 색·굵기·바탕은 고른 마인드맵 스타일(mapstyles.js, D263).
 //
 // - 나란히: 글은 왼쪽, 마인드맵은 오른쪽 (좁은 칸은 위아래). 가지를 누르면 글이 그 줄로, 글의 현재 줄이 바뀌면 그 가지가 표시된다. 경계를 끌어 폭을 바꾼다.
 // - 마인드맵: 문서 칸을 덮는다. 글은 그대로 아래에 있고(스크롤·현재 줄을 잃지 않는다) 누르거나 초점을 받지 못한다(inert). 표·차트·줄인 문단을 누르면 아래에 실제 모습의 카드.
 //   글에서 하는 일(찾기·한 줄 편집·넣기)을 시키면 나란히로 바꾼다 ('need-text').
 // - 처음에는 글이 읽히는 크기(MIN_SCALE)로 다 들어가는 데까지만 펼친다 — 모두, 아니면 얕은 수준까지. 접고 펼친 것은 문서마다 이번 실행 동안 기억한다.
-// - 휠은 옮기기, Ctrl+휠은 확대. 키는 마인드맵에 초점이 있을 때만: 화살표로 가지를 옮기고 Space 로 접고 펴고 Enter 로 그 줄을 고친다. 문서의 현재 줄 키는 듣지 않는다 (spotlight.js 의 NOT_KEYS).
+// - 휠은 옮기기, Ctrl+휠은 확대. 키는 마인드맵에 초점이 있을 때만: 화살표로 가지를 옮기고 Space 로 접고 펴고 Enter 로 그 자리에서 고친다. 문서의 현재 줄 키는 듣지 않는다 (spotlight.js 의 NOT_KEYS).
 // - 어느 모양으로 보는지는 문서 탭마다·문서마다 이번 실행 동안만. 새로 연 문서는 늘 글이다. 설정에는 Alt+G 가 켤 모양(docmap)과 나란히의 폭(docmap_width)만.
 // - 슬라이드(장 모아 보기가 있다)·리서치 지도(자기 마인드맵이 있다)·html·PDF·코드에는 없다. 모두 펼치기 중에는 글만. 인쇄에는 나오지 않는다.
 
@@ -25,6 +25,7 @@ import { showMenu } from './ui.js';
 import { sendItem } from './aitool.js';
 import { renderTex } from './markdown.js';
 import { LINE, mapStyle, mapStyles, mapLook, schemeOf, nodeCss, thumb } from './mapstyles.js';
+import { bindMapEdit, closeEditor, grabbable, mapEditItems, mapEditKey, placeEditor } from './mapedit.js';
 
 const FIT = 0.94;           // 맞출 때 가장자리에 남기는 몫
 const MOST = 300;           // 한꺼번에 보일 수 있는 끝 가지의 수 (큰 화면에서도 150줄 남짓이다)
@@ -165,6 +166,41 @@ function visible(box) {
   return out;
 }
 
+/** 보이는 가지들이 화면에서 차지하는 자리 — 칸(.lec-docmap) 안의 px [{i, x, y, w, h, k, sx, sy(svg 안의 자리)}] */
+function places(box, only = null) {
+  const { x, y, k } = viewOf(box);
+  const { left, top } = frame(box);
+  return visible(box).filter((v) => v.d.state?.rect && (only == null || v.d.payload.i === only)).map(({ d }) => {
+    const at = d.state.rect;
+    const [sx, sy] = [at.x * k + x, at.y * k + y];
+    return { i: d.payload.i, x: sx + left, y: sy + top, w: at.width * k, h: at.height * k, k, sx, sy };
+  });
+}
+
+/** 가지 하나의 자리. 접혀 안 보이면 null */
+const placeOf = (box, i) => (i == null ? null : places(box, i)[0] ?? null);
+
+/** 그림(svg)이 칸 안에서 놓인 자리와 크기 */
+function frame(box) {
+  const b = box.getBoundingClientRect();
+  const s = svgOf(box).getBoundingClientRect();
+  return { left: s.left - b.left - box.clientLeft, top: s.top - b.top - box.clientTop, W: s.width, H: s.height };
+}
+
+/** 가지 i 가 보이게 그 가지와 위의 가지들을 펼친다 */
+async function unfold(box, i) {
+  const all = walk(box);
+  let any = false;
+  for (let x = all.find((y) => y.d.payload.i === i); x; x = all.find((y) => y.d === x.parent)) if (x.d.payload.fold) {
+    x.d.payload = { ...x.d.payload, fold: 0 };
+    any = true;
+  }
+  if (!any) return;
+  box.level = null;
+  box.auto = false;
+  await refold(box);
+}
+
 /** 나무 → Markmap 의 {content, payload, children} */
 function build(box, saved) {
   const names = new Set(box.keys);
@@ -221,6 +257,14 @@ function arrange(box, { all = false, smooth = true, min = MIN_SCALE } = {}) {
   box.lastSize = `${W}x${H}`;
   moveTo(box, { k, x: wide ? PAD - x1 * k : (W - (x1 + x2) * k) / 2, y: tall ? H / 2 - (root.y + root.height / 2) * k : (H - (y1 + y2) * k) / 2 }, smooth);
   if (!all && box.sel && (wide || tall)) reveal(box, box.sel, { smooth });
+}
+
+/** 다시 그린 뒤에도 그 가지가 화면의 같은 자리에 있게 (전체가 한 화면에 들지 않을 때) */
+function holdAt(box, i, { sx, sy }) {
+  const at = dataOf(box, i)?.d.state?.rect;
+  if (!at) return;
+  const { k } = box.goal ?? viewOf(box);
+  moveTo(box, { k, x: sx - at.x * k, y: sy - at.y * k });
 }
 
 /** 그 가지가 보이게 옮긴다 (배율은 그대로). kids: 펼친 아래 가지들도 들어가는 만큼 */
@@ -301,12 +345,15 @@ function paint(box) {
   const shown = new Map(visible(box).map((x) => [x.d.payload.i, x.d]));
   for (const el of box.querySelectorAll('.dm-n[data-i]')) {
     const d = shown.get(Number(el.dataset.i));
-    el.classList.toggle('sel', Number(el.dataset.i) === box.sel);
-    el.setAttribute('aria-selected', String(Number(el.dataset.i) === box.sel));
+    const gone = d !== /** @type {any} */ (el.closest('g.markmap-node'))?.__data__;   // 접거나 옮겨 사라지는 중인 옛 가지 — 새 가지와 번호가 겹친다
+    el.classList.toggle('dm-gone', gone);
+    el.classList.toggle('sel', !gone && Number(el.dataset.i) === box.sel);
+    el.setAttribute('aria-selected', String(!gone && Number(el.dataset.i) === box.sel));
     if (d?.children.length) el.setAttribute('aria-expanded', String(!d.payload.fold));
   }
   box.setAttribute('aria-activedescendant', box.sel == null ? '' : `${box.id}-${box.sel}`);
   drawTools(box);
+  placeEditor(box);
 }
 
 /** 접고 펼친 뒤 다시 그린다 */
@@ -513,8 +560,8 @@ function menu(box, i, x, y) {
   const ref = refOf(box, node);
   showMenu(x, y, /** @type {any[]} */ ([
     { header: `${nameOf(node.kind) || (node.kind === 'head' ? t('절') : node.kind === 'item' ? t('항목') : node.kind === 'para' ? t('문단') : t('문서'))} · ${lineText({ a: rangeOf(box, node)[0], b: rangeOf(box, node)[1] })}` },
-    { label: t('글에서 보기'), action: () => toText(box, node) },
-    ...(node.kind === 'notes' || !node.a ? [] : [{ label: t('이 줄 고치기'), hint: 'Enter', action: () => toText(box, node, { edit: true }) }]),
+    ...mapEditItems(box, i, () => toText(box, node, { edit: true })),
+    ...(node.kind === 'notes' ? [] : ['-']), { label: t('글에서 보기'), action: () => toText(box, node) },
     ...(kids ? ['-', { label: d.payload.fold ? t('펼치기') : t('접기'), hint: 'Space', action: () => toggle(box, i) },
       ...(d.children.some((c) => c.children.length) ? [{ label: t('아래까지 모두 펼치기'), hint: 'Shift+Space', action: () => toggle(box, i, { all: true, open: true }) }] : [])] : []),
     '-', sendItem(`${ref} `, { hint: 'Shift+→', tip: t('{ref} — 최근에 쓴 터미널에 (Enter 는 누르지 않음)', { ref }) }),
@@ -543,10 +590,16 @@ function onKey(box, e) {
     looksKey(box, e);
     return;
   }
+  if (el.closest('.dm-edit')) return;   // 글을 쓰는 칸은 칸대로
   if (el.closest('.dm-tools, .dm-card') && e.key !== 'Escape') return;   // 단추는 단추대로
   const node = box.nodes[box.sel ?? 0];
   const plain = !mod && !e.altKey;
   let done = true;
+  if (mapEditKey(box, e)) {   // 고치는 키 (D264)
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   if (plain && !e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     if (e.key === 'ArrowRight' && dataOf(box, node.i)?.d.payload.fold) toggle(box, node.i);
     else {
@@ -579,6 +632,14 @@ function pick(box, i) {
   leadDoc(box, box.nodes[i]);
 }
 
+/** mapedit.js 에 주는 것 — 서로 부르지 않게 */
+const FOR_EDIT = {
+  walk, nearest, select, reveal, unfold, closeCard, panBy, placeOf, frame, lead: leadDoc, svg: svgOf,
+  shown: places,
+  isShown: (box, i) => visible(box).some((x) => x.d.payload.i === i),
+  isFolded: (box, i) => !!dataOf(box, i)?.d.payload.fold,
+};
+
 // ---- 그리기 ---------------------------------------------------------------------------------------
 
 function makeBox(pane, path) {
@@ -607,8 +668,10 @@ function makeBox(pane, path) {
       <button type="button" class="icon-btn small" data-dm-act="card" title="${t('닫기 (Esc)')}" aria-label="${t('닫기')}"><svg><use href="#i-close"/></svg></button></div>
       <div class="dm-card-body"></div></div>`);
   box.addEventListener('keydown', (e) => onKey(box, e));
+  bindMapEdit(box, FOR_EDIT);
   box.addEventListener('click', (e) => {
     const el = /** @type {HTMLElement} */ (e.target);
+    if (box.dragged || el.closest('.dm-edit')) return;   // 가지를 끌어다 놓았다 · 글을 쓰는 칸
     const act = /** @type {HTMLElement | null} */ (el.closest('[data-dm-act]'))?.dataset.dmAct;
     const look = /** @type {HTMLElement | null} */ (el.closest('[data-dm-look]'))?.dataset.dmLook;
     if (act === 'looks') {
@@ -636,6 +699,7 @@ function makeBox(pane, path) {
   });
   box.addEventListener('contextmenu', (e) => {
     const n = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.dm-n[data-i]'));
+    if (/** @type {HTMLElement} */ (e.target).closest('.dm-edit')) return;   // 글을 쓰는 칸은 브라우저의 메뉴대로
     e.preventDefault();
     e.stopPropagation();   // 문서의 우클릭 메뉴가 뜨지 않게
     openLooks(box, false);
@@ -703,6 +767,7 @@ function applyShare() {
 }
 
 function drop(box) {
+  closeEditor(box, true);   // 쓰던 글은 저장한다 (문서 탭을 바꾸거나 닫을 때)
   live.delete(box);
   box.watch?.disconnect();
   if (box.mm) {
@@ -716,8 +781,15 @@ function drop(box) {
 /** Markmap 의 옵션 — setOptions 는 zoom 을 다시 걸어 두 번 눌러 확대하기가 되살아난다 */
 const tune = (box, opts) => { box.mm.options = { ...box.mm.options, ...opts }; };
 
-/** 칸의 문서를 마인드맵에 그린다 (같은 나무·같은 스타일이면 그대로) */
-async function draw(box, { fresh = false } = {}) {
+/** 칸의 문서를 마인드맵에 그린다. box.drawing 이 끝나면 box.lines 가 그린 원문이다 (고치는 일은 그것을 기다린다 — mapedit.js) */
+function draw(box, opts) {
+  const job = drawNow(box, opts);
+  box.drawing = job.catch(() => null);
+  return job;
+}
+
+/** 같은 나무·같은 스타일이면 그대로 */
+async function drawNow(box, { fresh = false } = {}) {
   const { pane } = box;
   const { path } = box.dataset;
   const { lines } = pane.source;
@@ -725,7 +797,10 @@ async function draw(box, { fresh = false } = {}) {
   const look = mapLook(mapStyle(), schemeOf(lines));   // 문서 스타일·색 조합이 바뀌어도 다시 그린다
   const shape = JSON.stringify(tree);
   const key = `${shape}\n${look.sig}`;
-  if (box.key === key && !fresh) return;
+  if (box.key === key && !fresh) {
+    if (box.lines) box.lines = lines;   // 가지의 줄은 그대로인데 표의 값 등이 바뀌었다
+    return;
+  }
   const restyle = box.shape === shape;   // 글은 그대로 — 고른 가지·접고 펼친 것·카드를 두고 모양만
   const first = !box.key;
   if (!first && box.mm?.state?.data && !fresh) saveFolds(box);
@@ -733,8 +808,9 @@ async function draw(box, { fresh = false } = {}) {
   box.shape = shape;
   const oldKeys = box.keys;
   const old = box.sel;
+  const stood = !first && old != null && box.mm?.state?.data ? placeOf(box, old) : null;   // 고른 가지가 있던 자리
   box.tree = tree;
-  box.nodes = flatten(tree).map((x) => x.node);
+  box.nodes = flatten(tree).map(({ node, parent }) => Object.defineProperty(node, 'up', { value: parent, configurable: true }));   // up 은 견주는 글(JSON)에 들지 않게
   box.keys = keysOf(tree);
   let Markmap;
   try {
@@ -747,6 +823,9 @@ async function draw(box, { fresh = false } = {}) {
   }
   if (!box.isConnected || box.key !== key) return;   // 불러오는 사이 칸이 바뀌었거나 더 새 글이 왔다
   if (!box.mm) start(box, Markmap);
+  // 마인드맵에서 고친 것이면 접고 펼친 것·고른 가지를 번호로 잇는다 (옮긴 가지는 이름이 달라진다)
+  const carry = box.carry && box.carry.kinds === box.nodes.map((n) => n.kind).join() ? box.carry : null;
+  if (carry) stateOf(pane).folds.set(path, { fold: new Map([...carry.fold].map(([i, f]) => [box.keys[i], f])), at: new Map(), level: null, auto: box.auto });
   const saved = stateOf(pane).folds.get(path);
   if (first && saved) box.auto = saved.auto;
   const measured = box.auto && (first || !saved);   // 펼칠 만큼을 이 칸의 크기로 정한다 — 저절로 정한 것은 모양(나란히·마인드맵)을 바꿀 때마다 다시
@@ -754,7 +833,11 @@ async function draw(box, { fresh = false } = {}) {
   wear(box, look);
   if (!first && !restyle) {   // 고른 가지는 같은 이름의 것으로 — 글이 바뀌었으면 현재 줄로
     const same = old == null ? -1 : box.keys.indexOf(oldKeys?.[old]);
-    box.sel = same >= 0 ? same : null;
+    box.sel = carry ? carry.sel : same >= 0 ? same : null;
+    if (box.edit && !box.edit.wait) {   // 쓰는 칸은 그 가지를 따라간다. 새 가지의 칸은 새 글에서 센다
+      const at = box.keys.indexOf(oldKeys?.[box.edit.show ?? box.edit.i]);
+      if (at >= 0) Object.assign(box.edit, { show: at }, box.edit.where ? { i: at, lines } : {});
+    }
     closeCard(box);
   }
   box.level = measured ? roomFor(tree) : saved?.level ?? null;
@@ -770,10 +853,16 @@ async function draw(box, { fresh = false } = {}) {
   box.sel = nearest(box, box.sel) ?? 0;
   saveFolds(box);
   paint(box);
-  if (first || !box.touched) arrange(box, { smooth: !first && !restyle, min: restyle ? MIN_SCALE - 0.1 : MIN_SCALE });   // 스타일만 바꿨으면 접고 펼친 것을 그대로 두고 조금 더 줄여서라도 다 보이게
+  const hold = carry?.hold ?? (stood && !restyle && box.keys[box.sel] === oldKeys?.[old] ? { ...stood, i: box.sel } : null);
+  if (hold && (box.touched || fitScale(box) < MIN_SCALE)) {   // 한 화면에 들지 않으면 보던 자리를 지킨다 — 고칠 때마다 화면이 뛰지 않게
+    holdAt(box, hold.i, hold);
+    reveal(box, box.sel);
+  } else if (first || !box.touched) arrange(box, { smooth: !first && !restyle, min: restyle ? MIN_SCALE - 0.1 : MIN_SCALE });   // 스타일만 바꿨으면 접고 펼친 것을 그대로 두고 조금 더 줄여서라도 다 보이게
   else if (restyle) reveal(box, box.sel);
   tune(box, { duration: 220 });
   box.classList.remove('dm-settling');
+  box.lines = lines;
+  placeEditor(box);
 }
 
 /** 칸의 크기가 바뀌었다 — 펼친 정도를 저절로 정해 두었으면 다시 정하고, 전체를 놓는다 */
@@ -840,7 +929,8 @@ function start(box, Markmap) {
   box.mm = Markmap.create(svg, { autoFit: false, duration: 0, zoom: true, pan: false, maxWidth: 340, spacingVertical: 7, spacingHorizontal: 44, paddingX: 6,
     initialExpandLevel: -1, color: (x) => box.look?.line(x.payload.d, x.payload.b) ?? LINE, lineWidth: (x) => box.look?.width(x.payload.d) ?? 1.5, fitRatio: FIT });
   box.mm.zoom.extent(() => [[0, 0], [svg.clientWidth || 1, svg.clientHeight || 1]]).scaleExtent([0.15, 3]);
-  box.mm.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey : !e.button && !e.ctrlKey));
+  box.mm.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey : !e.button && !e.ctrlKey && !(e.type === 'mousedown' && grabbable(e.target))));   // 가지를 끌면 가지를 옮기고, 빈 곳을 끌면 마인드맵을 민다
+  box.mm.zoom.on('zoom.edit', () => placeEditor(box));
   d3().select(svg).on('dblclick.zoom', null);   // 두 번 눌러 확대하지 않는다
   box.mm.zoom.on('zoom.lec', (e) => {
     if (!e.sourceEvent) return;

@@ -16,6 +16,7 @@ const spans = (src) => flatten(docTree(src.split('\n'))).map(({ node }) => `${no
 eq(tree('# 가\n\n## 나\n\n글.\n\n### 다\n\n## 라'), 'root:가(head:나(para:글. head:다) head:라)', '제목의 수준');
 eq(tree('## 나\n\n## 라', { name: '파일' }), 'root:파일(head:나 head:라)', '# 제목이 없으면 파일 이름');
 eq(tree('# 가\n\n글\n\n# 나\n\n글2', { name: '파일' }), 'root:파일(head:가(para:글) head:나(para:글2))', '# 제목이 여럿이면 가지로');
+eq(tree('가\n=\n\n나\n-\n\n글', { name: '파일' }), 'root:파일(head:가(head:나(para:글)))', '한 글자 밑줄도 제목 — 문서가 그리는 대로');
 eq(tree('머리글\n\n# 가\n\n## 나', { name: '파일' }), 'root:가(para:머리글 head:나)', '제목 앞의 글');
 eq(tree('## 나\n\n# 가\n\n글', { name: '파일' }), 'root:파일(head:나 head:가(para:글))', '# 이 맨 앞이 아니면 문서 제목이 아니다');
 eq(tree('# 가\n\n#### 깊은\n\n## 나'), 'root:가(head:깊은 head:나)', '수준을 건너뛴 제목');

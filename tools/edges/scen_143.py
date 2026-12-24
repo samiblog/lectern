@@ -3,7 +3,7 @@
 1. 아침. 긴 초안(절 7, 항목 60여 개)을 열어 Alt+G — 제목까지만 펼친 마인드맵이 글 옆에. 어느 절이 두껍고 얇은지 본다.
 2. 스타일을 고른다 — S 를 눌러 화살표로 몇 개를 입혀 보고 '가지별 색'. 접고 펼친 것과 보던 가지는 그대로.
 3. 얇은 절로 간다 — 화살표로 옮기면 글도 그 줄로. 펼쳐서 훑고, 표 가지를 눌러 글의 표를 본다.
-4. 오타를 고친다 — 가지에서 Enter, 글에서 고쳐 Ctrl+S. 가지의 글이 바뀌고 펼친 것은 그대로. Ctrl+Z 로 되돌리면 가지도.
+4. 오타를 고친다 — 가지에서 Enter, 그 자리에서 고쳐 Ctrl+S (0.144 부터 마인드맵에서 — D264). 가지의 글이 바뀌고 펼친 것은 그대로. Ctrl+Z 로 되돌리면 가지도.
 5. 얇은 절을 Claude 에게 — 가지에서 Shift+→, 터미널에 그 절의 줄만 간다. Claude 가 항목을 더하고 새 절을 넣는 동안 마인드맵이 따라온다.
 6. 터미널이 열려 칸이 좁아졌다 — 마인드맵은 글 아래로. 터미널을 닫으면 다시 옆으로.
 7. 회의 — 마인드맵만, '진한 바탕'. 차트 가지를 눌러 그림을 보이고, Esc, 다음 절로.
@@ -149,7 +149,7 @@ try:
         page.wait_for_timeout(200)
         before = steady(page)
         page.keyboard.press('Enter')
-        until(page, "() => !!document.activeElement?.closest('.lec-line-edit')")
+        until(page, "() => !!document.activeElement?.closest('.dm-edit')")
         page.keyboard.press('End')
         page.keyboard.type(' (6월 말)')
         page.keyboard.press('Control+s')
