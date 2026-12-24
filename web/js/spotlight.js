@@ -266,6 +266,7 @@ function setHere(line, { scroll = false, follow = false } = {}) {
   if (!S.pane || !linesOn()) return;
   const was = S.pane.here?.path === pathOf() ? S.pane.here : null;
   S.pane.here = { path: pathOf(), line, set: follow ? was?.set ?? was?.line ?? line : line };
+  emit('here', { pane: S.pane, line });   // 마인드맵 보기(docmap.js, D262)가 그 줄의 가지를 표시한다
   if (scroll) {
     const us = units();
     const i = indexOfLine(us, line);
@@ -440,6 +441,7 @@ export function armHere() {
 export function editHere() {
   if (!linesOn()) return false;
   if (manyBlocks()) return true;
+  emit('need-text');   // 마인드맵만 보고 있으면 글도 보이게 (docmap.js)
   const us = units();
   if (!us.length) {   // 빈 문서 — 처음 줄을 연다 (D106)
     emit('line-end');
@@ -1142,7 +1144,7 @@ export function spotlightItems(target) {
 
 // 하이라이트 키를 받는 곳: 문서 칸(본문·스크롤 상자)과 툴바·목차·상태줄의 버튼 (사이드바 목록·메뉴·대화상자는 자기 ↑·↓ 가 있다)
 const KEY_PLACES = '#lec-panes, #lec-toolbar, #lec-toc, #lec-status';
-const NOT_KEYS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), #lec-doctabs, .sp-head, .lec-editor, #lec-findbar';
+const NOT_KEYS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), #lec-doctabs, .sp-head, .lec-editor, .lec-docmap, #lec-findbar';
 const OVERLAYS = '.overlay:not([hidden]), #lec-put:not([hidden]), #lec-menu:not([hidden]), #lec-help:not([hidden]), #lec-gather:not([hidden]), #lec-present:not([hidden])';
 
 function keyPlace(el) {

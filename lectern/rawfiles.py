@@ -29,6 +29,8 @@ W_AI = N_("설정 창 'AI 도구'")
 W_TOOLBAR = N_('툴바')
 W_SIDEBAR = N_('사이드바')
 W_TOC = N_('목차')
+W_DOCTABS = N_('문서 탭 줄')
+W_DOCMAP = N_('마인드맵 막대')
 W_TERMINAL = N_('터미널 경계·머리줄')
 W_EXPORT = N_('내보내기 창')
 W_TABLE = N_('표 막대')
@@ -69,6 +71,9 @@ CONFIG_DOCS: dict[str, tuple[str, str]] = {
     'clip_sort': (N_('리서치 탭의 리서치·근거함 차례 — time(마지막에 고친 것부터)·name(이름)'), W_SIDEBAR),
     'research_mindmap': (N_('리서치 지도의 마인드맵을 막대 아래에 펼침 — 막대의 마인드맵 단추'), N_('리서치 지도 막대')),
     'overview_mindmap': (N_("폴더 개요 맨 아래에 하위 폴더와 문서의 마인드맵 — 그 마인드맵의 ✕ 로 끄고, 개요 맨 아래의 '마인드맵으로 보기' 로 켠다"), N_('폴더 개요')),
+    'docmap': (N_('Alt+G 가 켤 문서의 모양 — split(글과 마인드맵을 나란히)·map(마인드맵만). 마지막에 고른 것'), W_DOCTABS),
+    'docmap_style': (N_('마인드맵 스타일의 번호 1~8 (D263) — 마인드맵 막대의 스타일 단추'), W_DOCMAP),
+    'docmap_width': (N_('글과 마인드맵을 나란히 볼 때 마인드맵의 몫 (0.2~0.8)'), W_DOCTABS),
     'files_open': (N_("사이드바 '파일' 탭에서 펼친 묶음 — star(별표)·docs·code·others·work·folder(폴더 구조 그대로)"), W_SIDEBAR),
     'docs_kind': (N_("'문서' 묶음에서 펼친 하위 묶음 — all·md·deck·html·pdf·word·ppt·excel·hwp·marks·tasks"), W_SIDEBAR),
     'doc_kinds': (N_("'문서' 묶음으로 옮길 종류 — pdf·word·ppt·excel·hwp 가운데 (기본은 없음 — '자료' 에. 설정 창 '일반')"), W_SIDEBAR),

@@ -137,6 +137,9 @@ flowchart LR
 | `clip_sort` | `"time"` | 가능 | 사이드바 리서치 탭의 리서치·근거함 차례 — `time`(마지막에 고친 것부터, D198·D224)·`name`. 설정 판 5 에서 기본이 time 으로 (옛 기본값 name 은 한 번 바꾼다) |
 | `research_mindmap` | `false` | 가능 | 리서치 지도의 마인드맵을 지도 막대 아래에 펼침 (D225 — 막대의 마인드맵 단추, 모든 지도에) |
 | `overview_mindmap` | `true` | 가능 | 폴더 개요 맨 아래에 하위 폴더와 문서의 마인드맵 (D231 — 하위 폴더가 있는 폴더만, 마인드맵의 ✕ 로 끄고 '마인드맵으로 보기' 로 켠다, 모든 폴더에) |
+| `docmap` | `"split"` | 가능 | Alt+G 가 켤 문서의 마인드맵 모양 — `split`(나란히)·`map`(마인드맵). 마지막에 고른 것 (D262). 새로 연 문서는 늘 글이다 |
+| `docmap_style` | `1` | 가능 | 마인드맵 스타일 번호 1~8 (D263 — `mapstyles.js`, 모든 문서에) |
+| `docmap_width` | `0.5` | 가능 | 나란히 볼 때 마인드맵의 몫 0.2~0.8 (경계를 끌어 바꾸고 두 번 누르면 반반 — D262) |
 | `files_open` | `"docs"` | 가능 | 사이드바 파일 탭에서 펼친 묶음 — `docs`·`code`·`others`·`folder`(폴더 구조 그대로 — D169). 한 번에 하나만 (D143, 프로젝트 탭마다 `tab.side.filesOpen`). 0.92 까지의 `files_view: folder` 는 `folder` 로 옮긴다 |
 | `docs_kind` | `"all"` | 가능 | '문서' 묶음에서 펼친 하위 묶음 — `all`·`md`·`deck`·`html`·`pdf`·`work`·`marks`·`tasks` (D143) |
 | `search_docs` / `search_code` | `true` | 가능 | 전체 검색에서 찾을 곳 — 검색 칸 아래 '문서'·'코드' 버튼 (D44) |

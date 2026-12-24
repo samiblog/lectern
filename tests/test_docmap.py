@@ -1,0 +1,50 @@
+"""문서의 마인드맵 (D262·D263) — 설정 값과, 스타일의 수가 화면(web/js/mapstyles.js)·사용설명서의 번호표와 맞는지."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from lectern import config
+from lectern.config import Config
+
+ROOT = Path(__file__).resolve().parent.parent
+MANUAL = ROOT / 'web' / 'help' / 'manual'
+
+
+def style_names() -> list[str]:
+    js = (ROOT / 'web' / 'js' / 'mapstyles.js').read_text(encoding='utf-8')
+    body = js[js.index('const STYLES = ['):js.index('export const mapStyles')]
+    return re.findall(r"key: '\w+', name: t\('([^']+)'\)", body)
+
+
+def manual_rows(name: str) -> list[tuple[int, str]]:
+    text = (MANUAL / name).read_text(encoding='utf-8')
+    return [(int(n), label.strip()) for n, label in re.findall(r'^\| (\d+) \| ([^|]+) \|', text, re.M)]
+
+
+def test_count_matches_config():
+    assert len(style_names()) == config.DOCMAP_STYLES == 8
+
+
+def test_manual_table_matches():
+    names = style_names()
+    assert manual_rows('3.13-마인드맵으로-보기.md') == list(enumerate(names, 1))
+    en = json.loads(re.search(r'^export .*?(\{$.*^\})', (ROOT / 'web' / 'js' / 'lang' / 'en.js').read_text(encoding='utf-8'), re.S | re.M)[1])
+    assert manual_rows('3.13-mind-map-view.en.md') == [(i, en[n]) for i, n in enumerate(names, 1)]
+
+
+@pytest.mark.parametrize('key, good, bad', [
+    ('docmap', ['split', 'map'], ['text', '', None, 1]),
+    ('docmap_style', [1, 8], [0, 9, 1.5, '1', True, None]),
+    ('docmap_width', [0.2, 0.5, 0.8], [0.1, 0.9, 'half', None, True]),
+])
+def test_setting_values(tmp_path, key, good, bad):
+    assert key in config.CLIENT_KEYS
+    for v in good:
+        assert config.value_ok(key, v), (key, v)
+    for v in bad:
+        assert not config.value_ok(key, v), (key, v)
+    assert config.value_ok(key, Config(tmp_path / 'config.json').get(key))

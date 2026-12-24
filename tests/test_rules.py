@@ -13,7 +13,7 @@ TYPESCRIPT = 'typescript@7.0.2'
 # raw() 를 쓰는 곳 (D89): 이미 안전한 HTML 이라고 약속한 곳이다. DOMPurify 를 거친 것(charts·doc·help·parts),
 # highlight.js 의 결과(codeview), 앱이 만든 단축키 표시(help). 더할 때는 그 값이 정말 안전한지 본다 (parts 는 둘 다 sanitizeHtml 을 거친 것 — D196,
 # tutor 는 과정 문서의 과제 글을 markdown-it 인라인(html 끔)으로 그린 뒤 DOMPurify — D242)
-RAW_USES = {'clipview': 1, 'slidegallery': 1, 'charts': 1, 'codeview': 1, 'doc': 1, 'help': 2, 'parts': 2, 'slides': 1, 'tutor': 1}
+RAW_USES = {'clipview': 1, 'slidegallery': 1, 'charts': 1, 'codeview': 1, 'doc': 1, 'docmap': 2, 'help': 2, 'parts': 2, 'slides': 1, 'tutor': 1}
 # Lectern Studio 의 화면(studio/web/js — D256): sanitizeHtml 을 거친 md(blocks)와 아이콘 상수(main)
 STUDIO_RAW_USES = {'blocks': 2, 'main': 1}
 # esc() 를 바로 쓰는 곳: 화면이 아니라 글을 만든다 — highlight.js 가 없을 때의 코드(codeview), 설명서의 Markdown(help),

@@ -264,6 +264,16 @@ kbd { font: 11px/1 var(--ui-font); padding: 3px 5px; border: 1px solid var(--ui-
   font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 #lec-doctab-all .n:empty { display: none; }
+/* 문서 보는 모양 [글 · 나란히 · 마인드맵] (docmap.js, D262) */
+#lec-docmap-mode { align-self: center; flex: none; display: inline-flex; margin-left: auto; border: 1px solid var(--ui-border); border-radius: 6px; overflow: hidden; background: var(--ui-bg); }
+#lec-docmap-mode[hidden] { display: none; }
+#lec-docmap-mode + #lec-doctab-all { margin-left: 2px; }
+#lec-docmap-mode[hidden] + #lec-doctab-all { margin-left: auto; }
+#lec-docmap-mode button { height: 22px; padding: 0 9px; border: 0; background: none; color: var(--ui-muted); font: 600 12px/22px var(--ui-font); white-space: nowrap; cursor: pointer; }
+#lec-docmap-mode button + button { border-left: 1px solid var(--ui-border); }
+#lec-docmap-mode button:hover { background: var(--ui-hover); color: var(--ui-fg); }
+#lec-docmap-mode button[aria-pressed="true"] { background: var(--ui-active-bg); color: var(--ui-active-fg, var(--ui-accent)); }
+#lec-docmap-mode button:focus-visible { outline-offset: -2px; }
 /* 모두 펼치기 (spread.js, D73): 줄 오른쪽 끝 [▦] — 켜져 있으면 눌린 모양 */
 #lec-doctab-spread { align-self: center; flex: none; }
 #lec-doctab-spread[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-active-bg); }
@@ -1964,6 +1974,94 @@ button.primary:hover { filter: brightness(1.08); }
 .ov-mm-off { margin: 34px 0 0; }
 .ov-mm-off .text-btn { height: 26px; font-size: 12.5px; color: var(--ui-muted); }
 @media print { .ov-mm, .ov-mm-off { display: none !important; } }
+
+/* 문서의 마인드맵 보기 (docmap.js, D262): 나란히는 글 오른쪽(좁으면 아래)에, 마인드맵만이면 문서 칸을 덮는다 — 글은 그 아래에 그대로 있다 */
+.lec-docmap { position: relative; flex: 0 0 calc(var(--dm-share, .5) * 100%); min-width: 0; min-height: 0; display: flex; flex-direction: column; box-sizing: border-box; outline: none;
+  border-left: 1px solid var(--ui-border); background: var(--md-bg, var(--ui-bg)); color: var(--md-fg, var(--ui-fg)); font-family: var(--ui-font); user-select: none; }
+.lec-pane.dm-split { flex-direction: row; }
+.lec-pane.dm-split > .lec-scroll { min-width: 0; }
+.lec-pane.dm-split.dm-below { flex-direction: column; }
+.dm-split.dm-below > .lec-docmap { border-left: 0; border-top: 1px solid var(--ui-border); }
+.dm-map > .lec-docmap { position: absolute; inset: 0; z-index: 5; border: 0; }
+:root.spread-on .lec-docmap { display: none; }
+.dm-grip { position: absolute; z-index: 2; top: 0; bottom: 0; left: -4px; width: 7px; cursor: col-resize; touch-action: none; }
+.dm-below .dm-grip { top: -4px; bottom: auto; left: 0; right: 0; width: auto; height: 7px; cursor: row-resize; }
+.dm-map .dm-grip { display: none; }
+.dm-grip:hover, .resizing .dm-grip:active, .resizing-rows .dm-grip:active { background: color-mix(in srgb, var(--ui-accent) 35%, transparent); }
+.dm-tools { flex: none; display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--ui-border); color: var(--ui-muted); font-size: 12px; box-sizing: border-box; }
+.dm-levels { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.dm-levels > .dm-soft { margin-right: 4px; }
+.dm-lv { min-width: 22px; height: 20px; padding: 0 6px; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--ui-muted); font: 600 12px/18px var(--ui-font); cursor: pointer; }
+.dm-lv:hover { background: var(--ui-hover); color: var(--ui-fg); }
+.dm-lv[aria-pressed="true"] { background: var(--ui-active-bg); color: var(--ui-active-fg, var(--ui-accent)); }
+.dm-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-bad { color: var(--ui-danger); }
+.dm-soft { color: var(--ui-faint); }
+.dm-svg { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; background-color: var(--dm-canvas, transparent); }
+.dm-svg.dm-dots { background-image: radial-gradient(circle, var(--dm-dot) 1px, transparent 1.4px); background-size: 20px 20px; }
+.dm-svg:active { cursor: grabbing; }
+.dm-settling .dm-svg { opacity: 0; }
+.lec-docmap svg.markmap { --markmap-text-color: var(--md-fg, var(--ui-fg)); --markmap-circle-open-bg: var(--md-bg, var(--ui-bg)); --markmap-font: 400 14px/20px var(--ui-font); --markmap-code-bg: transparent; }
+.lec-docmap .markmap-node > circle { r: 6.5px; }
+.lec-docmap .markmap-node > circle:hover { stroke-width: 3px; }
+/* 고른 가지의 테두리와 카드의 그림자가 가지의 자리 밖으로 조금 나간다. 글을 담은 빈 상자도 넓게 나가므로 누르기는 가지(.dm-n)만 받는다 */
+.dm-svg foreignObject { overflow: visible; pointer-events: none; }
+.dm-n { position: relative; pointer-events: auto; display: inline-block; max-width: 320px; padding: 2px 5px; border-radius: 6px; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; white-space: normal; box-sizing: border-box; }
+/* 마인드맵 스타일(mapstyles.js, D263)이 가지마다 적는 값: --n-bg 바탕·--n-fg 글자·--n-bd 테두리·--n-w 굵기·--n-s 크기·--n-sh 그림자 */
+.dm-n[style] { background: var(--n-bg, transparent); }
+.dm-chip { padding: 2px 8px; border: 1px solid var(--n-bd, transparent); box-shadow: var(--n-sh, none); }
+.dm-chip .dm-soft { color: inherit; opacity: .78; }
+.dm-n:hover { outline: 1px solid color-mix(in srgb, var(--dm-ring, var(--ui-accent)) 45%, transparent); outline-offset: 1px; }
+.dm-svg[data-look="plain"] .dm-n.sel { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.dm-n.sel { outline: 1.5px solid color-mix(in srgb, var(--dm-ring, var(--ui-accent)) 70%, transparent); outline-offset: 0; }
+.dm-chip.sel { outline-offset: 2px; }
+.lec-docmap:focus .dm-n.sel { outline: 2px solid var(--dm-ring, var(--ui-accent)); }
+.dm-root { max-width: 220px; color: var(--n-fg, inherit); font-weight: var(--n-w, 700); font-size: var(--n-s, 16px); line-height: 1.35; }
+.dm-head { max-width: 300px; color: var(--n-fg, inherit); font-weight: var(--n-w, 600); font-size: var(--n-s, 14px); line-height: 1.4; }
+.dm-head.dm-top { font-weight: var(--n-w, 700); font-size: var(--n-s, 14.5px); }
+.dm-para { max-width: 300px; color: var(--n-fg, var(--md-muted, var(--ui-muted))); font-size: var(--n-s, 14px); }
+.dm-item { max-width: 320px; color: var(--n-fg, inherit); font-weight: var(--n-w, 400); font-size: var(--n-s, 14px); }
+.dm-n.dm-part { max-width: 280px; padding: 3px 8px 3px 6px; border: 1px solid var(--n-bd, var(--ui-border)); background: var(--n-bg, color-mix(in srgb, var(--ui-hover) 45%, var(--md-bg, var(--ui-bg)))); color: var(--n-fg, inherit); font-size: 13px; }
+.dm-math .katex { font-size: 1.02em; }
+.dm-n.dm-textbox { max-width: 280px; padding: 3px 8px 3px 6px; border: 1px solid var(--n-bd, color-mix(in srgb, var(--ui-accent) 35%, var(--ui-border))); color: var(--n-fg, inherit); font-weight: 600; }
+.dm-n.dm-box, .dm-n.dm-quote { max-width: 300px; padding-left: 9px; border-radius: 0 6px 6px 0; border-left: 3px solid color-mix(in srgb, var(--dm-ring, var(--ui-accent)) 60%, transparent); color: var(--n-fg, var(--md-muted, var(--ui-muted))); }
+.dm-n.dm-quote { border-left-color: var(--ui-border); }
+.lec-docmap .dm-n .dm-icon { width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.dm-num { font-weight: 600; }
+.dm-n mark { padding: 0 1px; border-radius: 2px; color: inherit; background: color-mix(in srgb, var(--md-alert-warning, #d9a400) 28%, transparent); }
+.dm-n mark.green { background: color-mix(in srgb, var(--md-alert-tip, #2da44e) 26%, transparent); }
+.dm-n mark.pink { background: color-mix(in srgb, var(--md-alert-caution, #cf222e) 22%, transparent); }
+.dm-n mark.blue { background: color-mix(in srgb, var(--md-alert-note, #0969da) 22%, transparent); }
+.dm-n mark.ask { background: none; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
+.dm-n code { font-family: var(--md-mono, Consolas, monospace); font-size: .92em; }
+.dm-count { display: none; margin-left: 6px; padding: 0 5px; border-radius: 8px; background: var(--ui-hover); color: var(--ui-muted); font: 600 11px/16px var(--ui-font); vertical-align: 1px; }
+.markmap-fold .dm-count { display: inline-block; }
+.dm-chip .dm-count { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
+/* 마인드맵 스타일 고르기 (D263) — 고르면 바로 바뀌고 칸은 열려 있다 */
+.dm-looks-btn { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; }
+.dm-looks-btn svg { width: 14px; height: 14px; }
+.dm-looks { position: absolute; z-index: 3; top: 36px; right: 8px; width: min(460px, calc(100% - 16px)); max-height: calc(100% - 48px); overflow: auto; box-sizing: border-box; padding: 8px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg); color: var(--ui-fg); box-shadow: 0 8px 28px rgb(0 0 0 / .2); }
+.dm-looks[hidden] { display: none; }
+/* 늘 네 칸 두 줄 — 좁은 칸에서도 아래의 마인드맵이 보여야 입혀 보며 고른다 */
+.dm-looks-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.dm-look { display: flex; flex-direction: column; gap: 3px; padding: 4px 4px 5px; border: 1px solid transparent; border-radius: 7px; background: none; color: inherit; font: 400 11.5px/1.3 var(--ui-font); text-align: center; cursor: pointer; }
+.dm-look b { font-weight: 600; }
+.dm-look:hover { background: var(--ui-hover); }
+.dm-look[aria-selected="true"] { border-color: var(--ui-accent); background: var(--ui-active-bg); }
+.dm-look:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.dm-thumb { stroke: none; display: block; width: 100%; height: auto; border: 1px solid var(--ui-border); border-radius: 5px; box-sizing: border-box; }
+.dm-looks-tip { display: flex; flex-direction: column; gap: 1px; margin: 6px 4px 0; font-size: 12px; line-height: 1.4; }
+.dm-looks-tip small { color: var(--ui-muted); font-size: 11px; }
+/* 마인드맵만 볼 때 — 고른 표·차트·줄인 글의 실제 모습 */
+.dm-card { position: absolute; left: 14px; right: 14px; bottom: 14px; max-width: 900px; max-height: 52%; margin: 0 auto; display: flex; flex-direction: column; border: 1px solid var(--ui-border); border-radius: 9px;
+  background: var(--md-bg, var(--ui-bg)); box-shadow: 0 6px 24px rgb(0 0 0 / .16); overflow: hidden; user-select: text; }
+.dm-card[hidden] { display: none; }
+.dm-card-head { flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--ui-border); color: var(--ui-muted); font-size: 12px; font-weight: 600; }
+.dm-card-body { flex: 1; min-height: 0; overflow: auto; }
+.lec-docmap .dm-card-body.md-body { max-width: none; margin: 0; padding: 12px 20px 16px; }
+.dm-card-body > :first-child { margin-top: 0; }
+.dm-card-body > :last-child { margin-bottom: 0; }
+@media print { .lec-docmap, #lec-docmap-mode { display: none !important; } }
 
 /* 리서치 지도 (research.js, D219): 지도 문서의 글 위 막대 — 본문 밖이라 인쇄·편집에 들지 않는다. 폭은 본문과 같게 */
 .rs-bar { max-width: calc(var(--md-width, 860px) * var(--md-scale, 1) * var(--md-wide, 1)); margin: 14px auto 0; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 8px;

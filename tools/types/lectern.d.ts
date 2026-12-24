@@ -117,6 +117,8 @@ declare global {
     /** 주장-근거 표의 근거 상태 (claims.js — D237, GET /api/claims 의 답) */
     claims?: { path: string; mtime: number; tables: { line: number; end: number; claim: number; rows: { line: number; claim: string; kind: string; state: string; links: any[] }[] }[] } | null;
     claimGen?: number;
+    /** 마인드맵 보기의 상태 (docmap.js — D262): 문서마다의 모양과 접고 펼친 것, 그린 마인드맵 */
+    docmap?: { modes: Map<string, string>; folds: Map<string, any>; box: any };
     /** 분석에서 보낸 표·차트의 상태 (studio/web/js/source.js — S5) */
     sources?: { path: string; list: any[] } | null;
     sourceGen?: number;

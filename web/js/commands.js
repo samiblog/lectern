@@ -14,6 +14,7 @@ import { askNewDocument } from './newdialog.js';
 import { stepChange } from './diffmark.js';
 import { foldAllHere } from './fold.js';
 import { toggleLineNumbers } from './linenums.js';
+import { toggleDocMap } from './docmap.js';
 import { spotButton, putKey } from './spotlight.js';
 import { toggleSpread } from './spread.js';
 import { step as stepText, resetText } from './textsize.js';
@@ -75,6 +76,7 @@ function list(local) {
       [t('사이드바 보이기·숨기기'), 'Ctrl+B', local.toggleSidebar],
       [t("사이드바 '파일' 탭의 목록으로"), 'Ctrl+Shift+E', local.focusFiles],
       [t('목차 보이기·숨기기'), 'Alt+O', local.toggleToc],
+      [t('문서를 마인드맵으로 보기 · 글로 보기'), 'Alt+G', toggleDocMap],
       [t('모두 접기'), 'Ctrl+Alt+[', or(() => foldAllHere(true), t('접을 수 있는 제목이 있는 Lectern 문서에서 씁니다'))],
       [t('모두 펴기'), 'Ctrl+Alt+]', or(() => foldAllHere(false), t('접을 수 있는 제목이 있는 Lectern 문서에서 씁니다'))],
       [t('줄 번호 보이기·감추기'), 'Alt+L', or(toggleLineNumbers, t('줄 번호는 Lectern 문서에서 봅니다'))],

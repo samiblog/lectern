@@ -207,6 +207,7 @@ function toggleReplace() {
 }
 
 export function openFind() {
+  emit('need-text');   // 마인드맵만 보고 있으면 글도 보이게 (docmap.js)
   bar().hidden = false;
   syncReplace();
   input().focus();
@@ -216,6 +217,7 @@ export function openFind() {
 
 /** 검색어를 넣고 찾기 막대를 연다 (전체 검색 결과로 갈 때). scroll 이 거짓이면 부른 쪽이 위치를 정한다 */
 export function findText(query, { scroll = false } = {}) {
+  emit('need-text');
   bar().hidden = false;
   syncReplace();
   input().value = query;

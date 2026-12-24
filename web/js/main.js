@@ -12,6 +12,7 @@ import { initSpotlight, spotKey, escSpotlight, docKeyTarget, overlayOpen, spotBu
 import { initViKeys, viKey } from './vikeys.js';
 import { initLineEdit, undoLineEdit, redoLineEdit, focusLineEdit, moveLit, litKey } from './lineedit.js';
 import { initLineNumbers, toggleLineNumbers } from './linenums.js';
+import { initDocMap, toggleDocMap, docMapStop } from './docmap.js';
 import { initQuickChart, closeChart } from './quickchart.js';
 import { initTableCopy } from './tablecopy.js';
 import { initChartData } from './chartdata.js';
@@ -212,7 +213,9 @@ async function filesKey() {
 /** 보던 문서로 초점을 — 편집 중이면 편집기, 한 줄 편집 중이면 그 칸의 그 자리 */
 function focusDoc() {
   const pane = S.pane;
+  const map = docMapStop(pane);
   if (pane?.editor) pane.editor.cm.focus();
+  else if (map?.only) map.go();   // 마인드맵만 보고 있으면 거기로 (D262)
   else if (!focusLineEdit()) pane?.scroller.focus({ preventScroll: true });
 }
 
@@ -245,13 +248,16 @@ function hopFocus(dir = 1) {
   if (overlayOpen()) return;
   /** @type {{kind: string, term: any, stop?: any, go: () => void}[]} */
   const stops = [{ kind: 'doc', term: null, go: focusDoc }, ...hopTerminals().map((term) => ({ kind: 'term', term, go: () => hopToTerminal(term) }))];
+  const map = docMapStop();   // 나란히 보는 마인드맵 (D262)
+  if (map && !map.only) stops.splice(1, 0, { kind: 'map', term: null, go: map.go });
   if (sidebarShown() && !spaceOver()) stops.push({ kind: 'side', term: null, go: focusSidebar });
   const more = extStops();   // 꽂힌 공간의 자리 (D256)
-  if (spaceOver()) stops.shift();   // 문서가 덮여 있다
+  if (spaceOver()) stops.splice(0, map && !map.only ? 2 : 1);   // 문서가 덮여 있다
   stops.push(...more.map((s) => ({ kind: 'ext', term: null, stop: s, go: s.go })));
   const el = document.activeElement;
   let at = 0;
   if (el?.closest?.('#lec-sidebar')) at = stops.findIndex((x) => x.kind === 'side');
+  else if (map && !map.only && map.has(el)) at = stops.findIndex((x) => x.kind === 'map');
   else if (el?.closest?.('#lec-term')) {
     const term = focusedTerminal();
     at = Math.max(stops.findIndex((x) => x.kind === 'term' && (!term || x.term === term)), 0);
@@ -533,6 +539,8 @@ function bindKeys() {
       e.preventDefault();   // 모두 접기·펴기 (fold.js, D170 — vi 의 zM·zR)
     } else if (e.key === 'F7' && !mod && !e.altKey && !typing(e) && !overlayOpen() && stepChange(e.shiftKey ? -1 : 1)) {
       e.preventDefault();   // 다음·이전 바뀐 곳 (diffmark.js, D170 — Edge 의 F7 캐럿 브라우징 대신)
+    } else if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyG' && !typing(e) && !overlayOpen() && toggleDocMap()) {
+      e.preventDefault();   // 글 ↔ 마인드맵 (docmap.js, D262)
     } else if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyO' && !typing(e)) {
       e.preventDefault();   // 목차 보이기·숨기기 (D170 — 탭 막대의 [목차])
       toggleToc();
@@ -617,6 +625,7 @@ async function boot() {
   initFold();
   initSpotlight();
   initViKeys();
+  initDocMap();   // 문서의 마인드맵 보기 (D262) — 한 줄 편집보다 먼저 ('line-…' 을 먼저 듣고 글을 보인다)
   initLineEdit();
   initTextSize();
   initDocWidth();

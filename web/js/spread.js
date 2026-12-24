@@ -13,7 +13,7 @@
 // - 펼친 동안은 선택된 탭의 칸이 모두 보이므로(panes.paneShown) 자동 새로고침·F5·스타일 바꾸기가 칸마다 바로 다시 그린다.
 //   아직 그리지 않은 칸(되살린 문서 탭 — deferred)과 숨은 동안 바뀐 칸(stale)은 펼칠 때 그린다.
 
-import { S, on } from './store.js';
+import { S, on, emit } from './store.js';
 import { paneOf } from './panes.js';
 import { describe, selectDocTab, tabMenu, drawDeferred } from './doctabs.js';
 import { refreshView } from './nav.js';
@@ -141,6 +141,7 @@ export function enterSpread() {
   ensureTerminal(S.tab);
   layout();
   updateButton();
+  emit('spread');
   focusPane(S.pane);
 }
 
@@ -168,6 +169,7 @@ export function leaveSpread() {
   }
   openedTerm = false;
   updateButton();
+  emit('spread');
   focusPane(S.pane);
 }
 

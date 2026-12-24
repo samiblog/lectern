@@ -292,6 +292,12 @@
       <nav id="lec-doctabs" aria-label="문서 탭" hidden>
         <div id="lec-doctab-list" role="tablist"></div>
         <button type="button" id="lec-doctab-new" class="icon-btn small" aria-label="새 탭에 문서 열기"><svg><use href="#i-plus"/></svg></button>
+        <!-- 문서 보는 모양 (docmap.js, D262) — 마인드맵으로 볼 수 있는 Lectern 문서일 때만 -->
+        <span id="lec-docmap-mode" role="group" aria-label="문서 보는 모양" hidden>
+          <button type="button" data-mode="text" aria-pressed="true" title="글로 보기 (Alt+G)">글</button>
+          <button type="button" data-mode="split" aria-pressed="false" title="글과 마인드맵을 나란히 (Alt+G)">나란히</button>
+          <button type="button" data-mode="map" aria-pressed="false" title="마인드맵으로 보기">마인드맵</button>
+        </span>
         <button type="button" id="lec-doctab-all" class="icon-btn small" aria-label="열린 문서 탭 목록" aria-haspopup="menu"><span class="n"></span><svg><use href="#i-chevron"/></svg></button>
         <button type="button" id="lec-doctab-spread" class="icon-btn small" aria-pressed="false" aria-label="모두 펼치기"><svg><use href="#i-grid"/></svg></button>
       </nav>

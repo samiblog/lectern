@@ -36,6 +36,11 @@ const notes = await load('web/js/notesdata.js');
   say('근거함의 글 임의의 글', r.problems, r.runs);
 }
 {
+  const r = cases('tools/edges/doctree_cases.js', await load('web/js/doctree.js'));   // 문서의 마인드맵 (D262)
+  say('문서의 나무 표 점검', r.fails, r.n);
+  say('문서의 나무 임의의 문서', r.problems, r.runs);
+}
+{
   const r = cases('tools/edges/periodaxis_cases.js', await load('web/js/periodaxis.js'));   // 시계열 차트의 가로축 (D261)
   say('시계열 가로축 표 점검', r.fails, r.n);
   say('시계열 가로축 임의의 기간', r.problems, r.runs);

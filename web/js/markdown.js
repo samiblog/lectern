@@ -42,7 +42,7 @@ function highlight(code, lang) {
 // 예) '$105에서 $110' → 수식 아님,  '$x_t = \beta$' → 수식
 // ---------------------------------------------------------------------------
 
-function renderTex(tex, displayMode) {
+export function renderTex(tex, displayMode) {
   try {
     return window.katex.renderToString(tex, { displayMode, throwOnError: false, output: 'html', strict: 'ignore' });
   } catch {

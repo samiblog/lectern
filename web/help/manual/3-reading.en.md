@@ -8,6 +8,7 @@
 | Moving the reading position, picking lines and copying | [Current line and picking](3.1-current-line-and-picking.en.md) |
 | Finding in a document · across the project · changes | [Find and search](3.2-find-and-search.en.md) |
 | Folding sections and seeing one section clearly | [Folding and focus](3.3-folding-and-focus.en.md) |
+| Spreading the document's structure into branches | [Mind map view](3.13-mind-map-view.en.md) |
 | Opening links · paths · files | [Links and opening files](3.4-links-and-opening-files.en.md) |
 | Marking places to come back to · notes · collecting pieces | [Highlights, notes and clip](3.5-highlights-notes-clip.en.md) |
 | Marking places you don't understand and asking your AI tool to explain | [Questions and explanations](3.10-questions-and-explanations.en.md) |

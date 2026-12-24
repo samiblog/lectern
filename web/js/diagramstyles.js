@@ -20,7 +20,7 @@ import { t, LANG } from './i18n.js';
 
 let paint = null;
 /** 색 글자 → [r, g, b] (모르는 것·비침은 null). 캔버스가 '#rrggbb' 로 바꿔 준다 */
-function rgbOf(color) {
+export function rgbOf(color) {
   if (!color || /^transparent$/i.test(color)) return null;
   paint ||= document.createElement('canvas').getContext('2d');
   paint.fillStyle = '#000001';
@@ -30,7 +30,7 @@ function rgbOf(color) {
 }
 const hexOf = (c) => `#${c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('')}`;
 /** a 를 t 만큼, b 를 나머지만큼 섞은 색 */
-function mix(a, b, k) {
+export function mix(a, b, k) {
   const x = rgbOf(a);
   const y = rgbOf(b);
   if (!x || !y) return a;
