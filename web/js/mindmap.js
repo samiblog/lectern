@@ -11,6 +11,7 @@ import { emit } from './store.js';
 import { html, setHtml } from './html.js';
 import { t } from './i18n.js';
 import { mapTree } from './researchdata.js';
+import { bindMapZoom } from './mapzoom.js';
 
 const LIB = '/static/vendor/markmap';
 // 가지 색 — 맨 위 가지마다 하나 (밝은·어두운 바탕 모두에서 읽히는 차분한 색)
@@ -125,7 +126,8 @@ export async function drawMindmap(pane, map, on) {
         /** @type {HTMLElement | null} */ (box.closest('.lec-scroll'))?.focus({ preventScroll: true });   // 마인드맵은 초점을 받지 않는다 — 그 줄로 간 뒤 키(PageDown·↑↓)는 문서에
       }
     });
-    box.addEventListener('wheel', (e) => { if (e.ctrlKey) e.stopPropagation(); });   // Ctrl+휠은 마인드맵 확대만 — 마인드맵이 받은 뒤에 멈춘다 (창·PDF 확대로 가지 않게)
+    const made = box;
+    bindMapZoom(box, box.querySelector('svg.rs-mm-svg'), () => { made.touched = true; });   // Ctrl+휠은 마인드맵 확대만 (창·PDF 확대로 가지 않게)
     bar.after(box);
     emit('view-moved', pane.view);   // 본문이 내려갔다 — 현재 위치 표시를 다시 잰다
   } else if (box.previousElementSibling !== bar) bar.after(box);
@@ -146,7 +148,7 @@ export async function drawMindmap(pane, map, on) {
   if (first) {
     const svg = box.querySelector('svg.rs-mm-svg');
     box.mm.zoom.extent(() => [[0, 0], [svg.clientWidth || 1, svg.clientHeight || 1]]);   // d3 의 기본은 SVGLength 를 읽어, 맞추기 전환이 시작될 때 마인드맵이 걷혀 있으면 오류 (D231 의 scen_103b 가 폴더 개요에서 찾음)
-    box.mm.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey : !e.button && !e.ctrlKey));   // 휠만이면 문서를 스크롤
+    box.mm.zoom.filter((e) => e.type !== 'wheel' && !e.button && !e.ctrlKey);   // 휠만이면 문서를 스크롤, Ctrl+휠은 bindMapZoom
     box.mm.zoom.on('zoom.lec', (e) => { if (e.sourceEvent) box.touched = true; });   // 사람이 확대하거나 옮겼다 — 그 뒤로는 저절로 맞추지 않는다
     let timer = 0;
     new ResizeObserver(() => {   // 칸의 폭이 바뀌면 (터미널을 열고 닫음·창 크기) 다시 맞춘다

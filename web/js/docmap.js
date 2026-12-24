@@ -26,6 +26,7 @@ import { sendItem } from './aitool.js';
 import { renderTex } from './markdown.js';
 import { LINE, mapStyle, mapStyles, mapLook, schemeOf, nodeCss, thumb } from './mapstyles.js';
 import { bindMapEdit, closeEditor, grabbable, mapEditItems, mapEditKey, placeEditor } from './mapedit.js';
+import { bindWheelZoom, STEP_MS, STEPS, stepFrom, zoomAt } from './mapzoom.js';
 
 const FIT = 0.94;           // 맞출 때 가장자리에 남기는 몫
 const MOST = 300;           // 한꺼번에 보일 수 있는 끝 가지의 수 (큰 화면에서도 150줄 남짓이다)
@@ -227,13 +228,20 @@ const svgOf = (box) => /** @type {SVGSVGElement} */ (box.querySelector('svg.dm-s
 const sizeOf = (box) => { const s = svgOf(box); return { W: s.clientWidth, H: s.clientHeight }; };
 const viewOf = (box) => d3().zoomTransform(svgOf(box));
 
-function moveTo(box, { x, y, k }, smooth = true) {
+/** smooth: 옮기는 시간 (ms), true 면 220, false 면 바로 */
+function moveTo(box, { x, y, k }, smooth = /** @type {boolean | number} */ (true)) {
   const svg = d3().select(svgOf(box));
   const to = d3().zoomIdentity.translate(x, y).scale(k);
   svg.interrupt();
-  if (smooth) svg.transition().duration(220).call(box.mm.zoom.transform, to);
+  if (smooth) svg.transition().duration(smooth === true ? 220 : smooth).call(box.mm.zoom.transform, to);
   else svg.call(box.mm.zoom.transform, to);
   box.goal = { x, y, k };
+  showScale(box, k);
+}
+
+/** 막대의 배율 */
+function showScale(box, k) {
+  box.querySelector('.dm-scale').textContent = `${Math.round(k * 100)}%`;
 }
 
 /** 다 보이게 하는 배율 */
@@ -296,7 +304,7 @@ function reveal(box, i, { kids = false, smooth = true } = {}) {
 /** 손으로 옮기기 (휠) — 마인드맵이 화면 밖으로 다 나가지는 않게 */
 function panBy(box, dx, dy) {
   const { W, H } = sizeOf(box);
-  const { x, y, k } = viewOf(box);
+  const { x, y, k } = box.goal ?? viewOf(box);
   const r = box.mm.state.rect;
   const keep = 90;
   const nx = Math.min(W - keep - r.x1 * k, Math.max(keep - r.x2 * k, x + dx));
@@ -305,12 +313,12 @@ function panBy(box, dx, dy) {
   moveTo(box, { x: nx, y: ny, k }, false);
 }
 
-function zoomBy(box, f) {
+/** 한 단계 크게(1) · 작게(-1), 0 이면 100% — 화면 가운데를 두고 */
+function zoomBy(box, dir) {
   const { W, H } = sizeOf(box);
-  const { x, y, k } = box.goal ?? viewOf(box);
-  const to = Math.min(3, Math.max(0.15, k * f));
+  const now = box.goal ?? viewOf(box);
   box.touched = true;
-  moveTo(box, { k: to, x: W / 2 - ((W / 2 - x) / k) * to, y: H / 2 - ((H / 2 - y) / k) * to });
+  moveTo(box, zoomAt(now, dir ? stepFrom(now.k, dir) : 1, W / 2, H / 2), STEP_MS);
 }
 
 // ---- 펼치는 수준 ----------------------------------------------------------------------------------
@@ -612,8 +620,8 @@ function onKey(box, e) {
     if (node.kind !== 'notes' && node.a) toText(box, node, { edit: true });
   } else if (plain && e.shiftKey && e.key === 'ArrowRight') emit('term-paste', `${refOf(box, node)} `);
   else if (plain && e.shiftKey && e.key === 'ArrowLeft') copyRef(box, node);
-  else if (plain && (e.key === '+' || e.key === '=')) zoomBy(box, 1.2);
-  else if (plain && e.key === '-') zoomBy(box, 1 / 1.2);
+  else if (plain && (e.key === '+' || e.key === '=')) zoomBy(box, 1);
+  else if (plain && e.key === '-') zoomBy(box, -1);
   else if (plain && e.key === '0') arrange(box, { all: true });
   else if (plain && !e.shiftKey && e.code === 'KeyS') openLooks(box, true);
   else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey && plain)) {
@@ -659,6 +667,7 @@ function makeBox(pane, path) {
     <div class="dm-tools"><span class="dm-levels" role="group" aria-label="${t('펼치기')}"></span><span class="dm-hint"></span><span class="tb-spacer"></span>
       <button type="button" class="text-btn dm-looks-btn" data-dm-act="looks" aria-expanded="false" aria-haspopup="listbox" title="${t('마인드맵 스타일 (S)')}" aria-label="${t('마인드맵 스타일')}"><svg><use href="#i-style"/></svg><span></span></button>
       <button type="button" class="icon-btn small" data-dm-act="out" title="${t('작게 (−)')}" aria-label="${t('작게')}"><svg><use href="#i-minus"/></svg></button>
+      <button type="button" class="text-btn dm-scale" data-dm-act="real" title="${t('100% 로 되돌리기')}"></button>
       <button type="button" class="icon-btn small" data-dm-act="in" title="${t('크게 (+, Ctrl+휠)')}" aria-label="${t('크게')}"><svg><use href="#i-plus"/></svg></button>
       <button type="button" class="text-btn" data-dm-act="fit" title="${t('마인드맵 전체가 보이게 (0)')}">${t('맞추기')}</button></div>
     <div class="dm-looks" hidden></div>
@@ -686,7 +695,7 @@ function makeBox(pane, path) {
     const level = /** @type {HTMLElement | null} */ (el.closest('[data-dm-level]'))?.dataset.dmLevel;
     if (level) setLevel(box, level === 'all' ? null : Number(level));
     else if (act === 'fit') arrange(box, { all: true });
-    else if (act === 'in' || act === 'out') zoomBy(box, act === 'in' ? 1.2 : 1 / 1.2);
+    else if (act === 'in' || act === 'out' || act === 'real') zoomBy(box, act === 'in' ? 1 : act === 'out' ? -1 : 0);
     else if (act === 'card') closeCard(box);
     else if (act === 'text') toText(box, box.nodes[box.sel ?? 0]);
     else if (el.closest('.dm-card')) {
@@ -695,7 +704,7 @@ function makeBox(pane, path) {
       const n = /** @type {HTMLElement | null} */ (el.closest('.dm-n[data-i]'));
       if (n) pick(box, Number(n.dataset.i));
     }
-    if (level || act === 'fit' || act === 'in' || act === 'out' || act === 'card') box.focus({ preventScroll: true });
+    if (level || act === 'fit' || act === 'in' || act === 'out' || act === 'real' || act === 'card') box.focus({ preventScroll: true });
   });
   box.addEventListener('contextmenu', (e) => {
     const n = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.dm-n[data-i]'));
@@ -716,13 +725,15 @@ function makeBox(pane, path) {
   });
   const svg = svgOf(box);
   svg.addEventListener('wheel', (e) => {
-    e.stopPropagation();   // Ctrl+휠은 마인드맵만 확대한다 (글자 크기로 가지 않게)
-    if (e.ctrlKey || !box.mm?.state?.data) return;
+    if (e.ctrlKey) return;   // 확대 (bindWheelZoom)
+    e.stopPropagation();
+    if (!box.mm?.state?.data) return;
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 32 : 1;
     const [dx, dy] = e.shiftKey && !e.deltaX ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
     panBy(box, -dx * unit, -dy * unit);
   }, { passive: false });
+  bindWheelZoom(box, { svg: () => svg, view: () => (box.mm?.state?.data ? box.goal ?? viewOf(box) : null), go: (to, ms) => { box.touched = true; moveTo(box, to, ms); } });
   bindGrip(box);
   live.add(box);
   return box;
@@ -928,14 +939,15 @@ function start(box, Markmap) {
   const svg = svgOf(box);
   box.mm = Markmap.create(svg, { autoFit: false, duration: 0, zoom: true, pan: false, maxWidth: 340, spacingVertical: 7, spacingHorizontal: 44, paddingX: 6,
     initialExpandLevel: -1, color: (x) => box.look?.line(x.payload.d, x.payload.b) ?? LINE, lineWidth: (x) => box.look?.width(x.payload.d) ?? 1.5, fitRatio: FIT });
-  box.mm.zoom.extent(() => [[0, 0], [svg.clientWidth || 1, svg.clientHeight || 1]]).scaleExtent([0.15, 3]);
-  box.mm.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey : !e.button && !e.ctrlKey && !(e.type === 'mousedown' && grabbable(e.target))));   // 가지를 끌면 가지를 옮기고, 빈 곳을 끌면 마인드맵을 민다
+  box.mm.zoom.extent(() => [[0, 0], [svg.clientWidth || 1, svg.clientHeight || 1]]).scaleExtent([STEPS[0], STEPS.at(-1)]);
+  box.mm.zoom.filter((e) => e.type !== 'wheel' && !e.button && !e.ctrlKey && !(e.type === 'mousedown' && grabbable(e.target)));   // 휠은 bindWheelZoom 이, 가지를 끌면 가지를 옮기고, 빈 곳을 끌면 마인드맵을 민다
   box.mm.zoom.on('zoom.edit', () => placeEditor(box));
   d3().select(svg).on('dblclick.zoom', null);   // 두 번 눌러 확대하지 않는다
   box.mm.zoom.on('zoom.lec', (e) => {
     if (!e.sourceEvent) return;
     box.touched = true;
     box.goal = null;
+    showScale(box, e.transform.k);   // 터치 화면의 손가락 벌리기
   });
   box.mm.handleClick = (e, d) => toggle(box, d.payload.i, { all: e.ctrlKey });
   let timer = 0;

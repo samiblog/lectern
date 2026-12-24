@@ -15,6 +15,7 @@ import { html, setHtml } from './html.js';
 import { t } from './i18n.js';
 import { labelOf } from './tree.js';
 import { markmap } from './mindmap.js';
+import { bindMapZoom } from './mapzoom.js';
 import { openHow } from './util.js';
 import { kindTree, nodesAt, weightOf, countText } from './ovkinds.js';
 import { openFile } from './others.js';
@@ -159,7 +160,7 @@ function makeBox(pane, path, kind) {
       }
     }
   });
-  box.addEventListener('wheel', (e) => { if (e.ctrlKey) e.stopPropagation(); });   // Ctrl+휠은 마인드맵 확대만 (창 확대로 가지 않게)
+  bindMapZoom(box, box.querySelector('svg.ov-mm-svg'), () => { box.touched = true; });   // Ctrl+휠은 마인드맵 확대만 (창 확대로 가지 않게)
   live.add(box);
   return box;
 }
@@ -193,7 +194,7 @@ async function draw(pane, box) {
     // 확대의 범위는 svg 의 크기 — d3 의 기본은 SVGLength 를 읽어, 맞추기 전환이 시작되는 다음 프레임에 개요가 다른 화면으로 바뀌어
     // svg 가 떨어져 있으면 오류를 던진다 (scen_103b — 개요에서 바로 모아 보기). 떨어져 있어도 던지지 않게
     box.mm.zoom.extent(() => [[0, 0], [svg.clientWidth || 1, svg.clientHeight || 1]]);
-    box.mm.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey : !e.button && !e.ctrlKey));   // 휠만이면 개요를 스크롤, Ctrl+누르기는 새 문서 탭
+    box.mm.zoom.filter((e) => e.type !== 'wheel' && !e.button && !e.ctrlKey);   // 휠만이면 개요를 스크롤, Ctrl+휠은 bindMapZoom, Ctrl+누르기는 새 문서 탭
     box.mm.zoom.on('zoom.lec', (e) => { if (e.sourceEvent) box.touched = true; });   // 사람이 확대하거나 옮겼다 — 그 뒤로는 저절로 맞추지 않는다
     box.mm.handleClick = async (e, d) => {   // 동그라미 — 접고 펼친 뒤 높이를 나무에 맞춘다
       await box.mm.toggleNode(d, e.ctrlKey);

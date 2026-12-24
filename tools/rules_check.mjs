@@ -62,6 +62,10 @@ const notes = await load('web/js/notesdata.js');
   say('가지 옮기기 임의의 문서', r.problems, r.runs);
 }
 {
+  const r = cases('tools/edges/mapzoom_cases.js', await load('web/js/mapzoom.js'));   // 마인드맵의 단계별 확대 (D265)
+  say('마인드맵 확대 표 점검', r.fails, r.n);
+}
+{
   const r = cases('tools/edges/periodaxis_cases.js', await load('web/js/periodaxis.js'));   // 시계열 차트의 가로축 (D261)
   say('시계열 가로축 표 점검', r.fails, r.n);
   say('시계열 가로축 임의의 기간', r.problems, r.runs);

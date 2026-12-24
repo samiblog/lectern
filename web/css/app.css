@@ -2057,6 +2057,7 @@ button.primary:hover { filter: brightness(1.08); }
 /* 마인드맵 스타일 고르기 (D263) — 고르면 바로 바뀌고 칸은 열려 있다 */
 .dm-looks-btn { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; }
 .dm-looks-btn svg { width: 14px; height: 14px; }
+.dm-scale { min-width: 44px; padding: 0 2px; text-align: center; font-variant-numeric: tabular-nums; }
 .dm-looks { position: absolute; z-index: 3; top: 36px; right: 8px; width: min(460px, calc(100% - 16px)); max-height: calc(100% - 48px); overflow: auto; box-sizing: border-box; padding: 8px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg); color: var(--ui-fg); box-shadow: 0 8px 28px rgb(0 0 0 / .2); }
 .dm-looks[hidden] { display: none; }
 /* 늘 네 칸 두 줄 — 좁은 칸에서도 아래의 마인드맵이 보여야 입혀 보며 고른다 */
