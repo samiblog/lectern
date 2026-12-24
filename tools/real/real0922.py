@@ -263,6 +263,9 @@ try:
         page.wait_for_timeout(400)
 
         print('[문서 탭 끌어 옮기기]')
+        if page.locator('#lec-term').is_visible():   # 배율이 큰 화면에서는 창이 좁아, 터미널까지 열려 있으면 끌 탭이 줄 밖에 있다
+            page.click('#lec-term-close')
+            page.wait_for_timeout(600)
         for n in ('a', 'b', 'c', 'd'):   # 앞의 Tab 단계가 같은 탭에서 바꿔 열었다 — 문서 탭 넷을 둔다
             page.evaluate("(p) => import('/static/js/store.js').then((m) => m.emit('open', { type: 'doc', path: p, newTab: true }))", f'{n}.md')
             page.wait_for_timeout(500)

@@ -186,6 +186,9 @@ try:
         R.check('문서 → 1 → 2 → 3 → 사이드바 → 문서, Shift+F6 은 거꾸로', hops == ['t0', 't1', 't2', 'side', 'doc', 'side', 't2', 't1', 't0', 'doc'], hops)
 
         print('[문서 탭 끌어 옮기기]')
+        if page.locator('#lec-term').is_visible():   # 배율이 큰 화면에서는 창이 좁아, 터미널까지 열려 있으면 끌 탭이 줄 밖에 있다
+            page.click('#lec-term-close')
+            page.wait_for_timeout(600)
         start = order()
         act = active()
         bar = drag(page, '#lec-doctab-list .doc-tab[data-path="c.md"]', '#lec-doctab-list .doc-tab:first-child')
