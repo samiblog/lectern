@@ -383,7 +383,7 @@ export async function goToSource(sn, newTab = false, how = {}) {
   let found = null;
   for (const el of S.pane.view.querySelectorAll('[data-lines]')) {
     const [a, b] = el.dataset.lines.split('-').map(Number);
-    if (a > sn.lines[0]) break;
+    if (a > sn.lines[0]) continue;   // 부제(D266)는 제목 뒤에 있어도 줄은 앞이다
     if (sn.lines[0] <= (b || a)) found = el;
   }
   if (found) goToPart(found);

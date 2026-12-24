@@ -10,12 +10,13 @@
 
 import { S } from './store.js';
 import { html, setHtml } from './html.js';
-import { t } from './i18n.js';
+import { t, LANG } from './i18n.js';
 import { blockedReadOnly, toast } from './util.js';
 import { appKey, redoLineEdit, saveMapEdit, settleLineEdit, undoLineEdit } from './lineedit.js';
 import { droppedNotes } from './docops.js';
 import { docTree, keysOf, visibleText } from './doctree.js';
 import { addNode, kindOfNew, moveNode, readTree, removeNode, setText, shiftNode, textOf } from './treeops.js';
+import { setSubtitle, subtitleOf, titleLine } from './subtitle.js';
 
 const START = 5;        // 이만큼 움직여야 끌기다 (px)
 const REACH = 70;       // 끌 때 가지에서 이만큼 안이면 그 가지에 놓는다 (px)
@@ -64,6 +65,7 @@ function why(error) {
     case 'first': return t('앞에 같은 수준의 가지가 없어 안으로 옮기지 못합니다');
     case 'top': return t('더 바깥 수준이 없습니다');
     case 'level': return t('레벨은 절과 항목에만 있습니다');
+    case 'front': return t('문서 맨 앞의 설정을 읽을 수 없어 부제를 넣지 못했습니다 — 편집 모드(Ctrl+E)에서 고치세요');
     case 'empty': return t('빈 글로 바꾸지 않았습니다 — 가지를 지우려면 Delete');
     default: return t('문서로 쓸 수 없는 모양이라 바꾸지 않았습니다 — 글에서 고쳐 주세요');
   }
@@ -139,29 +141,35 @@ const remove = (box) => act(box, removeNode, {
 
 const shift = (box, dir) => act(box, (lines, i) => shiftNode(lines, i, dir));
 
+/** 부제를 고친 결과 (D266) — treeops 의 것과 같은 꼴로. 가지는 그대로다 */
+function withSubtitle(lines, text) {
+  const r = setSubtitle(lines, text, { en: LANG === 'en' });
+  return r.error ? r : { ...r, at: 0, map: new Map(readTree(lines).nodes.map((n) => [n.i, n.i])) };
+}
+
 // ---- 글을 쓰는 칸 -------------------------------------------------------------------------------------
 
 /**
  * 가지 i 의 글을 고치는 칸을 연다. where 가 있으면 그 앞(before)·뒤(after)·하위(into)의 새 가지다.
- * wait: 앞의 일의 저장 — 칸은 곧바로 열려 글을 받고, 저장이 끝나면 그 결과의 가지에 잇는다 (이어 쓰기 — Shift+Enter). text: 저장하지 못해 다시 여는 글
+ * wait: 앞의 일의 저장 — 칸은 곧바로 열려 글을 받고, 저장이 끝나면 그 결과의 가지에 잇는다 (이어 쓰기 — Shift+Enter). sub: 가지의 글이 아니라 부제를 (가운데 제목에서 — D266). text: 저장하지 못해 다시 여는 글
  */
-function openEditor(box, i, where = '', { wait = null, at = null, kind = where ? kindOfNew(box.lines, i, where) : '', text = null, focus = true } = {}) {
+function openEditor(box, i, where = '', { wait = null, at = null, kind = where ? kindOfNew(box.lines, i, where) : '', text = null, focus = true, sub = false } = {}) {
   closeEditor(box, true);
   M.closeCard(box);
   if (where && !kind) {
     tell(box.nodes[i]?.kind === 'root' || box.nodes[i]?.kind === 'notes' ? 'root' : 'leaf');
     return null;
   }
-  const own = where ? null : textOf(box.lines, box.nodes[i]);
+  const own = where ? null : sub ? { text: box.nodes[i].sub ?? '' } : textOf(box.lines, box.nodes[i]);
   if (!where && !own) return null;
   const el = document.createElement('div');
-  el.className = `dm-edit${kind === 'head' || ['head', 'root'].includes(box.nodes[i].kind) && !where ? ' dm-edit-head' : ''}`;
-  setHtml(el, html`<textarea rows="1" spellcheck="false" aria-label="${where ? t('새 가지의 글') : t('가지의 글')}" placeholder="${where ? (kind === 'head' ? t('새 절의 제목') : t('새 항목')) : box.nodes[i].a ? '' : t('문서 제목')}"></textarea>
-    <span class="dm-edit-hint">${where ? t('Enter 넣기 · Shift+Enter 이어 쓰기 · Tab 레벨 · Esc') : t('Enter 저장 · Shift+Enter 아래에 새 가지 · Esc')}</span>`);
+  el.className = `dm-edit${kind === 'head' || ['head', 'root'].includes(box.nodes[i].kind) && !where && !sub ? ' dm-edit-head' : ''}`;
+  setHtml(el, html`<textarea rows="1" spellcheck="false" aria-label="${where ? t('새 가지의 글') : sub ? t('부제') : t('가지의 글')}" placeholder="${where ? (kind === 'head' ? t('새 절의 제목') : t('새 항목')) : box.nodes[i].a ? '' : t('문서 제목')}"></textarea>
+    <span class="dm-edit-hint">${where ? t('Enter 넣기 · Shift+Enter 이어 쓰기 · Tab 레벨 · Esc') : sub ? (own?.text ? t('Enter 저장 · 비우면 부제를 지웁니다 · Esc') : t('Enter 저장 · Esc')) : t('Enter 저장 · Shift+Enter 아래에 새 가지 · Esc')}</span>`);
   const area = /** @type {HTMLTextAreaElement} */ (el.querySelector('textarea'));
   area.value = text ?? own?.text ?? '';
   // show: 그사이 다시 그려졌으면 그 가지의 새 번호 (lines·i 는 칸을 연 때의 것). levels: 앞의 저장을 기다리는 동안 누른 레벨 바꾸기
-  const e = { el, area, i, where, kind, lines: box.lines, start: own?.text ?? '', wait: null, at: null, show: null, levels: [] };
+  const e = { el, area, i, where, kind, lines: box.lines, start: own?.text ?? '', sub, wait: null, at: null, show: null, levels: [] };
   box.edit = e;
   box.append(el);
   if (wait) follow(box, e, wait, at);
@@ -190,7 +198,8 @@ function follow(box, e, job, at) {
     Object.assign(e, { wait: null, at: null, show: null });
     if (r) e.i = r.at;
     if (r || box.isConnected) e.lines = box.isConnected ? box.lines : r.lines;
-    if (!e.where) e.start = textOf(e.lines, readTree(e.lines).nodes[e.i])?.text ?? e.start;
+    if (e.sub) e.start = subtitleOf(e.lines)?.text ?? '';
+    else if (!e.where) e.start = textOf(e.lines, readTree(e.lines).nodes[e.i])?.text ?? e.start;
     if (box.edit === e || e.where) for (const dir of e.levels.splice(0)) relevel(box, e, dir);
     if (box.edit === e) placeEditor(box);
   });
@@ -224,7 +233,10 @@ export function placeEditor(box) {
   }
   if (!place) return;
   let { x, y } = place;
-  if (e.where === 'after') y += place.h + 3;
+  if (e.sub) {   // 부제가 있는 자리, 없으면 제목 바로 아래
+    const now = box.querySelector('.dm-sub')?.getBoundingClientRect();
+    y = now ? now.top - box.getBoundingClientRect().top - box.clientTop : y + place.h + 5;
+  } else if (e.where === 'after') y += place.h + 3;
   else if (e.where === 'before') y -= el.offsetHeight + 3;
   else if (e.where === 'into') {
     const last = node && node.children.filter((c) => c.kind !== 'notes').at(-1);
@@ -248,7 +260,7 @@ export function closeEditor(box, keep, { focus = true } = {}) {
   return queue(async () => {
     if (e.wait) await e.wait;
     await settleLineEdit();
-    let r = /** @type {any} */ (e.where ? addNode(e.lines, e.i, e.where, text) : setText(e.lines, e.i, text));
+    let r = /** @type {any} */ (e.sub ? withSubtitle(e.lines, text) : e.where ? addNode(e.lines, e.i, e.where, text) : setText(e.lines, e.i, text));
     for (const dir of e.where || r.error ? [] : e.levels) {   // 저장을 기다리는 동안 레벨을 바꾸고 바로 닫았다
       const s = shiftNode(r.lines, r.at, dir);
       if (!s.error) r = { ...s, map: new Map([...r.map].map(([a, x]) => [a, s.map.get(x)])) };
@@ -266,7 +278,7 @@ async function again(box, e, name, text, focus) {
   if (await ready(box) && !box.edit && S.pane === box.pane) {
     const at = box.keys.indexOf(name);
     const i = at >= 0 ? at : Math.min(e.i, box.nodes.length - 1);
-    if (openEditor(box, i, e.where, { text, focus })) return;
+    if (openEditor(box, i, e.where, { text, focus, sub: e.sub })) return;
   }
   toast(t('저장하지 못한 글: {text}', { text: text.slice(0, 200) }), 'error', 9000);
 }
@@ -301,6 +313,10 @@ function editorKey(box, e, ev) {
   if (ev.isComposing || ev.keyCode === 229) return;   // 한글 조합 중
   const mod = ev.ctrlKey || ev.metaKey;
   let done = true;
+  if (e.sub && (ev.key === 'Tab' || (ev.altKey && ev.shiftKey) || (mod && (ev.code === 'KeyB' || ev.code === 'KeyI' || (ev.shiftKey && ev.code === 'KeyX'))))) {   // 부제에는 레벨도 서식도 없다
+    ev.preventDefault();
+    return;
+  }
   if (ev.key === 'Escape') closeEditor(box, false);
   else if (ev.key === 'Enter' && ev.shiftKey) goOn(box, e, mod ? 'before' : 'after');
   else if (ev.key === 'Enter' || (mod && !ev.shiftKey && !ev.altKey && ev.code === 'KeyS')) closeEditor(box, true);
@@ -368,11 +384,11 @@ function inner(node, where) {
 }
 
 /** 칸을 연다. 앞의 일이 저장되는 사이면 새 가지의 칸은 곧바로 열고(고른 가지에 잇는다), 글 고치기는 저장이 끝난 뒤에 */
-function start(box, i, where = '') {
+function start(box, i, where = '', { sub = false } = {}) {
   if (blockedReadOnly(box.pane.tab)) return;
   if (where === 'into') M.unfold(box, i);
   if (!waiting && box.lines === box.pane.source?.lines) {
-    openEditor(box, i, where);
+    openEditor(box, i, where, { sub });
     return;
   }
   const at = where && i === box.sel ? M.placeOf(box, i) : null;
@@ -383,7 +399,7 @@ function start(box, i, where = '') {
   }
   const mine = i === box.sel;
   box.opening = true;   // 열리기 전에 친 글자가 마인드맵의 키로 듣지 않게
-  queue(async () => { if (await ready(box) && box.nodes[i]) openEditor(box, mine ? box.sel : i, where); }).finally(() => { box.opening = false; });
+  queue(async () => { if (await ready(box) && box.nodes[i]) openEditor(box, mine ? box.sel : i, where, { sub }); }).finally(() => { box.opening = false; });
 }
 
 // ---- 키와 메뉴 ---------------------------------------------------------------------------------------
@@ -432,6 +448,7 @@ export function mapEditItems(box, i, toText) {
   const leveled = node.kind === 'item' || node.kind === 'head';
   return [
     canWrite(box, node) ? { label: t('글 고치기'), hint: 'Enter', action: () => start(box, i) } : node.a ? { label: t('글에서 고치기'), hint: 'Enter', action: toText } : null,
+    !free && box.lines && titleLine(box.lines) ? { label: node.sub ? t('부제 고치기') : t('부제 넣기'), action: () => start(box, i, '', { sub: true }) } : null,   // D266
     below ? { label: below === 'head' ? t('아래에 새 절') : t('아래에 새 항목'), hint: 'Shift+Enter', action: () => start(box, i, 'after') } : null,
     under ? { label: under === 'head' ? t('하위에 새 절') : t('하위에 새 항목'), hint: free ? '' : 'Shift+Enter', action: () => start(box, i, 'into') } : null,
     free ? { label: t('옮기기'), action: () => {}, sub: [

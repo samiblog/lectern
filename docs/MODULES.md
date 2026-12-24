@@ -47,6 +47,7 @@
 | doctree.js | 문서를 나무로 (D262, DOM 없음) — `docTree(lines)`: 제목과 목록·글머리 글자 목록의 수준대로, 문단·표·그림·차트·박스글도 제자리의 가지로, 가지마다 원문의 줄 a~b. `nodeAtLine`(줄 → 가지)·`runsOf`(글 안의 서식)·`firstSentence`. 규칙 시험 `doctree_cases.js` |
 | mapzoom.js | 마인드맵의 단계별 확대 (D265) — 단계 목록(`STEPS`·`stepFrom`), 휠 읽기(`readWheel` — 마우스 휠은 한 칸에 한 단계, 잘게 도는 휠은 모아서, 손가락 벌리기는 그대로), 마우스가 가리키는 자리를 두고 확대(`zoomAt`). 문서의 마인드맵은 휠만으로, 나머지는 Ctrl+휠. docmap 은 `bindWheelZoom`, 리서치 지도·폴더 개요의 마인드맵은 `bindMapZoom` |
 | mapedit.js | 마인드맵에서 고치기 (D264) — 가지 위의 글 칸(`.dm-edit`), 새 가지·지우기·레벨·위아래 키(`mapEditKey`)와 우클릭 항목(`mapEditItems`), 가지 끌기(놓을 자리를 미리 계산해 보인다). docmap 이 `bindMapEdit` 로 자기 함수를 건넨다(순환 없음), 저장은 lineedit 의 `saveMapEdit` |
+| subtitle.js | 문서의 부제 (D266, DOM 없음) — 맨 앞 설정의 `부제:`·`subtitle:` 줄을 읽고(`subtitleOf`) 넣고·고치고·지우는(`setSubtitle` — 설정이 없으면 만들고 비면 걷는다) 계산, 부제가 붙을 제목의 줄(`titleLine`). doc.js 가 그리고 lineedit.js·mapedit.js 가 저장한다 |
 | treeops.js | 나무의 가지를 옮기고·고치고·더하고·지운 문서의 줄 계산 (D264, DOM 없음) — `moveNode`·`shiftNode`·`removeNode`·`setText`·`addNode`. 결과는 `{lines, line, at, map(옛 번호 → 새 번호)}` 또는 `{error}`. 제목·목록의 수준과 글머리를 자리에 맞추고, 만든 줄을 doctree 로 다시 읽어 바란 나무와 같을 때만 돌려준다 |
 | mapstyles.js | 마인드맵 스타일 (D263) — 여덟 가지(`STYLES`)와 그 색 계산(`mapLook` — 문서 스타일의 바탕·글자색과 색 조합에서, 글의 대비 4.5 를 지킨다), 고르기 창의 작은 그림(`thumb`). 고른 것은 설정 `docmap_style` |
 | folderpick.js | 원격 모드의 폴더 열기 창 (D234 — `tabs.chooseAndOpen` 이 원격 모드에서만 부른다): 열 수 있는 곳 안의 폴더를 `/api/remote/folders` 로 둘러보고(누르면 그 안으로·↑ 위로·맨 위는 열 수 있는 곳들), 경로 칸의 ▾ 는 최근에 연 폴더(`/api/recent`), '새 폴더' 는 지금 폴더 안에 하나(`/api/remote/folders/new`), '열기' 는 지금 폴더를 고른다. 처음 자리는 지금 프로젝트의 위 폴더 |

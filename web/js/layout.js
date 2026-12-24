@@ -241,7 +241,10 @@ export async function buildLayoutHtml(pane, path, info) {
   }
   if (/\{\{\s*title\b/.test(layout.markup)) {   // 틀이 제목을 따로 쓰면 본문 맨 앞의 # 제목은 뺀다
     const first = body.firstElementChild;
-    if (first?.tagName === 'H1') first.remove();
+    if (first?.tagName === 'H1') {
+      if (/\bsubtitle\b|부제/.test(layout.markup)) body.querySelector(':scope > h1 + .lec-subtitle')?.remove();   // i18n-ok (틀의 자리 이름) 부제도 (D266) — 부제 자리가 없는 틀이면 본문 맨 앞에 둔다
+      first.remove();
+    }
   }
   // 틀이 차례를 따로 쓰면({{toc}}) 문서의 [목차] 줄은 뺀다 — 둘 다 두면 차례가 두 번 나온다. 표 목차·그림 목차는 둔다
   if (/\{\{\s*toc\s*\}\}/.test(layout.markup)) for (const nav of body.querySelectorAll('nav.lec-doctoc[data-toc="toc"]')) nav.remove();

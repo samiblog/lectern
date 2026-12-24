@@ -85,8 +85,11 @@ const INLINE_ITEMS = () => [
   { id: 'chars', group: t('글'), name: t('특수 문자'), hint: 'Ctrl+Shift+;', words: 'special character symbol 기호 특수기호 화살 단위 원숫자 동그라미 → · ※ ①' },   // i18n-ok (찾는 말 — D165. '화살표'는 넣지 않는다 — 표를 찾는 '표'에 먼저 걸린다)
 ];
 
+/** 문서 제목 아래의 부제 (D266) — 어느 줄에서 골라도 제목 아래에 넣는다 */
+const SUBTITLE = () => ({ id: 'subtitle', group: t('글'), name: t('부제'), words: 'subtitle 부제목 제목 아래 소제목' });   // i18n-ok (찾는 말)
+
 /** 넣을 수 있는 것 */
-export const putItems = (deck = false) => [...TEXT_ITEMS(), ...INLINE_ITEMS(), ...BOX_ITEMS(), ...BLOCK_ITEMS().filter((x) => !deck || !NOT_IN_DECK.has(x.id)), ...(deck ? [SPEAKER()] : [])];
+export const putItems = (deck = false) => [...TEXT_ITEMS(), ...(deck ? [] : [SUBTITLE()]), ...INLINE_ITEMS(), ...BOX_ITEMS(), ...BLOCK_ITEMS().filter((x) => !deck || !NOT_IN_DECK.has(x.id)), ...(deck ? [SPEAKER()] : [])];
 /** 줄 전체의 서식 (D141 — 굵게·기울임·취소선은 다시 고르면 풀고, 형광펜·글자색은 다시 고르면 다음 색) */
 const FORMAT_ITEMS = () => [
   { id: 'fmt:bold', group: t('줄 전체의 서식'), name: t('굵게'), words: 'bold 진하게 ** 서식' },   // i18n-ok (찾는 말)

@@ -55,8 +55,15 @@ html body .md-body:not(.lec-deck) :is(h1, h2, h3, h4, h5, h6) {
 html body .md-body:not(.lec-deck) > h1:first-of-type {
   font-size: 18pt; line-height: 1.4; text-align: center; margin: 4mm 0 9mm; padding-bottom: 5mm; border-bottom: 3px double #000;
 }
+/* 부제 (D266) — 제목처럼 가운데, 두 줄은 부제 아래로 */
+html body .md-body:not(.lec-deck) > h1:first-of-type:has(+ .lec-subtitle) { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+html body .md-body:not(.lec-deck) > .lec-subtitle {
+  font-family: var(--print-head) !important; font-size: 12pt; line-height: 1.5; color: #444; text-align: center; text-indent: 0; break-before: avoid; break-after: avoid;
+  margin: 2mm 0 9mm; padding: 0 0 5mm; border-bottom: 3px double #000;
+}
 /* 제목 바로 아래 한 줄 인용(작성자·날짜)은 부제처럼 */
-html body .md-body:not(.lec-deck) > h1:first-of-type + blockquote:not(.alert) {
+html body .md-body:not(.lec-deck) > h1:first-of-type + blockquote:not(.alert),
+html body .md-body:not(.lec-deck) > .lec-subtitle + blockquote:not(.alert) {
   border: 0; text-align: center; color: #444; font-size: 9.5pt; margin: -6mm 0 9mm; padding: 0; background: none;
 }
 html body .md-body:not(.lec-deck) h2 { font-size: 13pt; margin: 9mm 0 3mm; }

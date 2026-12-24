@@ -3110,5 +3110,15 @@ export default {
 "하위에 새 절": "New section under it",
 "저장하지 못한 글: {text}": "Text not saved: {text}",
 "하위에 새 항목": "New item under it",
-"할 일이나 표가 든 항목은 □·○ 목록으로 바꾸지 못합니다": "An item with a task or a table cannot become a □·○ list"
+"할 일이나 표가 든 항목은 □·○ 목록으로 바꾸지 못합니다": "An item with a task or a table cannot become a □·○ list",
+"부제": "Subtitle",
+"부제 지우기": "Delete the subtitle",
+"부제 넣기": "Add a subtitle",
+"부제 고치기": "Edit the subtitle",
+"부제는 제목에 딸린 줄이라 옮기거나 종류·서식을 바꾸지 않습니다 — 지우려면 글을 비우거나 Delete": "The subtitle belongs to the title, so it can't be moved, converted or formatted — to remove it, clear the text or press Delete",
+"부제는 문서 제목 아래에 붙습니다 — 문서 맨 위에 제목(# 제목)을 먼저 쓰세요": "A subtitle goes under the document title — write a title (# Title) at the top of the document first",
+"문서 맨 앞의 설정을 읽을 수 없어 부제를 넣지 못했습니다 — 편집 모드(Ctrl+E)에서 고치세요": "The settings at the top of the document can't be read, so the subtitle wasn't added — fix them in edit mode (Ctrl+E)",
+"부제 아래에 — 표·강조글·그림 같은 구성 요소": "Below the subtitle — tables, callouts, images and other blocks",
+"Enter 저장 · 비우면 부제를 지웁니다 · Esc": "Enter to save · clear the text to remove the subtitle · Esc",
+"Enter 저장 · Esc": "Enter to save · Esc"
 };

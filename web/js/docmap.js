@@ -124,8 +124,9 @@ function content(box, node, depth, b) {
   const n = count(node);
   const look = box.look.node(depth, b, node.kind === 'root' || node.kind === 'head');
   const css = nodeCss(look);
+  const sub = node.kind === 'root' && node.sub ? html`<small class="dm-sub">${node.sub.length > 90 ? `${node.sub.slice(0, 89)}…` : node.sub}</small>` : '';   // 부제 (D266)
   return html`<span class="dm-n dm-${node.kind}${node.alert ? ` dm-a-${node.alert.toLowerCase()}` : ''}${depth === 1 ? ' dm-top' : ''}${look.bg || look.bd ? ' dm-chip' : ''}${EXHIBITS.has(node.kind) || node.kind === 'notes' ? ' dm-part' : ''}" data-i="${node.i}" id="${box.id}-${node.i}"${css ? html` style="${css}"` : ''} role="treeitem" aria-level="${depth + 1}"${
-    more ? html` data-more` : ''}${full ? html` title="${full.length > 400 ? `${full.slice(0, 399)}…` : full}"` : ''}>${body}${n ? html`<i class="dm-count">${n}</i>` : ''}</span>`.text;
+    more ? html` data-more` : ''}${full ? html` title="${full.length > 400 ? `${full.slice(0, 399)}…` : full}"` : ''}>${body}${sub}${n ? html`<i class="dm-count">${n}</i>` : ''}</span>`.text;
 }
 
 // ---- 접고 펼친 것 ---------------------------------------------------------------------------------

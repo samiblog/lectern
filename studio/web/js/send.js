@@ -6,7 +6,7 @@ import { S } from '/static/js/store.js';
 import { showMenu } from '/static/js/ui.js';
 import { createDoc } from '/static/js/newdoc.js';
 import { insertIntoDoc, editingDoc } from '/static/js/editor.js';
-import { insertLines, linesEditable } from '/static/js/lineedit.js';
+import { belowTitle, insertLines, linesEditable } from '/static/js/lineedit.js';
 import { hereLine } from '/static/js/spotlight.js';
 import { placeLine, placeText } from '/static/js/snippet.js';
 import { askText } from '/static/js/putmenu.js';
@@ -110,7 +110,7 @@ function sendMenu(w, button, only = null) {
   const list = exhibitsOf(w);
   const lines = w.md.split('\n');
   const { pane, editing, reading } = openDoc();
-  const here = reading ? hereLine() : 0;
+  const here = reading ? belowTitle(hereLine()) : 0;   // 부제의 줄은 맨 앞 설정에 있다 — 제목 아래에
   const toNew = async (k) => {
     const guess = `${dirname(w.path) ? `${dirname(w.path)}/` : ''}${basename(w.path).replace(/\.equion$/i, '')}-${t('결과')}.md`;
     const where = await askText({ title: t('새 문서의 경로 — 같은 이름이 있으면 만들지 않습니다'), value: guess });
@@ -175,10 +175,11 @@ function spotAt(e) {
     return { line: pos.line, ch: 0, y: cm.charCoords({ line: pos.line, ch: 0 }, 'client').top, left: box.left + 8, width: box.width - 24 };
   }
   if (!reading || !pane.view?.contains(at)) return null;
-  const blocks = $$('[data-lines]', pane.view).filter((el) => el.offsetHeight && !el.parentElement.closest('[data-lines]')).map((el) => {
+  const blocks = $$('[data-lines]:not(.lec-subtitle)', pane.view).filter((el) => el.offsetHeight && !el.parentElement.closest('[data-lines]')).map((el) => {
     const [a, b] = el.dataset.lines.split('-').map(Number);
     const r = el.getBoundingClientRect();
-    return { a, b: b || a, top: r.top, bottom: r.bottom, left: r.left, width: r.width };
+    const sub = el.nextElementSibling?.matches('.lec-subtitle') ? el.nextElementSibling.getBoundingClientRect() : r;   // 제목 아래의 부제는 제목과 한 덩이로 (D266 — 그 줄은 맨 앞 설정에 있다)
+    return { a, b: b || a, top: r.top, bottom: sub.bottom, left: r.left, width: r.width };
   });
   const gaps = dropGaps(pane.source?.path === reading ? pane.source.lines : [], blocks);
   const best = gaps.reduce((m, g) => (!m || Math.abs(g.y - e.clientY) < Math.abs(m.y - e.clientY) ? g : m), null);

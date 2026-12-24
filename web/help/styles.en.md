@@ -72,6 +72,7 @@ The document lives inside `.md-body`. **Start every rule with `.md-body`** so th
 | What | Selector |
 |---|---|
 | Headings | `.md-body h1` … `h6` |
+| Subtitle | `.md-body .lec-subtitle` — the text right after the title (h1). With a subtitle, the line under h1 moves below the subtitle. If your style centers the title, give the subtitle `text-align: center` too |
 | Paragraphs and lists | `.md-body p`, `ul`, `ol`, `li` |
 | Checklists | `.md-body .task-list-item`, `.task-list-item-checkbox` |
 | Links | `.md-body a` (web links `a.ext` — with a ↗ mark, project files `a.file-link`, paths in the text `a.path-link`, links that cannot open `a.link-off`) |
@@ -90,7 +91,7 @@ The document lives inside `.md-body`. **Start every rule with `.md-body`** so th
 | Footnotes | `.md-body .footnotes-sep`, `.footnotes`, `.footnote-ref` |
 | Horizontal rules | `.md-body hr` |
 
-**Leave alone**: classes starting with `lec-` (`.lec-fold`, `.lec-changed`, `.lec-target`, `.lec-spotlight`, `.lec-picked` and so on — fold arrows, change and find marks, section focus) and the `max-width`, `padding` and `font-size` formulas of `.md-body`. Change the width with `--md-width` and the size with `--md-size`.
+**Leave alone**: classes starting with `lec-`, except those in the table above (`.lec-fold`, `.lec-changed`, `.lec-target`, `.lec-spotlight`, `.lec-picked` and so on — fold arrows, change and find marks, section focus) and the `max-width`, `padding` and `font-size` formulas of `.md-body`. Change the width with `--md-width` and the size with `--md-size`.
 
 ## 5. Rules to follow
 

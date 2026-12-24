@@ -13,6 +13,7 @@ import { headLevel, bareText, textboxesIn, isTextboxOpen, isTextboxClose } from 
 import { captionAt, tocKind, isPageBreak } from './refs.js';
 import { RANKS, markOf, markText } from './marklist.js';
 import { spansOf, visibleOf } from './inlinefmt.js';
+import { subtitleOf, titleLine } from './subtitle.js';
 
 const COMMENT = /^[ \t]*<!--.*-->[ \t]*$/;
 const COMMENT_OPEN = /^[ \t]*<!--(?!.*-->)/;
@@ -48,7 +49,7 @@ const headCells = (s) => s.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map
 /**
  * 원문의 줄 → 나무. 가지: {i(문서 차례), kind, a, b(자기 줄 — 하위 가지는 뺀다), end(하위 가지까지의 끝 줄), text(원문의 글 — 표시가 들어 있다),
  * level(제목의 수준), task('x'·' '), caption(캡션을 쓴 것), lang·name·alert, children}.
- * 문서 제목이 없는 root 의 a·b 는 0.
+ * 문서 제목이 없는 root 의 a·b 는 0. root 의 sub: 부제 (있을 때만 — D266).
  * kind: root · head · item · para · quote · box(강조글) · textbox · table · chart · diagram · figure · code · math · notes
  * @param {string[]} lines
  * @param {{name?: string}} [opts] name: '#' 제목이 없거나 여럿일 때 가운데의 이름
@@ -61,6 +62,8 @@ export function docTree(lines, { name = '' } = {}) {
   const firstHead = blocks.find((x) => x.kind === 'heading');
   const title = h1.length === 1 && h1[0] === firstHead ? h1[0] : null;
   const root = { kind: 'root', a: title?.a ?? 0, b: title?.a ?? 0, text: (title && bareText(lines[title.a - 1])) || name, level: 0, children: [] };
+  const sub = titleLine(lines) ? subtitleOf(lines)?.text : '';
+  if (sub) root.sub = sub;   // 부제 (D266) — 가운데 제목의 둘째 줄
 
   // 글머리 글자의 수준 — 문서가 쓴 차례만 센다 (marklist.js 의 markLevels 와 같게)
   const ranks = new Set();

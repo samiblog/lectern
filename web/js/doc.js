@@ -25,6 +25,7 @@ import { t } from './i18n.js';
 import { captionAt, captionId } from './refs.js';
 import { addTableCopy } from './tablecopy.js';
 import { markHangs, fitHangs } from './hang.js';
+import { subtitleOf, titleLine } from './subtitle.js';
 
 const PURIFY = {
   SANITIZE_DOM: false,          // 제목 id(예: 'title', 'images')가 지워지지 않도록. document 를 가리는 img 의 name 은 훅에서 지운다 (D15)
@@ -563,7 +564,7 @@ function frontMatterHtml(raw) {
   let simple = true;
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const m = /^([A-Za-z0-9_.-]+)\s*:\s*(.*)$/.exec(line);
+    const m = /^([\p{L}\p{N}_.-]+(?: [\p{L}\p{N}_.-]+)*)\s*:\s*(.*)$/u.exec(line);   // 한국어 키도 ('작성 기관: …' — D266)
     if (m) entries.push([m[1], m[2]]);
     else if (entries.length && /^\s/.test(line)) entries[entries.length - 1][1] += `\n${line.trim()}`;
     else simple = false;
@@ -576,6 +577,23 @@ function frontMatterHtml(raw) {
     return html`<tr><th>${k}</th><td>${value}</td></tr>`;
   });
   return html`<details class="front-matter"><summary>${t('메타데이터')}</summary><table>${rows}</table></details>`;
+}
+
+/**
+ * 부제 (D266): 맨 앞 설정의 '부제:' 를 문서 제목 바로 아래에 작은 글로. 그 줄의 번호를 달아 다른 줄처럼 고르고 고친다 (lineedit.js).
+ * 문서의 첫 제목이 '# 제목' 일 때만 — 슬라이드는 표지에 자리가 있다
+ */
+function putSubtitle(stage, text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+  const sub = subtitleOf(lines);
+  const at = sub?.text ? titleLine(lines) : 0;
+  const h1 = at && stage.querySelector(`:scope > h1[data-lines^="${at}-"]`);
+  if (!h1) return;
+  const p = document.createElement('p');
+  p.className = 'lec-subtitle';
+  p.dataset.lines = `${sub.a}-${sub.b}`;
+  p.textContent = sub.text;
+  h1.after(p);
 }
 
 /** 머리 설정을 연 문서 (탭|경로) — 기본은 닫혀 있고 (D189), 사람이 열면 다시 그려도(자동 새로고침) 그 문서에서는 열린 채 */
@@ -716,6 +734,7 @@ export async function showDoc(pane, path, { hash = '', scrollTop } = {}) {
   if (deck) stage.style.setProperty('--slide-scale', '1');   // 무대에서는 줄이지 않는다 — Mermaid 가 글자 크기를 제대로 잰다
   setHtml(stage, [frontMatter && !deck ? frontMatterHtml(frontMatter) : '', raw(window.DOMPurify.sanitize(markup, PURIFY))]);
   keepFrontOpen(stage, `${tab?.id ?? ''}|${path}`);
+  if (!deck) putSubtitle(stage, text);
   document.body.append(stage);
   try {
     enhance(stage, path, Date.now(), tab);

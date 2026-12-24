@@ -24,6 +24,7 @@ Either way, before writing, say whether the file exists now and whether it alrea
 
 - Document title: frontmatter `title`, otherwise the first `# Title`. Use one `#` heading per document (it becomes the title and is left out of the contents).
 - Summary (shown in the folder overview): frontmatter `description`, otherwise the first paragraph (160 characters). Write the first paragraph as a one- or two-sentence summary.
+- Subtitle: one frontmatter line, `subtitle` (or the Korean key `부제`) — shown in smaller type right under the title, and in PDF, html and Word. Write it here instead of joining it to the title with a dash or colon. Optional.
 - Prefix ordered documents with numbers such as `01-`, `02-`. Numbers sort as numbers (`2-` before `10-`).
 - File names may use any language. Use `-` instead of spaces.
 - Frontmatter is YAML between `---` lines at the very top. It shows as a 'Metadata' box above the document.
@@ -31,6 +32,7 @@ Either way, before writing, say whether the file exists now and whether it alrea
 ```markdown
 ---
 title: Research automation plan
+subtitle: Ending two hours of daily data cleanup
 description: Three steps from collecting prices to publishing the report
 status: in progress
 ---

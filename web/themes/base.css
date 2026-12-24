@@ -23,6 +23,12 @@
   scroll-margin-top: 18px;
 }
 .md-body h1 { font-size: 1.86em; margin-top: .3em; padding-bottom: .32em; border-bottom: var(--md-h1-rule); letter-spacing: -.012em; }
+/* 부제 (D266) — 제목과 한 덩이로 작은 회색 글, 제목 아래의 줄은 부제 밑으로. 제목이 가운데인 스타일은 그 파일에서 부제도 가운데로 */
+.md-body h1:has(+ .lec-subtitle) { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.md-body .lec-subtitle {
+  margin: .35em 0 1.25em; padding-bottom: .6em; border-bottom: var(--md-h1-rule);
+  font-family: var(--md-heading-font); font-size: 1.16em; font-weight: 400; line-height: 1.5; color: var(--md-muted); text-align: start; text-indent: 0;
+}
 .md-body h2 { font-size: 1.42em; padding-bottom: .26em; border-bottom: var(--md-h2-rule); }
 .md-body h3 { font-size: 1.17em; }
 .md-body h4 { font-size: 1.02em; }

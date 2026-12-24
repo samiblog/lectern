@@ -6,7 +6,7 @@ import traceback
 from kit import eq, example, load, make, open_file, open_obj, ready
 from playwright.sync_api import sync_playwright
 
-from harness import check, expect, fails, menu_items, report, serve, stop, until
+from harness import check, expect, fails, menu_click, menu_items, report, serve, stop, until
 
 base, proj, config = make('lec-stdrag-')
 A = '소비.equion'
@@ -113,6 +113,28 @@ try:
         items = menu_items(page, sub=False)
         check('누르면 보낼 곳 — 그 하나만이라 고르는 목록은 없다', len(items) == 2 and '현재 줄 아래에' in items[0] and '새 문서로' in items[1], items)
         page.keyboard.press('Escape')
+
+        print('[부제가 있는 보고서 (D266) — 부제의 줄은 맨 앞 설정에 있다]')
+        kept = REPORT.read_bytes()
+        SUBBED = '---\n제목: 소비 보고서\n부제: 석 달의 소비\n기관: 자원팀\n---\n\n# 소비 보고서\n\n소비를 본다.\n\n끝.\n'
+        head = SUBBED[:SUBBED.index('소비를 본다')]
+        for name, how in (('부제 위에 놓아도', 'drag'), ('부제가 현재 줄일 때 보내도', 'send')):
+            REPORT.write_text(SUBBED, encoding='utf-8')
+            until(page, "() => document.querySelector('#lec-view > .lec-subtitle')?.textContent === '석 달의 소비' && !document.querySelector('#lec-view table:not(.front-matter table)')", 10000)
+            page.wait_for_timeout(400)
+            sub = page.locator('#lec-view > .lec-subtitle')
+            if how == 'drag':
+                line = drag(page, page.locator(f'{WIN} .eq-out .st-grip'), sub, dy=0.5)
+                s = sub.bounding_box()
+                check('놓을 자리의 줄은 부제 아래에', line is not None and line >= s['y'] + s['height'] - 4, [line, s])
+            else:
+                sub.click()
+                page.locator(f'{WIN} .eq-out .st-grip').click()
+                menu_click(page, '현재 줄 아래에')
+            expect(page, f'{name} — 제목 아래로 가고 맨 앞 설정은 그대로', lambda: read().startswith(head) and 0 < read().find('<!-- equion ') < read().index('소비를 본다'), lambda: read()[:500], ms=15000)
+        REPORT.write_bytes(kept)
+        until(page, "() => !document.querySelector('#lec-view > .lec-subtitle')", 10000)
+        page.wait_for_timeout(500)
 
         print('[5. 다른 곳에 놓기 · 편집 중]')
         now = read()

@@ -17,6 +17,9 @@ const OPAQUE = 'img, svg, .katex, math, input, video, iframe';
 const CALLOUT = /^\s*(?:>\s*)+\[!\w+\]\s*$/;
 const FENCE = /^\s*(?:>\s*)*(?:`{3,}|~{3,})/;
 
+/** 문서 제목 아래의 부제 (D266) — 보이는 자리는 제목 아래, 원문의 줄은 맨 앞 설정에 있다 */
+export const isSubtitle = (el) => !!el?.classList?.contains('lec-subtitle');
+
 const isCodeLines = (el) => el.tagName === 'CODE' && el.parentElement?.tagName === 'PRE' && !el.closest(ATOMIC);
 
 function spanOf(el) {
@@ -331,7 +334,7 @@ const MARKER_LINE = /^\s*(?:>\s*)*(?:\[!\w+\]\s*|\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s
 /** 단위에서 한 줄 편집으로 고칠 수 있는 원문 줄들 (다이어그램·수식·csv 표·표시 줄 뺌, 코드의 빈 줄은 넣음) */
 export function editableLines(u, src) {
   if (u.el.matches(ATOMIC) || u.el.closest('.csv-table')) return [];
-  if (u.row != null || u.el.classList.contains('cv-line')) return [u.a];
+  if (u.row != null || u.el.classList.contains('cv-line') || isSubtitle(u.el)) return [u.a];
   const out = [];
   for (let n = u.a; n <= u.b; n++) {
     const s = String(src[n - 1] ?? '');
@@ -380,7 +383,7 @@ function ownLines(el, src) {
 
 /**
  * 원문 줄 line 이 화면에 보이는 자리 — 한 줄 편집(lineedit.js)이 그 자리에 글 칸을 넣는다.
- * {kind: 'text'|'code'|'table', el(그 줄을 가진 블록), ranges(글 칸을 넣을 Range — 표는 칸마다), whole(블록의 글 전체인지), fence(코드 블록의 ``` 줄)}.
+ * {kind: 'text'|'code'|'table'|'front'(부제 — D266), el(그 줄을 가진 블록), ranges(글 칸을 넣을 Range — 표는 칸마다), whole(블록의 글 전체인지), fence(코드 블록의 ``` 줄)}.
  * 고칠 수 없는 줄(다이어그램·수식·raw HTML·표시 줄·csv 표·접힌 곳)이면 null
  */
 export function lineSlot(view, line, src) {
@@ -396,6 +399,7 @@ export function lineSlot(view, line, src) {
     if (s && line >= s[0] && line <= s[1] && !x.closest('.front-matter')) el = x;   // 문서 차례로 뒤의 것이 더 안쪽
   }
   if (!el || !el.getClientRects().length || el.closest(ATOMIC)) return null;
+  if (isSubtitle(el)) return { kind: 'front', el, ranges: [contentsOf(el)], whole: true };
   if (isCodeLines(el)) {
     const span = spanOf(el);
     const [a, b] = codeSpan(span, src);

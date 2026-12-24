@@ -13,7 +13,7 @@ import { showMenu, menuGroups, moreItems } from './ui.js';
 import { pathParts, renameItem } from './tree.js';
 import { foldAll, foldLevel, hasFolds } from './fold.js';
 import { spotlightItems, litAt, lightOn, releaseItem, sendLit, copyLitRef, copyLitSource, litOneLine, editHere, litSpan, hereLine } from './spotlight.js';
-import { blockOfLine } from './lineunits.js';
+import { blockOfLine, isSubtitle } from './lineunits.js';
 import { partExtent, captionOf } from './toc.js';
 import { isPdfView, pdfHere, pageOfSelection, pageRef } from './pdfview.js';
 import { snippetOf, addSnippets, sendSnippets, boxMenu, clipLabel } from './basket.js';
@@ -160,6 +160,7 @@ function kindOf(el) {
   if (el.matches('.math-block')) return t('수식');
   if (el.matches('.front-matter')) return t('문서 정보');
   if (el.matches('.lec-caption')) return t('캡션');
+  if (el.matches('.lec-subtitle')) return t('부제');
   if (el.matches('.lec-source')) return t('자료·주 줄');
   if (el.closest('.footnotes')) return t('각주');
   if (el.closest('blockquote.alert')) return t('강조글');
@@ -534,8 +535,9 @@ function blockItems(el, target, views, parts, deck) {
 
 /** 고른 글이 든 블록들의 원문 줄 범위 (고른 글 담기의 담은 곳) */
 function selectionRange(sel) {
-  const spans = [sel.anchorNode, sel.focusNode].map((n) => (n?.nodeType === 1 ? n : n?.parentElement)?.closest('[data-lines]'))
-    .filter(Boolean).map(lineRange).filter(Boolean);
+  const els = [sel.anchorNode, sel.focusNode].map((n) => (n?.nodeType === 1 ? n : n?.parentElement)?.closest('[data-lines]')).filter(Boolean);
+  const spans = (els.some((el) => !isSubtitle(el)) ? els.filter((el) => !isSubtitle(el)) : els)   // 부제(D266)의 줄은 맨 앞 설정에 있다
+    .map(lineRange).filter(Boolean);
   return spans.length ? [Math.min(...spans.map((s) => s[0])), Math.max(...spans.map((s) => s[1]))] : null;
 }
 

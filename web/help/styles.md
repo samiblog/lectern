@@ -72,6 +72,7 @@
 | 무엇 | 선택자 |
 |---|---|
 | 제목 | `.md-body h1` ~ `h6` |
+| 부제 | `.md-body .lec-subtitle` — 제목(h1) 바로 다음의 글. 부제가 있으면 h1 의 밑줄은 부제 아래로 간다. 제목을 가운데로 하는 스타일이면 부제에도 `text-align: center` |
 | 단락·목록 | `.md-body p`, `ul`, `ol`, `li` |
 | 체크리스트 | `.md-body .task-list-item`, `.task-list-item-checkbox` |
 | 링크 | `.md-body a` (인터넷 링크 `a.ext` — 뒤에 ↗ 표시, 프로젝트 파일 `a.file-link`, 본문 속 경로 `a.path-link`, 열 수 없는 링크 `a.link-off`) |
@@ -90,7 +91,7 @@
 | 각주 | `.md-body .footnotes-sep`, `.footnotes`, `.footnote-ref` |
 | 가로줄 | `.md-body hr` |
 
-**건드리지 말 것**: 이름이 `lec-` 로 시작하는 클래스(`.lec-fold`·`.lec-changed`·`.lec-target`·`.lec-spotlight`·`.lec-picked` 등 — 접기 화살표, 바뀐 곳·찾은 곳 표시, 절 하이라이트)와 `.md-body` 의 `max-width`·`padding`·`font-size` 계산식. 폭은 `--md-width`, 크기는 `--md-size` 로 바꿉니다.
+**건드리지 말 것**: 이름이 `lec-` 로 시작하는 클래스(위 표에 있는 것은 된다. `.lec-fold`·`.lec-changed`·`.lec-target`·`.lec-spotlight`·`.lec-picked` 등 — 접기 화살표, 바뀐 곳·찾은 곳 표시, 절 하이라이트)와 `.md-body` 의 `max-width`·`padding`·`font-size` 계산식. 폭은 `--md-width`, 크기는 `--md-size` 로 바꿉니다.
 
 ## 5. 지킬 것
 

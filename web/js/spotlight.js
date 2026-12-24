@@ -35,7 +35,7 @@ import { html, setHtml } from './html.js';
 import { $, toast, copyText, rangeText, lineRef } from './util.js';
 import { t } from './i18n.js';
 import { aiName } from './aitool.js';
-import { collectUnits, indexOfLine, hasLine, unitAt, markOf, baseOf, blockOfLine } from './lineunits.js';
+import { collectUnits, indexOfLine, hasLine, unitAt, markOf, baseOf, blockOfLine, isSubtitle } from './lineunits.js';
 import { foldHere } from './fold.js';
 import { findStep } from './find.js';
 
@@ -679,7 +679,8 @@ function litLines() {
     const us = units();
     const ix = litIndexes(us);
     if (!ix) return null;
-    const part = us.slice(ix[0], ix[1] + 1);
+    const all = us.slice(ix[0], ix[1] + 1);
+    const part = all.length > 1 ? all.filter((u) => !isSubtitle(u.el)) : all;   // 부제의 줄은 맨 앞 설정에 있다 — 함께 고르면 그 사이의 설정까지 들지 않게 (D266)
     return [part.reduce((m, u) => Math.min(m, u.a), Infinity), part.reduce((m, u) => Math.max(m, u.b), -Infinity)];
   }
   const r = chapterLines();
@@ -951,6 +952,12 @@ export function forgetUnits() {
 export const sourceLines = () => srcLines();
 /** 고른 줄의 원문 줄 [a, b] (lineedit.js 의 줄 지우기·옮기기) — 잡은 현재 줄, 하이라이트를 켠 줄도 (D139). 고른 줄이 아니면 null */
 export const litSpan = () => (ranged() ? litLines() : null);
+/** 고른 여러 줄에 부제가 들었는지 (D266 — litSpan 에는 들지 않는다) */
+export function litSubtitle() {
+  const us = ranged() ? units() : [];
+  const ix = us.length ? litIndexes(us) : null;
+  return !!ix && ix[0] !== ix[1] && us.slice(ix[0], ix[1] + 1).some((u) => isSubtitle(u.el));
+}
 /** 옮긴 줄들로 줄 하이라이트를 옮긴다 (lineedit.js) */
 export function setLitSpan(a, b) {
   active = true;   // 저장 뒤 다시 그릴 때 글이 달라 풀렸어도 그 줄을 다시 고른다

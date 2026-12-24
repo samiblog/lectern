@@ -62,7 +62,7 @@ const asDocument = new Set();   // '문서로 보기'를 고른 Lectern 슬라�
 function scalar(value) {
   const v = value.trim();
   const q = /^(["'])([\s\S]*)\1$/.exec(v);
-  if (q) return q[2];
+  if (q) return q[1] === "'" ? q[2].replace(/''/g, "'") : q[2];   // 작은따옴표 안의 '' 는 ' (YAML)
   if (/^(true|yes|on)$/i.test(v)) return true;
   if (/^(false|no|off)$/i.test(v)) return false;
   if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);

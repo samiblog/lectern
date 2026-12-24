@@ -25,7 +25,8 @@
 
 import { S, on, emit } from './store.js';
 import { getJSON, postJSON } from './api.js';
-import { lineSlot, editableLines, blockOfLine } from './lineunits.js';
+import { lineSlot, editableLines, blockOfLine, isSubtitle } from './lineunits.js';
+import { subtitleOf, setSubtitle, titleLine } from './subtitle.js';
 import { locateLines } from './linefind.js';
 import { isCode, isDataEditable } from './icons.js';
 import {
@@ -53,7 +54,7 @@ import { slugify } from './markdown.js';
 import { slideAtTop } from './slides.js';
 import { markOf, markText, RANKS } from './marklist.js';
 import {
-  currentUnits, sourceLines, followLine, showLineEdit, litSpan, setLitSpan, stopSpotlight, copyLitSource, hereAtNew, docKeyTarget, releasePick,
+  currentUnits, sourceLines, followLine, showLineEdit, litSpan, setLitSpan, stopSpotlight, copyLitSource, hereAtNew, docKeyTarget, releasePick, litSubtitle,
   kindKey, stepHere, litOneLine, manyBlocks, lightOn, pickedMany, lightHere, nextHere, hereLine,
 } from './spotlight.js';
 import { refreshView } from './nav.js';
@@ -101,6 +102,35 @@ async function settled(pane) {
   return drawn(pane);
 }
 
+// ---- 부제 (D266 — 계산은 subtitle.js) ----------------------------------------------------
+
+/** 줄 line 이 제목 아래에 보이는 부제의 줄이면 그 부제 {a, b, key, text}, 아니면 null. 머리 설정을 펼쳐 고치는 동안은 보통 줄이다 */
+function subAt(line) {
+  const pane = S.pane;
+  if (!line || !pane?.view || pane.unfold || !pane.view.querySelector(':scope > .lec-subtitle')) return null;
+  const sub = subtitleOf(sourceLines());
+  return sub && line >= sub.a && line <= sub.b ? sub : null;
+}
+
+/** 부제의 줄이면 문서 제목의 줄로 — 부제는 맨 앞 설정에 있으니 '그 아래' 는 제목 아래다 */
+export const belowTitle = (line) => (subAt(line) ? titleLine(sourceLines()) || line : line);
+
+const SUB_NOTE = () => t('부제는 제목에 딸린 줄이라 옮기거나 종류·서식을 바꾸지 않습니다 — 지우려면 글을 비우거나 Delete');
+
+/** 고른 줄이 부제 하나면 알리고 true — 옮기기·종류·레벨·서식 */
+function subOnly(line) {
+  if (!subAt(line)) return false;
+  toast(SUB_NOTE());
+  return true;
+}
+
+/** 부제를 지우는 계산 — deleteLines 와 같은 꼴로 */
+function dropSubtitle(src) {
+  const sub = subtitleOf(src);
+  const { lines } = setSubtitle(src, '');
+  return { lines, line: titleLine(lines) || 1, a: sub?.a ?? 1, b: sub?.b ?? 1 };
+}
+
 // ---- 줄 나누기: 잠그는 앞뒤 + 고칠 글 -------------------------------------------------
 
 const QUOTE = /^(?:[ \t]*>[ \t]?)*/;
@@ -141,7 +171,7 @@ function keepMark(line) {
 
 /** 펼친 머리 설정의 줄: 키를 잠그고 값만 고친다 (D112) */
 function lockKey(parts, el) {
-  const m = el.closest?.('.lec-unfold-front') && /^([\w-]+:[ \t]*)(.*)$/.exec(parts.body);
+  const m = el.closest?.('.lec-unfold-front') && /^([\p{L}\p{N}_.-]+(?: [\p{L}\p{N}_.-]+)*:[ \t]*)(.*)$/u.exec(parts.body);
   return m ? { ...parts, head: m[1], body: m[2] } : parts;
 }
 
@@ -319,6 +349,7 @@ async function begin(line, { cell = 0, at = null, offset = null, select: pick_ =
   const shown = sourceLines();
   const slot = lineSlot(view, line, shown);
   if (!slot) return;
+  const sub = slot.kind === 'front' ? subtitleOf(shown) : null;   // 부제 (D266) — 칸에는 값만
   const original = src.text.split('\n')[line - 1];
   if (samples && select === false && view.classList.contains('lec-deck') && samples.has(original?.trim())) select = true;   // 고치지 않은 안내 글 — 치면 바뀐다 (D116)
   if (original == null || original !== shown[line - 1]) {   // 화면이 원문보다 늦다 (자동 새로고침 전)
@@ -326,7 +357,7 @@ async function begin(line, { cell = 0, at = null, offset = null, select: pick_ =
     refreshView(pane);
     return;
   }
-  const parts = slot.kind === 'table' ? splitRow(original) : slot.kind === 'code' ? lockKey(splitCode(original, slot.fence), slot.el)
+  const parts = sub ? { head: '', body: sub.text, tail: '' } : slot.kind === 'table' ? splitRow(original) : slot.kind === 'code' ? lockKey(splitCode(original, slot.fence), slot.el)
     : slot.el.closest?.('.lec-mark') ? keepMark(original) : lockNumber(splitText(original), shown);
   const bodies = slot.kind === 'table' ? parts.cells.map((c) => c.body) : [parts.body];
   const n = Math.min(bodies.length, slot.ranges.length);
@@ -352,7 +383,7 @@ async function begin(line, { cell = 0, at = null, offset = null, select: pick_ =
     places.push({ span, frag, nbsp: bodies[i].includes(' ') });
   }
   releasePick();
-  session = { pane, tab, path, line, kind: slot.kind, original, parts, places, el: slot.el, cell: Math.min(caret?.cell ?? cell, n - 1), fence: slot.fence || '' };
+  session = { pane, tab, path, line: sub ? sub.a : line, kind: slot.kind, original: sub ? sub.text : original, parts, places, el: slot.el, cell: Math.min(caret?.cell ?? cell, n - 1), fence: slot.fence || '', sub };
   pane.lineEdit = session;
   for (const p of places) bind(p.span);
   document.addEventListener('mousedown', onOutside, true);
@@ -389,6 +420,9 @@ function topBlock(view, el) {
   return top;
 }
 
+/** 제목 아래에 놓을 새 줄은 부제 아래에 보인다 (D266) */
+const underSubtitle = (el, below) => (below && isSubtitle(el?.nextElementSibling) ? el.nextElementSibling : el);
+
 /** 새 문단을 블록 el 의 앞뒤에 놓는다. el 이 없으면 본문의 끝에 (빈 문서도) {span, el, remove} */
 function plantBeside(view, el, below) {
   const span = newCell('');
@@ -396,7 +430,7 @@ function plantBeside(view, el, below) {
   p.className = 'lec-new-line';
   p.append(span);
   const body = [...view.children].filter((x) => !x.matches('.footnotes-sep, .footnotes'));
-  const top = el ? topBlock(view, el) : body.at(-1);
+  const top = underSubtitle(el ? topBlock(view, el) : body.at(-1), below);
   if (top) top[below ? 'after' : 'before'](p);
   else view.append(p);
   return { span, el: p, remove: () => p.remove() };
@@ -450,7 +484,7 @@ function plantLine(slot, plan, below) {
     el = document.createElement('p');
     el.className = plan.kind === 'mark' ? `lec-new-line lec-mark ${plan.level}` : 'lec-new-line';   // 글머리 글자 목록은 그 수준에 (D192)
     el.append(span);
-    (plan.kind === 'mark' ? (below ? plan.place : slot.el.closest('.lec-mark')) ?? slot.el : slot.el)[side](el);
+    underSubtitle((plan.kind === 'mark' ? (below ? plan.place : slot.el.closest('.lec-mark')) : null) ?? slot.el, below)[side](el);
   }
   return { span, el, remove: () => el.remove() };
 }
@@ -465,6 +499,7 @@ async function beginNew(base, below, { end = false, after = false, around = fals
   if (S.pane !== pane || session || !ready) return;
   const view = $('#lec-view');
   const src = sourceLines();
+  if (subAt(base)) [base, below] = [belowTitle(base), true];   // 부제의 위·아래 — 제목 아래에 (D266)
   const plan = around ? (below ? planEnd(src, base) : planBefore(src, base)) : end ? planEnd(src, after ? base : 0) : null;
   const at = plan && !around ? plan.at || base : base;
   const slot = !around && (!plan || plan.kind === 'item' || plan.head) && at ? lineSlot(view, at, src) : null;
@@ -491,6 +526,48 @@ async function beginNew(base, below, { end = false, after = false, around = fals
   document.addEventListener('mousedown', onOutside, true);
   focusPlace(0);
   made.span.scrollIntoView({ block: 'nearest' });
+  hereAtNew();
+  showLineEdit();
+}
+
+/**
+ * 부제를 쓴다 (D266 — 넣기 창의 '부제'): 있으면 그 칸을, 없으면 제목 아래에 빈 칸을 연다. 글을 써서 끝낼 때 맨 앞 설정에 넣는다 (finishNew)
+ */
+async function beginSubtitle() {
+  const pane = S.pane;
+  if (!await settled(pane) || S.pane !== pane || session) return;
+  const src = sourceLines();
+  const line = titleLine(src);
+  const now = subtitleOf(src);
+  if (now?.text && subAt(now.a)) {
+    followLine(now.a);
+    await begin(now.a);
+    return;
+  }
+  const h1 = line ? blockOfLine(pane.view, line) : null;
+  if (!h1) {
+    toast(t('부제는 문서 제목 아래에 붙습니다 — 문서 맨 위에 제목(# 제목)을 먼저 쓰세요'));
+    return;
+  }
+  if (setSubtitle(src, 'x').error) {
+    toast(t('문서 맨 앞의 설정을 읽을 수 없어 부제를 넣지 못했습니다 — 편집 모드(Ctrl+E)에서 고치세요'));
+    return;
+  }
+  const span = newCell('');
+  const p = document.createElement('p');
+  p.className = 'lec-new-line lec-subtitle';
+  p.append(span);
+  h1.after(p);
+  releasePick();
+  session = {
+    pane, tab: pane.tab, path: pathIn(pane.view), line, kind: 'front', original: '', parts: { head: '', body: '', tail: '' }, places: [{ span, frag: null, nbsp: false }],
+    el: p, cell: 0, fence: '', sub: { text: '' }, fresh: { plan: { kind: 'sub', at: line, pre: [], post: [], head: '' }, lines: src.slice(), remove: () => p.remove(), peek: false },
+  };
+  pane.lineEdit = session;
+  bind(span);
+  document.addEventListener('mousedown', onOutside, true);
+  focusPlace(0);
+  span.scrollIntoView({ block: 'nearest' });
   hereAtNew();
   showLineEdit();
 }
@@ -592,6 +669,7 @@ function nestFresh(li, dir, tag) {
 
 /** 빈 새 줄의 레벨을 바꾸고 화면의 자리를 맞춘다 (D106 — 계산은 lineops.shiftPlan). 바뀌었으면 true */
 function shiftFresh(s, dir) {
+  if (s.sub) return false;
   if (s.fresh.plan.kind === 'mark') return shiftMark(s, dir);
   const plan = shiftPlan(s.fresh.lines, s.fresh.plan, dir);
   if (!plan) return false;
@@ -697,7 +775,7 @@ async function finishCell(save) {
   s.pane.lineEdit = null;
   document.removeEventListener('mousedown', onOutside, true);
   if (s.fresh) return finishNew(s, save);
-  const next = buildLine(s);
+  const next = s.sub ? read(s.places[0]).replace(/\s+/g, ' ').trim() : buildLine(s);
   if (!save || next === s.original) {
     restore(s);
     showLineEdit();
@@ -714,13 +792,21 @@ async function finishCell(save) {
   showLineEdit();
   try {
     s.pane.lineEditMissed = false;
-    const r = await replaceLines(s.pane, s.path, s.line, [s.original], [next]);
+    const old = sourceLines();
+    const sub = s.sub ? setSubtitle(old, next) : null;   // 부제는 맨 앞 설정의 그 줄만 — 비웠으면 그 줄을 지운다 (D266)
+    const d = sub ? diffRange(old, sub.lines) : { start: s.line, before: [s.original], after: [next] };
+    const r = await replaceLines(s.pane, s.path, d.start, d.before, d.after);
     if (!r) {   // 그사이 다른 곳에서 그 줄이 바뀌었다
       restore(s);
       await copyText(next);
       toast(t('다른 곳에서 이 줄이 바뀌어 저장하지 않았습니다 — 고친 줄은 클립보드에 복사했습니다'), 'error');
       refreshView(s.pane);
       return { ok: false, saved: false };
+    }
+    if (sub) {
+      s.line = (sub.line || titleLine(sub.lines)) + r.at - d.start;
+      if (S.pane === s.pane) followLine(s.line);
+      return { ok: true, saved: true };
     }
     s.line = r.at;   // 위쪽이 바뀌어 줄이 밀렸으면 새 자리 — 저장은 알리지 않는다 (D156 — 상태줄의 수정 시각이 바뀐다)
     askDroppedNotes(s, next);
@@ -760,7 +846,7 @@ async function finishNew(s, save) {
   span.contentEditable = 'false';
   span.classList.add('saving');
   showLineEdit();
-  const made = insertLine(s.fresh.lines, s.fresh.plan, text);
+  const made = s.sub ? setSubtitle(s.fresh.lines, text, { en: LANG === 'en' }) : insertLine(s.fresh.lines, s.fresh.plan, text);
   const d = diffRange(s.fresh.lines, withNumbers(s.pane, s.fresh.lines, made.lines));
   try {
     s.pane.lineEditMissed = false;
@@ -1200,6 +1286,13 @@ async function addLine(below) {
   }
   const { span } = s.places[0];
   if (s.fresh && !read(s.places[0]).trim()) return;   // 빈 새 줄에서 또 — 쓴 것이 없다
+  if (s.sub) {   // 부제의 새 줄은 나누지 않고 늘 그 아래에 — 제목과 부제 사이에는 줄이 없다 (D266)
+    await hold(s, async () => {
+      const res = await finish(true);
+      if (res.ok && S.pane === s.pane) await beginNew(s.line, true);
+    });
+    return;
+  }
   const offset = caretOffset(span);
   const length = span.textContent.length;
   const mark = s.kind === 'text' && !s.fresh && s.el?.closest?.('.lec-mark');
@@ -1402,7 +1495,7 @@ async function deleteHere() {
     return;
   }
   const src = sourceLines();
-  const r = deleteLines(src, s.line, s.line, { code: isCodeView(s.pane.view), plain: marksOnly(s.pane.view, s.line, s.line) });
+  const r = s.sub ? dropSubtitle(src) : deleteLines(src, s.line, s.line, { code: isCodeView(s.pane.view), plain: marksOnly(s.pane.view, s.line, s.line) });
   if (r.error) {
     toast(deleteWhy(r.error));
     return;
@@ -1464,13 +1557,20 @@ async function deleteLit(cut) {
   if (!span || !litOpen() || !await settled(pane) || S.pane !== pane) return;
   const view = pane.view;
   const src = sourceLines();
-  const r = deleteLines(src, span[0], span[1], { code: isCodeView(view), plain: marksOnly(view, span[0], span[1]) });
+  const withSub = litSubtitle();   // 부제까지 고른 여러 줄 — 부제도 함께 지운다 (D266)
+  const r = subAt(span[0]) ? dropSubtitle(src) : deleteLines(src, span[0], span[1], { code: isCodeView(view), plain: marksOnly(view, span[0], span[1]) });
   if (r.error) {
     toast(deleteWhy(r.error));
     return;
   }
   if (!sureToDelete(r)) return;
   if (cut) await copyLitSource();
+  if (withSub) {
+    const less = setSubtitle(r.lines, '').lines;
+    r.line = Math.max(1, r.line - (r.lines.length - less.length));
+    r.lines = less;
+    r.b += 1;
+  }
   const shift = await commit(pane, pathIn(view), src, r.lines);
   if (shift == null) return;
   if (S.pane === pane) {
@@ -1484,7 +1584,7 @@ async function deleteLit(cut) {
 async function moveLitNow(dir) {
   const pane = S.pane;
   const span = litSpan();
-  if (!span || !litOpen() || !await settled(pane) || S.pane !== pane) return;
+  if (!span || !litOpen() || !await settled(pane) || S.pane !== pane || subOnly(span[0])) return;
   const view = pane.view;
   const src = sourceLines();
   if (span[0] === span[1] && deckOn(view) && headLevel(src[span[0] - 1]) && !cellAt(src, span[0])) {   // Lectern 슬라이드의 제목 한 줄: 그 장을 옮긴다 (D152 — 칸 안과 같게)
@@ -1526,7 +1626,8 @@ export function putLinesHere(lines, above = false) {
     if (session) await finish(true);
     if (!await settled(pane) || S.pane !== pane || blockedReadOnly(pane.tab) || !pathIn(pane.view)) return;
     const src = sourceLines();
-    const here = Math.min(Math.max(1, pane.here?.line ?? 1), Math.max(1, src.length));
+    if (subAt(pane.here?.line)) above = false;
+    const here = Math.min(Math.max(1, belowTitle(pane.here?.line ?? 1)), Math.max(1, src.length));
     let r;
     const tbl = tableIn(src, blockAt(blocksOf(src), here));
     if (tbl && here >= tbl.first && lines.every((s) => s.trim().startsWith('|'))) {   // 표의 행: 표 안 그 행의 아래·위에 (D152)
@@ -1550,7 +1651,7 @@ export function joinPicked() {
   turn = turn.then(async () => {
     const pane = S.pane;
     const span = litSpan();
-    if (!span || !litOpen() || !await settled(pane) || S.pane !== pane) return;
+    if (!span || !litOpen() || !await settled(pane) || S.pane !== pane || subOnly(span[0])) return;
     const src = sourceLines();
     const a = span[0];
     const b = span[1] > span[0] ? span[1] : span[0] + 1;
@@ -1809,7 +1910,7 @@ async function putBlock(s, make) {
     const res = await finish(!s.fresh);
     if (!res.ok || S.pane !== s.pane) return;
     const src = sourceLines();
-    const r = make(src, at ?? blockEnd(src, s.line));
+    const r = make(src, at ?? blockEnd(src, belowTitle(s.line)));
     if (r.error) {
       toast(whyNot(r.error));
       return;
@@ -2032,6 +2133,7 @@ async function putItem(s, id) {
   else if (id === 'link') await linkHere();
   else if (id === 'date') await dateHere();
   else if (id === 'chars') await charFromPut(s);
+  else if (id === 'subtitle') await putSubtitle(s);
   else if (SAMPLES[id]) await putBlock(s, fencedBlock(SAMPLES[id](), id === 'chart' || id === 'diagram'));
   else if (id === 'code') await putBlock(s, (src, line) => { const r = insertBlock(src, line, ['```', '', '```']); return { ...r, line: r.line + 1 }; });
   else if (id === 'rule') await putBlock(s, (src, line) => ({ ...insertBlock(src, line, ['---']), then: (at) => beginNew(at, true) }));
@@ -2056,6 +2158,14 @@ async function putItem(s, id) {
       focusPlace(0);
     });
   } else await onEmptyLine(s, (x) => freshKind(x, id));
+}
+
+/** 넣기 창의 '부제' (D266): 어느 줄에서 열었든 제목 아래로 간다 — 빈 새 줄은 넣지 않고, 쓰던 글은 저장한다 */
+async function putSubtitle(s) {
+  await hold(s, async () => {
+    const res = await finish(!s.fresh || !!read(s.places[0]).trim());
+    if (res.ok && S.pane === s.pane) await beginSubtitle();
+  });
 }
 
 /** 상호 참조 (D121): 표·그림의 캡션이나 절을 골라 그 자리에 링크를 넣는다 — '[표 3](#표-3)'. 번호가 바뀌면 저장할 때 함께 고친다 */
@@ -2412,7 +2522,7 @@ async function putImageFile(file) {
     if (!await settled(pane) || S.pane !== pane) return;
     const src = sourceLines();
     const here = litSpan()?.[1] ?? pane.here?.line;   // 잡은 줄·한 줄의 하이라이트면 그 줄 (여러 줄을 골랐으면 받지 않는다 — D139)
-    const r = make(src, here ? blockEnd(src, here) : 0);
+    const r = make(src, here ? blockEnd(src, belowTitle(here)) : 0);
     const shift = await commit(pane, path, src, r.lines);
     if (shift == null || S.pane !== pane) return;
     followLine(r.line + shift);
@@ -2594,7 +2704,7 @@ function askTextbox(after) {
   const view = S.pane?.view;
   if (!view) return;
   const src = sourceLines();
-  let at = Math.max(1, blockEnd(src, after));
+  let at = Math.max(1, blockEnd(src, belowTitle(after)));
   const box = textboxAt(src, at);
   if (box) at = box.end;
   emit('term-paste', t('지금까지의 대화에서 이 문서에 남길 내용을 정리해 {ref} 바로 뒤에 박스글로 넣어 줘. 박스글은 `<!-- box -->` 줄과 `<!-- /box -->` 줄 사이에 보통 Markdown 으로 쓰고, 첫 줄은 `**{word} {n}. 제목**`, 안에 제목(#)은 넣지 않아. 앞뒤에 빈 줄을 두고 그 밖의 줄은 고치지 마. ',
@@ -2711,7 +2821,7 @@ function captionAbove(src, head) {
 async function openChange(a, b, at, picked) {
   const pane = S.pane;
   const view = pane?.view;
-  if (!view) return;
+  if (!view || subOnly(a)) return;
   const src = sourceLines();
   const items = changeItems(true);
   const off = {};
@@ -2784,6 +2894,12 @@ export function lineMenuParts(target) {
   }
   const line = lineOfEl(target);
   if (!line) return withCells(0);
+  if (target.closest?.('.lec-subtitle')) {   // 부제 (D266)
+    edit.push({ label: t('여기서 편집'), hint: 'F2', tip: t('이 줄을 그 자리에서 고칩니다'), action: () => begin(line) },
+      { label: t('여기에 넣기…'), hint: '/', tip: t('부제 아래에 — 표·강조글·그림 같은 구성 요소'), action: () => putBelow(line, target) });
+    danger.push({ label: t('부제 지우기'), action: () => menuOp((x) => dropSubtitle(x)) });
+    return parts;
+  }
   const chart = target.closest?.('pre.lec-chart');
   const src = sourceLines();
   // 여기서 편집 (F2 와 같다 — 수식·도해·차트는 원문을 펼쳐 줄마다, D112)
@@ -2873,7 +2989,7 @@ async function changeBox(line, at) {
 async function opLitNow(op) {
   const pane = S.pane;
   const span = litSpan();
-  if (!span || !litOpen() || !await settled(pane) || S.pane !== pane) return;
+  if (!span || !litOpen() || !await settled(pane) || S.pane !== pane || subOnly(span[0])) return;
   const src = sourceLines();
   const r = op(src, span[0], span[1]);
   if (r.error) {
@@ -2890,7 +3006,7 @@ async function opLitNow(op) {
 function shownParts(view, line, src) {
   const original = src[line - 1];
   const slot = original == null || isCodeView(view) ? null : lineSlot(view, line, src);
-  if (!slot || slot.kind === 'code') return null;
+  if (!slot || slot.kind === 'code' || slot.kind === 'front') return null;
   if (slot.kind === 'table') {
     const parts = splitRow(original);
     return { table: true, parts, bodies: parts.cells.map((c) => c.body) };
@@ -2920,7 +3036,7 @@ async function formatShownNow({ line, seg = 0, shown, va, vb, kind, value }) {
   const got = shownParts(view, line, src);
   const body = got?.bodies[seg];
   if (body == null) {
-    toast(SHOWN_NOTE());
+    toast(subAt(line) ? SUB_NOTE() : SHOWN_NOTE());
     return null;
   }
   const m = sourceRange(body, shown, va, vb);
@@ -3025,7 +3141,7 @@ function levelNote(r) {
  */
 async function levelLitNow(dir, { tab = false, section = false, span = litSpan(), keep = true } = {}) {
   const pane = S.pane;
-  if (!span || !litOpen() || !await settled(pane) || S.pane !== pane) return;
+  if (!span || !litOpen() || !await settled(pane) || S.pane !== pane || subOnly(span[0])) return;
   const src = sourceLines();
   const r = shiftLevels(src, span[0], span[1], dir, { tab, section });
   if (r.error) {
@@ -3095,6 +3211,19 @@ export function appKey(e) {
     || ['KeyW', 'KeyT', 'KeyP', 'KeyN', 'KeyE'].includes(e.code) || ['w', 't', 'p', 'n', 'e'].includes(key);
 }
 
+/** 부제의 칸에서 하지 않는 키 (D266): 옮기기·종류·레벨·복제는 까닭을 알리고, 맨 앞의 Backspace·Tab 은 가만히. 받았으면 true */
+function subKey(e, span) {
+  const mod = e.ctrlKey || e.metaKey;
+  const structure = (e.altKey && !mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || (e.shiftKey && /^Arrow(Left|Right)$/.test(e.key))))
+    || (mod && e.altKey && /^Digit[0-6]$/.test(e.code)) || (mod && e.shiftKey && !e.altKey && e.code === 'KeyD');
+  const edge = e.key === 'Backspace' && !mod && !e.altKey && !e.shiftKey && caretOffset(span) === 0;
+  if (!structure && !edge && !(e.key === 'Tab' && !mod && !e.altKey)) return false;
+  e.preventDefault();
+  if (structure) toast(SUB_NOTE());
+  else if (edge && session.fresh && !span.textContent) finish(false);
+  return true;
+}
+
 function onKey(e) {
   if (e.key === 'F6') {   // 터미널로 — main.js 가 받는다. 칸은 그대로 두고, 돌아오면 이 자리로 (D79)
     const sel = getSelection();
@@ -3118,6 +3247,7 @@ function onKey(e) {
     e.preventDefault();
     return;
   }
+  if (session.sub && subKey(e, span)) return;
   const typing = textOn(session.pane.view) && session.kind === 'text' && !span.closest('.lec-tag');
   const fmt = textOn(session.pane.view) && (session.kind === 'text' || session.kind === 'table') && !span.closest('.lec-tag');   // 문장 속 서식 (D141) — 표의 칸에서도
   if (k === '/' && !mod && !e.altKey && typing && session.fresh && !span.textContent) {   // 넣기 창 (D109)
@@ -3249,7 +3379,7 @@ function bind(span) {
     const text = e.clipboardData?.getData('text/plain');
     if (!text || !/[\r\n]/.test(text)) return;
     e.preventDefault();
-    if (!session.fence && session.kind !== 'table' && !span.closest('.lec-tag')) pasteHere(text);   // 줄마다 나눠 넣는다 (D109)
+    if (!session.fence && session.kind !== 'table' && !session.sub && !span.closest('.lec-tag')) pasteHere(text);   // 줄마다 나눠 넣는다 (D109)
     else document.execCommand('insertText', false, text.replace(/\r\n?|\n/g, ' '));
   });
   // 칸 안을 누르는 것은 제목 접기·링크·현재 위치로 가지 않는다

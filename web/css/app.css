@@ -2018,6 +2018,7 @@ button.primary:hover { filter: brightness(1.08); }
 .dm-chip.sel { outline-offset: 2px; }
 .lec-docmap:focus .dm-n.sel { outline: 2px solid var(--dm-ring, var(--ui-accent)); }
 .dm-root { max-width: 220px; color: var(--n-fg, inherit); font-weight: var(--n-w, 700); font-size: var(--n-s, 16px); line-height: 1.35; }
+.dm-sub { display: block; margin-top: .2em; font-size: .78em; font-weight: 400; line-height: 1.4; opacity: .76; }   /* 부제 (D266) — 제목의 색을 옅게 */
 .dm-head { max-width: 300px; color: var(--n-fg, inherit); font-weight: var(--n-w, 600); font-size: var(--n-s, 14px); line-height: 1.4; }
 .dm-head.dm-top { font-weight: var(--n-w, 700); font-size: var(--n-s, 14.5px); }
 .dm-para { max-width: 300px; color: var(--n-fg, var(--md-muted, var(--ui-muted))); font-size: var(--n-s, 14px); }
