@@ -94,7 +94,7 @@ try:
         R.check('글을 누르면 그 가지가 표시된다', R.wait(lambda: (page.evaluate("() => document.querySelector('.dm-n.sel')?.textContent") or '').startswith('전력망이 이끎'), 10), (page.evaluate("() => document.querySelector('.dm-n.sel')?.textContent"), page.inner_text('#lec-status')[-40:]))
         page.locator('.dm-n', has_text='표 1. 평균 가격').click()
         page.keyboard.press('s')
-        R.check('S — 스타일 여덟 가지', R.wait(lambda: page.locator('.dm-looks:not([hidden]) [data-dm-look]').count() == 8, 10))
+        R.check('S — 스타일 열여섯 가지 (D268)', R.wait(lambda: page.locator('.dm-looks:not([hidden]) [data-dm-look]').count() == 16, 10))
         page.locator('[data-dm-look="5"]').click()
         R.check("'가지별 바탕' 이 바로 입혀진다", R.wait(lambda: page.evaluate(LOOK) == 'zone', 10), page.evaluate(LOOK))
         page.screenshot(path=str(Path(tempfile.gettempdir()) / 'real143-split.png'))
