@@ -1,14 +1,15 @@
 """0.144.1 사람 시나리오 — 긴 보고서를 마인드맵으로 놓고 크게 했다 작게 했다 하며 읽는 팀장 (단계별 확대 D265).
 
-1. 휠로 다가간다 — Ctrl+휠 한 칸에 한 단계(10% 쯤), 마우스가 가리킨 가지는 그 자리에. 다섯 칸 올렸다 다섯 칸 내리면 제자리. 막대의 % 가 따라온다.
+1. 휠로 다가간다 — 휠 한 칸에 한 단계(10% 쯤, Ctrl 을 눌러도 같다), 마우스가 가리킨 가지는 그 자리에. 다섯 칸 올렸다 다섯 칸 내리면 제자리. 막대의 % 가 따라온다.
 2. 급히 돌린다 — 쉬지 않고 돌린 여섯 칸은 여섯 단계. 끝(300%·15%)에서 멈추고 마인드맵이 사라지지 않는다.
 3. 단추와 키 — + − 단추와 + − 키도 같은 단계, % 를 누르면 100%, 0 과 '맞추기' 는 전체.
-4. 휠만 굴리면 위아래, Shift+휠은 옆으로 — 크기는 그대로. 확대하는 중에 굴려도.
-5. 크게 해 놓고 고친다 — 칸 위에서도 Ctrl+휠, 쓰던 글은 그대로, 칸은 가지를 따라간다. 저장한 뒤에도 그 크기.
-6. 막대·카드 위에서 — 앱 화면이 커지지 않고 마인드맵만.
-7. 노트북의 터치패드 — 손가락 벌리기는 단계 없이 따라오고, 잘게 도는 휠은 모여서 한 칸.
-8. 나란히(좁은 칸) — 막대가 넘치지 않고, 글의 크기는 그대로.
-9. 리서치 지도와 폴더 개요의 마인드맵도 한 칸에 한 단계, 휠만이면 글이 스크롤된다."""
+4. 민다 — Shift+휠은 옆으로, 빈 곳을 끌면 어디로든. 크기는 그대로. 커지는 중에 밀어도.
+5. 크게 해 놓고 고친다 — 글 칸 위에서도 휠, 쓰던 글은 그대로, 칸은 가지를 따라간다. 저장한 뒤에도 그 크기. 넘치는 글 칸은 휠로 그 글을 넘긴다.
+   가지를 끄는 중에 굴리면 마우스를 옮기지 않고 놓아도 보이는 자리로 간다.
+6. 막대·카드·사이드바 위에서 — 막대 위의 휠은 마인드맵을, 카드 위의 휠은 카드의 글을, 사이드바 위의 휠은 목록을. 앱 화면은 커지지 않는다.
+7. 노트북의 터치패드 — 손가락 벌리기는 단계 없이 따라오고, 두 손가락으로 밀면 민 만큼(위아래 확대·옆으로 밀기).
+8. 나란히(좁은 칸) — 막대가 넘치지 않고, 마인드맵 위의 휠은 마인드맵만, 글 위의 휠은 글을 스크롤.
+9. 리서치 지도와 폴더 개요의 마인드맵은 Ctrl+휠 한 칸에 한 단계, 휠만이면 글이 스크롤된다."""
 import json
 import tempfile
 import traceback
@@ -67,14 +68,16 @@ def go(page, path, kind='doc'):
     page.wait_for_timeout(500)
 
 
-def notch(page, n, wait=220, key='Control'):
+def notch(page, n, wait=220, key=None):
     """휠을 n 칸 (+ 는 아래로 — 작게)"""
-    page.keyboard.down(key)
+    if key:
+        page.keyboard.down(key)
     for _ in range(abs(n)):
         page.mouse.wheel(0, 100 if n > 0 else -100)
         if wait:
             page.wait_for_timeout(wait)
-    page.keyboard.up(key)
+    if key:
+        page.keyboard.up(key)
     page.wait_for_timeout(260)
 
 
@@ -113,6 +116,10 @@ try:
         notch(page, 5)
         now = page.evaluate(AT, '항목 6-3')
         check('다섯 칸 내리면 제자리', k(page) == 1 and abs(now[0] - x) < 2.5 and abs(now[1] - y) < 2.5, (k(page), now))
+        notch(page, -2, key='Control')
+        one = k(page)
+        notch(page, 2, key='Control')
+        check('Ctrl 을 눌러도 같은 단계 — 쓰던 손 그대로', one == 1.2 and k(page) == 1, (one, k(page)))
 
         print('[2. 급히 돌린다]')
         notch(page, -6, wait=0)
@@ -148,27 +155,31 @@ try:
         steady(page)
         check("'맞추기' 는 전체", k(page) == fit and page.evaluate(SCALE) == f'{round(fit * 100)}%', (k(page), fit))
 
-        print('[4. 휠만 굴리면]')
+        print('[4. 민다]')
         page.click('.lec-docmap [data-dm-act="real"]')
         steady(page)
         page.mouse.move(700, 500)
         a = page.evaluate(K, MAP)
-        page.mouse.wheel(0, 100)
-        page.wait_for_timeout(200)
-        c = page.evaluate(K, MAP)
-        check('위아래로만 움직인다', c[2] == a[2] and c[0] == a[0] and abs(c[1] - (a[1] - 100)) < 1, (a, c))
         page.keyboard.down('Shift')
         page.mouse.wheel(0, 100)
         page.keyboard.up('Shift')
         page.wait_for_timeout(200)
         d = page.evaluate(K, MAP)
-        check('Shift+휠은 옆으로', d[2] == a[2] and d[1] == c[1] and d[0] != c[0], (c, d))
-        page.keyboard.down('Control')
+        check('Shift+휠은 옆으로 — 크기는 그대로', d[2] == a[2] and d[1] == a[1] and d[0] != a[0], (a, d))
+        empty = page.evaluate("() => { const r = document.querySelector('.lec-docmap svg.dm-svg').getBoundingClientRect(); for (let x = r.left + 20; x < r.right - 160; x += 12) for (let y = r.top + 20; y < r.bottom - 220; y += 12) { if ([0, 60].every((d) => document.elementFromPoint(x + d, y + d)?.matches('svg.dm-svg'))) return [x, y]; } return null; }")
+        page.mouse.move(*empty)
+        page.mouse.down()
+        page.mouse.move(empty[0] + 40, empty[1] + 90, steps=5)
+        page.mouse.up()
+        page.wait_for_timeout(200)
+        e = page.evaluate(K, MAP)
+        check('빈 곳을 끌면 위아래로도', e[2] == a[2] and abs(e[0] - d[0] - 40) < 1.5 and abs(e[1] - d[1] - 90) < 1.5, (d, e))
         page.mouse.wheel(0, -100)
-        page.keyboard.up('Control')
-        page.mouse.wheel(0, 100)   # 커지는 중에 바로 굴린다
+        page.keyboard.down('Shift')
+        page.mouse.wheel(0, 100)   # 커지는 중에 바로 민다
+        page.keyboard.up('Shift')
         page.wait_for_timeout(350)
-        check('확대하는 중에 굴려도 그 단계까지 간다', k(page) == 1.1 and page.evaluate(SCALE) == '110%', (k(page), page.evaluate(SCALE)))
+        check('커지는 중에 밀어도 그 단계까지 간다', k(page) == 1.1 and page.evaluate(SCALE) == '110%', (k(page), page.evaluate(SCALE)))
 
         print('[5. 크게 해 놓고 고친다]')
         page.evaluate("() => [...window.__S.pane.docmap.box.querySelectorAll('.dm-n:not(.dm-gone)')].find((e) => e.textContent.startsWith('항목 6-3')).click()")
@@ -186,22 +197,62 @@ try:
         ok = until(page, lambda: '- 항목 6-3 — 확대\n' in doc.read_text(encoding='utf-8'))
         steady(page)
         check('저장한 뒤에도 그 크기', ok and k(page) == round(before + 0.2, 3), (ok, k(page)))
+        page.keyboard.press('Enter')
+        until(page, lambda: (page.evaluate(NOW) or {}).get('edit') is not None)
+        page.keyboard.insert_text(' 아주 긴 글을 이어서 쓴다.' * 60)
+        page.wait_for_timeout(200)
+        e = page.evaluate("() => { const t = document.querySelector('.dm-edit textarea'); t.scrollTop = 0; const r = t.getBoundingClientRect(); return [r.left + 30, r.top + 30, t.scrollHeight > t.clientHeight + 1]; }")
+        was = k(page)
+        if e[2]:
+            page.mouse.move(e[0], e[1])
+            page.mouse.wheel(0, 100)
+            page.wait_for_timeout(400)
+        check('넘치는 글 칸 위의 휠은 그 글을 넘긴다', e[2] and k(page) == was and page.evaluate("() => document.querySelector('.dm-edit textarea').scrollTop") > 0, (e, was, k(page)))
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(300)
+        page.click('.lec-docmap [data-dm-act="real"]')
+        steady(page)
+        a, c = page.evaluate(AT, '항목 6-1'), page.evaluate(AT, '항목 6-5')
+        page.mouse.move(a[0], a[1])
+        page.mouse.down()
+        page.mouse.move(a[0], a[1] + 12, steps=4)
+        page.mouse.move(c[0] - 10, c[1] + c[3] * 0.3, steps=8)
+        page.wait_for_timeout(150)
+        page.mouse.wheel(0, -100)
+        page.wait_for_timeout(400)
+        page.mouse.wheel(0, -100)
+        page.wait_for_timeout(500)
+        seen = page.evaluate("""([x, y]) => { const m = document.querySelector('.dm-drop'), r = m.getBoundingClientRect();
+          const n = [...document.querySelectorAll('.lec-docmap .dm-n:not(.dm-gone)')].find((e) => e.textContent.startsWith('항목 6-5')).getBoundingClientRect();
+          return { shown: !m.hidden, gap: Math.round(Math.min(Math.abs(r.top - n.bottom), Math.abs(r.bottom - n.bottom), Math.abs(r.top - n.top))), k: document.querySelector('.lec-docmap .dm-scale').textContent }; }""", [c[0], c[1]])
+        page.mouse.up()
+        moved = until(page, lambda: doc.read_text(encoding='utf-8').index('- 항목 6-1') > doc.read_text(encoding='utf-8').index('- 항목 6-5'), ms=6000)
+        steady(page)
+        check('가지를 끄는 중에 굴려도 커지고, 표시는 그 가지를 따라간다', seen['shown'] and seen['k'] == '120%' and seen['gap'] < 14, seen)
+        check('마우스를 옮기지 않고 놓아도 그 자리로', moved, doc.read_text(encoding='utf-8')[doc.read_text(encoding='utf-8').index('## 절 6'):][:160])
 
-        print('[6. 막대와 카드 위에서]')
+        print('[6. 막대·카드·사이드바 위에서]')
         r = page.locator('.lec-docmap .dm-tools').bounding_box()
         page.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
         was = k(page)
         notch(page, 1)
-        check('막대 위의 Ctrl+휠도 마인드맵만', k(page) < was, (was, k(page)))
+        check('막대 위의 휠도 마인드맵을', k(page) < was, (was, k(page)))
         page.evaluate("() => [...window.__S.pane.docmap.box.querySelectorAll('.dm-n:not(.dm-gone)')].find((e) => e.textContent.includes('가격')).click()")
         page.wait_for_selector('.dm-card:not([hidden])')
+        steady(page)
         r = page.locator('.dm-card').bounding_box()
         page.mouse.move(r['x'] + 40, r['y'] + r['height'] - 10)
         was = k(page)
         notch(page, 1)
-        check('카드 위에서도', k(page) < was, (was, k(page)))
-        check('앱 화면으로 새어 나간 Ctrl+휠이 없다', page.evaluate('() => window.__app') == 0, page.evaluate('() => window.__app'))
+        check('카드 위의 휠은 카드의 것 — 마인드맵은 그대로', k(page) == was, (was, k(page)))
+        notch(page, 1, key='Control')
+        check('카드 위의 Ctrl+휠은 마인드맵만', k(page) < was, (was, k(page)))
         page.keyboard.press('Escape')
+        r = page.locator('#lec-tree').bounding_box()
+        page.mouse.move(r['x'] + 40, r['y'] + 20)
+        was = k(page)
+        notch(page, -2)
+        check('마우스가 사이드바에 있을 때 굴려도 앱 화면과 마인드맵은 그대로', k(page) == was and page.evaluate('() => window.__app') == 0, (was, k(page), page.evaluate('() => window.__app')))
 
         print('[7. 터치패드]')
         page.evaluate("() => window.__S.pane.docmap.box.focus()")
@@ -217,6 +268,18 @@ try:
         page.evaluate(PINCH, [4, -25, 30])
         page.wait_for_timeout(300)
         check('잘게 도는 휠은 네 번이 한 칸', k(page) == 1.1, k(page))
+        SWIPE = PINCH.replace('ctrlKey: true', 'ctrlKey: false')
+        page.click('.lec-docmap [data-dm-act="real"]')
+        steady(page)
+        page.evaluate(SWIPE, [6, -50, 60])
+        page.wait_for_timeout(300)
+        check('두 손가락으로 위로 밀면 민 만큼 — 여섯 번에 세 단계', k(page) == 1.3, k(page))
+        a = page.evaluate(K, MAP)
+        page.mouse.move(700, 500)
+        page.mouse.wheel(80, 10)
+        page.wait_for_timeout(200)
+        c = page.evaluate(K, MAP)
+        check('옆으로 밀면 옆으로', c[2] == a[2] and abs(c[0] - (a[0] - 80)) < 1, (a, c))
 
         print('[8. 나란히]')
         page.click('#lec-docmap-mode [data-mode="split"]')
@@ -231,6 +294,12 @@ try:
         size = page.evaluate("() => getComputedStyle(document.querySelector('#lec-view')).fontSize")
         notch(page, -1)
         check('나란히에서도 한 단계 — 글의 크기는 그대로', 1 < k(page) / was < 1.35 and page.evaluate("() => getComputedStyle(document.querySelector('#lec-view')).fontSize") == size, (was, k(page)))
+        was = k(page)
+        v = page.evaluate("() => { const s = window.__S.pane.scroller; s.scrollTop = 0; const r = s.getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; }")
+        page.mouse.move(*v)
+        page.mouse.wheel(0, 300)
+        page.wait_for_timeout(500)
+        check('글 위의 휠은 글을 스크롤', page.evaluate("() => window.__S.pane.scroller.scrollTop") > 100 and k(page) == was, (page.evaluate("() => window.__S.pane.scroller.scrollTop"), was, k(page)))
         page.set_viewport_size({'width': 1400, 'height': 900})
         page.click('#lec-docmap-mode [data-mode="text"]')
 
@@ -242,14 +311,14 @@ try:
         r = page.locator(svg).bounding_box()
         page.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
         a = k(page, svg)
-        notch(page, -1)
+        notch(page, -1, key='Control')
         c = k(page, svg)
-        notch(page, -1)
+        notch(page, -1, key='Control')
         d = k(page, svg)
         check('리서치 지도 — 한 칸에 한 단계', 1 < c / a < 1.35 and 1 < d / c < 1.35, (a, c, d))
-        notch(page, 2)
+        notch(page, 2, key='Control')
         check('내리면 돌아온다', abs(k(page, svg) - a) / a < 0.12, (a, k(page, svg)))
-        notch(page, -3, wait=0)
+        notch(page, -3, wait=0, key='Control')
         page.wait_for_timeout(300)
         big = k(page, svg)
         page.click('.rs-mm [data-mm="fit"]')
@@ -268,9 +337,9 @@ try:
         r = page.locator(svg).bounding_box()
         page.mouse.move(r['x'] + r['width'] / 2, r['y'] + min(100, r['height'] / 2))
         a = k(page, svg)
-        notch(page, -1)
+        notch(page, -1, key='Control')
         c = k(page, svg)
-        notch(page, 1)
+        notch(page, 1, key='Control')
         check('폴더 개요 — 한 칸에 한 단계', 1 < c / a < 1.35 and k(page, svg) < c, (a, c, k(page, svg)))
         check('여기서도 앱 화면은 커지지 않는다', page.evaluate('() => window.__app') == 0, page.evaluate('() => window.__app'))
         check('화면 오류가 없다', not extra, extra[:6])

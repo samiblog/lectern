@@ -6,7 +6,7 @@
 // - 마인드맵: 문서 칸을 덮는다. 글은 그대로 아래에 있고(스크롤·현재 줄을 잃지 않는다) 누르거나 초점을 받지 못한다(inert). 표·차트·줄인 문단을 누르면 아래에 실제 모습의 카드.
 //   글에서 하는 일(찾기·한 줄 편집·넣기)을 시키면 나란히로 바꾼다 ('need-text').
 // - 처음에는 글이 읽히는 크기(MIN_SCALE)로 다 들어가는 데까지만 펼친다 — 모두, 아니면 얕은 수준까지. 접고 펼친 것은 문서마다 이번 실행 동안 기억한다.
-// - 휠은 옮기기, Ctrl+휠은 확대. 키는 마인드맵에 초점이 있을 때만: 화살표로 가지를 옮기고 Space 로 접고 펴고 Enter 로 그 자리에서 고친다. 문서의 현재 줄 키는 듣지 않는다 (spotlight.js 의 NOT_KEYS).
+// - 휠은 확대 (D265), 빈 곳을 끌거나 Shift+휠은 옮기기. 키는 마인드맵에 초점이 있을 때만: 화살표로 가지를 옮기고 Space 로 접고 펴고 Enter 로 그 자리에서 고친다. 문서의 현재 줄 키는 듣지 않는다 (spotlight.js 의 NOT_KEYS).
 // - 어느 모양으로 보는지는 문서 탭마다·문서마다 이번 실행 동안만. 새로 연 문서는 늘 글이다. 설정에는 Alt+G 가 켤 모양(docmap)과 나란히의 폭(docmap_width)만.
 // - 슬라이드(장 모아 보기가 있다)·리서치 지도(자기 마인드맵이 있다)·html·PDF·코드에는 없다. 모두 펼치기 중에는 글만. 인쇄에는 나오지 않는다.
 
@@ -301,7 +301,7 @@ function reveal(box, i, { kids = false, smooth = true } = {}) {
   if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moveTo(box, { x: x + dx, y: y + dy, k }, smooth);
 }
 
-/** 손으로 옮기기 (휠) — 마인드맵이 화면 밖으로 다 나가지는 않게 */
+/** 손으로 옮기기 (Shift+휠·가지를 끌다 가장자리에 닿았을 때) — 마인드맵이 화면 밖으로 다 나가지는 않게 */
 function panBy(box, dx, dy) {
   const { W, H } = sizeOf(box);
   const { x, y, k } = box.goal ?? viewOf(box);
@@ -319,6 +319,15 @@ function zoomBy(box, dir) {
   const now = box.goal ?? viewOf(box);
   box.touched = true;
   moveTo(box, zoomAt(now, dir ? stepFrom(now.k, dir) : 1, W / 2, H / 2), STEP_MS);
+}
+
+/** 휠만으로 확대하는 자리인지 — 옆으로 미는 휠(Shift·터치패드)과 저마다 스크롤하는 곳(카드·스타일 목록·긴 글 칸)은 아니다 */
+function wheelZooms(e) {
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return false;
+  const el = /** @type {HTMLElement} */ (e.target);
+  if (el.closest('.dm-card, .dm-looks')) return false;
+  const text = el.closest('textarea');
+  return !text || text.scrollHeight <= text.clientHeight + 1;
 }
 
 // ---- 펼치는 수준 ----------------------------------------------------------------------------------
@@ -666,9 +675,9 @@ function makeBox(pane, path) {
   setHtml(box, html`<div class="dm-grip" role="separator" title="${t('끌어서 폭 조절 (두 번 누르면 반반)')}"></div>
     <div class="dm-tools"><span class="dm-levels" role="group" aria-label="${t('펼치기')}"></span><span class="dm-hint"></span><span class="tb-spacer"></span>
       <button type="button" class="text-btn dm-looks-btn" data-dm-act="looks" aria-expanded="false" aria-haspopup="listbox" title="${t('마인드맵 스타일 (S)')}" aria-label="${t('마인드맵 스타일')}"><svg><use href="#i-style"/></svg><span></span></button>
-      <button type="button" class="icon-btn small" data-dm-act="out" title="${t('작게 (−)')}" aria-label="${t('작게')}"><svg><use href="#i-minus"/></svg></button>
+      <button type="button" class="icon-btn small" data-dm-act="out" title="${t('작게 (−, 휠)')}" aria-label="${t('작게')}"><svg><use href="#i-minus"/></svg></button>
       <button type="button" class="text-btn dm-scale" data-dm-act="real" title="${t('100% 로 되돌리기')}"></button>
-      <button type="button" class="icon-btn small" data-dm-act="in" title="${t('크게 (+, Ctrl+휠)')}" aria-label="${t('크게')}"><svg><use href="#i-plus"/></svg></button>
+      <button type="button" class="icon-btn small" data-dm-act="in" title="${t('크게 (+, 휠)')}" aria-label="${t('크게')}"><svg><use href="#i-plus"/></svg></button>
       <button type="button" class="text-btn" data-dm-act="fit" title="${t('마인드맵 전체가 보이게 (0)')}">${t('맞추기')}</button></div>
     <div class="dm-looks" hidden></div>
     <svg class="dm-svg"></svg>
@@ -725,7 +734,7 @@ function makeBox(pane, path) {
   });
   const svg = svgOf(box);
   svg.addEventListener('wheel', (e) => {
-    if (e.ctrlKey) return;   // 확대 (bindWheelZoom)
+    if (e.ctrlKey || wheelZooms(e)) return;   // 확대 (bindWheelZoom)
     e.stopPropagation();
     if (!box.mm?.state?.data) return;
     e.preventDefault();
@@ -733,7 +742,7 @@ function makeBox(pane, path) {
     const [dx, dy] = e.shiftKey && !e.deltaX ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
     panBy(box, -dx * unit, -dy * unit);
   }, { passive: false });
-  bindWheelZoom(box, { svg: () => svg, view: () => (box.mm?.state?.data ? box.goal ?? viewOf(box) : null), go: (to, ms) => { box.touched = true; moveTo(box, to, ms); } });
+  bindWheelZoom(box, { svg: () => svg, view: () => (box.mm?.state?.data ? box.goal ?? viewOf(box) : null), go: (to, ms) => { box.touched = true; moveTo(box, to, ms); }, plain: wheelZooms });
   bindGrip(box);
   live.add(box);
   return box;

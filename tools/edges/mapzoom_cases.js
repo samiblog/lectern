@@ -28,6 +28,15 @@ eq(readWheel({ deltaY: 33.3, wheelDeltaY: -120 }), { steps: -1 }, '한 칸에 �
 eq(readWheel({ deltaY: 333, wheelDeltaY: -120 }), { steps: -1 }, '한 칸에 열 줄이어도 한 단계');
 eq(readWheel({ deltaY: -3, deltaMode: 1 }), { steps: 1 }, '줄로 주는 브라우저');
 eq(readWheel({ deltaY: 0, wheelDeltaY: 0 }), { steps: 0 }, '가로 휠');
+eq(readWheel({ deltaY: -100, wheelDeltaY: 120, ctrlKey: true }), { steps: 1 }, 'Ctrl 을 눌러도 한 단계');
+eq(readWheel({ deltaY: 5, wheelDeltaY: -120 }), { steps: -1 }, 'Ctrl 이 없으면 손가락 벌리기로 읽지 않는다');
+{   // 터치패드로 두 손가락을 밀 때 — 칸이 딱 떨어지지 않는 값이 이어 온다. 부풀리지 않고 모은 만큼만
+  const sum = { ticks: 0, at: 0 };
+  let steps = 0;
+  for (let i = 0; i < 20; i += 1) steps += readWheel({ deltaY: 58, wheelDeltaY: -70, timeStamp: i * 16 }, sum).steps;
+  eq(steps, -11, '70씩 스무 번은 열한 칸');
+  eq(readWheel({ deltaY: 2000, wheelDeltaY: -2410, timeStamp: 400 }, sum).steps, -4, '모은 것도 한 번에 넷까지만');
+}
 {
   const sum = { ticks: 0, at: 0 };
   const go = (d, at) => readWheel({ deltaY: d / 1.2, wheelDeltaY: -d, timeStamp: at }, sum).steps;
@@ -35,8 +44,8 @@ eq(readWheel({ deltaY: 0, wheelDeltaY: 0 }), { steps: 0 }, '가로 휠');
   eq([go(-30, 100), go(-30, 110), go(-30, 120), go(-30, 130)], [0, 0, 0, 1], '방향을 바꾸면 처음부터');
   eq([go(30, 200), go(30, 210), go(30, 220), go(30, 900)], [0, 0, 0, 0], '쉬었다 돌리면 처음부터');
 }
-near(readWheel({ deltaY: -100 * Math.log(1.05), wheelDeltaY: 120 }).factor, 1.05, '손가락 벌리기는 손가락만큼');
-near(readWheel({ deltaY: 100 * Math.log(1.05), wheelDeltaY: -120 }).factor, 1 / 1.05, '오므리기');
+near(readWheel({ deltaY: -100 * Math.log(1.05), wheelDeltaY: 120, ctrlKey: true }).factor, 1.05, '손가락 벌리기는 손가락만큼');
+near(readWheel({ deltaY: 100 * Math.log(1.05), wheelDeltaY: -120, ctrlKey: true }).factor, 1 / 1.05, '오므리기');
 
 // 마우스가 가리키는 자리는 그대로
 for (const [k, to] of [[1, 1.1], [0.78, 0.7], [2, 3]]) {

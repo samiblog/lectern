@@ -1,4 +1,4 @@
-"""0.144.1 — 마인드맵의 단계별 확대 (D265) 를 실제 창(WebView2)에서: Ctrl+휠 한 칸에 한 단계, 가리킨 자리는 그대로, 앱 화면은 함께 커지지 않는다.
+"""0.144.1 — 마인드맵의 단계별 확대 (D265) 를 실제 창(WebView2)에서: 휠 한 칸에 한 단계 (Ctrl 을 눌러도), 가리킨 자리는 그대로, 앱 화면은 함께 커지지 않는다.
     python tools/real/real1441.py [--exe <Lectern.exe>]"""
 import json
 import os
@@ -142,13 +142,11 @@ try:
         x, y = a[0] + a[2] / 2, a[1] + a[3] / 2
         page.mouse.move(x, y)
         seen = []
-        page.keyboard.down('Control')
         for _ in range(3):
             page.mouse.wheel(0, -100)
             page.wait_for_timeout(300)
             seen.append(round(page.evaluate(K), 2))
-        page.keyboard.up('Control')
-        R.check('Ctrl+휠 한 칸에 한 단계', seen == [1.1, 1.2, 1.3] and page.evaluate(SHOWN) == '130%', (seen, page.evaluate(SHOWN)))
+        R.check('휠 한 칸에 한 단계', seen == [1.1, 1.2, 1.3] and page.evaluate(SHOWN) == '130%', (seen, page.evaluate(SHOWN)))
         a = page.evaluate(AT, '환율을')
         R.check('가리킨 가지는 그 자리에', abs(a[0] + a[2] / 2 - x) < 3 and abs(a[1] + a[3] / 2 - y) < 3, (x, y, a))
         page.screenshot(path=str(R.HERE / 'real1441.png'))
@@ -158,7 +156,7 @@ try:
         page.mouse.wheel(0, 100)
         page.keyboard.up('Control')
         page.wait_for_timeout(500)
-        R.check('막대 위에서도 마인드맵만 — 앱 화면은 그대로', round(page.evaluate(K), 2) == 1.2 and page.evaluate(OUT) == app, (page.evaluate(K), app, page.evaluate(OUT)))
+        R.check('막대 위의 Ctrl+휠도 마인드맵만 — 앱 화면은 그대로', round(page.evaluate(K), 2) == 1.2 and page.evaluate(OUT) == app, (page.evaluate(K), app, page.evaluate(OUT)))
         page.click('.lec-docmap [data-dm-act="fit"]')
         settle(page)
         page.click('.lec-docmap [data-dm-act="in"]')

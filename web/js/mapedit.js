@@ -516,7 +516,7 @@ function beginDrag(box, i) {
   mark.hidden = true;
   box.append(mark, ghost);
   box.classList.add('dm-dragging');
-  const drag = { i, last: i + size, ghost, mark, x: 0, y: 0, to: null, why: '', tried: new Map(), frame: 0, over: null, since: 0 };
+  const drag = { i, last: i + size, ghost, mark, x: 0, y: 0, to: null, why: '', tried: new Map(), frame: 0, over: null, since: 0, at: null };
   dim(box, drag);
   const tick = () => {   // 가장자리에 닿으면 마인드맵이 움직이고, 접은 가지 위에 머물면 펼친다
     drag.frame = requestAnimationFrame(tick);
@@ -524,9 +524,11 @@ function beginDrag(box, i) {
     const push = (v, lo, hi) => (v < lo + EDGE ? Math.min(12, (lo + EDGE - v) / 3) : v > hi - EDGE ? -Math.min(12, (v - hi + EDGE) / 3) : 0);
     const inside = drag.x > r.left - 60 && drag.x < r.right + 60 && drag.y > r.top - 60 && drag.y < r.bottom + 60;
     const [dx, dy] = inside && drag.x ? [push(drag.x, r.left, r.right), push(drag.y, r.top, r.bottom)] : [0, 0];
-    if (dx || dy) {
-      M.panBy(box, dx, dy);
-      aim(box, drag);
+    if (dx || dy) M.panBy(box, dx, dy);
+    const at = M.svg(box).querySelector(':scope > g')?.getAttribute('transform');
+    if (at !== drag.at) {   // 마인드맵이 움직였다 (가장자리·끄는 중에 굴린 휠) — 마우스를 옮기지 않아도 놓을 자리를 다시 본다
+      if (drag.at && drag.x) aim(box, drag);
+      drag.at = at;
     }
     if (drag.over != null && drag.since && performance.now() - drag.since > OPEN_AFTER) {
       drag.since = 0;
