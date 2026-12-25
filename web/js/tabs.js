@@ -24,6 +24,7 @@ import { restoreDocTabs, selectDocTab, closeAllDocs, closeAllItem, canCloseAll }
 import { gatherOn } from './gather.js';
 import { manualOpen, refWindows } from './help.js';
 import { solo, soloQuery } from './solo.js';
+import { viewing, lastRoot, placeOf } from './viewmode.js';
 import { spaceOver } from './spaces.js';
 import { html, setHtml } from './html.js';
 import { dragTabs } from './tabdrag.js';
@@ -53,7 +54,7 @@ const samePath = (a, b) => a.replace(/\\/g, '/').toLowerCase() === b.replace(/\\
 function makeTab(p) {
   const tab = {
     id: p.id, root: p.root, name: p.name, watch: p.watch, seq: p.seq,
-    readonly: !!p.readonly || !!solo?.ref,   // 보기만 (D71 — Lectern 프로그램 폴더 안: 예제 등, D181 — 사용설명서·예제 가이드 창) — 터미널·편집·새 문서·이름 바꾸기 없음
+    readonly: !!p.readonly || !!solo?.ref || viewing,   // 보기만 (D71 — Lectern 프로그램 폴더 안: 예제 등, D181 — 사용설명서·예제 가이드 창) — 터미널·편집·새 문서·이름 바꾸기 없음
     viewOnly: !!p.readonly,  // 프로젝트 자체가 보기만 (D71) — 사용설명서 창에서도 메인 창의 터미널로 물을 수 있는지 (askai.js, D241)
     position: p.position,   // 열 때 서버가 알려 준 마지막 문서와 스크롤 위치 (처음 고를 때 쓴다)
     ext: p.ext || null,     // 꽂힌 것이 그 프로젝트에 기억한 것 (D256 — Lectern 판이면 없다)
@@ -99,7 +100,7 @@ function syncTabs(info) {
   S.explainGuide = info.explain_guide || '';
   S.voiceGuide = info.voice_guide || '';
   if (info.sep) S.sep = info.sep;
-  for (const n of solo ? [] : info.notices || []) {   // 알림은 메인 창이 보인다
+  for (const n of solo || viewing ? [] : info.notices || []) {   // 알림은 메인 창이 보인다
     if (n.id <= noticeSeen) continue;
     noticeSeen = n.id;
     toast(n.text, 'error', 8000);
@@ -148,10 +149,11 @@ function loadTab(tab) {
         await navigate(solo.start, { pane, scrollTop: solo.top || undefined });
         if (solo.start.line && solo.start.type === 'doc') emit('go-line', { line: solo.start.line });   // 문서 화면은 navigate 의 line 을 듣지 않는다
       }
-      const restored = restore && await restorePosition(pane, tab.position);
+      const kept = viewing ? placeOf(tab.root) : null;   // 보기 전용 (D269) — 이 브라우저에서 읽던 문서와 자리가 먼저
+      const restored = (kept && await restorePosition(pane, kept)) || (restore && await restorePosition(pane, tab.position));
       // 트리가 보인 뒤 사용자가 이미 다른 문서를 눌렀으면(그리는 중 포함) 개요로 덮지 않는다
       if (!restored && !pane.current && !pane.pending) await navigate({ type: 'overview', path: '' }, { pane });
-      if (restore && tab.panes.length === 1) restoreDocTabs(tab, tab.position);   // 열어 두었던 다른 문서 탭 (고를 때 그린다)
+      if (restore && !viewing && tab.panes.length === 1) restoreDocTabs(tab, tab.position);   // 열어 두었던 다른 문서 탭 (고를 때 그린다)
       tab.loaded = true;
     } catch (e) {
       if (S.tabs.includes(tab)) showMessage(pane, t('폴더를 읽지 못했습니다 ({error}). F5 를 누르면 다시 불러옵니다.', { error: e.message }));
@@ -224,7 +226,7 @@ export async function selectTab(tab, { tell = true } = {}) {
     // 편집 중이면 편집기에 (Ctrl+S 가 저장하게), 아니면 PageUp·PageDown·방향키가 이 탭의 문서를 스크롤하게
     if (tab.pane.editor) tab.pane.editor.cm.focus();
     else tab.pane.scroller.focus({ preventScroll: true });
-    if (tell) postJSON('/api/activate', { p: tab.id }).catch(() => {});
+    if (tell && !viewing) postJSON('/api/activate', { p: tab.id }).catch(() => {});
   }
   if (!tab.loaded) await loadTab(tab);
   else if (tab.pane.stale || tab.pane.deferred) await selectDocTab(tab.pane);   // 숨은 동안 바뀐 화면, 되살리고 아직 그리지 않은 문서 탭
@@ -381,7 +383,8 @@ export async function resyncTabs() {
     if (!S.tabs.length) native.closeWindow();
     return;
   }
-  const want = S.tabs.find((tb) => tb.id === info.active) || S.tab || S.tabs[0] || null;
+  const active = S.tabs.find((tb) => tb.id === info.active);
+  const want = (viewing ? S.tab || active : active || S.tab) || S.tabs[0] || null;   // 보기 전용 (D269) 은 읽던 프로젝트를 지킨다 — 원래 화면이 다른 폴더를 열어도
   if (want !== S.tab || !want) await selectTab(want, { tell: false });
 }
 
@@ -404,7 +407,8 @@ export async function loadTabs() {
     configErrorShown = true;
     toast(info.config_error, 'error', 15000);
   }
-  await selectTab(S.tabs.find((tb) => tb.id === info.active) || S.tabs[0] || null, { tell: false });
+  const last = viewing ? lastRoot() : '';
+  await selectTab((last && S.tabs.find((tb) => tb.root === last)) || S.tabs.find((tb) => tb.id === info.active) || S.tabs[0] || null, { tell: false });
 }
 
 // ---- 탭 막대 -------------------------------------------------------------------

@@ -164,6 +164,7 @@ class AppState:
         self.config = config
         i18n.use_setting(lambda: self.config.get('language'))   # 서버 문구의 언어 (D46)
         self.mode = mode                 # 'app' (pywebview 창) | 'browser' (개발용) | 'remote' (원격 모드 — D229)
+        self.view_token = secrets.token_urlsafe(24)   # 보기 전용 화면(/view — D269)의 /api 토큰. 이 토큰으로는 읽기만 (server.py 의 VIEW_READS)
         self.token: str | None = None    # pywebview 세션 토큰 (원격 모드는 실행마다 만들어 페이지에 싣는다). None 이면 검사 안 함
         self.remote_extra: list[str] = []   # 원격 모드에서 remote_roots 말고도 열 수 있는 폴더 — 실행할 때 준 폴더·메인 폴더 remote_home (app.py)
         self.base_url = ''               # 창 모드의 서버 주소 'http://127.0.0.1:포트/' — 지면 틀의 PDF 를 찍는 숨은 창이 쓴다 (D145)

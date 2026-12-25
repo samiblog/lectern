@@ -91,6 +91,8 @@ import { initStars } from './stars.js';
 import { initClaims } from './claims.js';
 import { initResearchStart } from './researchstart.js';
 import { initCommands } from './commands.js';
+import { viewing, wantView, keepPlaceOf } from './viewmode.js';
+import { initViewBar, viewKey } from './viewbar.js';
 import { forgetFailedImages } from './doc.js';
 import { html, setHtml } from './html.js';
 import { $, basename, toast, noteCopy } from './util.js';
@@ -355,6 +357,10 @@ function bindKeys() {
       sorterKey(e);
       return;
     }
+    if (viewing) {   // 보기 전용 (viewbar.js, D269) — 읽는 키만
+      if (viewKey(e)) e.preventDefault();
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (solo && mainOnlyKey(e, mod, key)) {
@@ -566,7 +572,7 @@ function bindKeys() {
   });
   // 마우스 뒤로/앞으로 버튼
   window.addEventListener('mouseup', (e) => {
-    if (inTerminal(e) || gatherOn() || presenting() || sorterOpen()) return;
+    if (viewing || inTerminal(e) || gatherOn() || presenting() || sorterOpen()) return;   // 보기 전용은 브라우저의 뒤로가 문서 사이를 오간다 (D269)
     if (e.button === 3) { e.preventDefault(); back(); }
     if (e.button === 4) { e.preventDefault(); forward(); }
   });
@@ -587,7 +593,14 @@ async function waitForBridge() {
   clearTimeout(slow);
 }
 
-/** 원격 모드 (D229): 툴바의 '원격' 표시 — 누르면 Cloudflare Access 로그아웃 (공용 PC 에서 끝낼 때) */
+/** 보기 전용 화면으로 (D269) — 이 브라우저는 다음에도. 지금 문서와 자리에서 이어 읽게 적어 두고 간다 */
+function goViewing() {
+  if (S.tab) keepPlaceOf(S.tab.root, S.view?.type === 'doc' ? S.view.path : '', S.pane.scroller.scrollTop);
+  wantView(true);
+  location.href = '/view';
+}
+
+/** 원격 모드 (D229): 툴바의 '원격' 표시 — 누르면 보기 전용으로(D269), Cloudflare Access 로그아웃 (공용 PC 에서 끝낼 때) */
 function initRemoteBadge() {
   const btn = $('#lec-btn-remote');
   btn.hidden = false;
@@ -595,6 +608,7 @@ function initRemoteBadge() {
     const r = btn.getBoundingClientRect();
     showMenu(r.left, r.bottom + 4, [
       { header: S.remote?.host ? t('원격 모드 — {host}', { host: S.remote.host }) : t('원격 모드') },
+      { label: t('보기 전용으로'), tip: t('막대 둘과 문서 하나만 — 고치기·메모·터미널은 서버도 막습니다. 이 브라우저는 다음에도 이 화면으로 엽니다 (주소 {url})', { url: `${location.origin}/view` }), action: goViewing },
       { label: t('로그아웃'), tip: t('Cloudflare Access 에서 나갑니다 — 공용 PC 에서는 끝낼 때 누르세요'), action: () => { location.href = '/cdn-cgi/access/logout'; } },
     ]);
   });
@@ -602,7 +616,8 @@ function initRemoteBadge() {
 
 async function boot() {
   document.documentElement.dataset.mode = S.mode;   // 원격 모드(D229)에서 집 PC 에 닿는 단추를 감춘다 (app.css 의 pc-only)
-  if (S.mode === 'remote') initRemoteBadge();
+  if (viewing) document.documentElement.classList.add('lec-viewing');   // 보기 전용 (D269)
+  else if (S.mode === 'remote') initRemoteBadge();
   translatePage();   // index.html 의 화면 글자를 설정 언어로 (D46)
   initToolbarFit();   // 그래도 넘치는 툴바는 넘치는 만큼만 줄인다 (D230 — 원격 모드의 '원격' 표시·다른 글꼴)
   initPanes();   // 시작 화면 칸 — 연결을 기다리는 안내도 여기에
@@ -682,8 +697,8 @@ async function boot() {
   initStyleMaker();
   initSlides();
   initSlideTools();
-  initDocCheck();
-  initTutor();   // 따라 해 보기 (D242)
+  if (!viewing) initDocCheck();   // 보기 전용(D269)에는 점검·과정·리서치·물음·별표·확인·근거의 자리가 없다
+  if (!viewing) initTutor();   // 따라 해 보기 (D242)
   initTips();    // 시작할 때 팁 (D245)
   initPresent();
   initSorter();
@@ -694,12 +709,14 @@ async function boot() {
   initSpread();
   initTabTools();   // 탭 막대의 개요·모아 보기·바뀜·한 일·내보내기 (D193)
   initActivity();
-  initResearch();   // 리서치 지도 — 지도 막대·거꾸로 연결 (D219)
-  initAsks();   // 물음 — 상태줄·풀이의 ✓ (D235)
-  initStars();   // 별표 — 이름 옆 ★ 과 '별표' 묶음 (D260)
-  initChecked();   // 확인 — 상태줄·지도 막대의 확인 수 (D236)
-  initClaims();   // 근거 층 — 주장-근거 표의 줄마다 근거 상태 (D237)
-  initResearchStart();   // 리서치 탭의 새 리서치 칸 (D224)
+  if (!viewing) {
+    initResearch();   // 리서치 지도 — 지도 막대·거꾸로 연결 (D219)
+    initAsks();   // 물음 — 상태줄·풀이의 ✓ (D235)
+    initStars();   // 별표 — 이름 옆 ★ 과 '별표' 묶음 (D260)
+    initChecked();   // 확인 — 상태줄·지도 막대의 확인 수 (D236)
+    initClaims();   // 근거 층 — 주장-근거 표의 줄마다 근거 상태 (D237)
+    initResearchStart();   // 리서치 탭의 새 리서치 칸 (D224)
+  }
   initCommands({ toggleSidebar, toggleToc, refresh: manualRefresh, focusFiles: filesKey });   // 명령 찾기 (D170)
   bindToolbar();
   bindKeys();
@@ -712,10 +729,12 @@ async function boot() {
     if (S.config.sidebar_visible === false) toggleSidebar();
   });
 
+  if (viewing) initViewBar({ toggleSidebar, toggleToc });   // 보기 전용의 막대 둘 (D269)
   await initExtension();
   initSpaces();   // 꽂힌 공간의 자리와 스위치 (D256 — 공간을 더한 뒤에)
   await loadTabs();
   startWatch();
+  if (viewing) return;
   if (!solo) setTimeout(checkAiNotice, 1500);   // 새 판을 처음 켤 때 한 번 — AI 에 넣어 둔 것 가운데 맞출 것 (D221). 시작을 늦추지 않게 뒤에서
   if (!solo) setTimeout(startupTip, 2500);   // 켤 때마다 팁 하나 (D245 — 설정 startup_tips). 과정을 이어 하는 중이면 보이지 않는다
 }

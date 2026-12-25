@@ -18,6 +18,7 @@ import { goToPart } from './toc.js';
 import { closeEditor, confirmCloseEditor } from './editor.js';
 import { native, postJSON } from './api.js';
 import { solo, soloQuery } from './solo.js';
+import { viewing } from './viewmode.js';
 import { labelOf, tipOf, pathMenuItems, telling, tellHtml } from './tree.js';
 import { openPalette } from './palette.js';
 import { showMenu } from './ui.js';
@@ -174,6 +175,7 @@ export async function openTarget(target) {
   // Lectern 슬라이드도 md 문서처럼 지금 창에서 연다 (D176 — 0.94 까지는 늘 슬라이드 창이었다). 슬라이드 창은 사람이 고를 때만:
   // 왼쪽 목록·링크의 우클릭 '새 창에서 열기', 문서 탭의 '새 창으로 옮기기'(Ctrl+Shift+N). 검색·담기·메모가 준 장의 줄(deckLine)로 간다
   if (target.deckLine && !target.line && target.type === 'doc' && (target.deck || tab?.fileMap.get(target.path)?.deck)) target = { ...target, line: target.deckLine };
+  if (viewing) return ['doc', 'code', 'overview'].includes(target.type) && navigate(target.type === 'overview' ? { ...target, kind: 'docs' } : target);   // 보기 전용 (D269) — 문서는 하나, 늘 그 자리에서
   if (tab && (target.type === 'doc' || target.type === 'code')) {
     const open = docPaneOf(tab, target);
     if (open && target.behind) return true;   // 이미 열려 있다 — 보던 문서를 그대로

@@ -171,7 +171,7 @@ flowchart LR
 ## 3. HTTP API (server.py)
 
 창 모드에서는 `/api/*` 요청에 `X-Token: <window.pywebview.token>` 헤더가 필요하다. 응답은 JSON, 오류는 `{error: "..."}`.
-원격 모드(D229)는 `X-Token` 이 페이지의 `<meta name="lec-token">` 값이고 (실행마다 새로 — 지난 토큰이면 403 에 `code: 'restarted'`, 화면이 F5 를 알린다), 모든 요청에 `Cf-Access-Jwt-Assertion`(email 이 `remote_users` 안)이, `POST` 에는 Lectern 페이지의 `Origin` 이 있어야 한다. 집 PC 의 화면·클립보드·개인 폴더에 닿는 API — `open-external`·`reveal`·`open-config`·설정 폴더의 `…/folder`·`html-export/open`·`files/copy`·`files/paste`·`ai-status`·`raw`·`raw/list` — 는 403 과 까닭. 한 일은 Claude 기록을 읽지 않는다 (`claude: false`).
+원격 모드(D229)는 `X-Token` 이 페이지의 `<meta name="lec-token">` 값이고 (실행마다 새로 — 지난 토큰이면 403 에 `code: 'restarted'`, 화면이 F5 를 알린다), 모든 요청에 `Cf-Access-Jwt-Assertion`(email 이 `remote_users` 안)이, `POST` 에는 Lectern 페이지의 `Origin` 이 있어야 한다. 집 PC 의 화면·클립보드·개인 폴더에 닿는 API — `open-external`·`reveal`·`open-config`·설정 폴더의 `…/folder`·`html-export/open`·`files/copy`·`files/paste`·`ai-status`·`raw`·`raw/list` — 는 403 과 까닭. 한 일은 Claude 기록을 읽지 않는다 (`claude: false`). 보기 전용 화면(`/view`, D269)의 토큰으로는 `server.py` 의 `VIEW_READS`(GET — state·config·changes·tree·overview·others·others/dir·sheet·styles·diagram-styles)와 `VIEW_POSTS`(`exists`)만 되고 나머지는 모두 403 이다. 이 토큰의 `/api/changes` 는 창 목록에 들지 않는다.
 프로젝트(탭)를 다루는 요청은 프로젝트 id 를 `p` 로 준다 (GET 은 `?p=`, POST 는 본문). 열려 있지 않은 id(닫힌 탭)는 404.
 `/api/*`, `/doc/*`, `/` 응답에는 `Cache-Control: no-cache` 가 붙는다.
 `/` 응답에는 스크립트(`'self' 'unsafe-eval'` — 앱 파일만, D38)·이미지·연결·글꼴·스타일(`'self' 'unsafe-inline'` — 내 스타일이 인터넷의 css 를 부르지 못하게, D53) 출처를 제한하는 CSP와 `Referrer-Policy: no-referrer` 가 붙는다 (D20).
@@ -180,7 +180,8 @@ flowchart LR
 
 | 메서드·경로 | 요청 | 응답 / 설명 |
 |---|---|---|
-| `GET /` | | `index.html` (`{{MODE}}`, `{{VERSION}}`, `{{TERM}}`(터미널 비밀값), `{{TOKEN}}`(원격 모드의 `/api` 토큰 — 다른 모드는 빈 글, D229), `{{LANG}}`(화면 언어 — `<html lang>`, D46) 치환) + CSP 헤더 |
+| `GET /` | | `index.html` (`{{MODE}}`, `{{VERSION}}`, `{{TERM}}`(터미널 비밀값), `{{TOKEN}}`(원격 모드의 `/api` 토큰 — 다른 모드는 빈 글, D229), `{{VIEW}}`(보기 전용이면 1), `{{LANG}}`(화면 언어 — `<html lang>`, D46) 치환) + CSP 헤더 |
+| `GET /view` | | 보기 전용 화면 (D269 — 원격 모드가 아니면 404): 같은 `index.html` 에 읽기만 되는 토큰(`state.view_token`)을 싣는다. 터미널 비밀값과 꽂힌 것(`{{EXT}}`)은 비운다 |
 | `GET /static/<경로>` | | `web/` 정적 파일 (사용설명서 `help/manual/` 의 차례 `index.json`·`index.en.json` 과 문서들 포함 — 토큰 없이) |
 | `GET /api/state` | | `{projects:[{id, root, name, seq, watch, position}], active, tabs_seq, max_tabs, mode, sep, version, config_error, notices:[{id, text}], samples, writing_guide, slides_guide, skills_dir, writing_style, writing_styles, style_guide, review_guide, voice_guide, explain_guide, remote}`. `remote` 는 원격 모드의 `{host, roots, terminal}` (다른 모드는 `null` — D229). `projects` 는 열린 탭(왼쪽부터), `active` 는 선택된 탭 id (없으면 `null`). `position` 은 그 폴더의 `{doc, scroll}` (마지막 문서와 위치). `watch` 는 `watchdog`·`polling`·`none`. `config_error` 는 설정 파일을 읽지 못한 이유 (없으면 `null`). `notices` 는 화면이 처음 보는 id 만 한 번 보일 알림 (최근 5개). `samples` 는 예제 프로젝트 폴더(`paths.samples_dir()` — 없으면 `null`), `writing_guide` 는 화면 언어에 맞는 AI 용 작성 안내 파일 (D57), `writing_style` 은 글쓰기 스타일(D132 — 리서치 글쓰기), `writing_styles` 는 Lectern 에 든 스타일 넷 `[{id, file, path, name, description}]`(D161 — `aistatus.lectern_styles`, 화면 언어의 판), `style_guide` 는 새 스타일 만들기 안내, `review_guide`·`voice_guide` 는 다듬기 점검·내 문체 안내 (D148 — 문서 우클릭과 설정 창의 요청 글이 이 경로를 준다), `explain_guide` 는 풀이 안내 (D235 — 물음을 AI 도구에 보내는 요청 글) |
 | `POST /api/open` | `{path}` | 폴더를 탭으로 연다 (이미 열려 있으면 그 탭). 연 탭이 선택된다. `/api/state` 와 같은 형식 + `opened`(그 탭 id). 폴더가 아니거나 탭이 10개면 400 |

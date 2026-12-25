@@ -59,6 +59,7 @@
 //   went             뒤로·앞으로 (step: -1 | 1) — Alt+←·→, 마우스의 뒤로 버튼 (nav → tutor, D242)
 //   space            작업 공간을 바꿈·나란히 {tab} (spaces → 꽂힌 것이 기억한다, D256)
 //   space-shown      꽂힌 작업 공간이 보이거나 가려짐·크기가 바뀜 (spaces → 꽂힌 것, D256)
+//   view-menu        보기 전용 화면에서 html 문서(iframe) 안을 우클릭 {event, x, y} (docmenu → viewbar, D269)
 //   saved            Lectern 이 파일을 저장함 {p, path} — 한 줄 편집·줄 구조·편집 모드·새 문서 (api → tutor, D242)
 // onAny 는 모든 이벤트를 듣는다 — 따라 해 보기의 확인 (tutor.js, D242). 듣기만 하고 상태를 바꾸지 않는다
 // 팔레트(palette.js)는 이벤트를 듣지 않고 열 때마다 S.files 를 읽는다.

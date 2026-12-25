@@ -1798,7 +1798,7 @@ let samples = null;   // 템플릿의 안내 글들 — 슬라이드에서 이 �
 
 /** 슬라이드를 처음 그릴 때 안내 글을 받아 둔다 */
 async function loadSamples(pane) {
-  if (samples || !pane.view?.classList.contains('lec-deck')) return;
+  if (samples || pane.tab?.readonly || !pane.view?.classList.contains('lec-deck')) return;
   samples = new Set();
   try {
     samples = await placeholders();

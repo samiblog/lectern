@@ -35,6 +35,7 @@ import { colName, columnMenu, chartRange, markRange } from './csvview.js';
 import { openChart, domTable } from './quickchart.js';
 import { $, toast, copyText, rangeText, lineRef, isMd, isHtml, basename, linkTargets } from './util.js';
 import { t } from './i18n.js';
+import { viewing } from './viewmode.js';
 import { extDocItems } from './ext.js';
 import { aiName, reviewPrompt, slidePrompt, sendItem } from './aitool.js';
 import { printDoc, openPrint, canSavePdf, canExportHtml } from './printdoc.js';
@@ -860,6 +861,10 @@ function onContextMenu(e) {
 /** html 문서(iframe) 안의 우클릭 (htmldoc.js 가 붙인다). iframe 안의 좌표를 화면 좌표로 바꾼다 */
 export function frameContextMenu(e, frame) {
   const r = frame.getBoundingClientRect();
+  if (viewing) {   // 보기 전용 (D269) — 복사만 (viewbar.js)
+    emit('view-menu', { event: e, x: r.left + e.clientX, y: r.top + e.clientY });
+    return;
+  }
   openMenu(e, frame.contentDocument.body, r.left + e.clientX, r.top + e.clientY);
 }
 

@@ -2,6 +2,11 @@
 // 연결이 잠깐 실패한 것이면(Windows 의 ERR_ADDRESS_IN_USE 등) 다시 불러오면 된다 — 세 번까지, 그래도 안 되면 안내(#lec-boot-fail)를 보인다.
 // 일반 스크립트라 맨 먼저 돈다. 대상은 index.html 의 data-boot 스크립트뿐이다 — 처음 쓸 때 불러오는 라이브러리는 그 기능이 알린다.
 
+// 이 브라우저에서 '보기 전용으로' 를 골랐으면(D269 — viewmode.js 가 적는다) 원격 모드의 처음 화면 대신 보기 전용 화면으로. 앱 화면을 다 불러오기 전에 간다.
+try {
+  if (location.pathname === '/' && !location.search && document.querySelector('meta[name="lec-mode"]')?.content === 'remote' && localStorage.getItem('lec-view') === '1') location.replace('/view');
+} catch { /* 기억을 읽지 못하면 처음 화면 그대로 */ }
+
 (() => {
   const KEY = 'lec-boot-tries';
   const MAX = 3;

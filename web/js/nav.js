@@ -173,7 +173,7 @@ function go(step) {
   const pane = S.pane;
   if (pane.wanted == null) keepPlace(pane);
   const index = (pane.wanted ?? pane.hIndex) + step;
-  if (index < 0 || index >= pane.history.length) return;
+  if (index < 0 || index >= pane.history.length) return undefined;
   emit('went', step);   // 따라 해 보기의 확인 (D242)
   const place = pane.history[index];
   if (pane.wanted == null && pane.current && keyOf(place) === keyOf(pane.current)) {   // 같은 문서 안 — 다시 그리지 않는다
@@ -181,10 +181,10 @@ function go(step) {
     if (!pane.editor) showPlace(pane, place);
     else if (place.line) emit('edit', { line: place.line });   // 편집 중이면 편집기가 그 줄로 (D55)
     emit('history');
-    return;
+    return undefined;
   }
   pane.wanted = index;   // 빠르게 여러 번 누르면 여기서 이어 간다
-  navigate(place, { pane, push: false, restoreScroll: true, index, scrollTop: place.top }).then((done) => {
+  return navigate(place, { pane, push: false, restoreScroll: true, index, scrollTop: place.top }).then((done) => {
     if (done && pane === S.pane && pane.hIndex === index) showPlace(pane, place);
   }).finally(() => {
     if (pane.wanted === index) pane.wanted = null;
@@ -193,6 +193,8 @@ function go(step) {
 
 export const back = () => go(-1);
 export const forward = () => go(1);
+/** 뒤로 기록의 그 칸으로 (보기 전용의 브라우저 뒤로 — viewbar.js, D269). 다 그린 뒤에 끝난다 */
+export const goToEntry = async (index) => { await go(index - (S.pane.wanted ?? S.pane.hIndex)); };
 
 let held = null;   // 왼쪽 단추를 누르고 있는 칸 — 글을 끌어 고르는 중일 수 있다 (D94)
 

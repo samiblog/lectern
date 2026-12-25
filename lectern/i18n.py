@@ -462,4 +462,5 @@ EN: dict[str, str] = {
     "'number' 는 {lo}~{hi} 의 정수여야 합니다": "'number' must be a whole number from {lo} to {hi}",
     '번호 {n} 은 먼저 있던 파일이 씁니다 — 다른 번호로': 'Number {n} is already used by an older file — use another number',
     "'name' 은 {max}자까지, 숫자로 시작하지 않고 · , ; : 같은 글자가 없어야 합니다": "'name' must be at most {max} characters, must not start with a digit, and must not contain characters like · , ; :",
+    "보기 전용 화면에서는 하지 않는 일입니다 — ⋯ 메뉴에서 '모든 기능으로 돌아가기' 를 고르면 할 수 있습니다": "The view-only screen does not do this — choose 'Back to all features' in the ⋯ menu to do it",
 }

@@ -1,6 +1,7 @@
 // 공용 도우미 함수
 
 import { t } from './i18n.js';
+import { viewing } from './viewmode.js';
 
 /** @type {(sel: string, root?: ParentNode) => any} */
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -139,6 +140,10 @@ export function blockedReadOnly(tab) {
   if (!tab?.readonly) return false;
   if (['help', 'guide'].some((k) => new URLSearchParams(location.search).get(k) === '1')) {   // 보기 창 (D181 — solo.ref)
     toast(t('사용설명서·예제 가이드 창은 보기만 합니다 — 고치려면 메인 창에서 여세요'), 'error', 5000);
+    return true;
+  }
+  if (viewing) {   // 보기 전용 화면 (D269)
+    toast(t('보기 전용입니다 — 고치려면 ⋯ 메뉴에서 모든 기능으로 돌아가세요'), 'error', 5000);
     return true;
   }
   toast(t('이 프로젝트는 Lectern 프로그램 폴더 안에 있어 보기만 합니다 — 고치거나 터미널을 쓰려면 폴더를 다른 곳에 복사해 여세요'), 'error', 6000);

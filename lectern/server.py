@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, abort, g, jsonify, request, send_file, send_from_directory
 
 from . import __version__, activity, aistatus, checked, claims, clips, numcheck, docxexport, extension, rawfiles, editing, fileclip, htmlexport, i18n, layouts, mdstyles, mydiagrams, notes, osutil, practice, pptxexport, remote, research, sheet, slidetemplates, stars, styles, terminal
 from .config import MAX_DOC_TABS, is_number
@@ -48,6 +48,20 @@ FIXED_TYPES = {
     '.bcmap': 'application/octet-stream',
     '.pfb': 'application/octet-stream',
 }
+
+# 보기 전용 화면(/view, D269)의 토큰으로 부를 수 있는 것 — 여기 적은 것만. 나머지(저장·지우기·새 파일·터미널·설정·탭)는 서버가 거절한다.
+# 새 경로를 만들면 저절로 막힌다 — 문서를 보이는 데 쓰는 읽기만 여기에 더한다 (tests/test_viewonly.py 가 모든 경로를 훑는다)
+VIEW_READS = frozenset({
+    '/api/state', '/api/config', '/api/changes', '/api/tree', '/api/overview', '/api/sheet', '/api/others', '/api/others/dir',
+    '/api/styles', '/api/diagram-styles',
+})
+VIEW_POSTS = frozenset({'/api/exists'})   # 본문이 있는 읽기 — 문서 속 경로가 있는 파일인지
+
+
+def view_allowed(method: str, path: str) -> bool:
+    """보기 전용 화면이 부를 수 있는 요청인지 (D269)"""
+    return path in (VIEW_POSTS if method == 'POST' else VIEW_READS if method in ('GET', 'HEAD') else ())
+
 
 # 원격 모드의 웹 앱 매니페스트 (D230): 브라우저의 '앱 설치'·'홈 화면에 추가' 가 이름·아이콘·창 모양을 읽는다.
 # Cloudflare Access 뒤에서는 로그인 쿠키와 함께 받아야 한다 (use-credentials — 없으면 Access 가 로그인 쪽으로 돌린다)
@@ -165,7 +179,11 @@ def create_app(state: AppState) -> Flask:
             remote_check(host)
         elif host not in ALLOWED_HOSTS:   # DNS 리바인딩 방지: 다른 도메인 이름으로 들어온 요청은 거부
             abort(403)
-        if state.token and request.path.startswith('/api/'):
+        g.viewing = state.mode == 'remote' and request.headers.get('X-Token') == state.view_token   # 보기 전용 화면 (D269)
+        if g.viewing:
+            if request.path.startswith('/api/') and not view_allowed(request.method, request.path):
+                abort(403, description=t("보기 전용 화면에서는 하지 않는 일입니다 — ⋯ 메뉴에서 '모든 기능으로 돌아가기' 를 고르면 할 수 있습니다"))
+        elif state.token and request.path.startswith('/api/'):
             if request.headers.get('X-Token') != state.token:
                 if state.mode == 'remote' and request.headers.get('X-Token'):   # 원격 모드 (D229): 집 PC 의 Lectern 이 다시 떠서 페이지의 토큰이 지난 것 — 화면이 F5 를 알린다
                     return jsonify(error=t('집 PC 의 Lectern 이 다시 시작됐습니다 — F5 를 누르면 다시 불러옵니다'), code='restarted'), 403
@@ -176,7 +194,7 @@ def create_app(state: AppState) -> Flask:
 
     @app.after_request
     def common_headers(resp: Response) -> Response:
-        if request.path.startswith(('/api/', '/doc/', '/userstyle/')) or request.path == '/':
+        if request.path.startswith(('/api/', '/doc/', '/userstyle/')) or request.path in ('/', '/view'):
             resp.headers['Cache-Control'] = 'no-cache'
         if request.path.startswith('/doc/'):
             # 프로젝트 안의 html·svg 를 주소로 직접 열어도 앱과 같은 출처에서 스크립트가 돌지 않게 한다 (D20).
@@ -288,19 +306,31 @@ def create_app(state: AppState) -> Flask:
             """꽂힌 것의 화면 파일 (D256)"""
             return send_from_directory(ext_web, name)
 
-    @app.get('/')
-    def index() -> Response:
+    def page(viewing: bool = False) -> Response:
+        """앱 화면. viewing: 보기 전용 (D269) — 읽기만 되는 토큰을 싣고, 터미널의 비밀값과 꽂힌 것은 싣지 않는다"""
         html = (web / 'index.html').read_text(encoding='utf-8')
-        html = html.replace('{{MODE}}', state.mode).replace('{{VERSION}}', __version__).replace('{{TERM}}', state.term_secret)
-        html = html.replace('{{TOKEN}}', state.token if state.mode == 'remote' and state.token else '')   # 원격 모드의 /api 토큰 (D229 — Access 를 거친 페이지만 받는다)
+        html = html.replace('{{MODE}}', state.mode).replace('{{VERSION}}', __version__).replace('{{TERM}}', '' if viewing else state.term_secret)
+        token = state.view_token if viewing else state.token if state.mode == 'remote' else None
+        html = html.replace('{{TOKEN}}', token or '').replace('{{VIEW}}', '1' if viewing else '')   # 원격 모드의 /api 토큰 (D229 — Access 를 거친 페이지만 받는다)
         html = html.replace('{{LANG}}', i18n.language())   # 화면 언어 (설정 language, D46) — web/js/i18n.js 가 읽는다
         html = html.replace('{{MANIFEST}}', MANIFEST_LINK if state.mode == 'remote' else '')   # 앱 설치는 원격 모드만 (D230)
-        html = html.replace('{{TITLE}}', extension.current.title).replace('{{EXT}}', ext_head())   # 꽂힌 것의 이름·스크립트·스타일 (D256)
-        state.set_unsaved(request.args.get('w', ''), [])   # 화면을 다시 불러왔다 — 편집 상자도 없다 (D54, 창을 닫을 때 묻는 목록)
+        html = html.replace('{{TITLE}}', extension.current.title).replace('{{EXT}}', '' if viewing else ext_head())   # 꽂힌 것의 이름·스크립트·스타일 (D256)
         resp = Response(html, content_type='text/html; charset=utf-8')
         resp.headers['Content-Security-Policy'] = content_security_policy(state.config.get('external_images') is not False)
         resp.headers['Referrer-Policy'] = 'no-referrer'
         return resp
+
+    @app.get('/')
+    def index() -> Response:
+        state.set_unsaved(request.args.get('w', ''), [])   # 화면을 다시 불러왔다 — 편집 상자도 없다 (D54, 창을 닫을 때 묻는 목록)
+        return page()
+
+    @app.get('/view')
+    def view_page() -> Response:
+        """보기 전용 화면 (D269 — 원격 모드만): 같은 페이지에 읽기만 되는 토큰. 원래 화면의 탭·위치·편집 상자에는 닿지 않는다"""
+        if state.mode != 'remote':
+            abort(404)
+        return page(viewing=True)
 
     @app.get('/api/state')
     def api_state() -> Any:
@@ -601,6 +631,8 @@ def create_app(state: AppState) -> Flask:
             project = state.get(pid)
             if project is not None and seq.isdigit():
                 projects[pid] = project.log.since(int(seq))
+        if g.viewing:   # 보기 전용 (D269): 창 목록에 들지 않는다 — 원래 화면에 온 문서를 가져가지 않게
+            return jsonify(tabs_seq=state.tabs_seq, projects=projects, config=state.config.revision())
         # 창들이 서로 알고 문서를 받는 곳이기도 하다 (D95): w 창 id(메인은 빈 값), wp 그 창의 프로젝트, wt 그 창의 이름
         window = request.args.get('w', '')
         try:

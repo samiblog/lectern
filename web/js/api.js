@@ -2,6 +2,7 @@
 
 import { S, emit } from './store.js';
 import { solo } from './solo.js';
+import { viewing, viewConfig, keepViewConfig, layConfig, mayReload } from './viewmode.js';
 import { toast, docUrl } from './util.js';
 import { t } from './i18n.js';
 import { openByExt } from './ext.js';
@@ -34,6 +35,12 @@ const lostAt = {};
 function remoteLost(kind) {
   if (!remoteMode() || Date.now() - (lostAt[kind] || 0) < 60000) return;
   lostAt[kind] = Date.now();
+  if (viewing) {   // 보기 전용 (D269) — 잃을 편집이 없으니 스스로 다시 불러온다. 휴대폰에는 F5 도 없다
+    if (kind === 'restarted' && mayReload()) location.reload();
+    else toast(kind === 'lost' ? t('집 PC 의 Lectern 에 닿지 못했습니다 — 로그인 시간이 지났을 수 있습니다. 이 페이지를 새로 고치면 다시 로그인합니다')
+      : t('집 PC 의 Lectern 이 응답하지 않습니다 — 꺼졌거나 잠들었을 수 있습니다. 켜진 뒤 이 페이지를 새로 고치세요'), 'error', 10000);
+    return;
+  }
   const text = {
     lost: t('집 PC 의 Lectern 에 닿지 못했습니다 — 로그인 시간이 지났을 수 있습니다. F5 를 누르면 다시 로그인합니다'),
     down: t('집 PC 의 Lectern 이 응답하지 않습니다 — 꺼졌거나 잠들었을 수 있습니다. 켠 뒤 F5 를 누르면 다시 불러옵니다'),
@@ -107,6 +114,7 @@ const saving = new Map();   // 저장하러 보낸 설정 열쇠와 그 수 (D15
 /** 설정 일부를 저장한다. 실패해도 화면 동작에는 영향이 없다. */
 export async function saveConfig(patch) {
   Object.assign(S.config, patch);
+  if (viewing) return keepViewConfig(patch);   // 보기 전용 (D269) — 이 브라우저에만
   if (solo && !(solo.deck && ['slide_theme', 'pptx_style', 'recent_templates'].some((k) => k in patch))) return;   // 독립창의 화면 설정은 그 창에서만 (D95 — 설정은 메인 창의 것이다). 슬라이드 창의 스타일만 저장한다 (D96)
   const keys = Object.keys(patch);
   for (const k of keys) saving.set(k, (saving.get(k) || 0) + 1);
@@ -133,19 +141,21 @@ let served = null;   // 이 창이 마지막으로 받은 서버의 설정
 export async function loadConfig() {
   const config = await getJSON('/api/config');
   served = structuredClone(config);
-  return config;
+  return viewing ? layConfig(config) : config;
 }
 
 /** 변경 확인이 알려 준 판 번호 rev 가 이 창의 것과 다르면 설정을 다시 받아, 달라진 열쇠를 입히고 'config-follow' (열쇠의 Set) 를 알린다 */
 export async function followConfig(rev) {
   if (rev === S.config._rev) return;
   const fresh = await getJSON('/api/config');
+  const mine = viewing ? viewConfig() : {};   // 보기 전용 (D269) — 이 브라우저에서 바꾼 것은 그대로 둔다
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const keys = FOLLOW.filter((k) => !same(fresh[k], served?.[k]) && !same(fresh[k], S.config[k]) && !(saving.get(k) > 0));
+  const keys = FOLLOW.filter((k) => !same(fresh[k], served?.[k]) && !same(fresh[k], S.config[k]) && !(saving.get(k) > 0) && !(k in mine));
   served = fresh;
   S.config._rev = fresh._rev;
   if (!keys.length) return;
-  for (const k of keys) S.config[k] = fresh[k];
+  const next = viewing ? layConfig(fresh) : fresh;
+  for (const k of keys) S.config[k] = next[k];
   emit('config-follow', new Set(keys));
 }
 

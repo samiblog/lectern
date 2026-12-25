@@ -22,6 +22,7 @@ import {
   $, $$, docUrl, isMd, isHtml, isPdf, toast, copyText, formatDateTime, findAnchor, dirname, newTabWanted, linkHow, linkTargets,
 } from './util.js';
 import { t } from './i18n.js';
+import { viewing } from './viewmode.js';
 import { captionAt, captionId } from './refs.js';
 import { addTableCopy } from './tablecopy.js';
 import { markHangs, fitHangs } from './hang.js';
@@ -692,6 +693,30 @@ export async function sameAsShown(pane, path) {
   return true;
 }
 
+// 읽던 줄 (보기 전용 — D269): 읽는 동안 위쪽에 글이 늘거나 줄어도 보던 줄이 그 높이에 있게 한다. 위치(px)만 되돌리면 그만큼 밀린다
+const READ_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, tr, pre';
+
+/** 화면 위쪽부터 보이는 블록 몇 개 — 글, 같은 글 가운데 몇째인지, 높이 */
+function readingAt(view, content) {
+  const top = content.getBoundingClientRect().top;
+  const all = $$(READ_BLOCKS, view).filter((el) => el.textContent.trim() && el.getClientRects().length);
+  const at = all.findIndex((el) => el.getBoundingClientRect().bottom > top + 4);
+  if (content.scrollTop <= 0 || at < 0) return [];   // 맨 위에서 읽는 중이면 맨 위 그대로 — 새로 쓴 첫머리가 보이게
+  return all.slice(at, at + 8).map((el, k) => ({ text: el.textContent, nth: all.slice(0, at + k).filter((x) => x.textContent === el.textContent).length, y: el.getBoundingClientRect().top - top }));
+}
+
+/** 다시 그린 화면에서 그 줄을 같은 높이에. 그 블록이 고쳐졌으면 다음 블록으로 */
+function holdReading(view, content, held) {
+  const all = held.length ? $$(READ_BLOCKS, view) : [];
+  for (const h of held) {
+    const same = all.filter((el) => el.textContent === h.text);
+    const el = same[Math.min(h.nth, same.length - 1)];
+    if (!el?.getClientRects().length) continue;
+    content.scrollTop += el.getBoundingClientRect().top - content.getBoundingClientRect().top - h.y;
+    return;
+  }
+}
+
 /**
  * 문서를 칸(pane)에 그린다. 프로젝트는 칸의 탭(pane.tab)이다 — 그리는 중에 다른 탭을 골라도 이 탭에 그린다.
  * - 화면 밖 무대(stage)에서 먼저 그린 뒤 한 번에 바꿔 끼워, 자동 새로고침 때 깜박임과 스크롤 튐을 막는다.
@@ -757,6 +782,7 @@ export async function showDoc(pane, path, { hash = '', scrollTop } = {}) {
   if (id !== pane.renderId) return false;
 
   const top = typeof scrollTop === 'function' ? scrollTop() : scrollTop;   // 함수면 바꿔 끼우기 직전의 위치 (refreshView)
+  const held = viewing && sameDoc && typeof scrollTop === 'function' ? readingAt(view, content) : [];
   view.className = viewClass;
   view.dataset.docPath = path;   // 장 하이라이트(spotlight.js)·접기(fold.js)가 어느 문서를 그렸는지 본다
   view.replaceChildren(...stage.childNodes);
@@ -770,6 +796,7 @@ export async function showDoc(pane, path, { hash = '', scrollTop } = {}) {
   setToc(pane, view);
   if (top != null) content.scrollTop = top;
   else if (!hash || !scrollToAnchor(view, hash)) content.scrollTop = 0;
+  holdReading(view, content, held);
   markChanges(view, before, pane);
 
   if (tab.changed.delete(path)) emit('changed');

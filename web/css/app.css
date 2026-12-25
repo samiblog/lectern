@@ -2418,3 +2418,43 @@ html[data-mode="remote"] .pc-only { display: none !important; }
 :root.space-split.term-on.term-bottom #lec-space { grid-area: toc; width: calc((100vw - var(--side-w)) * .5); }
 :root.space-split.term-on.term-bottom #lec-space-resizer { grid-area: tres; }
 @media print { #lec-spaces, #lec-space, #lec-space-resizer { display: none !important; } }
+
+/* ---- 보기 전용 (viewbar.js, D269 — 원격 모드의 /view) --------------------------------------
+   위 한 줄과 아래 한 줄, 왼쪽은 문서 목록만, 문서는 하나. 나머지는 감춘다 (막는 것은 서버 — server.py 의 VIEW_READS) */
+.lec-viewing #lec-app { grid-template-rows: 42px minmax(0, 1fr) 24px; height: 100dvh; }   /* dvh: 휴대폰의 주소 막대가 접히고 펴져도 아래 줄이 보이게 */
+.lec-viewing :is(#lec-toolbar, #lec-tabbar, #lec-doctabs, #lec-status, .side-tabs, #lec-stars, #lec-others, #lec-code, #lec-work, #lec-folder, #lec-docs-head, #lec-docs-new) { display: none !important; }
+.lec-viewing #lec-main { --doctabs-h: 0px; }
+.lec-viewing .side-filter { padding-top: 8px; }   /* 위에 사이드바 탭이 없다 */
+.lec-viewing :is(.lec-here, .front-matter, .ov-parts, .ov-kinds) { display: none !important; }   /* 현재 줄 표시·메타데이터 상자·개요의 종류 단추 — 고치거나 살필 때 쓰는 것 */
+#lec-viewbar {
+  display: flex; align-items: center; gap: 2px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); user-select: none;
+}
+#lec-viewbar button {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 34px; padding: 0 8px;
+  border: 0; border-radius: 7px; background: transparent; color: var(--ui-fg); font: inherit; font-size: 14.5px; cursor: pointer;
+}
+#lec-viewbar button:hover:not(:disabled) { background: var(--ui-hover); }
+#lec-viewbar button.on { background: var(--ui-active-bg); color: var(--ui-accent); }
+#lec-viewbar button:disabled { opacity: .35; cursor: default; }
+#lec-viewbar button svg { width: 18px; height: 18px; }
+#lec-viewbar .vb-more { font-size: 20px; line-height: 1; }
+#lec-viewbar .vb-title { flex: 1; min-width: 0; padding: 0 8px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lec-viewfoot {
+  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border-top: 1px solid var(--ui-border);
+  background: var(--ui-bg); color: var(--ui-muted); font-family: var(--ui-font); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+#lec-viewfoot .vf-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#lec-viewfoot .vf-bar { flex: none; width: 90px; height: 4px; border-radius: 2px; background: var(--ui-border); overflow: hidden; }
+#lec-viewfoot .vf-bar i { display: block; height: 100%; width: 0; background: var(--ui-accent); }
+#lec-viewfoot .vf-pct { min-width: 34px; text-align: right; }
+#lec-viewfoot [hidden] { display: none; }
+#lec-viewshade { display: none; }
+@media (max-width: 760px) {   /* 휴대폰: 목록은 문서 위로 열리고, '가' 와 고친 시각은 ⋯ 메뉴와 넓은 화면에 */
+  #lec-viewbar { gap: 0; padding: 0 4px; }
+  #lec-viewbar .vb-size, #lec-viewfoot .vf-when { display: none; }
+  .lec-viewing #lec-resizer { display: none; }
+  .lec-viewing #lec-sidebar { display: none; position: absolute; z-index: 41; top: 0; bottom: 0; left: 0; width: min(320px, 84vw); box-shadow: 8px 0 24px rgb(0 0 0 / .2); }
+  .lec-viewing.view-list-on #lec-sidebar { display: flex; }
+  .lec-viewing.view-list-on #lec-viewshade { display: block; position: absolute; inset: 0; z-index: 40; background: rgb(0 0 0 / .32); }
+}
