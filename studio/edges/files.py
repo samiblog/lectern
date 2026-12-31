@@ -28,7 +28,8 @@ try:
         names = page.evaluate(ROWS)
         check('시리즈 15 와 객체들', {'Y', 'CP', 'eq_cp', 'real', 'g1', 'm1'} <= set(names) and len(names) >= 19, names)
         SER = '.st-list .row.st-sec[data-sec=series]'
-        check('묶음 행에 개수', page.inner_text(SER).split() == ['시리즈', '15'], page.inner_text(SER))
+        check('묶음 행에 개수', page.inner_text(SER).split() == ['Series', '15'], page.inner_text(SER))
+        check('— 가리키면 종류의 뜻을 한국어로', (page.get_attribute(SER, 'title') or '').startswith('시리즈'), page.get_attribute(SER, 'title'))
         page.click(SER)
         check('묶음을 누르면 접힌다', page.evaluate(SECS)['series'] is False and 'Y' not in page.evaluate(ROWS))
         page.locator(FILES).first.press('Control+f')
@@ -109,7 +110,7 @@ try:
         check('보기를 고르면 그 창과 결과', got is not None and until(page, lambda: page.evaluate(ACTIVE) == 'Y · CP' and '상관' in page.evaluate(OUT) and page.evaluate(PRESSED) == ['상관'], 20000), [page.evaluate(ACTIVE), page.evaluate(PRESSED)])
         menu_on(page, 'R')
         check('고르지 않은 행 — 그것 하나만', page.evaluate(PICKED) == ['R'], page.evaluate(PICKED))
-        menu_pick(page, '설명·단위')
+        menu_pick(page, '속성')
         check('폼이 열리는 일 — 그 객체의 창 위에 폼, 첫 칸에 초점', until(page, lambda: page.evaluate(ACTIVE) == 'R' and page.evaluate(FORM) and page.evaluate("() => !!document.querySelector('.st-win:not([hidden]) .eq-form').contains(document.activeElement)"), 15000), [page.evaluate(ACTIVE), page.evaluate(FORM)[:80]])
         row(page, 'R').click()
         row(page, 'eq_cp').click(modifiers=['Control'])

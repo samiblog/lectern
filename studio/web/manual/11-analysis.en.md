@@ -21,7 +21,7 @@ One workfile holds the data, equations, models, results, notes and history toget
 | Place | What |
 |---|---|
 | Top line | **New workfile** · the action menus (data, estimate, model, analysis …) · the **Undo** and **Redo** buttons · the range and sample of the current file (click the sample to change it) · the number of stale results · **Manual** · **Ask Claude** |
-| Left — workfile window | The workfiles of this project and the objects inside. What you made (groups, equations, models, scenarios, graphs, notes) comes first; series sit below as names in several columns. The bottom of the window describes the one you point at: meaning, unit and range. **Ctrl+B** hides the window |
+| Left — workfile window | The workfiles of this project and the objects inside. What you made (groups, equations, VARs, models, scenarios, graphs, notes) comes first; series sit below as names in several columns. The bottom of the window describes the one you point at: meaning, unit and range. **Ctrl+B** hides the window |
 | Middle — object windows | One window per object you open, lined up as tabs. The name, the **View** tabs and the **Actions** stay at the top of the window while the result scrolls below. Buttons that do not fit are under **More** |
 | Below — output log | One command line per step. Steps made from the menus and steps made by the AI tool in the terminal are both kept, with who did them |
 | Bottom — command line | For typing short commands instead of using the menus. Press **/** to go there |

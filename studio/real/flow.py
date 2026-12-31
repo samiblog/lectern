@@ -139,7 +139,7 @@ def round_trip(page, check, menu_click, proj: Path) -> None:
         wait(lambda: active() == 'nara' and page.locator(f'{WIN} .eq-verbs button', has_text='풀기').count() > 0)
 
     print('[한 바퀴 4. 차트]')
-    solved = page.locator('.st-list .row.st-sec', has_text='풀이')
+    solved = page.locator('.st-list .row.st-sec[data-sec=result]')
     if solved.count() and solved.first.get_attribute('aria-expanded') == 'false':
         solved.first.click()
     a, z = [n for n in page.evaluate("() => [...document.querySelectorAll('.st-list .row.st-obj')].map((r) => r.dataset.obj)") if re.fullmatch(r'Y_\w+', n)][:2]

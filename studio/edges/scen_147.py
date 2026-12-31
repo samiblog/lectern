@@ -68,7 +68,7 @@ try:
         page.locator('.st-win:not([hidden]) [data-into]').nth(1).click()
         page.wait_for_timeout(500)
         check('보기만 바꾼 것은 그대로 미리보기', page.evaluate(PEEK) == ['G'], page.evaluate(PEEK))
-        verb(page, '설명·단위')
+        verb(page, '속성')
         check('폼을 열면 남는다', until(page, lambda: bool(page.evaluate(FORM)) and page.evaluate(PEEK) == [], 10000), page.evaluate(PEEK))
         box = page.locator('.st-win:not([hidden]) .eq-form input[type=text]').first
         box.fill('적던 설명')

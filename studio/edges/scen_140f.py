@@ -53,7 +53,7 @@ try:
         print('[1. 아침 — 파일을 연다]')
         open_file(page, W)
         check('만든 것이 훑지 않아도 보인다', all(page.evaluate(SEEN, x) for x in ('eq_cp', 'g1', 'm1')), page.evaluate(ROWS))
-        check('변수 124개는 한 줄로', page.inner_text(SER).split() == ['시리즈', '124'] and page.evaluate(SEEN, 'KORY') is False)
+        check('변수 124개는 한 줄로', page.inner_text(SER).split() == ['Series', '124'] and page.evaluate(SEEN, 'KORY') is False)
         page.click(SER)
         shown = page.evaluate("() => { const l = document.querySelector('.st-list').getBoundingClientRect(); return [...document.querySelectorAll('.st-names .row')].filter((r) => r.getBoundingClientRect().bottom <= l.bottom).length; }")
         check('펼치면 한 화면에 서른 개 넘게 보인다', shown > 30, shown)

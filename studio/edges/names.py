@@ -47,7 +47,7 @@ try:
         open_file(page, W)
         secs = list(page.evaluate(SECS))
         check('만든 것(식 · 그래프)이 먼저, 변수는 맨 아래', secs[-1] == 'series' and set(secs[:-1]) == {'equation', 'graph'}, secs)
-        check('변수가 많으면 접혀 있다 — 개수는 보인다', page.evaluate(SECS)['series'] is False and page.inner_text(SER).split() == ['시리즈', '124'], page.inner_text(SER))
+        check('변수가 많으면 접혀 있다 — 개수는 보인다', page.evaluate(SECS)['series'] is False and page.inner_text(SER).split() == ['Series', '124'], page.inner_text(SER))
         page.click(SER)
         cells = page.evaluate(GRID)
         check('124개 모두, 파일에 든 차례로', [c['name'] for c in cells] == NAMES, len(cells))
