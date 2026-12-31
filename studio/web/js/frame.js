@@ -129,7 +129,7 @@ const waiting = new Set();
 function post(tab) {
   const st = stateOf(tab);
   const kept = st.wins.filter((w) => w.kind === 'object' || w.kind === 'grid');
-  const wins = st.restored ? kept.map((w) => ({ path: w.path, names: w.names, ...(w.kind === 'grid' ? { grid: true } : {}) })) : tab.ext?.windows || [];
+  const wins = st.restored ? kept.map((w) => ({ path: w.path, names: w.names, ...(w.kind === 'grid' ? { grid: true } : {}), ...(w.peek ? { peek: true } : {}) })) : tab.ext?.windows || [];
   const at = kept.indexOf(st.active);
   const l = st.layout;
   const view = st.restored ? st.view.map((/** @type {any} */ w) => kept.indexOf(w)) : tab.ext?.view || [];   // 자리마다의 창 — 비었거나 되살리지 않는 창이면 -1 (S12)

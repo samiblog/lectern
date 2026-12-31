@@ -37,7 +37,7 @@ def _window(v: Any) -> dict[str, Any] | None:
         return None
     names = v.get('names')
     names = [n for n in names if isinstance(n, str) and 0 < len(n) <= 200][:engine.MAX_NAMES] if isinstance(names, list) else []
-    return {'path': v['path'], 'names': names} | ({'grid': True} if v.get('grid') is True else {})   # grid: 값 격자의 창 (S6)
+    return {'path': v['path'], 'names': names} | ({'grid': True} if v.get('grid') is True else {}) | ({'peek': True} if v.get('peek') is True else {})   # grid: 값 격자의 창 (S6), peek: 미리보기 (S16)
 
 
 def _number(v: Any, low: float, high: float) -> float | None:

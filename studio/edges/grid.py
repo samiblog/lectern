@@ -74,7 +74,7 @@ try:
         row(page, 'Y').click(button='right')
         until(page, MENU, 10000)
         menu_click(page, '값 고치기')
-        check('고른 시리즈의 격자가 열린다 — 객체 창은 따로 열지 않는다', drawn(page, 'CP · Y — 값') and page.evaluate(TABS) == ['소비', 'CP · Y — 값'], page.evaluate(TABS))
+        check('고른 시리즈의 격자가 열린다 — 처음 누른 것의 미리보기 말고 객체 창은 없다', drawn(page, 'CP · Y — 값') and page.evaluate(TABS) == ['소비', 'CP', 'CP · Y — 값'] and page.locator('.st-tab.peek').count() == 1, page.evaluate(TABS))
         check('— 초점은 칸에, 마지막 기간부터', page.evaluate("() => document.activeElement.classList.contains('st-grid')") and page.evaluate(SEL)[1] == '2024Q4', page.evaluate(SEL))
         check('— 열은 고른 차례', page.evaluate(HEADS) == ['CP', 'Y'], page.evaluate(HEADS))
         check('— 보이는 줄만 그린다', 5 < page.locator(f'{GRID} .st-gr').count() < 60, page.locator(f'{GRID} .st-gr').count())

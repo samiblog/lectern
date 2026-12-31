@@ -32,7 +32,7 @@ Pick first, then decide what to do. equion says what is possible, so the menu de
 
 | To | Do this |
 |---|---|
-| See an object | Double-click or **Enter** — a window opens. The **view** buttons, or the number keys **1–9** on them, show it another way |
+| See an object | Click it, or move with **↑ · ↓** and pause — it shows in the one **preview** window (its name is in italics), and the next object you click takes its place. The **view** buttons, or the number keys **1–9** on them, show it another way. Double-click or **Enter** keeps it as a window — so does starting an action in the preview or double-clicking its tab |
 | See several together | **Ctrl+click** one by one or **Shift+click** for everything between, then double-click or **Enter** — one window for all (not a saved group; use Save as group in the context menu to keep it) |
 | Act on the selection | The context menu — with two series: correlation, Granger causality, estimate an equation and so on. … after a name means a form opens |
 | Rename | **Rename…** among the actions — the equations, models and solutions that use the name change with it, and so do the open windows. Tables already in a report can't find the old name, so send them again from the renamed window |

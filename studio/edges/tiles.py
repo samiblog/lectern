@@ -48,7 +48,7 @@ try:
         shape(page, '위아래로 둘')
         expect(page, '위아래로 둘', lambda: [x[1:] for x in page.evaluate(SEEN)] == [[0, 0, 100, 50], [0, 50, 100, 50]], lambda: page.evaluate(SEEN))
         shape(page, '넷')
-        expect(page, '넷 — 창이 셋이면 한 자리는 비고 어떻게 채우는지 적혀 있다', lambda: len(page.evaluate(SEEN)) == 3 and page.locator('.st-slot').count() == 1 and '두 번 누르' in page.locator('.st-slot').inner_text(), lambda: page.evaluate(SEEN))
+        expect(page, '넷 — 창이 셋이면 한 자리는 비고 어떻게 채우는지 적혀 있다', lambda: len(page.evaluate(SEEN)) == 3 and page.locator('.st-slot').count() == 1 and '누르면 여기에' in page.locator('.st-slot').inner_text(), lambda: page.evaluate(SEEN))
         open_obj(page, 'Y')
         expect(page, '새로 열면 빈 자리에', lambda: page.locator('.st-slot').count() == 0 and page.evaluate(NAMES)[3] == 'Y' and page.evaluate(MARK) == 3, lambda: page.evaluate(NAMES))
         before = page.evaluate(NAMES)

@@ -110,6 +110,7 @@
 .st-tab.active [role=tab]:focus-visible { outline-color: var(--a-on); }
 .st-tab [role=tab] span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-tab.active [role=tab] span { font-weight: 600; }
+.st-tab.peek [role=tab] span { font-style: italic; font-weight: 400; }   /* 미리보기 — 다음에 누른 것으로 바뀐다 (S16) */
 .st-tab small { color: var(--ui-faint); font-weight: 400; }
 .st-tab.stale [role=tab]::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-danger); }
 .st-tab .ficon, .st-win-head .ficon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--k, var(--a-mute)); }

@@ -1,6 +1,6 @@
 // 왼쪽 작업 파일 창 (S2): 이 프로젝트의 .equion 파일들과 그 안의 객체 — 시리즈 · 그룹 · 식 · 모형 …의 묶음. EViews 의 workfile 창이 하는 일이다.
 // 변수(시리즈)는 이름만 여러 열로 촘촘히, 만든 것(식·모형…) 아래에 (S11).
-// 누르면 고르고(Ctrl 더하기 · Shift 사이 모두), 두 번 누르거나 Enter 면 연다 — 여럿이면 함께 보는 창 하나. 오른쪽 메뉴는 고른 것으로 할 일 (equion 의 verbs).
+// 누르면 고르고 미리보기 창에 보인다 (S16 — Ctrl 더하기 · Shift 사이 모두는 고르기만). 두 번 누르거나 Enter 면 창으로 연다 — 여럿이면 함께 보는 창 하나. 오른쪽 메뉴는 고른 것으로 할 일 (equion 의 verbs).
 // 여는 일은 windows.js 가 — 이 모듈은 setOpener 로 받은 함수를 부른다.
 
 import { html, setHtml } from '/static/js/html.js';
@@ -16,7 +16,7 @@ import { iconOf, inkOf, verbLabel } from './blocks.js';
 import { part, save, filesShown, toggleFiles } from './frame.js';
 import { longNow } from './work.js';
 
-/** 창을 여는 함수들 (windows.js) — open(tab, path, names, {act}), pathOf(): 지금 창의 파일, changed(tab, path): 밖에서 고쳤다, gone(tab, path) */
+/** 창을 여는 함수들 (windows.js) — open(tab, path, names, {act, side, peek}), pathOf(): 지금 창의 파일, changed(tab, path): 밖에서 고쳤다, gone(tab, path) */
 let host = /** @type {any} */ (null);
 export const setOpener = (h) => { host = h; };
 
@@ -54,7 +54,7 @@ function objectRows(f, st) {
   return orderSections(found ? secs : o.sections).map((s) => {
     const plain = PLAIN.has(s.kind);
     const open = found || secOpen(st, f.path, s);
-    const head = html`<div class="row st-sec" role="treeitem" tabindex="-1" data-eq="${f.path}" data-sec="${s.kind}" aria-expanded="${open ? 'true' : 'false'}" style="--d:1" title="${o.select || ''}"><span class="caret${open ? ' open' : ''}" aria-hidden="true"></span><span class="label">${s.label} <span class="eq-kind">${found ? s.items.length : s.count}</span></span>${plain ? html`<button type="button" class="icon-btn st-view" data-view tabindex="-1" title="${t('보는 법과 차례…')}" aria-label="${t('보는 법과 차례…')}"><svg aria-hidden="true"><use href="#${st.layout.info ? 'i-lines' : 'i-grid'}"/></svg></button>` : ''}</div>`;
+    const head = html`<div class="row st-sec" role="treeitem" tabindex="-1" data-eq="${f.path}" data-sec="${s.kind}" aria-expanded="${open ? 'true' : 'false'}" style="--d:1" title="${[s.tip, o.select].filter(Boolean).join('\n')}"><span class="caret${open ? ' open' : ''}" aria-hidden="true"></span><span class="label">${s.label} <span class="eq-kind">${found ? s.items.length : s.count}</span></span>${plain ? html`<button type="button" class="icon-btn st-view" data-view tabindex="-1" title="${t('보는 법과 차례…')}" aria-label="${t('보는 법과 차례…')}"><svg aria-hidden="true"><use href="#${st.layout.info ? 'i-lines' : 'i-grid'}"/></svg></button>` : ''}</div>`;
     if (!open) return head;
     const items = plain && st.layout.byName ? byName(s.items) : s.items;
     const names = plain && !st.layout.info;
@@ -237,12 +237,21 @@ export function toggleFile(tab, path, want = !stateOf(tab).open.has(path)) {
 
 let later = 0;   // 여럿 고른 것 가운데 하나를 눌렀다 — 두 번 누르기면 모두 함께 열고, 아니면 그것 하나만 남긴다
 
+/** 하나만 고른 것을 미리보기 창에 (S16) — 초점은 목록에 남는다. 그사이 고른 것이 달라졌으면 하지 않는다 */
+function peek(tab, path, name) {
+  const p = stateOf(tab).pick;
+  if (tab === S.tab && p.path === path && p.names.length === 1 && p.names[0] === name) host.open(tab, path, [name], { peek: true, focus: false });
+}
+const PEEK_REST = 250;   // 화살표로 지나가는 것까지 하나하나 그리지 않게 — 멈추면 보인다
+let resting = 0;
+
 function onClick(e) {
   const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.row[data-eq]'));
   if (!row || !S.tab) return;
   const tab = S.tab;
   const path = row.dataset.eq;
   clearTimeout(later);
+  clearTimeout(resting);
   row.focus({ preventScroll: true });
   const view = /** @type {HTMLElement} */ (e.target).closest('[data-view]');
   if (view) {
@@ -265,12 +274,13 @@ function onClick(e) {
   if (e.ctrlKey || e.metaKey) { togglePick(tab, path, name); return; }
   if (e.shiftKey) { rangePick(tab, path, name); return; }
   const p = stateOf(tab).pick;
-  if (e.detail < 2 && p.path === path && p.names.length > 1 && p.names.includes(name)) later = window.setTimeout(() => pickNames(tab, path, [name]), 350);
-  else if (e.detail < 2) pickNames(tab, path, [name]);
+  if (e.detail < 2 && p.path === path && p.names.length > 1 && p.names.includes(name)) later = window.setTimeout(() => { pickNames(tab, path, [name]); peek(tab, path, name); }, 350);
+  else if (e.detail < 2) { pickNames(tab, path, [name]); peek(tab, path, name); }
 }
 
 /** 고른 것(행이 고른 것 가운데 하나면 고른 것 모두)을 연다 */
 function openRow(row, side = false) {
+  clearTimeout(resting);
   const tab = S.tab;
   const path = row.dataset.eq;
   const name = row.dataset.obj || '';
@@ -327,11 +337,14 @@ function onKey(e) {
   const rows = $$('.row[data-eq]', list());
   const i = rows.indexOf(row);
   const done = () => { e.preventDefault(); e.stopPropagation(); };
+  clearTimeout(resting);
   const go = (r) => {   // 옮겨 간 행을 고른다 — Enter 가 여는 것이 늘 눈에 보이게
     if (!r) return;
     r.focus({ preventScroll: true });
     r.scrollIntoView({ block: 'nearest' });
     if (!r.dataset.sec) pickNames(tab, r.dataset.eq, r.dataset.obj ? [r.dataset.obj] : []);
+    const { eq, obj } = r.dataset;
+    if (obj) resting = window.setTimeout(() => peek(tab, eq, obj), PEEK_REST);
   };
   const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
   const mod = e.ctrlKey || e.metaKey;

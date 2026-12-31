@@ -163,7 +163,7 @@ try:
 
         print('[7. 막히는 때]')
         back(page)
-        page.locator('.st-tab', has_text='g_m').last.click()   # g_main 도 'g_m' 이 든다
+        page.locator('.st-tab', has_text='g_m').filter(has_not_text='g_main').click()
         ready(page, 'g_m')
         verb(page, '차트 고치기')
         drawn(page)

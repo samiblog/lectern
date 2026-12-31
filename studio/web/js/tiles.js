@@ -87,7 +87,7 @@ export function placeWins(tab = S.tab) {
     const slot = document.createElement('div');
     slot.className = 'st-slot';
     slot.dataset.slot = String(i);
-    setHtml(slot, html`<p>${t('객체를 두 번 누르거나 위의 탭을 누르면 여기에 열립니다')}</p>`);
+    setHtml(slot, html`<p>${t('객체나 위의 탭을 누르면 여기에 보입니다')}</p>`);
     el.append(slot);
   });
   const b = part('.st-tile-btn');

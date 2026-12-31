@@ -52,7 +52,7 @@ try:
 
         print('[2. 고르기와 열기]')
         row(page, 'Y').click()
-        check('누르면 고르기만', page.evaluate(PICKED) == ['Y'] and 'Y' not in page.evaluate(TABS), [page.evaluate(PICKED), page.evaluate(TABS)])
+        check('누르면 고르고 미리보기로, 초점은 목록에', ready(page, 'Y') and page.evaluate(PICKED) == ['Y'] and page.locator('.st-tab.active.peek').count() == 1 and page.evaluate(FOCUS) == 'Y', [page.evaluate(PICKED), page.evaluate(TABS)])
         row(page, 'Y').dblclick()
         check('두 번 누르면 창으로', ready(page, 'Y') and page.locator('.st-list .row.st-obj.active').get_attribute('data-obj') == 'Y', page.evaluate(TABS))
         row(page, 'I').click(modifiers=['Control'])
