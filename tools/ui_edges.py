@@ -272,6 +272,7 @@ def run_suites(args: list[str]) -> int:
 
 
 FLAKY = 3   # 종료 코드: 흔들린 점검만 있다 (실패는 1)
+LIMIT = 1200   # 묶음 하나의 한도(초) — 시험 서버가 뜨다가 굳으면 전체가 끝없이 기다린다 (2027-01-01 에 2시간 40분). 넘으면 실패로 치고 다시 돌린다
 
 
 def run_suite(name: str, quiet: bool = False, times: dict | None = None) -> bool:
@@ -281,11 +282,18 @@ def run_suite(name: str, quiet: bool = False, times: dict | None = None) -> bool
     started = time.time()
     cmd = [sys.executable, str(ROOT / ('studio' if name in STUDIO_SUITES else 'tools') / 'edges' / f'{name}.py')]
     if quiet:
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
-        code = r.returncode
-        sys.stdout.write(f'\n=== {name} ===\n{r.stdout}{r.stderr}')
+        try:
+            r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=LIMIT)
+            code, out = r.returncode, r.stdout + r.stderr
+        except subprocess.TimeoutExpired as e:
+            code, out = 1, f'{e.stdout or ""}{e.stderr or ""}\n{LIMIT}초 안에 끝나지 않아 멈췄습니다\n'
+        sys.stdout.write(f'\n=== {name} ===\n{out}')
     else:
-        code = subprocess.run(cmd, cwd=ROOT).returncode
+        try:
+            code = subprocess.run(cmd, cwd=ROOT, timeout=LIMIT).returncode
+        except subprocess.TimeoutExpired:
+            code = 1
+            print(f'{LIMIT}초 안에 끝나지 않아 멈췄습니다', flush=True)
     took = time.time() - started
     if times is not None and code == 0:
         times[name] = round(took)
